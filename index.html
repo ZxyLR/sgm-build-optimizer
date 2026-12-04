@@ -193,9 +193,10 @@
           <div class="statline">
             <div class="s"><div class="k">ATK 攻击</div><div class="v" id="baseAtkV">—</div></div>
             <div class="s"><div class="k">HP 生命</div><div class="v" id="baseHpV">—</div></div>
+            <div class="s hidden" id="baseDefBox"><div class="k">DEF 防御</div><div class="v" id="baseDefV">—</div></div>
           </div>
         </div>
-        <label class="chk" id="treeChk"><input type="checkbox" id="tree" checked> 满技能树 <span style="color:var(--ink3);font-size:11.5px">（攻击 +50% · 暴击率 20% · 暴伤 35%）</span></label>
+        <label class="chk" id="treeChk"><input type="checkbox" id="tree" checked> 满技能树 <span id="treeDetails" style="color:var(--ink3);font-size:11.5px">（攻击 +50% · 暴击率 20% · 暴伤 35%）</span></label>
         <label class="chk" id="noCritChk"><input type="checkbox" id="noCrit"> 无爆分支 <span style="color:var(--ink3);font-size:11.5px">（攻击 +34% · 暴击率 5% · 暴伤 20%）</span></label>
       </section>
 
@@ -211,13 +212,13 @@
             <div><label class="f" for="costMetric">改动成本</label>
               <select id="costMetric"><option value="steps">最少重洗步数（含中转）</option><option value="slots">变动槽位数</option></select>
             </div>
-            <div><label class="f" for="retakeTolerance">距极限伤害的容差（%）</label>
+            <div><label class="f" for="retakeTolerance">距极限的容差（%）</label>
               <input type="number" id="retakeTolerance" value="1" min="0" max="100" step="0.1" required>
             </div>
           </div>
           <label class="chk"><input type="checkbox" id="keepGuest"> 不动支援嘉宾</label>
-          <label class="chk"><input type="checkbox" id="requireRetakeTargets"> 阶梯仅比较达到配装目标的方案</label>
-          <div class="note">锁定的词条会随点数一起保留。勾选达标筛选时，右侧的严格暴击率条件也会生效。</div>
+          <label class="chk" id="retakeTargetChoice"><input type="checkbox" id="requireRetakeTargets"> 阶梯仅比较达到配装目标的方案</label>
+          <div class="note" id="retakeModeHint">锁定的词条会随点数一起保留。勾选达标筛选时，右侧的严格暴击率条件也会生效。</div>
         </div>
         <div class="moves" id="movesBox"></div>
         <div class="note" id="pointsHint">每格对应一个词条槽。展开「锁定词条」可固定该格的属性和点数，也可用功能词条占位。普通招式可填写超过 14 点的自定义分布，支援嘉宾最多 19 点。</div>
@@ -225,12 +226,18 @@
 
       <section class="card">
         <h2>计算口径</h2>
-        <div class="note" style="margin-top:-4px">
+        <div class="note" id="attackRules" style="margin-top:-4px">
           <b>基础属性</b>按钻石 60 级计算。未点技能树时，暴击率为 5%，暴伤为 20%。<br>
-          <b>招式词条</b>采用「初始值 + 强化点数 × 每点数值」。普通招式攻击起始 6%，其余起始 3%，每点 +3%。支援嘉宾起始 2%，每点 +2%。<br>
+          <b>招式词条</b>采用「初始值 + 强化点数 × 每点数值」。普通招式的攻击、生命%和暴击抗性起始 6%，其余百分比词条起始 3%，每点 +3%。支援嘉宾起始 2%，每点 +2%。<br>
           <b>伤害模型</b>以 100% 招式倍率为基准。局内 ATK% 与招式 ATK% 相加，激怒按输出乘区计算。克制时计入 20% 基础元素增益及招式加成。<br>
           <b>槽位约束</b>每个招式使用三种不同词条。自由分配可将未锁槽位降到 0 点，保留词条初始值。<br>
           <b>数据来源</b>为 <a href="https://github.com/Krazete/sgm">Krazete/sgm</a> 的 311 个可选变体。
+        </div>
+        <div class="note hidden" id="defenseRules" style="margin-top:-4px">
+          <b>有效生命值 EHP</b> = 最终生命值 ÷（1 − 有效防御）÷（1 + 对手有效暴击率 × 对手暴伤）。<br>
+          面板防御先封顶 50%，再扣对手穿透。暴击抗性从对手暴击率中扣除，两项最低为 0%。<br>
+          满技能树给基础生命 ×1.5、15% 防御。未点技能树时使用原基础生命和 0% 防御。暴击抗性、Debuff 抗性和准度的基础值均为 0%。<br>
+          普通招式生命%和暴击抗性初始 6%，防御、Debuff 抗性与准度初始 3%，每点 +3%。支援嘉宾初始 2%，每点 +2%。
         </div>
       </section>
     </div>
@@ -239,6 +246,11 @@
     <div style="display:flex;flex-direction:column;gap:16px">
       <section class="card">
         <h2>优化目标</h2>
+        <div class="seg" id="objectiveSeg" role="group" aria-label="优化目标" style="margin-bottom:14px">
+          <button data-v="attack" class="on" aria-pressed="true">最佳输出</button>
+          <button data-v="defense" aria-pressed="false">最佳防御</button>
+        </div>
+        <div id="attackFields">
         <div class="segwrap">
           <div class="lbl">暴击率目标 <span class="v" id="crHint">满 100%</span></div>
           <div class="seg" id="crSeg">
@@ -281,6 +293,25 @@
           <div><label class="f" for="combatAtk">局内 ATK% 加成</label><input type="number" id="combatAtk" min="0" max="1000" step="0.1" value="0"></div>
           <div><label class="f" for="enrage">激怒层数（每层 +20% 伤害）</label><input type="number" id="enrage" min="0" max="5" step="1" value="0"></div>
         </div>
+        </div>
+
+        <div id="defenseFields" class="hidden">
+          <div class="row3">
+            <div><label class="f" for="enemyPierce">对手穿透 %</label><input type="number" id="enemyPierce" min="0" max="50" value="0" required></div>
+            <div><label class="f" for="enemyCR">对手暴击率 %</label><input type="number" id="enemyCR" min="0" max="100" value="20" required></div>
+            <div><label class="f" for="enemyCD">对手暴伤 %</label><input type="number" id="enemyCD" min="0" value="35" required></div>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <div><label class="f" for="defTarget">最低面板防御 %</label><input type="number" id="defTarget" min="0" max="50" value="0" required></div>
+            <div><label class="f" for="resTarget">最低 Debuff 抗性 %</label><input type="number" id="resTarget" min="0" max="50" value="0" required></div>
+          </div>
+          <label class="chk" style="margin-top:6px"><input type="checkbox" id="useAccuracy"> 加入准度目标</label>
+          <div id="accWrap" class="hidden">
+            <label class="f" for="accTarget">最低准度 %</label>
+            <input type="number" id="accTarget" class="cust" min="1" max="50" value="50" required>
+          </div>
+          <div class="note">最低目标填 0 时由求解器按 EHP 分配。Debuff 抗性和准度用于达标筛选。</div>
+        </div>
       </section>
 
       <button class="calcbtn" id="calcBtn">计算最优分配</button>
@@ -300,8 +331,8 @@
         <div class="plan" id="planBox"></div>
         <div class="bars" id="barsBox"></div>
         <div class="dmgbox">
-          <div><div class="k">局内攻击 ATK</div><div class="v" id="dmgAtk">—</div></div>
-          <div><div class="k">期望伤害 / 次</div><div class="v hi" id="dmgDps">—</div></div>
+          <div><div class="k" id="primaryResultLabel">局内攻击 ATK</div><div class="v" id="dmgAtk">—</div></div>
+          <div><div class="k" id="scoreResultLabel">期望伤害 / 次</div><div class="v hi" id="dmgDps">—</div></div>
         </div>
         <div id="warnBox"></div>
         <div class="note" id="noteBox"></div>
@@ -318,13 +349,16 @@
 <script id="engine">
 /* Stats are percentage-point contributions. Entries past the damage stats are utility slots. */
 const STAT = Object.freeze({ ATK: 0, PIE: 1, CD: 2, CR: 3, EB: 4 });
-const STAT_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 8];
-const DAMAGE_STATS = 5;
+const STAT_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+const GUARD = Object.freeze({ DEF: 10, CR_RES: 11, HP: 9, RES: 12, ACC: 7 });
+const GUARD_DIMENSIONS = Object.values(GUARD);
+const MODELED_STATS = 5;
 const EPSILON = 1e-7;
 
 function linePercent(stat, points, guest) {
   if (guest) return 2 * (points + 1);
-  return 3 * (points + 1) + (stat === STAT.ATK ? 3 : 0);
+  const startsAtSix = stat === STAT.ATK || stat === GUARD.HP || stat === GUARD.CR_RES;
+  return 3 * (points + 1) + (startsAtSix ? 3 : 0);
 }
 
 function critBase(tree, noCritTree) {
@@ -364,7 +398,7 @@ function retakeChanges(current, arr) {
   return { slots: edges.size, cycles, steps: edges.size + cycles };
 }
 
-function genConfigs(move, pool, free, guest, active, metric) {
+function genConfigs(move, pool, free, guest, active, metric, dimensions) {
   const current = move.cur || [null, null, null];
   const locks = metric ? current.map((stat, i) => move.locks?.[i] ? stat : null)
     : move.locks || [null, null, null];
@@ -375,10 +409,11 @@ function genConfigs(move, pool, free, guest, active, metric) {
   const budget = unlocked.reduce((sum, i) => sum + points[i], 0);
 
   function save() {
-    const totals = Array(DAMAGE_STATS).fill(0);
+    const totals = Array(MODELED_STATS).fill(0);
     const arr = stats.map((stat, i) => [stat, points[i]]);
     for (const [stat, pts] of arr) {
-      if (active[stat]) totals[stat] += linePercent(stat, pts, guest);
+      const dim = dimensions ? dimensions.indexOf(stat) : stat;
+      if (active[dim]) totals[dim] += linePercent(stat, pts, guest);
     }
     const key = totals.join(',');
     const cost = metric ? retakeChanges(current, arr)[metric] : 0;
@@ -405,7 +440,10 @@ function genConfigs(move, pool, free, guest, active, metric) {
       else save();
       return;
     }
-    for (const stat of locks[i] == null ? pool : [locks[i]]) {
+    // An existing line remains an option even if it is excluded from the pool.
+    const choices = locks[i] != null ? [locks[i]] : metric && current[i] != null && !pool.includes(current[i])
+      ? [...pool, current[i]] : pool;
+    for (const stat of choices) {
       if (stats.slice(0, i).includes(stat)) continue;
       const movable = locks[i] == null;
       if (movable && (locks.includes(stat) || (free && stat <= lastUnlocked))) continue;
@@ -426,9 +464,56 @@ function damageFactor(a, p, d, c, e, ctx) {
     (100 + ctx.baseEB + e);
 }
 
+function defenseContext(opt) {
+  return {
+    baseDef: opt.tree ? 15 : 0,
+    enemyPierce: opt.enemyPierce ?? 0,
+    enemyCR: opt.enemyCR ?? 20,
+    enemyCD: opt.enemyCD ?? 35,
+  };
+}
+
+function effectiveDefense(def, ctx) {
+  return Math.max(0, Math.min(50, ctx.baseDef + def) - ctx.enemyPierce);
+}
+
+function defenseFactor(def, critRes, hp, ctx) {
+  const crit = Math.max(0, ctx.enemyCR - critRes);
+  return (100 + hp) / ((1 - effectiveDefense(def, ctx) / 100) * (1 + (crit / 100) * (ctx.enemyCD / 100)));
+}
+
+/* Give the suffix a freely transferable pool of percentage points. Account for
+ * required RES/ACC first. At each DEF value the ratio is monotonic in CR resist
+ * on either side of the enemy CR cap, so only the endpoints and cap neighbors
+ * can maximize it. All leftover points become HP. */
+function defenseCanBeat(a, p, d, c, e, bounds, need, ctx, step, competitive) {
+  const { min, max, budget } = bounds;
+  const [aMin, pMin, dMin, cMin, eMin] = min;
+  const required = (current, dim) => Math.max(0, Math.ceil((need[dim] - current - min[dim]) / step)) * step;
+  const spendable = budget - aMin - pMin - dMin - cMin - eMin - required(c, 3) - required(e, 4);
+  const minSpendDef = required(a, 0);
+  const capDef = Math.max(minSpendDef, Math.ceil((50 - ctx.baseDef - a - aMin) / step) * step);
+  const maxSpendDef = Math.min(spendable, max[0] - aMin, capDef);
+  const baseCritRes = p + pMin;
+  const belowCritCap = Math.max(0, Math.floor((ctx.enemyCR - baseCritRes) / step) * step);
+  const aboveCritCap = Math.max(0, Math.ceil((ctx.enemyCR - baseCritRes) / step) * step);
+  for (let def = minSpendDef; def <= maxSpendDef; def += step) {
+    const left = spendable - def;
+    const maxCrit = Math.min(left, max[1] - pMin);
+    const actualDef = a + aMin + def;
+    const hp = d + dMin + left;
+    if (competitive(defenseFactor(actualDef, baseCritRes, hp, ctx))) return true;
+    const lower = Math.min(belowCritCap, maxCrit);
+    if (lower && competitive(defenseFactor(actualDef, baseCritRes + lower, hp - lower, ctx))) return true;
+    if (aboveCritCap > lower && aboveCritCap <= maxCrit &&
+        competitive(defenseFactor(actualDef, baseCritRes + aboveCritCap, hp - aboveCritCap, ctx))) return true;
+  }
+  return false;
+}
+
 function summarizeConfigs(configs) {
-  const min = Array(DAMAGE_STATS).fill(Infinity);
-  const max = Array(DAMAGE_STATS).fill(0);
+  const min = Array(MODELED_STATS).fill(Infinity);
+  const max = Array(MODELED_STATS).fill(0);
   let budget = 0;
   for (const { totals } of configs) {
     let total = 0;
@@ -465,18 +550,34 @@ function balance(a, b, c, budget, step) {
 }
 
 function solve(moves, guestMove, opt) {
+  const defense = opt.objective === 'defense';
   const [baseCR, baseCD] = critBase(opt.tree, opt.noCritTree);
   const ctx = {
     baseCR, baseCD, baseEB: opt.useEB ? 20 : 0, combatAtk: opt.combatAtk || 0,
     critCap: Math.min(100, opt.crTarget), enemyDef: opt.enemyDef,
     pierceCap: Math.min(opt.pierceTarget, opt.enemyDef),
   };
-  const active = [true, ctx.pierceCap > 0, ctx.critCap > 0, opt.crTarget > 0, !!opt.useEB];
+  const guard = defenseContext(opt);
+  const defNeed = Math.max(0, (opt.defTarget ?? 0) - guard.baseDef);
+  const resNeed = opt.resTarget || 0;
+  const accNeed = opt.useAccuracy ? opt.accTarget ?? 50 : 0;
+  const defMatters = defNeed > 0 || guard.enemyPierce < 50;
+  const critResMatters = guard.enemyCR > 0 && guard.enemyCD > 0;
+  const active = defense ? [defMatters, critResMatters, true, resNeed > 0, accNeed > 0]
+    : [true, ctx.pierceCap > 0, ctx.critCap > 0, opt.crTarget > 0, !!opt.useEB];
+  const valueOf = defense ? (a, p, d) => defenseFactor(a, p, d, guard)
+    : (a, p, d, c, e) => damageFactor(a, p, d, c, e, ctx);
   const retake = opt.mode === 'retake';
   const metric = retake ? (opt.costMetric === 'slots' ? 'slots' : 'steps') : null;
   // Include utility and inactive stats so existing lines and zero-cost plans
   // remain representable even when those stats have no value in the model.
-  const pool = retake ? STAT_IDS : buildPool(opt.useEB, ctx.pierceCap, opt.crTarget);
+  const pool = retake
+    ? STAT_IDS.filter(stat => !defense || stat !== GUARD.ACC || accNeed > 0)
+    : defense ? GUARD_DIMENSIONS.filter((_, dim) => active[dim]) : buildPool(opt.useEB, ctx.pierceCap, opt.crTarget);
+  for (const stat of [5, 6, 8]) {
+    if (pool.length >= 3) break;
+    pool.push(stat);
+  }
   const guest = Array.isArray(guestMove) ? { pts: guestMove } : guestMove;
   const rows = moves.concat(guest ? [guest] : []);
   const groups = rows.map((move, i) => {
@@ -488,7 +589,7 @@ function solve(moves, guestMove, opt) {
       if (new Set(known).size !== known.length ||
           row.locks?.some((lock, slot) => lock && row.cur?.[slot] == null)) return [];
     }
-    return genConfigs(row, pool, !retake && opt.free, isGuest, active, metric);
+    return genConfigs(row, pool, !retake && opt.free, isGuest, active, metric, defense ? GUARD_DIMENSIONS : null);
   });
   if (groups.some(group => !group.length)) return null;
 
@@ -499,7 +600,7 @@ function solve(moves, guestMove, opt) {
     (b.index === moves.length ? -1 : b.group.length));
   const count = order.length;
   const suffix = Array(count + 1);
-  suffix[count] = { min: Array(DAMAGE_STATS).fill(0), max: Array(DAMAGE_STATS).fill(0), budget: 0 };
+  suffix[count] = { min: Array(MODELED_STATS).fill(0), max: Array(MODELED_STATS).fill(0), budget: 0 };
   for (let i = count - 1; i >= 0; i--) {
     const next = suffix[i + 1];
     const local = summarizeConfigs(order[i].group);
@@ -512,7 +613,7 @@ function solve(moves, guestMove, opt) {
   // ordinary attack line earns 3% extra, but also commits at least 6% to ATK.
   const attackBounds = Array(count + 1);
   attackBounds[count] = [suffix[count]];
-  for (let i = count - 1; i >= 0; i--) {
+  for (let i = count - 1; !defense && i >= 0; i--) {
     const { group, index } = order[i];
     const isGuest = index === moves.length;
     const next = attackBounds[i + 1];
@@ -538,7 +639,14 @@ function solve(moves, guestMove, opt) {
   const [maxA, maxP, , maxCR, maxE] = suffix[0].max;
   const crReq = Math.max(0, Math.ceil(opt.crTarget - (opt.crStrict ? .001 : 3.001) - baseCR));
   const pReq = Math.max(0, Math.ceil(ctx.pierceCap - (opt.pierceStrict ? .001 : 3.001)));
-  const pKeyCap = Math.min(maxP, Math.max(pReq, Math.ceil(ctx.pierceCap)));
+  const pKeyCap = defense ? Math.min(maxP, critResMatters ? guard.enemyCR : 0)
+    : Math.min(maxP, Math.max(pReq, Math.ceil(ctx.pierceCap)));
+  // DEF can still affect EHP above a lower user goal, up to the game cap.
+  const aKeyCap = defense ? Math.min(maxA, guard.enemyPierce < 50 ? 50 - guard.baseDef : defNeed) : maxA;
+  const eKeyCap = defense ? Math.min(maxE, accNeed) : maxE;
+  const requirements = defense ? [defNeed, 0, 0, resNeed, accNeed] : [0, pReq, 0, crReq, 0];
+  const noRequirements = [0, 0, 0, 0, 0];
+  const meets = (plan, need) => plan && need.every((goal, dim) => plan.totals[dim] >= goal);
   const path = Array(count);
   const suffixMinCost = Array(count + 1).fill(0);
   let maxRetakeCost = 0;
@@ -551,12 +659,12 @@ function solve(moves, guestMove, opt) {
   }
   let states = 0;
 
-  function search(needP, needCR, seed, maxCost = maxRetakeCost) {
-    let best = seed && seed.cost <= maxCost && seed.totals[1] >= needP && seed.totals[3] >= needCR
-      ? seed : null;
+  function search(need, seed, maxCost = maxRetakeCost) {
+    const [needDef, needP, , needCR, needAcc] = need;
+    let best = meets(seed, need) && seed.cost <= maxCost ? seed : null;
     const memo = order.map(() => new Map());
-    const crKeyCap = Math.min(maxCR, Math.max(needCR, Math.ceil(ctx.critCap - baseCR), 0));
-    const numericKeys = Number.isSafeInteger((maxA + 1) * (pKeyCap + 1) * (crKeyCap + 1) * (maxE + 1));
+    const crKeyCap = Math.min(maxCR, defense ? resNeed : Math.max(needCR, Math.ceil(ctx.critCap - baseCR), 0));
+    const numericKeys = Number.isSafeInteger((aKeyCap + 1) * (pKeyCap + 1) * (crKeyCap + 1) * (eKeyCap + 1));
     const CostTable = suffix[0].max[2] <= 0x7fffffff ? Int32Array : Float64Array;
 
     function competitive(value, minCost) {
@@ -564,17 +672,19 @@ function solve(moves, guestMove, opt) {
         (minCost < best.cost && value >= best.value - EPSILON);
     }
 
-    function canBeat(i, a, p, d, c, e, minCost, { min, max, budget }) {
-      if (p + max[1] < needP || c + max[3] < needCR) return false;
+    function canBeat(i, a, p, d, c, e, minCost, bounds) {
+      const { min, max, budget } = bounds;
+      if (p + max[1] < needP || c + max[3] < needCR || a + max[0] < needDef || e + max[4] < needAcc) return false;
       if (!best) return true;
-      if (!competitive(damageFactor(a + max[0], p + max[1], d + max[2], c + max[3], e + max[4], ctx),
-        minCost)) return false;
+      if (!competitive(valueOf(a + max[0], p + max[1], d + max[2], c + max[3], e + max[4]), minCost)) return false;
+      // After resolving the guest, all remaining contributions use the 3% grid.
+      const step = i > 0 || !guestMove ? 3 : 1;
+      if (defense) return defenseCanBeat(a, p, d, c, e, bounds, need, guard, step,
+        value => competitive(value, minCost));
 
       const [aMin, pMin, dMin, cMin, eMin] = min;
       const available = budget - aMin - pMin - dMin - cMin - eMin;
       const minRate = c + cMin;
-      // After the optional guest, every remaining move adds multiples of 3%.
-      const step = i > 0 || !guestMove ? 3 : 1;
       const low = Math.max(0, Math.ceil((needCR - minRate) / step));
       const high = Math.max(low, Math.min((max[3] - cMin) / step,
         Math.ceil((ctx.critCap - ctx.baseCR - minRate) / step)));
@@ -622,20 +732,22 @@ function solve(moves, guestMove, opt) {
       const minCost = usedCost + suffixMinCost[i];
       if (minCost > maxCost) return;
       if (i === count) {
-        if (p < needP || c < needCR) return;
-        const value = damageFactor(a, p, d, c, e, ctx);
+        if (p < needP || c < needCR || a < needDef || e < needAcc) return;
+        const value = valueOf(a, p, d, c, e);
         if (competitive(value, usedCost)) {
           best = { value, totals: [a, p, d, c, e], configs: path.slice(), cost: usedCost };
         }
         return;
       }
-      // Identical capped A/P/CR/EB prefixes are interchangeable.
-      // Greater crit damage dominates all completions of the smaller value.
+      // For identical capped prefixes, higher HP% (or offensive crit damage)
+      // dominates at the same or lower cost.
+      const cappedA = Math.min(aKeyCap, a);
       const cappedP = Math.min(pKeyCap, p);
       const cappedCR = Math.min(crKeyCap, c);
+      const cappedE = Math.min(eKeyCap, e);
       const key = numericKeys
-        ? ((a * (pKeyCap + 1) + cappedP) * (crKeyCap + 1) + cappedCR) * (maxE + 1) + e
-        : `${a},${cappedP},${cappedCR},${e}`;
+        ? ((cappedA * (pKeyCap + 1) + cappedP) * (crKeyCap + 1) + cappedCR) * (eKeyCap + 1) + cappedE
+        : `${cappedA},${cappedP},${cappedCR},${cappedE}`;
       const cache = memo[i];
       if (retake) {
         // bestD[k] is the greatest crit damage reached with a budget of k.
@@ -651,7 +763,7 @@ function solve(moves, guestMove, opt) {
         cache.set(key, d);
       }
       if (!canBeat(i, a, p, d, c, e, minCost, suffix[i])) return;
-      if (attackBounds[i].length > 1 && !attackBounds[i].some(bound =>
+      if (!defense && attackBounds[i].length > 1 && !attackBounds[i].some(bound =>
         canBeat(i, a, p, d, c, e, minCost, bound))) return;
       states++;
       for (const cfg of order[i].group) {
@@ -667,14 +779,16 @@ function solve(moves, guestMove, opt) {
 
   // Probe with coordinate ascent for a feasible incumbent and a useful order.
   // Correctness relies on the bounds above, not on this initial candidate.
-  function seed(needP, needCR) {
+  function seed(need) {
+    const [needDef, needP, , needCR, needAcc] = need;
     const configs = order.map(({ group }) => group[0]);
-    const totals = Array(DAMAGE_STATS).fill(0);
+    const totals = Array(MODELED_STATS).fill(0);
     for (const cfg of configs) cfg.totals.forEach((v, stat) => { totals[stat] += v; });
-    const penalty = damageFactor(...suffix[0].max, ctx) + 1;
+    const penalty = valueOf(...suffix[0].max) + 1;
     function rank(a, p, d, c, e) {
-      const missing = Math.max(0, needP - p) + Math.max(0, needCR - c);
-      return damageFactor(a, p, d, c, e, ctx) - missing * penalty;
+      const missing = Math.max(0, needP - p) + Math.max(0, needCR - c) +
+        Math.max(0, needDef - a) + Math.max(0, needAcc - e);
+      return valueOf(a, p, d, c, e) - missing * penalty;
     }
     for (let round = 0; round < 8; round++) {
       let changed = false;
@@ -705,22 +819,39 @@ function solve(moves, guestMove, opt) {
       group.sort((a, b) => scores.get(b) - scores.get(a));
     });
     return {
-      configs, totals, value: damageFactor(...totals, ctx),
+      configs, totals, value: valueOf(...totals),
       cost: configs.reduce((sum, cfg) => sum + cfg.cost, 0),
     };
   }
 
   function buildPlan(result) {
     const plan = Array(count);
-    const totals = Array(DAMAGE_STATS).fill(0);
+    const totals = Array(MODELED_STATS).fill(0);
     order.forEach(({ index }, i) => {
       const arr = result.configs[i].arr;
       const guest = index === moves.length;
       plan[index] = arr;
       for (const [stat, pts] of arr) {
-        if (stat < DAMAGE_STATS) totals[stat] += linePercent(stat, pts, guest);
+        const dim = defense ? GUARD_DIMENSIONS.indexOf(stat) : stat;
+        if (dim >= 0 && dim < MODELED_STATS) totals[dim] += linePercent(stat, pts, guest);
       }
     });
+    const kit = {
+      plan: plan.slice(0, moves.length),
+      guest: guestMove ? { arr: plan[moves.length] } : null,
+      feasible: meets(result, requirements),
+      cost: result.cost,
+    };
+    if (defense) {
+      const [def, critRes, hpPct, res, acc] = totals;
+      return {
+        ...kit, baseDef: guard.baseDef, finalHp: opt.baseHp * (1 + hpPct / 100),
+        ehp: opt.baseHp * defenseFactor(def, critRes, hpPct, guard) / 100,
+        defPct: Math.min(50, guard.baseDef + def), hpPct, critResPct: critRes,
+        resPct: Math.min(50, res), accPct: Math.min(50, acc),
+        effectiveDef: effectiveDefense(def, guard), effectiveCR: Math.max(0, guard.enemyCR - critRes),
+      };
+    }
     const [atkPct, piercePct, cd, cr, eb] = totals;
     const atkMult = 1 + (atkPct + ctx.combatAtk) / 100;
     const enrageMult = 1 + .2 * (opt.enrage || 0);
@@ -728,30 +859,24 @@ function solve(moves, guestMove, opt) {
       damage: opt.baseAtk * enrageMult * result.value / 1e6,
       atkPct, piercePct, cdPct: baseCD + cd, crPct: baseCR + cr,
       ebPct: opt.useEB ? ctx.baseEB + eb : 0,
-      plan: plan.slice(0, moves.length),
-      guest: guestMove ? { arr: plan[moves.length] } : null,
-      finalAtk: opt.baseAtk * atkMult,
-      feasible: result.totals[1] >= pReq && result.totals[3] >= crReq,
-      cost: result.cost,
+      ...kit, finalAtk: opt.baseAtk * atkMult,
     };
   }
 
   if (retake) {
-    const baseline = search(0, 0, null, 0);
+    const baseline = search(noRequirements, null, 0);
     if (!baseline) return null;
-    const needP = opt.requireRetakeTargets ? pReq : 0;
-    const needCR = opt.requireRetakeTargets ? crReq : 0;
-    const meetsTargets = plan => plan.totals[1] >= needP && plan.totals[3] >= needCR;
-    const initial = meetsTargets(baseline) ? baseline : search(needP, needCR, null, 0);
-    const probe = seed(needP, needCR);
-    const incumbent = initial && (!meetsTargets(probe) || probe.value <= initial.value + EPSILON) ? initial : probe;
-    const theoretical = search(needP, needCR, incumbent);
+    const need = defense || opt.requireRetakeTargets ? requirements : noRequirements;
+    const initial = meets(baseline, need) ? baseline : search(need, null, 0);
+    const probe = seed(need);
+    const incumbent = initial && (!meets(probe, need) || probe.value <= initial.value + EPSILON) ? initial : probe;
+    const theoretical = search(need, incumbent);
     const tiers = [];
     if (theoretical) {
       let previous = initial;
       for (let k = 0; k <= theoretical.cost; k++) {
         if (k === theoretical.cost) previous = theoretical;
-        else if (k > 0) previous = search(needP, needCR, previous, k);
+        else if (k > 0) previous = search(need, previous, k);
         tiers.push(previous ? buildPlan(previous) : null);
       }
     }
@@ -761,30 +886,32 @@ function solve(moves, guestMove, opt) {
     };
   }
 
-  const unconstrained = search(0, 0, seed(0, 0));
-  const feasible = unconstrained.totals[1] >= pReq && unconstrained.totals[3] >= crReq
-    ? unconstrained : search(pReq, crReq, seed(pReq, crReq));
-  const best = feasible || (opt.crStrict && crReq > 0 ? search(0, maxCR, seed(0, maxCR)) : unconstrained);
+  const unconstrained = search(noRequirements, seed(noRequirements));
+  const feasible = meets(unconstrained, requirements) ? unconstrained
+    : search(requirements, seed(requirements));
+  const strictFallback = [0, 0, 0, maxCR, 0];
+  const best = feasible || (!defense && opt.crStrict && crReq > 0
+    ? search(strictFallback, seed(strictFallback)) : unconstrained);
   return {
     ...buildPlan(best), states, feasible: !!feasible,
     free: best !== unconstrained ? buildPlan(unconstrained) : null,
   };
 }
 
-if (typeof module !== 'undefined') module.exports = { solve, genConfigs, linePercent, critBase, retakeChanges };
+if (typeof module !== 'undefined') module.exports = { solve, genConfigs, linePercent, critBase, retakeChanges, GUARD };
 
 </script>
 <script>
 const VARIANTS = [{"id":"sStiff","ch":"sq","chCN":"丝魁莉","cn":"吓僵了","en":"Scared Stiff","tier":0,"atk":365,"hp":3670},{"id":"sFright","ch":"sq","chCN":"丝魁莉","cn":"怯场尸魅","en":"Stage Fright","tier":0,"atk":429,"hp":3338},{"id":"nDepart","ch":"sq","chCN":"丝魁莉","cn":"差点作古","en":"Nearly Departed","tier":1,"atk":464,"hp":3594},{"id":"necroB","ch":"sq","chCN":"丝魁莉","cn":"断连亡灵","en":"Necrobreaker","tier":1,"atk":396,"hp":3955},{"id":"dHeat","ch":"sq","chCN":"丝魁莉","cn":"热死人","en":"Dead Heat","tier":1,"atk":532,"hp":3235},{"id":"gangG","ch":"sq","chCN":"丝魁莉","cn":"绿衣帮","en":"Gang Green","tier":1,"atk":396,"hp":3955},{"id":"dOWint","ch":"sq","chCN":"丝魁莉","cn":"冻亡之夜","en":"Dead of Winter","tier":2,"atk":425,"hp":4259},{"id":"tKnight","ch":"sq","chCN":"丝魁莉","cn":"噬心之钉","en":"Nail Biter","tier":2,"atk":573,"hp":3485},{"id":"dArtist","ch":"sq","chCN":"丝魁莉","cn":"恶鬼艺术家","en":"Demon Artist","tier":2,"atk":573,"hp":3485},{"id":"shriek","ch":"sq","chCN":"丝魁莉","cn":"惊声尖啸","en":"Thrill Shrieker","tier":2,"atk":573,"hp":3485},{"id":"bExor","ch":"sq","chCN":"丝魁莉","cn":"阴间大法师","en":"Bio-Exorcist","tier":2,"atk":499,"hp":3871},{"id":"polter","ch":"sq","chCN":"丝魁莉","cn":"风尘促狭鬼","en":"Poltergust","tier":2,"atk":573,"hp":3485},{"id":"yOne","ch":"sq","chCN":"丝魁莉","cn":"黄色那位","en":"Yellow One","tier":2,"atk":573,"hp":3485},{"id":"fRemains","ch":"sq","chCN":"丝魁莉","cn":"冰川尸鬼","en":"Glacial Ghoul","tier":3,"atk":538,"hp":4169},{"id":"pTwist","ch":"sq","chCN":"丝魁莉","cn":"扭曲幻境","en":"Plot Twisted","tier":3,"atk":538,"hp":4169},{"id":"mFlow","ch":"sq","chCN":"丝魁莉","cn":"法力流动","en":"Mana Flow","tier":3,"atk":617,"hp":3753},{"id":"loveCraft","ch":"sq","chCN":"丝魁莉","cn":"爱手艺","en":"Love Crafted","tier":3,"atk":617,"hp":3753},{"id":"gDanger","ch":"sq","chCN":"丝魁莉","cn":"还魂恶灵","en":"Grave Danger","tier":3,"atk":617,"hp":3753},{"id":"dCrypt","ch":"el","chCN":"伊莉莎","cn":"古墓奇妖","en":"Decrypted","tier":0,"atk":415,"hp":3670},{"id":"inDeni","ch":"el","chCN":"伊莉莎","cn":"尼罗江湖","en":"In Denile","tier":0,"atk":491,"hp":3338},{"id":"nShade","ch":"el","chCN":"伊莉莎","cn":"幽夜暗影","en":"Nightshade","tier":1,"atk":528,"hp":3594},{"id":"gloom","ch":"el","chCN":"伊莉莎","cn":"暗黑墓穴","en":"Tomb & Gloom","tier":1,"atk":448,"hp":3955},{"id":"bValen","ch":"el","chCN":"伊莉莎","cn":"血腥情人节","en":"Bloody Valentine","tier":1,"atk":528,"hp":3594},{"id":"sViper","ch":"el","chCN":"伊莉莎","cn":"鲜红毒蛇","en":"Scarlet Viper","tier":1,"atk":608,"hp":3233},{"id":"iPiece","ch":"el","chCN":"伊莉莎","cn":"内心碎片","en":"Inner Pieces","tier":2,"atk":569,"hp":3871},{"id":"lLux","ch":"el","chCN":"伊莉莎","cn":"奢华青金石","en":"Lapis Luxury","tier":2,"atk":655,"hp":3483},{"id":"dInterv","ch":"el","chCN":"伊莉莎","cn":"女神亲临","en":"Diva Intervention","tier":2,"atk":569,"hp":3871},{"id":"bBath","ch":"el","chCN":"伊莉莎","cn":"浴血坟身","en":"Bloodbath","tier":2,"atk":655,"hp":3483},{"id":"rVelvet","ch":"el","chCN":"伊莉莎","cn":"绯红薇尔","en":"Red Velvet","tier":2,"atk":484,"hp":4259},{"id":"dNaire","ch":"el","chCN":"伊莉莎","cn":"贵族大亨","en":"Noble Mogul","tier":2,"atk":484,"hp":4259},{"id":"sOut","ch":"el","chCN":"伊莉莎","cn":"万众瞩目","en":"Stand Out","tier":3,"atk":613,"hp":4169},{"id":"Draccy","ch":"el","chCN":"伊莉莎","cn":"暗夜领主","en":"Dark Lord","tier":3,"atk":706,"hp":3753},{"id":"mDear","ch":"el","chCN":"伊莉莎","cn":"木乃伊宝贝","en":"Mummy Dearest","tier":3,"atk":521,"hp":4586},{"id":"kTime","ch":"el","chCN":"伊莉莎","cn":"消磨杀机","en":"Killing Time","tier":3,"atk":521,"hp":4586},{"id":"pIcon","ch":"el","chCN":"伊莉莎","cn":"热情洋溢","en":"Don Passione","tier":3,"atk":613,"hp":4169},{"id":"nSense","ch":"do","chCN":"双重灵","cn":"修得无理","en":"Nunsense","tier":0,"atk":548,"hp":2225},{"id":"sSchool","ch":"do","chCN":"双重灵","cn":"圣代学校","en":"Sundae School","tier":0,"atk":548,"hp":2225},{"id":"sSin","ch":"do","chCN":"双重灵","cn":"原罪之蛇","en":"Serpent Sin","tier":1,"atk":501,"hp":2634},{"id":"dLicious","ch":"do","chCN":"双重灵","cn":"双重泡泡糖","en":"Doublicious","tier":1,"atk":589,"hp":2395},{"id":"mMatch","ch":"do","chCN":"双重灵","cn":"变幻魔形","en":"Myst-Match","tier":1,"atk":677,"hp":2157},{"id":"tTyrant","ch":"do","chCN":"双重灵","cn":"神庙领主","en":"Temple Tyrant","tier":1,"atk":501,"hp":2634},{"id":"xMorph","ch":"do","chCN":"双重灵","cn":"异形","en":"Xenomorph","tier":2,"atk":731,"hp":2322},{"id":"rBlight","ch":"do","chCN":"双重灵","cn":"彩虹疫疾","en":"Rainbow Blight","tier":2,"atk":636,"hp":2580},{"id":"sWitch","ch":"do","chCN":"双重灵","cn":"海女巫","en":"Sea Witch","tier":2,"atk":731,"hp":2322},{"id":"cTheory","ch":"do","chCN":"双重灵","cn":"混沌理论","en":"Chaos Theory","tier":2,"atk":579,"hp":2837},{"id":"eEvil","ch":"do","chCN":"双重灵","cn":"邪恶常青","en":"Evergreen Evil","tier":2,"atk":579,"hp":2837},{"id":"iFiber","ch":"do","chCN":"双重灵","cn":"邪恶纤维","en":"Immoral Fiber","tier":2,"atk":579,"hp":2837},{"id":"cHabit","ch":"do","chCN":"双重灵","cn":"习性生物","en":"Creature of Habit","tier":3,"atk":685,"hp":2778},{"id":"aEgo","ch":"do","chCN":"双重灵","cn":"双重人格","en":"Altar Ego","tier":3,"atk":788,"hp":2501},{"id":"jBreaker","ch":"do","chCN":"双重灵","cn":"碎颚者","en":"Jawbreaker","tier":3,"atk":788,"hp":2501},{"id":"NBrakes","ch":"do","chCN":"双重灵","cn":"祖母之母","en":"Grand Mother","tier":3,"atk":624,"hp":3056},{"id":"hDarkn","ch":"do","chCN":"双重灵","cn":"黑暗的心","en":"Heart of Darkness","tier":3,"atk":685,"hp":2778},{"id":"bLine","ch":"bb","chCN":"大乐团","cn":"低音线","en":"Bassline","tier":0,"atk":429,"hp":3707},{"id":"bBox","ch":"bb","chCN":"大乐团","cn":"口技大师","en":"Beat Box","tier":0,"atk":491,"hp":3338},{"id":"vVirt","ch":"bb","chCN":"大乐团","cn":"古典演奏","en":"Vintage Virtuoso","tier":1,"atk":464,"hp":3994},{"id":"rEvil","ch":"bb","chCN":"大乐团","cn":"声化危机","en":"Resonant Evil","tier":1,"atk":396,"hp":4391},{"id":"tMake","ch":"bb","chCN":"大乐团","cn":"戏谑高音","en":"Treble Maker","tier":1,"atk":464,"hp":3994},{"id":"rCopy","ch":"bb","chCN":"大乐团","cn":"机械战琴","en":"Robocopy","tier":1,"atk":532,"hp":3594},{"id":"mSonic","ch":"bb","chCN":"大乐团","cn":"世家索尼克","en":"Megasonic","tier":2,"atk":573,"hp":3871},{"id":"pDick","ch":"bb","chCN":"大乐团","cn":"二等兵狄克","en":"Private Dick","tier":2,"atk":499,"hp":4300},{"id":"eSax","ch":"bb","chCN":"大乐团","cn":"史诗萨克斯","en":"Epic Sax","tier":2,"atk":573,"hp":3871},{"id":"bBaddy","ch":"bb","chCN":"大乐团","cn":"大坏蛋","en":"Big Baddy","tier":2,"atk":425,"hp":4731},{"id":"rhythm","ch":"bb","chCN":"大乐团","cn":"律动骑手","en":"Rhythm Rider","tier":2,"atk":499,"hp":4300},{"id":"unbearable","ch":"bb","chCN":"大乐团","cn":"熊受不了","en":"Unbearable","tier":2,"atk":499,"hp":4300},{"id":"gJazz","ch":"bb","chCN":"大乐团","cn":"爵种部队","en":"G.I. Jazz","tier":2,"atk":425,"hp":4731},{"id":"oUp","ch":"bb","chCN":"大乐团","cn":"追加一命","en":"One Up","tier":2,"atk":499,"hp":4300},{"id":"dBand","ch":"bb","chCN":"大乐团","cn":"帝帝帝乐团","en":"Dream Band","tier":3,"atk":457,"hp":5094},{"id":"hMetal","ch":"bb","chCN":"大乐团","cn":"重金属","en":"Heavy Metal","tier":3,"atk":538,"hp":4631},{"id":"bBandit","ch":"bb","chCN":"大乐团","cn":"铜管盗匪","en":"Brass Bandit","tier":3,"atk":617,"hp":4169},{"id":"rerun","ch":"pe","chCN":"孔雀","cn":"陈旧过时","en":"Rerun","tier":0,"atk":548,"hp":2594},{"id":"sketch","ch":"pe","chCN":"孔雀","cn":"鬼祟","en":"Sketchy","tier":0,"atk":632,"hp":2334},{"id":"pPlum","ch":"pe","chCN":"孔雀","cn":"七彩雀翎","en":"Prism Plumage","tier":1,"atk":501,"hp":3077},{"id":"wCard","ch":"pe","chCN":"孔雀","cn":"小丑牌","en":"Wildcard","tier":1,"atk":589,"hp":2794},{"id":"ink","ch":"pe","chCN":"孔雀","cn":"肚里有墨","en":"Inkling","tier":1,"atk":589,"hp":2794},{"id":"pShoot","ch":"pe","chCN":"孔雀","cn":"豌豆射手","en":"Pea Shooter","tier":1,"atk":677,"hp":2514},{"id":"mOne","ch":"pe","chCN":"孔雀","cn":"卑鄙怪杰","en":"Mean One","tier":2,"atk":731,"hp":2710},{"id":"tAFolks","ch":"pe","chCN":"孔雀","cn":"告别诸位！","en":"That's All Folks!","tier":2,"atk":636,"hp":3011},{"id":"uViolent","ch":"pe","chCN":"孔雀","cn":"夺命紫外线","en":"Ultraviolent","tier":2,"atk":731,"hp":2710},{"id":"iono","ch":"pe","chCN":"孔雀","cn":"奇术偶像","en":"Ionic Icon","tier":2,"atk":731,"hp":2710},{"id":"pProdigy","ch":"pe","chCN":"孔雀","cn":"灵猴天才","en":"Primal Prodigy","tier":2,"atk":636,"hp":3011},{"id":"sGold","ch":"pe","chCN":"孔雀","cn":"纯金","en":"Solid Gold","tier":2,"atk":579,"hp":3311},{"id":"uTouch","ch":"pe","chCN":"孔雀","cn":"铁面无私","en":"Untouchable","tier":2,"atk":579,"hp":3311},{"id":"dBreaker","ch":"pe","chCN":"孔雀","cn":"交易破坏者","en":"Deal Breaker","tier":3,"atk":788,"hp":2919},{"id":"fFrame","ch":"pe","chCN":"孔雀","cn":"冻结瞬间","en":"Freeze Frame","tier":3,"atk":624,"hp":3566},{"id":"iFluencer","ch":"pe","chCN":"孔雀","cn":"墨力网红","en":"Inkfluencer","tier":3,"atk":788,"hp":2919},{"id":"dCatch","ch":"pe","chCN":"孔雀","cn":"追梦人","en":"Dream Catcher","tier":3,"atk":685,"hp":3242},{"id":"solar","ch":"an","chCN":"安妮","cn":"太阳耀斑","en":"Solar Flair","tier":0,"atk":556,"hp":2670},{"id":"starC","ch":"an","chCN":"安妮","cn":"星星之女","en":"Star Child","tier":0,"atk":491,"hp":2966},{"id":"triple","ch":"an","chCN":"安妮","cn":"三重威胁","en":"Triple Threat","tier":1,"atk":448,"hp":3514},{"id":"ninja","ch":"an","chCN":"安妮","cn":"忍者之星","en":"Ninja Star","tier":1,"atk":608,"hp":2874},{"id":"mMercury","ch":"an","chCN":"安妮","cn":"水星小姐","en":"Miss Mercury","tier":1,"atk":528,"hp":3194},{"id":"galaxy","ch":"an","chCN":"安妮","cn":"银河魅力","en":"Galactic Glamour","tier":1,"atk":528,"hp":3194},{"id":"aWond","ch":"an","chCN":"安妮","cn":"不老奇迹","en":"Ageless Wonder","tier":2,"atk":484,"hp":3783},{"id":"rForce","ch":"an","chCN":"安妮","cn":"宇宙叛逆者","en":"Cosmic Rebel","tier":2,"atk":655,"hp":3097},{"id":"hero","ch":"an","chCN":"安妮","cn":"时光英雄","en":"Timeless Hero","tier":2,"atk":569,"hp":3440},{"id":"moon","ch":"an","chCN":"安妮","cn":"月亮明星","en":"Moonstruck","tier":2,"atk":655,"hp":3097},{"id":"aTeen","ch":"an","chCN":"安妮","cn":"浪潮勇士","en":"Wave Warrior","tier":2,"atk":569,"hp":3440},{"id":"mGirl","ch":"an","chCN":"安妮","cn":"物质女孩","en":"Materia Girl","tier":2,"atk":569,"hp":3440},{"id":"dDefier","ch":"an","chCN":"安妮","cn":"逆死者","en":"Death Defier","tier":2,"atk":569,"hp":3440},{"id":"sRose","ch":"an","chCN":"安妮","cn":"星光玫瑰","en":"Starlight Rose","tier":3,"atk":521,"hp":4074},{"id":"sShine","ch":"an","chCN":"安妮","cn":"星光闪耀","en":"Star Shine","tier":3,"atk":613,"hp":3704},{"id":"model","ch":"an","chCN":"安妮","cn":"模范领导人","en":"Model Leader","tier":3,"atk":521,"hp":4074},{"id":"sBound","ch":"an","chCN":"安妮","cn":"灵魂契约","en":"Soulbound","tier":3,"atk":706,"hp":3335},{"id":"heat","ch":"an","chCN":"安妮","cn":"烈焰印记","en":"Fire Branded","tier":3,"atk":706,"hp":3335},{"id":"jKit","ch":"mf","chCN":"幸运猫女","cn":"喵着玩","en":"Just Kitten","tier":0,"atk":608,"hp":2594},{"id":"hCat","ch":"mf","chCN":"幸运猫女","cn":"地狱猫","en":"Hellcat","tier":0,"atk":704,"hp":2334},{"id":"pDark","ch":"mf","chCN":"幸运猫女","cn":"完美黑喵","en":"Purrfect Dark","tier":1,"atk":753,"hp":2517},{"id":"mTrial","ch":"mf","chCN":"幸运猫女","cn":"法庭小姐","en":"Ms. Trial","tier":1,"atk":653,"hp":2794},{"id":"pUp","ch":"mf","chCN":"幸运猫女","cn":"缝补包扎","en":"Patched Up","tier":1,"atk":653,"hp":2794},{"id":"lucky","ch":"mf","chCN":"幸运猫女","cn":"走运猫","en":"Feline Lucky","tier":1,"atk":556,"hp":3077},{"id":"meow","ch":"mf","chCN":"幸运猫女","cn":"从今时到永远","en":"Meow & Furever","tier":2,"atk":599,"hp":3313},{"id":"rogue","ch":"mf","chCN":"幸运猫女","cn":"叛逆特工","en":"Rogue Agent","tier":2,"atk":809,"hp":2710},{"id":"splash","ch":"mf","chCN":"幸运猫女","cn":"抓挠喷溅","en":"Hack n' Splash","tier":2,"atk":809,"hp":2710},{"id":"tThief","ch":"mf","chCN":"幸运猫女","cn":"时光盗贼","en":"Time Thief","tier":2,"atk":599,"hp":3313},{"id":"fur","ch":"mf","chCN":"幸运猫女","cn":"望喵生畏","en":"Furmidable","tier":2,"atk":706,"hp":3011},{"id":"claw","ch":"mf","chCN":"幸运猫女","cn":"爪力与秩序","en":"Claw & Order","tier":2,"atk":706,"hp":3011},{"id":"fCookie","ch":"mf","chCN":"幸运猫女","cn":"厄运饼干","en":"Fortune Cookie","tier":3,"atk":872,"hp":2919},{"id":"fFury","ch":"mf","chCN":"幸运猫女","cn":"毛狂绒怒","en":"Furry Fury","tier":3,"atk":760,"hp":3242},{"id":"fFray","ch":"mf","chCN":"幸运猫女","cn":"致命乱斗","en":"Fatal Fray","tier":3,"atk":548,"hp":3925},{"id":"wStalk","ch":"mf","chCN":"幸运猫女","cn":"风行者","en":"Wind Stalker","tier":3,"atk":645,"hp":3568},{"id":"fSoldier","ch":"mf","chCN":"幸运猫女","cn":"飞腿格斗家","en":"Foot Soldier","tier":3,"atk":645,"hp":3568},{"id":"pType","ch":"rf","chCN":"机械猫女","cn":"原型","en":"Prototype","tier":0,"atk":548,"hp":2594},{"id":"m3ow","ch":"rf","chCN":"机械猫女","cn":"喵号机","en":"M-3OW","tier":0,"atk":429,"hp":3338},{"id":"vect","ch":"rf","chCN":"机械猫女","cn":"粒子卫士","en":"Vector Protector","tier":1,"atk":464,"hp":3594},{"id":"nyan","ch":"rf","chCN":"机械猫女","cn":"纳咪科技","en":"Nyanotech","tier":1,"atk":528,"hp":3194},{"id":"purr","ch":"rf","chCN":"机械猫女","cn":"终结爪","en":"Purrminator","tier":1,"atk":608,"hp":2874},{"id":"bBomb","ch":"rf","chCN":"机械猫女","cn":"蓝色轰炸机","en":"Blue Bomber","tier":1,"atk":501,"hp":3077},{"id":"pAssist","ch":"rf","chCN":"机械猫女","cn":"人格助理","en":"Persona Assistant","tier":2,"atk":573,"hp":3485},{"id":"dExposure","ch":"rf","chCN":"机械猫女","cn":"双重曝光","en":"Double Exposure","tier":2,"atk":655,"hp":2710},{"id":"metro","ch":"rf","chCN":"机械猫女","cn":"猎头者","en":"Head Hunter","tier":2,"atk":731,"hp":2710},{"id":"tByte","ch":"rf","chCN":"机械猫女","cn":"电子恐兽","en":"Terror Byte","tier":2,"atk":569,"hp":3440},{"id":"aSent","ch":"rf","chCN":"机械猫女","cn":"缓冲区","en":"Buffer Zone","tier":2,"atk":484,"hp":3783},{"id":"blueS","ch":"rf","chCN":"机械猫女","cn":"蓝屏","en":"Blue Screen","tier":2,"atk":425,"hp":4259},{"id":"nCrunch","ch":"rf","chCN":"机械猫女","cn":"计算好手","en":"Number Cruncher","tier":2,"atk":636,"hp":3011},{"id":"xBot","ch":"rf","chCN":"机械猫女","cn":"X机器人","en":"X-Bot","tier":3,"atk":685,"hp":4169},{"id":"rei","ch":"rf","chCN":"机械猫女","cn":"另一个我","en":"Reimaged","tier":3,"atk":521,"hp":4586},{"id":"zeraora","ch":"rf","chCN":"机械猫女","cn":"质子脉冲","en":"Proton Pulse","tier":3,"atk":706,"hp":3753},{"id":"clock","ch":"rf","chCN":"机械猫女","cn":"超频","en":"Overclocked","tier":3,"atk":613,"hp":3704},{"id":"tMystic","ch":"ma","chCN":"玛丽","cn":"无常法师","en":"Moody Magus","tier":0,"atk":484,"hp":3003},{"id":"mmaid","ch":"ma","chCN":"玛丽","cn":"森森白骨","en":"Bare Bones","tier":0,"atk":429,"hp":3338},{"id":"jSpecter","ch":"ma","chCN":"玛丽","cn":"南瓜幽灵","en":"Jack-O-Specter","tier":1,"atk":532,"hp":3235},{"id":"boneBelle","ch":"ma","chCN":"玛丽","cn":"幽灵捕手","en":"Phantom Wrangler","tier":1,"atk":532,"hp":3235},{"id":"sCharmer","ch":"ma","chCN":"玛丽","cn":"耍蛇者","en":"Snake Charmer","tier":1,"atk":464,"hp":3594},{"id":"mOfHonor","ch":"ma","chCN":"玛丽","cn":"荣誉女仆","en":"Maid of Honor","tier":1,"atk":396,"hp":3955},{"id":"mCorpse","ch":"ma","chCN":"玛丽","cn":"八爪之力","en":"Octoplasm","tier":2,"atk":425,"hp":4259},{"id":"gReaper","ch":"ma","chCN":"玛丽","cn":"微笑死神","en":"Grin Reaper","tier":2,"atk":573,"hp":3485},{"id":"wCrimes","ch":"ma","chCN":"玛丽","cn":"战争罪行","en":"War Crimes","tier":2,"atk":499,"hp":3871},{"id":"gDigger","ch":"ma","chCN":"玛丽","cn":"掘墓者","en":"Gravedigger","tier":2,"atk":499,"hp":3871},{"id":"pWrangler","ch":"ma","chCN":"玛丽","cn":"狂风终结者","en":"Gust Buster","tier":2,"atk":499,"hp":3871},{"id":"fRein","ch":"ma","chCN":"玛丽","cn":"魔无止境","en":"Spell-Bent","tier":2,"atk":499,"hp":3871},{"id":"lRegent","ch":"ma","chCN":"玛丽","cn":"黑马王者","en":"Dark Horse","tier":2,"atk":573,"hp":3485},{"id":"cCustodian","ch":"ma","chCN":"玛丽","cn":"彗星守护者","en":"Comet Custodian","tier":3,"atk":617,"hp":3753},{"id":"sSeeker","ch":"ma","chCN":"玛丽","cn":"无情之人","en":"Heartless","tier":3,"atk":617,"hp":3753},{"id":"sSeraph","ch":"ma","chCN":"玛丽","cn":"无限狂妄","en":"Megalomaniac","tier":3,"atk":457,"hp":4586},{"id":"mMalice","ch":"ma","chCN":"玛丽","cn":"茶言愠色","en":"Mad Malice","tier":3,"atk":617,"hp":3753},{"id":"iHot","ch":"va","chCN":"瓦仑婷","cn":"冰火双重天","en":"Icy Hot","tier":0,"atk":491,"hp":2670},{"id":"scrub","ch":"va","chCN":"瓦仑婷","cn":"实习医生","en":"Scrub","tier":0,"atk":429,"hp":2966},{"id":"hFiend","ch":"va","chCN":"瓦仑婷","cn":"万圣邪魔","en":"Hallow Fiend","tier":1,"atk":532,"hp":2874},{"id":"oMai","ch":"va","chCN":"瓦仑婷","cn":"不尸火舞","en":"Oh Mai","tier":1,"atk":532,"hp":2874},{"id":"gShift","ch":"va","chCN":"瓦仑婷","cn":"墓地班次","en":"Graveyard Shift","tier":1,"atk":396,"hp":3514},{"id":"kJoy","ch":"va","chCN":"瓦仑婷","cn":"扫兴专家","en":"Kill Joy","tier":1,"atk":464,"hp":3194},{"id":"sGeneral","ch":"va","chCN":"瓦仑婷","cn":"军医总监","en":"Surgeon General","tier":2,"atk":573,"hp":3097},{"id":"sKill","ch":"va","chCN":"瓦仑婷","cn":"寂静暗杀","en":"Silent Kill","tier":2,"atk":499,"hp":3440},{"id":"lHope","ch":"va","chCN":"瓦仑婷","cn":"最后的希望","en":"Last Hope","tier":2,"atk":425,"hp":3783},{"id":"pTech","ch":"va","chCN":"瓦仑婷","cn":"炎武师","en":"Pyro-Technique","tier":2,"atk":499,"hp":3440},{"id":"lSick","ch":"va","chCN":"瓦仑婷","cn":"相思成疾","en":"Lovesick","tier":2,"atk":499,"hp":3440},{"id":"fFang","ch":"va","chCN":"瓦仑婷","cn":"终极白牙","en":"Final Fang","tier":2,"atk":573,"hp":3097},{"id":"aTach","ch":"va","chCN":"瓦仑婷","cn":"超光速级","en":"Superluminal","tier":2,"atk":499,"hp":3440},{"id":"sSold","ch":"va","chCN":"瓦仑婷","cn":"六翼天兵","en":"Seraph Soldier","tier":3,"atk":538,"hp":3704},{"id":"wWork","ch":"va","chCN":"瓦仑婷","cn":"出击杀手","en":"Wetwork","tier":3,"atk":538,"hp":3704},{"id":"aGreed","ch":"va","chCN":"瓦仑婷","cn":"刺客之贪婪","en":"Assassin's Greed","tier":3,"atk":458,"hp":4074},{"id":"nDeath","ch":"va","chCN":"瓦仑婷","cn":"死生纪元","en":"Near Death","tier":3,"atk":617,"hp":3335},{"id":"tChic","ch":"va","chCN":"瓦仑婷","cn":"秘密伪装","en":"Très Chic","tier":3,"atk":617,"hp":3335},{"id":"salty","ch":"um","chCN":"紫伞","cn":"小心眼","en":"Salty","tier":0,"atk":632,"hp":2334},{"id":"freshHeir","ch":"um","chCN":"紫伞","cn":"新鲜继承人","en":"Fresh Heir","tier":0,"atk":548,"hp":2594},{"id":"puddlePirate","ch":"um","chCN":"紫伞","cn":"水坑海盗","en":"Puddle Pirate","tier":1,"atk":589,"hp":2794},{"id":"roseTinted","ch":"um","chCN":"紫伞","cn":"粉色玫瑰","en":"Rose-Tinted","tier":1,"atk":501,"hp":3077},{"id":"candyCrusher","ch":"um","chCN":"紫伞","cn":"糖果粉碎者","en":"Candy Crusher","tier":1,"atk":589,"hp":2794},{"id":"wildChild","ch":"um","chCN":"紫伞","cn":"野孩子","en":"Wild Child","tier":1,"atk":677,"hp":2514},{"id":"spaceCase","ch":"um","chCN":"紫伞","cn":"呆看太空","en":"Space Case","tier":2,"atk":636,"hp":3011},{"id":"wunderKind","ch":"um","chCN":"紫伞","cn":"奇妙孩童","en":"Wunderkind","tier":2,"atk":731,"hp":2710},{"id":"LLure","ch":"um","chCN":"紫伞","cn":"幸运诱饵","en":"Lucky Lure","tier":2,"atk":579,"hp":3311},{"id":"pPlunder","ch":"um","chCN":"紫伞","cn":"殿堂偷心者","en":"Palace Plunderer","tier":2,"atk":636,"hp":3011},{"id":"fullSail","ch":"um","chCN":"紫伞","cn":"潮汐旅行者","en":"Tidal Traveler","tier":2,"atk":579,"hp":3311},{"id":"pKid","ch":"um","chCN":"紫伞","cn":"通灵少女","en":"Psykid","tier":2,"atk":731,"hp":2710},{"id":"wishfulEater","ch":"um","chCN":"紫伞","cn":"吃心妄想","en":"Death Wish","tier":3,"atk":685,"hp":2919},{"id":"littleSister","ch":"um","chCN":"紫伞","cn":"天使制造者","en":"Angel Maker","tier":3,"atk":624,"hp":3566},{"id":"gGremlin","ch":"um","chCN":"紫伞","cn":"浮夸小鬼","en":"Garish Gremlin","tier":3,"atk":685,"hp":2919},{"id":"reigningChamp","ch":"um","chCN":"紫伞","cn":"雨打芭蕉","en":"Raining Champ","tier":3,"atk":624,"hp":3566},{"id":"eagerDeceiver","ch":"um","chCN":"紫伞","cn":"饥渴欺诈者","en":"Eager Deceiver","tier":3,"atk":685,"hp":3242},{"id":"rCopy_","ch":"fu","chCN":"芙库尔","cn":"山寨货","en":"Rough Copy","tier":0,"atk":491,"hp":2594},{"id":"iTwin","ch":"fu","chCN":"芙库尔","cn":"炼狱双胞胎","en":"Infernal Twin","tier":0,"atk":556,"hp":2334},{"id":"twist","ch":"fu","chCN":"芙库尔","cn":"变体蜥蜴","en":"Chameleon Twist","tier":1,"atk":448,"hp":3077},{"id":"eEcho","ch":"fu","chCN":"芙库尔","cn":"恐惧伪影","en":"Feared Faux","tier":1,"atk":608,"hp":2514},{"id":"souls","ch":"fu","chCN":"芙库尔","cn":"灵魂姐妹","en":"Souls Sister","tier":1,"atk":608,"hp":2514},{"id":"rain","ch":"fu","chCN":"芙库尔","cn":"雨中影","en":"Rain Shadow","tier":1,"atk":528,"hp":2794},{"id":"hBelle","ch":"fu","chCN":"芙库尔","cn":"地狱贝儿","en":"Hell's Belle","tier":2,"atk":569,"hp":3011},{"id":"pThread","ch":"fu","chCN":"芙库尔","cn":"幻影螺纹","en":"Phantom Threads","tier":2,"atk":655,"hp":2710},{"id":"nTerr","ch":"fu","chCN":"芙库尔","cn":"暗夜惊魂","en":"Night Terror","tier":2,"atk":569,"hp":3011},{"id":"feath","ch":"fu","chCN":"芙库尔","cn":"羽状利刃","en":"Feathered Edges","tier":2,"atk":484,"hp":3311},{"id":"fPower","ch":"fu","chCN":"芙库尔","cn":"花之力量","en":"Flower Power","tier":2,"atk":484,"hp":3311},{"id":"vaporW","ch":"fu","chCN":"芙库尔","cn":"蒸汽波恶女","en":"Vaporwave Vixen","tier":2,"atk":569,"hp":3011},{"id":"sImage","ch":"fu","chCN":"芙库尔","cn":"双重自我","en":"Splitting Image","tier":3,"atk":521,"hp":3568},{"id":"teto","ch":"fu","chCN":"芙库尔","cn":"回音偶像","en":"Idol Echo","tier":3,"atk":613,"hp":3242},{"id":"puppet","ch":"fu","chCN":"芙库尔","cn":"暗影傀儡","en":"Shadow Puppet","tier":3,"atk":812,"hp":2627},{"id":"dDemon","ch":"fu","chCN":"芙库尔","cn":"梦魇恶魔","en":"Dream Demon","tier":3,"atk":706,"hp":2919},{"id":"aComp","ch":"fu","chCN":"芙库尔","cn":"焦虑狂魔","en":"Apex Complex","tier":3,"atk":706,"hp":2919},{"id":"trueself","ch":"fu","chCN":"芙库尔","cn":"真我","en":"True Self","tier":3,"atk":812,"hp":2627},{"id":"tMett","ch":"pw","chCN":"苦痛刃者","cn":"扭曲铁念","en":"Twisted Mettle","tier":0,"atk":517,"hp":2449},{"id":"rusty","ch":"pw","chCN":"苦痛刃者","cn":"生锈血腥","en":"Rusty","tier":0,"atk":608,"hp":2225},{"id":"fFriday","ch":"pw","chCN":"苦痛刃者","cn":"周五杀手","en":"Freaky Friday","tier":1,"atk":753,"hp":2157},{"id":"sApart","ch":"pw","chCN":"苦痛刃者","cn":"四分五裂","en":"Sawed Apart","tier":1,"atk":653,"hp":2395},{"id":"bDrive","ch":"pw","chCN":"苦痛刃者","cn":"捐血义工","en":"Blood Drive","tier":1,"atk":653,"hp":2395},{"id":"rAppr","ch":"pw","chCN":"苦痛刃者","cn":"狂者降临","en":"Rage Appropriate","tier":1,"atk":556,"hp":2634},{"id":"tRant","ch":"pw","chCN":"苦痛刃者","cn":"丧尸病狂","en":"Tyrannical","tier":2,"atk":809,"hp":2322},{"id":"bKill","ch":"pw","chCN":"苦痛刃者","cn":"扫兴黄蜂","en":"Buzzkill","tier":2,"atk":809,"hp":2322},{"id":"bCold","ch":"pw","chCN":"苦痛刃者","cn":"撕咬之寒","en":"Biting Cold","tier":2,"atk":599,"hp":2837},{"id":"gFan","ch":"pw","chCN":"苦痛刃者","cn":"死神粉丝","en":"Grim Fan","tier":2,"atk":704,"hp":2580},{"id":"fFly","ch":"pw","chCN":"苦痛刃者","cn":"萤火虫","en":"Firefly","tier":2,"atk":599,"hp":2837},{"id":"rNerv","ch":"pw","chCN":"苦痛刃者","cn":"铁音战士","en":"Raw Nerv","tier":2,"atk":704,"hp":2580},{"id":"wCrawler","ch":"pw","chCN":"苦痛刃者","cn":"挂网侠","en":"Web Crawler","tier":3,"atk":645,"hp":3056},{"id":"fTrap","ch":"pw","chCN":"苦痛刃者","cn":"捕蝇者","en":"Fly Trap","tier":3,"atk":872,"hp":2501},{"id":"nMance","ch":"pw","chCN":"苦痛刃者","cn":"神经术师","en":"Neuromancer","tier":3,"atk":758,"hp":2778},{"id":"rCord","ch":"pw","chCN":"苦痛刃者","cn":"紧急脱险","en":"Ripcord","tier":3,"atk":758,"hp":2778},{"id":"mMen","ch":"pw","chCN":"苦痛刃者","cn":"覆面恶徒","en":"Masked Menace","tier":3,"atk":645,"hp":3056},{"id":"fEnds","ch":"fi","chCN":"菲莉亚","cn":"发尾分叉","en":"Frayed Ends","tier":0,"atk":556,"hp":2334},{"id":"bHDay","ch":"fi","chCN":"菲莉亚","cn":"头发凌乱","en":"Bad Hair Day","tier":0,"atk":491,"hp":2594},{"id":"cChaser","ch":"fi","chCN":"菲莉亚","cn":"循踪神探","en":"Clue Chaser","tier":1,"atk":528,"hp":2794},{"id":"rStar","ch":"fi","chCN":"菲莉亚","cn":"滚石明星","en":"Rock Star","tier":1,"atk":448,"hp":3077},{"id":"bMFrosty","ch":"fi","chCN":"菲莉亚","cn":"白霜小姐","en":"Bad Ms Frosty","tier":1,"atk":528,"hp":2794},{"id":"hAppar","ch":"fi","chCN":"菲莉亚","cn":"金发继承人","en":"Hair Apparent","tier":1,"atk":608,"hp":2514},{"id":"sTipper","ch":"fi","chCN":"菲莉亚","cn":"倾斜天平","en":"Scale Tipper","tier":2,"atk":484,"hp":3311},{"id":"iThreat","ch":"fi","chCN":"菲莉亚","cn":"偶像威胁","en":"Idol Threat","tier":2,"atk":655,"hp":2710},{"id":"cScout","ch":"fi","chCN":"菲莉亚","cn":"卷发女童军","en":"Curl Scout","tier":2,"atk":569,"hp":3011},{"id":"pWeave","ch":"fi","chCN":"菲莉亚","cn":"邪虫编发","en":"Parasite Weave","tier":2,"atk":569,"hp":3011},{"id":"wSwept","ch":"fi","chCN":"菲莉亚","cn":"风中飞扬","en":"Windswept","tier":2,"atk":655,"hp":2710},{"id":"dLocks","ch":"fi","chCN":"菲莉亚","cn":"骇人发绺","en":"Dread Locks","tier":2,"atk":484,"hp":3311},{"id":"mCurl","ch":"fi","chCN":"菲莉亚","cn":"魔力卷发","en":"Magicurl","tier":2,"atk":655,"hp":2710},{"id":"djFriz","ch":"fi","chCN":"菲莉亚","cn":"吉恩·弗里兹","en":"Djinn Frizz","tier":3,"atk":812,"hp":2627},{"id":"sForce","ch":"fi","chCN":"菲莉亚","cn":"吹毛利刃","en":"Shear Force","tier":3,"atk":521,"hp":3568},{"id":"cCutter","ch":"fi","chCN":"菲莉亚","cn":"断斩红少女","en":"Class Cutter","tier":3,"atk":706,"hp":2919},{"id":"bStreak","ch":"fi","chCN":"菲莉亚","cn":"蓝色瞬影","en":"Blue Streak","tier":3,"atk":706,"hp":2919},{"id":"cStones","ch":"be","chCN":"贝武夫","cn":"冷石","en":"Cold Stones","tier":0,"atk":632,"hp":2670},{"id":"uDog","ch":"be","chCN":"贝武夫","cn":"劣势狗","en":"Underdog","tier":0,"atk":548,"hp":2966},{"id":"nOne","ch":"be","chCN":"贝武夫","cn":"头号人物","en":"Number One","tier":1,"atk":501,"hp":3514},{"id":"wresX","ch":"be","chCN":"贝武夫","cn":"武者X","en":"Wrestler X","tier":1,"atk":677,"hp":2874},{"id":"fFav","ch":"be","chCN":"贝武夫","cn":"粉丝最爱","en":"Fan Favorite","tier":1,"atk":677,"hp":2874},{"id":"hMan","ch":"be","chCN":"贝武夫","cn":"霸气男","en":"Hype Man","tier":1,"atk":589,"hp":3194},{"id":"cGuy","ch":"be","chCN":"贝武夫","cn":"冷面酷哥","en":"Chill Guy","tier":2,"atk":540,"hp":3783},{"id":"wWarr","ch":"be","chCN":"贝武夫","cn":"周末战士","en":"Weekend Warrior","tier":2,"atk":540,"hp":3783},{"id":"wBane","ch":"be","chCN":"贝武夫","cn":"恶狼","en":"Wulfsbane","tier":2,"atk":731,"hp":3097},{"id":"pTalk","ch":"be","chCN":"贝武夫","cn":"枕边私语","en":"Pillow Talk","tier":2,"atk":636,"hp":3440},{"id":"pBall","ch":"be","chCN":"贝武夫","cn":"比克大球王","en":"Pickle Baller","tier":2,"atk":636,"hp":3440},{"id":"fFight","ch":"be","chCN":"贝武夫","cn":"自由斗士","en":"Freedom Fighter","tier":2,"atk":731,"hp":3097},{"id":"dBrawl","ch":"be","chCN":"贝武夫","cn":"诛龙者","en":"Dragon Brawler","tier":2,"atk":636,"hp":3440},{"id":"bKing","ch":"be","chCN":"贝武夫","cn":"兽王","en":"Beast King","tier":3,"atk":685,"hp":3704},{"id":"bYaga","ch":"be","chCN":"贝武夫","cn":"芭芭雅嘎","en":"Baba Yaga","tier":3,"atk":788,"hp":3335},{"id":"sBite","ch":"be","chCN":"贝武夫","cn":"蛇咬","en":"Snake Bite","tier":3,"atk":788,"hp":3335},{"id":"oGre","ch":"be","chCN":"贝武夫","cn":"超凡绿怪","en":"Ogre Achiever","tier":3,"atk":582,"hp":4074},{"id":"dMight","ch":"be","chCN":"贝武夫","cn":"黑力士","en":"Dark Might","tier":3,"atk":685,"hp":3704},{"id":"uStudy","ch":"ce","chCN":"赛蕾贝拉","cn":"后补演员","en":"Understudy","tier":0,"atk":548,"hp":3338},{"id":"hStrong","ch":"ce","chCN":"赛蕾贝拉","cn":"头硬","en":"Headstrong","tier":0,"atk":632,"hp":3003},{"id":"toad","ch":"ce","chCN":"赛蕾贝拉","cn":"勇者蛙","en":"Toad Warrior","tier":1,"atk":677,"hp":3235},{"id":"bTop","ch":"ce","chCN":"赛蕾贝拉","cn":"大块头","en":"Big Top","tier":1,"atk":501,"hp":3955},{"id":"goliath","ch":"ce","chCN":"赛蕾贝拉","cn":"磐石哨兵","en":"Stone Sentinel","tier":1,"atk":501,"hp":3955},{"id":"gMatt","ch":"ce","chCN":"赛蕾贝拉","cn":"脑灰质","en":"Gray Matter","tier":1,"atk":589,"hp":3594},{"id":"sGiver","ch":"ce","chCN":"赛蕾贝拉","cn":"吓唬专员","en":"Scare Giver","tier":2,"atk":636,"hp":3871},{"id":"hQuin","ch":"ce","chCN":"赛蕾贝拉","cn":"小丑女","en":"Harlequin","tier":2,"atk":731,"hp":3483},{"id":"aForce","ch":"ce","chCN":"赛蕾贝拉","cn":"武装臂队","en":"Armed Forces","tier":2,"atk":540,"hp":4259},{"id":"cMind","ch":"ce","chCN":"赛蕾贝拉","cn":"犯罪首脑","en":"Criminal Mind","tier":2,"atk":731,"hp":3483},{"id":"bFreeze","ch":"ce","chCN":"赛蕾贝拉","cn":"脑冻","en":"Brain Freeze","tier":2,"atk":636,"hp":3871},{"id":"bRina","ch":"ce","chCN":"赛蕾贝拉","cn":"芭蕾舞者","en":"Bellarina","tier":2,"atk":731,"hp":3483},{"id":"bGlam","ch":"ce","chCN":"赛蕾贝拉","cn":"闪击魅力","en":"Blitz & Glamour","tier":2,"atk":636,"hp":3871},{"id":"sSpang","ch":"ce","chCN":"赛蕾贝拉","cn":"星条战士","en":"Star-Spangled","tier":3,"atk":582,"hp":4586},{"id":"mekaStar","ch":"ce","chCN":"赛蕾贝拉","cn":"智械之星","en":"Mekastar","tier":3,"atk":788,"hp":3753},{"id":"cCyclone","ch":"ce","chCN":"赛蕾贝拉","cn":"血红旋风","en":"Crimson Cyclone","tier":3,"atk":685,"hp":4169},{"id":"hHanded","ch":"ce","chCN":"赛蕾贝拉","cn":"重肘击","en":"Heavy Handed","tier":3,"atk":685,"hp":4169},{"id":"hReign","ch":"pa","chCN":"铁伞","cn":"暴雨梨花","en":"Heavy Reign","tier":0,"atk":491,"hp":2966},{"id":"shelt","ch":"pa","chCN":"铁伞","cn":"遮风避雨","en":"Sheltered","tier":0,"atk":491,"hp":2966},{"id":"dProne","ch":"pa","chCN":"铁伞","cn":"危险亲和","en":"Danger-Prone","tier":1,"atk":608,"hp":2874},{"id":"iLeague","ch":"pa","chCN":"铁伞","cn":"常春藤盟","en":"Ivy League","tier":1,"atk":608,"hp":2874},{"id":"sOps","ch":"pa","chCN":"铁伞","cn":"暗影特工","en":"Shadow Ops","tier":1,"atk":448,"hp":3514},{"id":"nEgrets","ch":"pa","chCN":"铁伞","cn":"黑鹭无悔","en":"No Egrets","tier":1,"atk":528,"hp":3194},{"id":"pPride","ch":"pa","chCN":"铁伞","cn":"公主傲娘","en":"Princess Pride","tier":2,"atk":484,"hp":3783},{"id":"iDom","ch":"pa","chCN":"铁伞","cn":"号令权者","en":"Indomitable","tier":2,"atk":484,"hp":3783},{"id":"hRuler","ch":"pa","chCN":"铁伞","cn":"王室公主","en":"High Ruler","tier":2,"atk":484,"hp":3783},{"id":"sCross","ch":"pa","chCN":"铁伞","cn":"薄命星辰","en":"Star-Crossed","tier":2,"atk":569,"hp":3440},{"id":"rBlonde","ch":"pa","chCN":"铁伞","cn":"金发公主","en":"Regally Blonde","tier":2,"atk":569,"hp":3440},{"id":"bigSister","ch":"pa","chCN":"铁伞","cn":"铁娘子","en":"Iron Matron","tier":2,"atk":655,"hp":3097},{"id":"prime","ch":"pa","chCN":"铁伞","cn":"银河战士","en":"Primed","tier":2,"atk":655,"hp":3097},{"id":"sSalt","ch":"pa","chCN":"铁伞","cn":"夏日雨衣","en":"Summer Salt","tier":3,"atk":706,"hp":3335},{"id":"bShell","ch":"pa","chCN":"铁伞","cn":"天生尤物","en":"Bombshell","tier":3,"atk":613,"hp":3704},{"id":"wBorne","ch":"pa","chCN":"铁伞","cn":"梦中女孩","en":"Dream Girl","tier":3,"atk":613,"hp":3704},{"id":"rGing","ch":"pa","chCN":"铁伞","cn":"红发赴险者","en":"Risky Ginger","tier":3,"atk":613,"hp":3704},{"id":"bBelle","ch":"pa","chCN":"铁伞","cn":"豪侠佳丽","en":"Locked In","tier":3,"atk":613,"hp":3704},{"id":"trigger","ch":"bd","chCN":"黑色大丽花","cn":"尚战少女","en":"Trigger Happy","tier":0,"atk":491,"hp":3338},{"id":"goldG","ch":"bd","chCN":"黑色大丽花","cn":"金枪人","en":"Golden Gunner","tier":0,"atk":556,"hp":3003},{"id":"lethalW","ch":"bd","chCN":"黑色大丽花","cn":"机甲杀手","en":"Lethal Weapon","tier":1,"atk":448,"hp":3955},{"id":"dame","ch":"bd","chCN":"黑色大丽花","cn":"毁灭骑士","en":"Dame Slayer","tier":1,"atk":528,"hp":3594},{"id":"bHazard","ch":"bd","chCN":"黑色大丽花","cn":"生物危害","en":"Biohazard","tier":1,"atk":528,"hp":3594},{"id":"soulC","ch":"bd","chCN":"黑色大丽花","cn":"碎魂者","en":"Soul Crusher","tier":1,"atk":608,"hp":3233},{"id":"sHuntress","ch":"bd","chCN":"黑色大丽花","cn":"星恒猎手","en":"Stellar Huntress","tier":2,"atk":484,"hp":4259},{"id":"martialO","ch":"bd","chCN":"黑色大丽花","cn":"法外萝莉","en":"Martial Outlaw","tier":2,"atk":655,"hp":3483},{"id":"psyco","ch":"bd","chCN":"黑色大丽花","cn":"狂灵将军","en":"Psycommander","tier":2,"atk":655,"hp":3483},{"id":"unfazed","ch":"bd","chCN":"黑色大丽花","cn":"矿甲战士","en":"Unfazed","tier":2,"atk":569,"hp":3871},{"id":"wildH","ch":"bd","chCN":"黑色大丽花","cn":"绯红骑手","en":"Red Rider","tier":2,"atk":569,"hp":3871},{"id":"corrosive","ch":"bd","chCN":"黑色大丽花","cn":"饮蚀特工","en":"Corrosive Agent","tier":2,"atk":484,"hp":4259},{"id":"unholy","ch":"bd","chCN":"黑色大丽花","cn":"嗜血名流","en":"Unholy Host","tier":3,"atk":521,"hp":4586},{"id":"hCaliber","ch":"bd","chCN":"黑色大丽花","cn":"女巫妖弹","en":"Hex Caliber","tier":3,"atk":613,"hp":4169},{"id":"dLocked","ch":"bd","chCN":"黑色大丽花","cn":"子弹上膛","en":"Locked 'N' Loaded","tier":3,"atk":613,"hp":4169},{"id":"furM","ch":"bd","chCN":"黑色大丽花","cn":"时尚贩子","en":"Fur Monger","tier":3,"atk":706,"hp":3753}];
-const STAT_COLOR = ['var(--atk)', 'var(--pie)', 'var(--cd)', 'var(--cr)', 'var(--eb)', 'var(--ink3)', 'var(--ink3)', 'var(--ink3)', 'var(--ink3)'];
-const STAT_NAME = ['攻击', '穿透', '暴伤', '暴击率', '元素增益', '特招冷却', '充条率', '准度', '其他功能'];
+const STAT_COLOR = ['var(--atk)', 'var(--pie)', 'var(--cd)', 'var(--cr)', 'var(--eb)', 'var(--ink3)', 'var(--ink3)', 'var(--ink3)', 'var(--ink3)', '#149166', '#3366b5', '#8b5cf6', '#927024'];
+const STAT_NAME = ['攻击', '穿透', '暴伤', '暴击率', '元素增益', '特招冷却', '充条率', '准度', '其他功能', '生命%', '防御', '暴击抗性', 'Debuff 抗性'];
 
 /* ================= UI ================= */
 const $ = s => document.querySelector(s);
 const fmt = n => n.toLocaleString('zh-CN', {maximumFractionDigits: 0});
 const fmt1 = n => n.toLocaleString('zh-CN', {maximumFractionDigits: 1});
 
-let crMode = 'full', pieMode = 'full', planMode = 'fixed';
+let crMode = 'full', pieMode = 'full', planMode = 'fixed', objective = 'attack';
 const PLAN_MODES = ['fixed', 'free', 'retake'];
 const PLAN_NAMES = { fixed: '固定点数', free: '自由分配', retake: '现有配装微调' };
 let curVariant = null;
@@ -831,9 +958,17 @@ function updateBase() {
   const hp  = Math.ceil(curVariant.hp  * (tree ? 1.5 : 1) * 12.8);
   $('#baseAtkV').innerHTML = fmt(atk) + '<small>ATK</small>';
   $('#baseHpV').innerHTML = fmt(hp) + '<small>HP</small>';
-  $('#baseLbl').textContent = !tree
+  const defense = objective === 'defense';
+  $('#baseDefV').textContent = tree ? '15%' : '0%';
+  $('#baseDefBox').classList.toggle('hidden', !defense);
+  $('#treeDetails').textContent = defense
+    ? '（基础生命 +50% · 防御 +15%）' : '（攻击 +50% · 暴击率 20% · 暴伤 35%）';
+  $('#baseLbl').textContent = defense
+    ? `基础属性（钻石 60 级 · ${tree ? '满技能树' : '无技能树'}）`
+    : !tree
     ? '基础属性（钻石 60 级 · 无技能树）'
     : (noCrit ? '基础属性（钻石 60 级 · 满技能树 · 无爆分支，攻击 +34%）' : '基础属性（钻石 60 级 · 满技能树 +50%）');
+  $('#noCritChk').classList.toggle('hidden', defense);
   $('#noCritChk').style.opacity = tree ? 1 : .35;
   $('#noCrit').disabled = !tree;
 }
@@ -937,7 +1072,32 @@ function bindSeg(sel, onPick) {
     onPick(b.dataset.v);
   });
 }
+function syncAccuracy() {
+  $('#accWrap').classList.toggle('hidden', !$('#useAccuracy').checked);
+}
+
+function selectObjective(value) {
+  if (value !== objective) {
+    stopRun?.();
+    clearRetakeResult();
+    $('#out').style.display = 'none';
+  }
+  objective = value;
+  const defense = value === 'defense';
+  $('#attackFields').classList.toggle('hidden', defense);
+  $('#attackRules').classList.toggle('hidden', defense);
+  $('#defenseFields').classList.toggle('hidden', !defense);
+  $('#defenseRules').classList.toggle('hidden', !defense);
+  $('#retakeTargetChoice').classList.toggle('hidden', defense);
+  $('#retakeModeHint').textContent = defense
+    ? '每档保留点数和硬锁，按右侧防御目标筛选。现状始终可对照。'
+    : '锁定的词条会随点数一起保留。勾选达标筛选时，右侧的严格暴击率条件也会生效。';
+  updateBase();
+  syncAccuracy();
+}
+
 bindSeg('#modeSeg', selectPlanMode);
+bindSeg('#objectiveSeg', selectObjective);
 bindSeg('#crSeg', v => {
   crMode = v;
   $('#crCustWrap').classList.toggle('hidden', v !== 'custom');
@@ -995,16 +1155,23 @@ function collect() {
   // Each point adds at most 3%, plus at most 12% in initial lines per move.
   const maximumTotal = moves.reduce((sum, move) => sum + 12 + 3 * move.pts.reduce((a, b) => a + b, 0), 0);
   if (!Number.isSafeInteger(maximumTotal)) throw new Error('招式总点数超出了可精确计算的数值范围。');
-  const inputs = ['#combatAtk', '#enrage', '#enemyDef'];
-  if (crMode === 'custom') inputs.push('#crCust');
+  const defense = objective === 'defense';
+  const useAccuracy = $('#useAccuracy').checked;
+  const inputs = defense ? ['#enemyPierce', '#enemyCR', '#enemyCD', '#defTarget', '#resTarget']
+    : ['#combatAtk', '#enrage', '#enemyDef'];
+  if (defense && useAccuracy) inputs.push('#accTarget');
+  if (!defense && crMode === 'custom') inputs.push('#crCust');
+  if (!defense && pieMode === 'custom') inputs.push('#pieCust');
   if (planMode === 'retake') inputs.push('#retakeTolerance');
-  if (pieMode === 'custom') inputs.push('#pieCust');
-  if (inputs.some(sel => !$(sel).validity.valid)) throw new Error('请检查优化目标和局内加成的数值范围。');
+  if (inputs.some(sel => !$(sel).validity.valid || !Number.isFinite(+$(sel).value))) throw new Error('请检查优化目标和局内加成的数值范围。');
   return {
-    tree, noCritTree, baseAtk, enemyDef, crTarget, pierceTarget, moves, variant: curVariant.cn,
+    objective, tree, noCritTree, baseAtk, baseHp: Math.ceil(curVariant.hp * (tree ? 1.5 : 1) * 12.8),
+    enemyDef, crTarget, pierceTarget, moves, variant: curVariant.cn,
+    enemyPierce: +$('#enemyPierce').value, enemyCR: +$('#enemyCR').value, enemyCD: +$('#enemyCD').value,
+    defTarget: +$('#defTarget').value, resTarget: +$('#resTarget').value, useAccuracy, accTarget: +$('#accTarget').value,
     useEB: $('#useEB').checked, mode: planMode, free: planMode === 'free', crStrict: $('#crStrict').checked,
     costMetric: $('#costMetric').value, keepGuest: $('#keepGuest').checked,
-    requireRetakeTargets: $('#requireRetakeTargets').checked,
+    requireRetakeTargets: defense || $('#requireRetakeTargets').checked,
     tolerance: +$('#retakeTolerance').value,
     combatAtk: +$('#combatAtk').value, enrage: +$('#enrage').value,
   };
@@ -1103,6 +1270,8 @@ function formatGain(damage, baseline) {
   return `${change >= -1e-8 ? '+' : '−'}${fmt1(Math.abs(change))}%`;
 }
 
+const resultScore = plan => plan?.ehp ?? plan?.damage;
+
 function renderRetake(index) {
   const { result, c } = lastRetake;
   const { baseline, tiers } = result;
@@ -1110,25 +1279,29 @@ function renderRetake(index) {
   const steps = c.costMetric === 'steps';
   const unit = steps ? '步' : '处';
   const tolerance = $('#retakeTolerance').validity.valid ? +$('#retakeTolerance').value : c.tolerance;
-  const recommended = ceiling ? tiers.findIndex(plan => plan && plan.damage >= ceiling.damage * (1 - tolerance / 100) - 1e-7) : -1;
+  const base = resultScore(baseline);
+  const peak = resultScore(ceiling);
+  const recommended = ceiling ? tiers.findIndex(plan => resultScore(plan) >= peak * (1 - tolerance / 100) - 1e-7) : -1;
   const selected = index ?? recommended;
-  const separateBaseline = !tiers[0] || Math.abs(tiers[0].damage - baseline.damage) > 1e-7;
-  const ninetyPercent = ceiling && ceiling.damage > baseline.damage + 1e-7
-    ? tiers.findIndex(tier => tier && tier.damage >= baseline.damage + .9 * (ceiling.damage - baseline.damage) - 1e-7) : -1;
+  const separateBaseline = !tiers[0] || Math.abs(resultScore(tiers[0]) - base) > 1e-7;
+  const ninetyPercent = peak > base + 1e-7
+    ? tiers.findIndex(tier => resultScore(tier) >= base + .9 * (peak - base) - 1e-7) : -1;
   const plan = tiers[selected] || baseline;
   lastRetake.selected = selected;
-  const baselineLabel = result.incomplete ? '0 改估算（含补齐）' : '当前期望伤害';
+  const defense = c.objective === 'defense';
+  const baselineLabel = result.incomplete ? '0 改估算（含补齐）' : defense ? '当前 EHP' : '当前期望伤害';
+  const peakLabel = defense ? '达标 EHP 极限' : c.requireRetakeTargets ? '达标伤害极限' : '理论极限';
   $('#retakeSummary').innerHTML = [
-    [baselineLabel, baseline.damage, ''],
-    ['选中档位', plan.damage, formatGain(plan.damage, baseline.damage)],
-    [c.requireRetakeTargets ? '达标伤害极限' : '理论极限', ceiling?.damage, ceiling ? formatGain(ceiling.damage, baseline.damage) : '无达标方案'],
+    [baselineLabel, base, ''],
+    ['选中档位', resultScore(plan), formatGain(resultScore(plan), base)],
+    [peakLabel, peak, ceiling ? formatGain(peak, base) : '无达标方案'],
   ].map(([label, damage, gain]) => `<div><span>${label}</span><b>${damage == null ? '—' : fmt(damage)}</b><small>${gain}</small></div>`).join('');
   const cells = separateBaseline ? [{ index: -1, text: '现状 · 0 改' }] : [];
   tiers.forEach((tier, k) => {
     if (k === 0 && !tier) return;
     const extreme = k > 0 && k === tiers.length - 1 ? '极限 · ' : '';
     const cost = k === 0 && !separateBaseline ? '现状 · 0 改' : `${extreme}≤${k} ${unit}`;
-    const gain = (k > 0 || separateBaseline) && tier ? ` · ${formatGain(tier.damage, baseline.damage)}` : '';
+    const gain = (k > 0 || separateBaseline) && tier ? ` · ${formatGain(resultScore(tier), base)}` : '';
     const badge = k === recommended ? ' · ★ 推荐' : k === ninetyPercent ? ' · ≥90% 理论涨幅' : '';
     cells.push({ index: k, disabled: !tier, text: `${cost}${gain}${!tier ? ' · 未达标' : ''}${badge}` });
   });
@@ -1144,20 +1317,19 @@ function renderRetake(index) {
     return button;
   }));
   const rec = tiers[recommended];
-  const share = ceiling && ceiling.damage > baseline.damage + 1e-7
-    ? (rec.damage - baseline.damage) / (ceiling.damage - baseline.damage) * 100 : null;
+  const share = peak > base + 1e-7 ? (resultScore(rec) - base) / (peak - base) * 100 : null;
   const messages = [];
   if (rec) {
-    const within = ceiling.damage > 0 ? Math.max(0, (1 - rec.damage / ceiling.damage) * 100) : 0;
+    const within = peak > 0 ? Math.max(0, (1 - resultScore(rec) / peak) * 100) : 0;
     messages.push(`推荐 ${rec.cost} ${unit}，距极限 ${fmt1(within)}%${share != null ? `，拿到 ${fmt1(share)}% 的理论涨幅` : ''}。`);
   } else {
-    messages.push('当前锁定和点数下，暴击率与穿透目标无法同时达到。');
+    messages.push(defense ? '当前锁定和点数下，防御目标无法同时达到。' : '当前锁定和点数下，暴击率与穿透目标无法同时达到。');
   }
   if (ninetyPercent >= 0 && ninetyPercent !== recommended) {
     messages.push(`${tiers[ninetyPercent].cost} ${unit}即可获得至少 90% 的理论涨幅。`);
   }
   if (selected > plan.cost) messages.push(`所选档位实际只需 ${plan.cost} ${unit}。`);
-  if (result.incomplete) messages.push('未录入的词条按 0 改动补齐，当前伤害为估算值。');
+  if (result.incomplete) messages.push(`未录入的词条按 0 改动补齐，当前${defense ? ' EHP' : '伤害'}为估算值。`);
   $('#retakeHint').textContent = messages.join(' ');
   $('#retakeResults').classList.remove('hidden');
   $('#adoptPlan').classList.toggle('hidden', plan.cost === 0 && !result.incomplete);
@@ -1183,7 +1355,10 @@ function adoptRetake() {
 function render(r, c) {
   $('#out').style.display = 'block';
   const retake = c.mode === 'retake';
-  $('#outTitle').textContent = retake ? '改动性价比阶梯' : '最优分配';
+  const defense = c.objective === 'defense';
+  $('#primaryResultLabel').textContent = defense ? '最终生命 HP' : '局内攻击 ATK';
+  $('#scoreResultLabel').textContent = defense ? '有效生命值 EHP' : '期望伤害 / 次';
+  $('#outTitle').textContent = retake ? '改动性价比阶梯' : defense ? '最佳防御分配' : '最优分配';
   $('#outTag').textContent = r.feasible ? '已满足配装目标' : '配装目标未同时达成';
   const planBox = $('#planBox');
   planBox.innerHTML = '';
@@ -1214,10 +1389,13 @@ function render(r, c) {
     planBox.appendChild(el);
   }
 
-  // 属性条
+  if (defense) {
+    renderDefense(r, c, shareRows);
+    return;
+  }
+
   const pieCapUsed = Math.min(c.pierceTarget, c.enemyDef);
   const crCapUsed = Math.min(c.crTarget, 100);
-  const maxRef = Math.max(r.atkPct, r.piercePct, r.cdPct, r.crPct, r.ebPct || 0, 100);
   const bars = [
     { k: '攻击 ATK%', v: r.atkPct, cap: null, color: 'var(--atk)' },
     { k: '穿透 Piercing', v: r.piercePct, cap: pieCapUsed > 0 ? pieCapUsed : 0, color: 'var(--pie)' },
@@ -1225,15 +1403,7 @@ function render(r, c) {
     { k: '暴击率 Crit Rate', v: r.crPct, cap: crCapUsed > 0 ? crCapUsed : 0, color: 'var(--cr)' },
   ];
   if (r.ebPct > 0) bars.push({ k: '元素增益 Element Bonus', v: r.ebPct, cap: null, color: 'var(--eb)' });
-  $('#barsBox').innerHTML = bars.map(b => {
-    const w = Math.min(100, b.v / maxRef * 100);
-    const over = b.cap != null && (b.cap > 0 ? b.v > b.cap + 3.01 : false);
-    return `<div class="bar">
-      <div class="top"><span class="k"><i style="width:7px;height:7px;border-radius:50%;background:${b.color};display:inline-block"></i>${b.k}</span>
-      <span class="v" style="color:${over ? 'var(--warn)' : 'var(--ink)'}">${fmt1(b.v)}%${over ? ' ⚠' : ''}</span></div>
-      <div class="track"><div class="fill" style="width:${w}%;background:${b.color}"></div></div>
-    </div>`;
-  }).join('');
+  renderBars(bars);
 
   $('#dmgAtk').textContent = fmt(r.finalAtk);
   $('#dmgDps').textContent = fmt(r.damage);
@@ -1272,10 +1442,58 @@ function render(r, c) {
   ].join('\n');
 }
 
+function renderBars(bars) {
+  const maxRef = Math.max(100, ...bars.map(bar => bar.v));
+  $('#barsBox').innerHTML = bars.map(b => {
+    const w = Math.min(100, b.v / maxRef * 100);
+    const over = b.cap != null && (b.cap > 0 ? b.v > b.cap + 3.01 : false);
+    return `<div class="bar">
+      <div class="top"><span class="k"><i style="width:7px;height:7px;border-radius:50%;background:${b.color};display:inline-block"></i>${b.k}</span>
+      <span class="v" style="color:${over ? 'var(--warn)' : 'var(--ink)'}">${fmt1(b.v)}%${over ? ' ⚠' : ''}</span></div>
+      <div class="track"><div class="fill" style="width:${w}%;background:${b.color}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function renderDefense(r, c, rows) {
+  const bars = [
+    { k: '生命 HP%', v: r.hpPct, color: STAT_COLOR[GUARD.HP] },
+    { k: '面板防御 DEF', v: r.defPct, color: STAT_COLOR[GUARD.DEF] },
+    { k: '招式暴击抗性', v: r.critResPct, color: STAT_COLOR[GUARD.CR_RES] },
+  ];
+  if (c.resTarget || r.resPct) bars.push({ k: 'Debuff 抗性', v: r.resPct, color: STAT_COLOR[GUARD.RES] });
+  if (c.useAccuracy || r.accPct) bars.push({ k: '准度', v: r.accPct, color: STAT_COLOR[GUARD.ACC] });
+  renderBars(bars);
+  $('#dmgAtk').textContent = fmt(r.finalHp);
+  $('#dmgDps').textContent = fmt(r.ehp);
+  const warns = [];
+  for (const [name, actual, target] of [
+    ['面板防御', r.defPct, c.defTarget], ['Debuff 抗性', r.resPct, c.resTarget],
+    ['准度', r.accPct, c.useAccuracy ? c.accTarget : 0],
+  ]) {
+    if (actual < target) warns.push(`${name} ${fmt1(actual)}%，低于目标 ${fmt1(target)}%。`);
+  }
+  if (r.free && r.free.ehp > r.ehp * 1.002) {
+    warns.push(`放开最低词条目标后，EHP 可再提升 ${fmt1((r.free.ehp / r.ehp - 1) * 100)}%。`);
+  }
+  $('#warnBox').innerHTML = warns.map(w => `<div class="warn">${w}</div>`).join('');
+  $('#noteBox').textContent = `有效防御 ${fmt1(r.effectiveDef)}% · 对手有效暴击率 ${fmt1(r.effectiveCR)}% · 技能树防御 ${r.baseDef}%`;
+  const cost = c.costMetric === 'steps' ? `最少重洗 ${r.cost} 步（含中转）` : `变动 ${r.cost} 处`;
+  lastPlan = [
+    `SGM 防御配装 · ${c.variant} · ${PLAN_NAMES[c.mode]}`,
+    ...(c.mode === 'retake' ? [cost] : []),
+    `对手穿透 ${fmt1(c.enemyPierce)}% · 暴击率 ${fmt1(c.enemyCR)}% · 暴伤 ${fmt1(c.enemyCD)}%`,
+    `最低面板防御 ${fmt1(c.defTarget)}% · Debuff 抗性 ${fmt1(c.resTarget)}%${c.useAccuracy ? ` · 准度 ${fmt1(c.accTarget)}%` : ''}`,
+    ...rows,
+    `最终生命 ${fmt(r.finalHp)} · EHP ${fmt(r.ehp)}`,
+  ].join('\n');
+}
+
+const DEFENSE_FIELDS = ['enemyPierce', 'enemyCR', 'enemyCD', 'defTarget', 'resTarget', 'useAccuracy', 'accTarget'];
 const SHARE_FIELDS = [
   'tree', 'noCrit', 'guestOn', 'useEB', 'crStrict',
   'crCust', 'pieCust', 'enemyDef', 'combatAtk', 'enrage',
-  'costMetric', 'retakeTolerance', 'keepGuest', 'requireRetakeTargets',
+  'costMetric', 'retakeTolerance', 'keepGuest', 'requireRetakeTargets', ...DEFENSE_FIELDS,
 ];
 
 function configLink() {
@@ -1283,6 +1501,7 @@ function configLink() {
     const el = $('#' + id);
     return [id, el.type === 'checkbox' ? el.checked : el.tagName === 'SELECT' ? el.value : +(id === 'enemyDef' ? el.dataset.prev ?? el.value : el.value)];
   }));
+  settings.objective = objective;
   const slots = [...document.querySelectorAll('.mv')].map(el => [
     [...el.querySelectorAll('.pt')].map(input => +input.value),
     statValues(el, '.locks select'), statValues(el, '.cur'), hardLocks(el),
@@ -1307,12 +1526,14 @@ function restoreConfig() {
     delete $('#enemyDef').dataset.prev;
     for (const field of SHARE_FIELDS) {
       const el = $('#' + field);
-      const value = settings[field];
+      const value = settings[field] ?? (DEFENSE_FIELDS.includes(field)
+        ? el.type === 'checkbox' ? el.defaultChecked : +el.defaultValue : undefined);
       if (el.type === 'checkbox') {
         if (typeof value === 'boolean') el.checked = value;
       } else if (el.tagName === 'SELECT') {
         if ([...el.options].some(option => option.value === value)) el.value = value;
-      } else if (typeof value === 'number' && value >= +el.min && value <= +el.max) el.value = value;
+      } else if (typeof value === 'number' && Number.isFinite(value) && value >= +el.min &&
+          (!el.max || value <= +el.max)) el.value = value;
     }
     $('#charSel').value = variant.ch;
     buildVars(variant.ch, id);
@@ -1337,6 +1558,8 @@ function restoreConfig() {
       });
       el.dispatchEvent(new Event('change'));
     });
+    const restoredObjective = settings.objective === 'defense' ? 'defense' : 'attack';
+    $(`#objectiveSeg button[data-v="${restoredObjective}"]`).click();
     $(`#modeSeg button[data-v="${restoredMode}"]`).click();
     $(`#crSeg button[data-v="${cr}"]`).click();
     $(`#pieSeg button[data-v="${pie}"]`).click();
@@ -1426,6 +1649,7 @@ $('#varSel').addEventListener('change', onVariantChange);
 $('#tree').addEventListener('change', updateBase);
 $('#noCrit').addEventListener('change', updateBase);
 $('#calcBtn').addEventListener('click', run);
+$('#useAccuracy').addEventListener('change', syncAccuracy);
 $('#cancelCalc').addEventListener('click', () => {
   stopRun?.();
   $('#status').textContent = '已取消计算。';
@@ -1450,7 +1674,8 @@ $('#retakeTolerance').addEventListener('input', () => {
   if (lastRetake && $('#retakeTolerance').validity.valid) renderRetake();
 });
 function invalidateRetake(event) {
-  if (planMode !== 'retake' || event.target.id === 'retakeTolerance') return;
+  if ((planMode !== 'retake' && objective !== 'defense') || event.target.id === 'retakeTolerance') return;
+  if (objective === 'defense') $('#out').style.display = 'none';
   stopRun?.();
   clearRetakeResult();
 }
