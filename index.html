@@ -354,6 +354,7 @@
         <div class="note hidden" id="defenseRules">
           <b>有效生命值 EHP</b> = 最终生命值 ÷（1 − 有效防御）÷（1 + 对手有效暴击率 × 对手暴伤）。<br>
           面板防御先封顶 50%，再扣对手穿透。暴击抗性从对手暴击率中扣除，两项最低为 0%。<br>
+          <b>默认对手</b>按 50% 穿透、100% 暴击率、110% 暴伤的高压进攻方估算；穿透打满时面板防御不再减伤，收益转向生命%、暴击抗性与 Debuff 抗性。<br>
           满技能树给基础生命 ×1.5、15% 防御。未点技能树时使用原基础生命和 0% 防御。暴击抗性、Debuff 抗性和准度的基础值均为 0%。<br>
           普通招式生命%和暴击抗性初始 6%，防御、Debuff 抗性与准度初始 3%，每点 +3%。支援嘉宾初始 2%，每点 +2%。
         </div>
@@ -411,9 +412,9 @@
 
         <div id="defenseFields" class="hidden">
           <div class="row3">
-            <div><label class="f" for="enemyPierce">对手穿透 %</label><input type="number" id="enemyPierce" min="0" max="50" value="0" required></div>
-            <div><label class="f" for="enemyCR">对手暴击率 %</label><input type="number" id="enemyCR" min="0" max="100" value="20" required></div>
-            <div><label class="f" for="enemyCD">对手暴伤 %</label><input type="number" id="enemyCD" min="0" value="35" required></div>
+            <div><label class="f" for="enemyPierce">对手穿透 %</label><input type="number" id="enemyPierce" min="0" max="50" value="50" required></div>
+            <div><label class="f" for="enemyCR">对手暴击率 %</label><input type="number" id="enemyCR" min="0" max="100" value="100" required></div>
+            <div><label class="f" for="enemyCD">对手暴伤 %</label><input type="number" id="enemyCD" min="0" value="110" required></div>
           </div>
           <div class="row" style="margin-top:12px">
             <div><label class="f" for="defTarget">最低面板防御 %</label><input type="number" id="defTarget" min="0" max="50" value="0" required></div>
@@ -622,9 +623,9 @@ function damageFactor(a, p, d, c, e, ctx) {
 function defenseContext(opt) {
   return {
     baseDef: opt.tree ? 15 : 0,
-    enemyPierce: opt.enemyPierce ?? 0,
-    enemyCR: opt.enemyCR ?? 20,
-    enemyCD: opt.enemyCD ?? 35,
+    enemyPierce: opt.enemyPierce ?? 50,
+    enemyCR: opt.enemyCR ?? 100,
+    enemyCD: opt.enemyCD ?? 110,
   };
 }
 
