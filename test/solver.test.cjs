@@ -173,3 +173,102 @@ test('free mode optimizes critical and elemental bonuses together with all three
   const defense = { ...attack, objective: 'defense', baseHp: 10_000 };
   assert.deepEqual(solve(moves, null, { ...defense, ...effects }), solve(moves, null, defense));
 });
+
+test('allowOverflow: true prioritizes full 100% CR and 50% piercing; allowOverflow: false strictly prevents overflow', () => {
+  const moves = [
+    { pts: [7, 5, 2], locks: [null, null, null] },
+    { pts: [7, 5, 2], locks: [null, null, null] },
+    { pts: [7, 5, 2], locks: [null, null, null] },
+    { pts: [7, 5, 2], locks: [null, null, null] },
+    { pts: [7, 5, 2], locks: [null, null, null] },
+  ];
+  const full = solve(moves, null, { ...attack, allowOverflow: true });
+  assert.equal(full.feasible, true);
+  assert.ok(full.crPct >= 100, `expected crPct >= 100, got ${full.crPct}`);
+  assert.ok(full.piercePct >= 50, `expected piercePct >= 50, got ${full.piercePct}`);
+
+  const noOver = solve(moves, null, { ...attack, allowOverflow: false });
+  assert.equal(noOver.feasible, true);
+  assert.equal(noOver.overflowFallback, false);
+  assert.ok(noOver.crPct <= 100, `expected crPct <= 100, got ${noOver.crPct}`);
+  assert.ok(noOver.piercePct <= 50, `expected piercePct <= 50, got ${noOver.piercePct}`);
+});
+
+test('allowOverflow: false matches exhaustive non-overflowing optimum in attack mode', () => {
+  const moves = [
+    { pts: [4, 5, 1], locks: [null, null, null] },
+    { pts: [5, 3, 2], locks: [null, null, null] },
+    { pts: [6, 4, 0], locks: [null, null, null] },
+  ];
+  const options = { ...attack, pierceTarget: 20, crTarget: 40, allowOverflow: false };
+  const result = solve(moves, null, options);
+  assert.equal(result.feasible, true);
+  assert.ok(result.piercePct <= 20, `expected piercePct <= 20, got ${result.piercePct}`);
+  assert.ok(result.crPct <= 40, `expected crPct <= 40, got ${result.crPct}`);
+
+  // Brute-force check over all non-overflowing plans meeting relaxed floor
+  const pool = [0, 1, 2, 3];
+  let best = -Infinity;
+  const rows = moves.map(m => {
+    const out = [];
+    for (const a of pool) for (const b of pool) for (const c of pool) {
+      if (a === b || b === c || a === c) continue;
+      const t = [0, 0, 0, 0, 0];
+      [a, b, c].forEach((s, i) => { t[s] = 3 * (m.pts[i] + 1) + (s === 0 ? 3 : 0); });
+      out.push(t);
+    }
+    return out;
+  });
+  for (const r0 of rows[0]) for (const r1 of rows[1]) for (const r2 of rows[2]) {
+    const t = r0.map((v, i) => v + r1[i] + r2[i]);
+    if (t[1] > 20 || 20 + t[3] > 40) continue;
+    if (t[1] < 17 || 20 + t[3] < 37) continue;
+    best = Math.max(best, damage(t, options));
+  }
+  equalDamage(result.damage, best);
+});
+
+test('defense mode: allowOverflow: true prioritizes 50% DEF; allowOverflow: false strictly prevents DEF/RES/ACC/CR_RES overflow', () => {
+  const moves = [
+    { pts: [7, 5, 2], locks: [null, null, null] },
+    { pts: [7, 5, 2], locks: [null, null, null] },
+    { pts: [7, 5, 2], locks: [null, null, null] },
+    { pts: [7, 5, 2], locks: [null, null, null] },
+    { pts: [7, 5, 2], locks: [null, null, null] },
+  ];
+  const baseDefOpt = {
+    objective: 'defense', mode: 'fixed', tree: true, baseAtk: 10_000, baseHp: 50_000,
+    enemyPierce: 50, enemyCR: 100, enemyCD: 110, defTarget: 0, resTarget: 50, useAccuracy: true, accTarget: 50,
+  };
+  const full = solve(moves, null, { ...baseDefOpt, allowOverflow: true });
+  assert.equal(full.feasible, true);
+  assert.equal(full.defPct, 50);
+  assert.equal(full.resPct, 50);
+  assert.equal(full.accPct, 50);
+
+  const noOver = solve(moves, null, { ...baseDefOpt, defTarget: 50, allowOverflow: false });
+  assert.equal(noOver.feasible, true);
+  assert.equal(noOver.overflowFallback, false);
+  // Check raw gear sums never exceed game caps
+  const raw = { 10: 15, 11: 0, 12: 0, 7: 0 };
+  for (const row of noOver.plan) {
+    for (const [stat, pts] of row) {
+      if (stat in raw) raw[stat] += 3 * (pts + 1) + (stat === 11 ? 3 : 0);
+    }
+  }
+  assert.ok(raw[10] <= 50, `DEF overflowed: ${raw[10]}`);
+  assert.ok(raw[11] <= 100, `CR_RES overflowed: ${raw[11]}`);
+  assert.ok(raw[12] <= 50, `RES overflowed: ${raw[12]}`);
+  assert.ok(raw[7] <= 50, `ACC overflowed: ${raw[7]}`);
+});
+
+test('allowOverflow: false falls back cleanly when locked moves already force overflow', () => {
+  const moves = [
+    { pts: [18, 0, 0], locks: [1, null, null] }, // locked 57% piercing > 50%
+  ];
+  const res = solve(moves, null, { ...attack, allowOverflow: false });
+  assert.ok(res);
+  assert.equal(res.overflowFallback, true);
+  assert.equal(res.feasible, false);
+  assert.equal(res.piercePct, 57);
+});

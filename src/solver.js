@@ -226,13 +226,18 @@ function createSolverEngine() {
       baseEB: opt.useEB ? 20 : 0, combatAtk: opt.combatAtk || 0, enemyDef,
       pierceCap: enemyDef > 0 ? Math.min(opt.pierceTarget, 100) : 0,
     };
+    const allowOverflow = opt.allowOverflow;
+    const noOverflow = allowOverflow === false;
+    const preferFull = allowOverflow === true;
     const guard = defenseContext(opt);
-    const defNeed = Math.max(0, (opt.defTarget ?? 0) - guard.baseDef);
-    const resNeed = opt.resTarget || 0;
-    const accNeed = opt.useAccuracy ? opt.accTarget ?? 50 : 0;
-    const defMatters = defNeed > 0 || guard.enemyPierce < 100;
+    const rawDefTarget = opt.defTarget ?? 0;
+    const rawResTarget = opt.resTarget || 0;
+    const rawAccTarget = opt.useAccuracy ? opt.accTarget ?? 50 : 0;
+    const defMatters = rawDefTarget > 0 || guard.enemyPierce < 100;
+    const resMatters = rawResTarget > 0;
+    const accMatters = rawAccTarget > 0;
     const critResMatters = guard.enemyCR > 0 && guard.enemyCD > 0;
-    const active = defense ? [defMatters, critResMatters, true, resNeed > 0, accNeed > 0]
+    const active = defense ? [defMatters, critResMatters, true, resMatters, accMatters]
       : [true, ctx.pierceCap > 0, ctx.critCap > 0, critTarget > 0, !!opt.useEB];
     const valueOf = defense ? (a, p, d) => defenseFactor(a, p, d, guard)
       : (a, p, d, c, e) => damageFactor(a, p, d, c, e, ctx);
@@ -241,7 +246,7 @@ function createSolverEngine() {
     // Include utility and inactive stats so existing lines and zero-cost plans
     // remain representable even when those stats have no value in the model.
     const pool = retake
-      ? STAT_IDS.filter(stat => !defense || stat !== GUARD.ACC || accNeed > 0)
+      ? STAT_IDS.filter(stat => !defense || stat !== GUARD.ACC || accMatters)
       : (defense ? GUARD_DIMENSIONS : STAT_IDS).filter((_, dim) => active[dim]);
     for (const stat of [5, 6, 8]) {
       if (pool.length >= 3) break;
@@ -306,8 +311,40 @@ function createSolverEngine() {
       attackBounds[i] = bounds;
     }
     const [maxA, maxP, , maxCR, maxE] = suffix[0].max;
-    const crReq = Math.max(0, Math.ceil(critTarget - (opt.crStrict ? .001 : 3.001) - ctx.baseCR));
-    const pReq = Math.max(0, Math.ceil(ctx.pierceCap - (opt.pierceStrict ? .001 : 3.001)));
+    const noOverflowFloor = (target, base) => {
+      const delta = Math.max(0, target - base);
+      if (delta <= 0) return 0;
+      return guestMove ? Math.max(0, delta - 2) : Math.floor(delta / 3) * 3;
+    };
+    const defNeed = noOverflow
+      ? (rawDefTarget > 0 ? noOverflowFloor(rawDefTarget, guard.baseDef) : 0)
+      : preferFull
+        ? Math.max(0, (rawDefTarget > 0 ? rawDefTarget : (defMatters ? 50 : 0)) - guard.baseDef)
+        : Math.max(0, rawDefTarget - guard.baseDef);
+    const resNeed = noOverflow ? noOverflowFloor(rawResTarget, 0) : rawResTarget;
+    const accNeed = noOverflow ? noOverflowFloor(rawAccTarget, 0) : rawAccTarget;
+    const crReq = preferFull
+      ? Math.max(0, Math.ceil(critTarget - ctx.baseCR))
+      : Math.max(0, Math.ceil(critTarget - (opt.crStrict ? .001 : 3.001) - ctx.baseCR));
+    const pReq = preferFull
+      ? Math.max(0, Math.ceil(ctx.pierceCap))
+      : Math.max(0, Math.ceil(ctx.pierceCap - (opt.pierceStrict ? .001 : 3.001)));
+    const noLimits = [Infinity, Infinity, Infinity, Infinity, Infinity];
+    const upperLimits = !noOverflow ? noLimits : (defense
+      ? [
+          defMatters ? Math.max(0, 50 - guard.baseDef) : Infinity,
+          critResMatters ? Math.min(100, guard.enemyCR) : Infinity,
+          Infinity,
+          resMatters ? 50 : Infinity,
+          accMatters ? 50 : Infinity,
+        ]
+      : [
+          Infinity,
+          ctx.pierceCap > 0 ? ctx.pierceCap : Infinity,
+          Infinity,
+          !opt.precision && critTarget > 0 ? Math.max(0, critTarget - ctx.baseCR) : Infinity,
+          Infinity,
+        ]);
     const pKeyCap = defense ? Math.min(maxP, critResMatters ? guard.enemyCR : 0)
       : Math.min(maxP, Math.max(pReq, Math.ceil(ctx.pierceCap)));
     // DEF can still affect EHP above a lower user goal, up to the game cap.
@@ -315,7 +352,9 @@ function createSolverEngine() {
     const eKeyCap = defense ? Math.min(maxE, accNeed) : maxE;
     const requirements = defense ? [defNeed, 0, 0, resNeed, accNeed] : [0, pReq, 0, crReq, 0];
     const noRequirements = [0, 0, 0, 0, 0];
-    const meets = (plan, need) => plan && need.every((goal, dim) => plan.totals[dim] >= goal);
+    const meets = (plan, need, limits = upperLimits) =>
+      plan && need.every((goal, dim) => plan.totals[dim] >= goal) &&
+      limits.every((lim, dim) => plan.totals[dim] <= lim);
     const path = Array(count);
     const suffixMinCost = Array(count + 1).fill(0);
     let maxRetakeCost = 0;
@@ -328,12 +367,18 @@ function createSolverEngine() {
     }
     let states = 0;
 
-    function search(need, seed, maxCost = maxRetakeCost) {
+    function search(need, seed, maxCost = maxRetakeCost, limits = upperLimits) {
       const [needDef, needP, , needCR, needAcc] = need;
-      let best = meets(seed, need) && seed.cost <= maxCost ? seed : null;
+      const [limA, limP, , limCR, limE] = limits;
+      let best = meets(seed, need, limits) && seed.cost <= maxCost ? seed : null;
       const memo = order.map(() => new Map());
-      const crKeyCap = Math.min(maxCR, defense ? resNeed : Math.max(needCR, Math.ceil(ctx.critCap - ctx.baseCR), 0));
-      const numericKeys = Number.isSafeInteger((aKeyCap + 1) * (pKeyCap + 1) * (crKeyCap + 1) * (eKeyCap + 1));
+      const aCap = limA < Infinity ? Math.min(maxA, Math.max(aKeyCap, Math.ceil(limA))) : aKeyCap;
+      const pCap = limP < Infinity ? Math.min(maxP, Math.max(pKeyCap, Math.ceil(limP))) : pKeyCap;
+      const crKeyCap = Math.min(maxCR, defense
+        ? Math.max(resNeed, limCR < Infinity ? Math.ceil(limCR) : 0)
+        : Math.max(needCR, Math.ceil(ctx.critCap - ctx.baseCR), limCR < Infinity ? Math.ceil(limCR) : 0, 0));
+      const eCap = limE < Infinity ? Math.min(maxE, Math.max(eKeyCap, Math.ceil(limE))) : eKeyCap;
+      const numericKeys = Number.isSafeInteger((aCap + 1) * (pCap + 1) * (crKeyCap + 1) * (eCap + 1));
       const CostTable = suffix[0].max[2] <= 0x7fffffff ? Int32Array : Float64Array;
 
       function competitive(value, minCost) {
@@ -344,6 +389,7 @@ function createSolverEngine() {
       function canBeat(i, a, p, d, c, e, minCost, bounds) {
         const { min, max, budget } = bounds;
         if (p + max[1] < needP || c + max[3] < needCR || a + max[0] < needDef || e + max[4] < needAcc) return false;
+        if (a + min[0] > limA || p + min[1] > limP || c + min[3] > limCR || e + min[4] > limE) return false;
         if (!best) return true;
         if (!competitive(valueOf(a + max[0], p + max[1], d + max[2], c + max[3], e + max[4]), minCost)) return false;
         // After resolving the guest, all remaining contributions use the 3% grid.
@@ -407,6 +453,7 @@ function createSolverEngine() {
       function visit(i, a, p, d, c, e, usedCost) {
         const minCost = usedCost + suffixMinCost[i];
         if (minCost > maxCost) return;
+        if (a > limA || p > limP || c > limCR || e > limE) return;
         if (i === count) {
           if (p < needP || c < needCR || a < needDef || e < needAcc) return;
           const value = valueOf(a, p, d, c, e);
@@ -417,12 +464,12 @@ function createSolverEngine() {
         }
         // For identical capped prefixes, higher HP% (or offensive crit damage)
         // dominates at the same or lower cost.
-        const cappedA = Math.min(aKeyCap, a);
-        const cappedP = Math.min(pKeyCap, p);
+        const cappedA = Math.min(aCap, a);
+        const cappedP = Math.min(pCap, p);
         const cappedCR = Math.min(crKeyCap, c);
-        const cappedE = Math.min(eKeyCap, e);
+        const cappedE = Math.min(eCap, e);
         const key = numericKeys
-          ? ((cappedA * (pKeyCap + 1) + cappedP) * (crKeyCap + 1) + cappedCR) * (eKeyCap + 1) + cappedE
+          ? ((cappedA * (pCap + 1) + cappedP) * (crKeyCap + 1) + cappedCR) * (eCap + 1) + cappedE
           : `${cappedA},${cappedP},${cappedCR},${cappedE}`;
         const cache = memo[i];
         if (retake) {
@@ -455,8 +502,9 @@ function createSolverEngine() {
 
     // Probe with coordinate ascent for a feasible incumbent and a useful order.
     // Correctness relies on the bounds above, not on this initial candidate.
-    function seed(need) {
+    function seed(need, limits = upperLimits) {
       const [needDef, needP, , needCR, needAcc] = need;
+      const [limA, limP, , limCR, limE] = limits;
       const configs = order.map(({ group }) => group[0]);
       const totals = Array(MODELED_STATS).fill(0);
       for (const cfg of configs) cfg.totals.forEach((v, stat) => { totals[stat] += v; });
@@ -464,7 +512,9 @@ function createSolverEngine() {
       function rank(a, p, d, c, e) {
         const missing = Math.max(0, needP - p) + Math.max(0, needCR - c) +
           Math.max(0, needDef - a) + Math.max(0, needAcc - e);
-        return valueOf(a, p, d, c, e) - missing * penalty;
+        const overflow = Math.max(0, a - limA) + Math.max(0, p - limP) +
+          Math.max(0, c - limCR) + Math.max(0, e - limE);
+        return valueOf(a, p, d, c, e) - (missing + overflow) * penalty;
       }
       for (let round = 0; round < 8; round++) {
         let changed = false;
@@ -543,19 +593,19 @@ function createSolverEngine() {
     }
 
     if (retake) {
-      const baseline = search(noRequirements, null, 0);
+      const baseline = search(noRequirements, null, 0, noLimits);
       if (!baseline) return null;
       const need = defense || opt.requireRetakeTargets ? requirements : noRequirements;
-      const initial = meets(baseline, need) ? baseline : search(need, null, 0);
-      const probe = seed(need);
-      const incumbent = initial && (!meets(probe, need) || probe.value <= initial.value + EPSILON) ? initial : probe;
-      const theoretical = search(need, incumbent);
+      const initial = meets(baseline, need, upperLimits) ? baseline : search(need, null, 0, upperLimits);
+      const probe = seed(need, upperLimits);
+      const incumbent = initial && (!meets(probe, need, upperLimits) || probe.value <= initial.value + EPSILON) ? initial : probe;
+      const theoretical = search(need, incumbent, maxRetakeCost, upperLimits);
       const tiers = [];
       if (theoretical) {
         let previous = initial;
         for (let k = 0; k <= theoretical.cost; k++) {
           if (k === theoretical.cost) previous = theoretical;
-          else if (k > 0) previous = search(need, previous, k);
+          else if (k > 0) previous = search(need, previous, k, upperLimits);
           tiers.push(previous ? buildPlan(previous) : null);
         }
       }
@@ -565,14 +615,21 @@ function createSolverEngine() {
       };
     }
 
-    const unconstrained = search(noRequirements, seed(noRequirements));
-    const feasible = meets(unconstrained, requirements) ? unconstrained
-      : search(requirements, seed(requirements));
-    const strictFallback = [0, 0, 0, maxCR, 0];
+    let unconstrained = search(noRequirements, seed(noRequirements, upperLimits), maxRetakeCost, upperLimits);
+    let overflowFallback = false;
+    if (!unconstrained && noOverflow) {
+      overflowFallback = true;
+      unconstrained = search(noRequirements, seed(noRequirements, noLimits), maxRetakeCost, noLimits);
+    }
+    const activeLimits = overflowFallback ? noLimits : upperLimits;
+    const feasible = !overflowFallback && (meets(unconstrained, requirements, activeLimits)
+      ? unconstrained : search(requirements, seed(requirements, activeLimits), maxRetakeCost, activeLimits));
+    const strictFallback = [0, 0, 0, noOverflow ? Math.min(maxCR, upperLimits[3]) : maxCR, 0];
     const best = feasible || (!defense && opt.crStrict && crReq > 0
-      ? search(strictFallback, seed(strictFallback)) : unconstrained);
+      ? (search(strictFallback, seed(strictFallback, activeLimits), maxRetakeCost, activeLimits) || unconstrained)
+      : unconstrained);
     return {
-      ...buildPlan(best), states, feasible: !!feasible,
+      ...buildPlan(best), states, feasible: !!feasible, overflowFallback,
       free: best !== unconstrained ? buildPlan(unconstrained) : null,
     };
   }

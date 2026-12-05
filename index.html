@@ -120,6 +120,7 @@
           font:inherit;font-size:12.5px;padding:7px 10px;cursor:pointer}
   .action:hover{border-color:var(--pri)}
   .action:disabled{opacity:.6;cursor:default}
+  .wm-input{width:196px!important;padding:6px 10px!important;font-size:12.5px!important;border-radius:9px!important}
   .calcbtn:disabled{opacity:.7;cursor:wait}
   #status{margin-top:0}
   #status:empty,#planStatus:empty{display:none}
@@ -130,6 +131,12 @@
   .retake-mode .slot-input{display:grid;grid-template-columns:minmax(0,1fr) 49px 34px;gap:5px;align-items:center}
   .retake-mode .slot-input .cur,.retake-mode .slot-input .hard{display:block}
   .retake-mode .mv .locks{display:none}
+  .custom-mode .mv .pts{flex:1 0 100%;flex-direction:column;order:1}
+  .custom-mode .mv .sum{display:block;margin-left:auto}
+  .custom-mode .slot-input{display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:6px;align-items:center}
+  .custom-mode .slot-input .cur{display:block;padding:5px 6px;font-size:12px}
+  .custom-mode .slot-input .hard,.custom-mode .mv .locks{display:none}
+  #customBar{margin:10px 0 12px}
   .retake-mode .cur{padding:5px 6px;font-size:12px}
   .hard{height:30px;padding:0;font-size:15px;color:var(--ink2)}
   .hard[aria-pressed=true]{background:var(--soft);border-color:var(--pri);color:var(--pri-d)}
@@ -386,6 +393,16 @@
           <button data-v="fixed" class="on" aria-pressed="true">固定点数</button>
           <button data-v="free" aria-pressed="false">自由分配</button>
           <button data-v="retake" aria-pressed="false">现有配装微调</button>
+          <button data-v="custom" aria-pressed="false">完全自定义</button>
+        </div>
+        <div id="customBar" class="hidden">
+          <div class="note" style="margin:0 0 8px">手动设置每个技能槽的词条与点数，无需运行系统计算即可直接导出配装卡。</div>
+          <div class="actions" style="margin-top:0">
+            <button type="button" class="action" id="customExportBtn">直接导出配装卡</button>
+            <input type="text" id="customWatermark" class="wm-input" maxlength="28" placeholder="自定义水印（留空默认站点）" aria-label="自定义导出水印">
+            <button type="button" class="action" id="customClearBtn">清空词条</button>
+          </div>
+          <div id="customStatus" class="note" role="status" style="color:var(--warn)"></div>
         </div>
         <div id="retakeOptions" class="hidden">
           <div class="row">
@@ -427,6 +444,11 @@
     <div style="display:flex;flex-direction:column;gap:16px">
       <section class="card">
         <h2>目标参数</h2>
+        <label class="chk" style="margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line);align-items:flex-start">
+          <input type="checkbox" id="allowOverflow" checked style="margin-top:2px">
+          <span>允许属性溢出<br>
+          <span style="color:var(--ink3);font-size:11.5px;font-weight:400">勾选时优先以达到满值为目标（如 100% 暴击率、50% 穿透、50% 防御）；取消勾选则严格不溢出属性上限。</span></span>
+        </label>
         <div id="attackFields">
         <fieldset class="attack-effects">
           <legend>局内效果</legend>
@@ -526,6 +548,7 @@
           <button class="action" id="copyPlan">复制配装文本</button>
           <button class="action hidden" id="adoptPlan">采纳为当前配装</button>
           <button class="action" id="exportPng" disabled>导出配装卡</button>
+          <input type="text" id="exportWatermark" class="wm-input" maxlength="28" placeholder="自定义水印（留空默认站点）" aria-label="自定义导出水印">
         </div>
         <div id="planStatus" class="note" role="status"></div>
       </section>
@@ -591,8 +614,8 @@
 </div>
 
 <script src="./src/solver.js"></script>
-<script src="./src/card-model.js?v=20261206-allocation"></script>
-<script src="./src/card.js?v=20261206-allocation"></script>
+<script src="./src/card-model.js?v=20261206-card-final"></script>
+<script src="./src/card.js?v=20261206-card-final"></script>
 <script src="./data/variants.js"></script>
 <script>
 const solverEngine = createSolverEngine();
@@ -607,8 +630,8 @@ const fmt = n => n.toLocaleString('zh-CN', {maximumFractionDigits: 0});
 const fmt1 = n => n.toLocaleString('zh-CN', {maximumFractionDigits: 1});
 
 let crMode = 'full', pieMode = 'full', planMode = 'fixed', objective = 'attack';
-const PLAN_MODES = ['fixed', 'free', 'retake'];
-const PLAN_NAMES = { fixed: '固定点数', free: '自由分配', retake: '现有配装微调' };
+const PLAN_MODES = ['fixed', 'free', 'retake', 'custom'];
+const PLAN_NAMES = { fixed: '固定点数', free: '自由分配', retake: '现有配装微调', custom: '完全自定义' };
 let curVariant = null;
 
 /* --- 角色/变体下拉 --- */
@@ -748,9 +771,13 @@ function setHardLock(button, locked) {
 function selectPlanMode(mode) {
   planMode = mode;
   const retake = mode === 'retake';
+  const custom = mode === 'custom';
   $('#movesBox').classList.toggle('retake-mode', retake);
+  $('#movesBox').classList.toggle('custom-mode', custom);
   $('#retakeOptions').classList.toggle('hidden', !retake);
-  $('#pointsHint').classList.toggle('hidden', retake);
+  $('#customBar').classList.toggle('hidden', !custom);
+  $('#pointsHint').classList.toggle('hidden', retake || custom);
+  if ($('#customStatus')) $('#customStatus').textContent = '';
 }
 
 /* --- 分段控件 --- */
@@ -861,7 +888,7 @@ function collect() {
     enemyDef, crTarget, pierceTarget, precision, deadeye, deathMark, moves, variant: curVariant.cn,
     enemyPierce: +$('#enemyPierce').value, enemyCR: +$('#enemyCR').value, enemyCD: +$('#enemyCD').value,
     defTarget: +$('#defTarget').value, resTarget: +$('#resTarget').value, useAccuracy, accTarget: +$('#accTarget').value,
-    useEB: $('#useEB').checked, mode: planMode, free: planMode === 'free', crStrict: $('#crStrict').checked,
+    useEB: $('#useEB').checked, mode: planMode, free: planMode === 'free', crStrict: $('#crStrict').checked, allowOverflow: $('#allowOverflow').checked,
     costMetric: $('#costMetric').value, keepGuest: $('#keepGuest').checked,
     requireRetakeTargets: defense || $('#requireRetakeTargets').checked,
     tolerance: +$('#retakeTolerance').value,
@@ -1120,8 +1147,12 @@ function render(r, c) {
   $('#dmgDps').textContent = fmt(r.damage);
 
   const warns = [];
-  const crTolerance = c.crStrict ? .001 : 3.001;
-  if (pieCapUsed > 0 && r.piercePct < pieCapUsed - 3.001) {
+  if (r.overflowFallback) {
+    warns.push('当前锁定词条已超过属性上限，无法在严格不溢出条件下求解，已自动放宽上限限制。');
+  }
+  const crTolerance = (c.crStrict || c.allowOverflow) ? .001 : 3.001;
+  const pieTolerance = c.allowOverflow ? .001 : 3.001;
+  if (pieCapUsed > 0 && r.piercePct < pieCapUsed - pieTolerance) {
     warns.push(`面板穿透 ${fmt1(r.piercePct)}%，低于 ${fmt1(pieCapUsed)}% 的目标。`);
   }
   if (!c.precision && c.crTarget > 0 && r.crPct < c.crTarget - crTolerance) {
@@ -1144,6 +1175,7 @@ function render(r, c) {
     c.deathMark ? '死亡标记 · 暴击伤害 ×1.5' : '',
     c.useEB ? `元素增益 ${fmt1(r.ebPct)}%（含基础 20%）` : '',
     c.enrage ? `激怒伤害 ×${fmt1(1 + c.enrage * .2)}` : '',
+    c.allowOverflow === false ? '严格不溢出' : '允许溢出（优先满值）',
   ].filter(Boolean).join(' · ');
   lastPlan = [
     `SGM 招式配装 · ${c.variant} · ${PLAN_NAMES[c.mode]}`,
@@ -1179,17 +1211,21 @@ function renderDefense(r, c, rows) {
   $('#dmgAtk').textContent = fmt(r.finalHp);
   $('#dmgDps').textContent = fmt(r.ehp);
   const warns = [];
+  if (r.overflowFallback) {
+    warns.push('当前锁定词条已超过属性上限，无法在严格不溢出条件下求解，已自动放宽上限限制。');
+  }
+  const defTol = c.allowOverflow === false ? 3.001 : .001;
   for (const [name, actual, target] of [
     ['面板防御', r.defPct, c.defTarget], ['Debuff 抗性', r.resPct, c.resTarget],
     ['准度', r.accPct, c.useAccuracy ? c.accTarget : 0],
   ]) {
-    if (actual < target) warns.push(`${name} ${fmt1(actual)}%，低于目标 ${fmt1(target)}%。`);
+    if (target > 0 && actual < target - defTol) warns.push(`${name} ${fmt1(actual)}%，低于目标 ${fmt1(target)}%。`);
   }
   if (r.free && r.free.ehp > r.ehp * 1.002) {
     warns.push(`放开最低词条目标后，EHP 可再提升 ${fmt1((r.free.ehp / r.ehp - 1) * 100)}%。`);
   }
   $('#warnBox').innerHTML = warns.map(w => `<div class="warn">${w}</div>`).join('');
-  $('#noteBox').textContent = `有效防御 ${fmt1(r.effectiveDef)}% · 对手有效暴击率 ${fmt1(r.effectiveCR)}% · 技能树防御 ${r.baseDef}%`;
+  $('#noteBox').textContent = `有效防御 ${fmt1(r.effectiveDef)}% · 对手有效暴击率 ${fmt1(r.effectiveCR)}% · 技能树防御 ${r.baseDef}% · ${c.allowOverflow === false ? '严格不溢出' : '允许溢出（优先满值）'}`;
   const cost = c.costMetric === 'steps' ? `最少重洗 ${r.cost} 步（含中转）` : `变动 ${r.cost} 处`;
   lastPlan = [
     `SGM 防御配装 · ${c.variant} · ${PLAN_NAMES[c.mode]}`,
@@ -1204,7 +1240,7 @@ function renderDefense(r, c, rows) {
 const DEFENSE_FIELDS = ['enemyPierce', 'enemyCR', 'enemyCD', 'defTarget', 'resTarget', 'useAccuracy', 'accTarget'];
 const ATTACK_EFFECT_FIELDS = ['precision', 'deadeye', 'deathMark'];
 const SHARE_FIELDS = [
-  'tree', 'noCrit', 'guestOn', 'useEB', 'crStrict',
+  'tree', 'noCrit', 'guestOn', 'useEB', 'crStrict', 'allowOverflow',
   'crCust', 'pieCust', 'enemyDef', 'combatAtk', 'enrage',
   'costMetric', 'retakeTolerance', 'keepGuest', 'requireRetakeTargets', ...DEFENSE_FIELDS, ...ATTACK_EFFECT_FIELDS,
 ];
@@ -1238,7 +1274,7 @@ function restoreConfig() {
     const restoredMode = version === 1 ? (settings.freeMode ? 'free' : 'fixed') : mode;
     for (const field of SHARE_FIELDS) {
       const el = $('#' + field);
-      const restoreDefault = DEFENSE_FIELDS.includes(field) || ATTACK_EFFECT_FIELDS.includes(field);
+      const restoreDefault = DEFENSE_FIELDS.includes(field) || ATTACK_EFFECT_FIELDS.includes(field) || field === 'allowOverflow';
       const value = settings[field] ?? (restoreDefault ? el.type === 'checkbox' ? el.defaultChecked : +el.defaultValue : undefined);
       if (el.type === 'checkbox') {
         if (typeof value === 'boolean') el.checked = value;
@@ -2295,12 +2331,69 @@ function updateExportSummary() {
   );
 }
 
-async function openExportDialog() {
-  const chart = lastChart;
+function buildCustomChart() {
+  if (!curVariant) throw new Error('请先选择角色与变体。');
+  const tree = $('#tree').checked;
+  const noCritTree = $('#noCrit').checked;
+  const atkMul = tree ? (noCritTree ? 1.34 : 1.5) : 1;
+  const baseAtk = Math.ceil(curVariant.atk * atkMul * 12.8);
+  const baseHp = Math.ceil(curVariant.hp * (tree ? 1.5 : 1) * 12.8);
+  const plan = [];
+  let guest = null;
+  const moveEls = [...document.querySelectorAll('.mv')];
+  for (let i = 0; i < moveEls.length; i++) {
+    const def = MOVE_DEFS[i];
+    const el = moveEls[i];
+    if (def.guest && !$('#guestOn').checked) continue;
+    const pts = [...el.querySelectorAll('.pt')].map(input => +input.value);
+    const cur = statValues(el, '.cur');
+    if (pts.some(v => !Number.isSafeInteger(v) || v < 0)) {
+      throw new Error(`${def.label}的点数须为非负整数。`);
+    }
+    if (def.guest && pts.reduce((a, b) => a + b, 0) > 19) {
+      throw new Error('支援嘉宾的点数合计最多 19 点。');
+    }
+    const chosen = cur.filter(x => x != null);
+    if (new Set(chosen).size !== chosen.length) {
+      throw new Error(`${def.label}的词条有重复，请检查。`);
+    }
+    const arr = [];
+    for (let j = 0; j < cur.length; j++) {
+      if (cur[j] != null) arr.push([cur[j], pts[j]]);
+    }
+    if (def.guest) guest = { arr };
+    else plan.push(arr);
+  }
+  return {
+    custom: true,
+    variant: curVariant,
+    r: { plan, guest, feasible: true },
+    c: {
+      objective, tree, noCritTree, baseAtk, baseHp,
+      mode: 'custom', variant: curVariant.cn,
+    },
+  };
+}
+
+async function openExportDialog(useCustom = false) {
   const dialog = $('#exportDialog');
-  if (!chart || stopRun || dialog.open || $('#out').classList.contains('stale')) return;
+  if (stopRun || dialog.open) return;
+  let chart;
+  if (useCustom || planMode === 'custom') {
+    try {
+      chart = buildCustomChart();
+      if ($('#customStatus')) $('#customStatus').textContent = '';
+    } catch (error) {
+      if ($('#customStatus')) $('#customStatus').textContent = error.message;
+      else $('#status').textContent = error.message;
+      return;
+    }
+  } else {
+    chart = lastChart;
+    if (!chart || $('#out').classList.contains('stale')) return;
+  }
   await ensureGuidesReady();
-  if (lastChart !== chart || stopRun || dialog.open) return;
+  if ((!chart.custom && lastChart !== chart) || stopRun || dialog.open) return;
 
   const state = ensureLoadout(chart.variant);
   const group = state.groups[state.active ?? 0] || null;
@@ -2319,7 +2412,7 @@ async function openExportDialog() {
 
 async function exportChart() {
   const chart = exportSelection?.chart;
-  if (!chart || chart !== lastChart) {
+  if (!chart || (!chart.custom && chart !== lastChart)) {
     $('#exportHint').textContent = '结果已更新，请重新打开导出。';
     return;
   }
@@ -2333,6 +2426,7 @@ async function exportChart() {
       allocation: cardModel.skillAllocation(chart.r, STAT_NAME),
       loadout: selectedExportLoadout(),
       movesById: guideMoves,
+      watermark: readCustomWatermark(),
     });
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error('浏览器无法生成 PNG。');
@@ -2353,8 +2447,38 @@ async function exportChart() {
   }
 }
 
-$('#exportPng').addEventListener('click', openExportDialog);
+$('#exportPng').addEventListener('click', () => openExportDialog(false));
 $('#exportFillRecommended').addEventListener('change', updateExportSummary);
+const WATERMARK_STORAGE_KEY = 'sgm_export_watermark';
+function syncWatermarks(val, source) {
+  const clean = Array.from(String(val || '').replace(/[\r\n\t]+/g, ' ')).slice(0, 28).join('');
+  for (const sel of ['#exportWatermark', '#customWatermark']) {
+    const el = $(sel);
+    if (el && el !== source) el.value = clean;
+  }
+  return clean;
+}
+function readCustomWatermark() {
+  const raw = (planMode === 'custom' ? $('#customWatermark')?.value : $('#exportWatermark')?.value)
+    || $('#exportWatermark')?.value || $('#customWatermark')?.value || '';
+  return Array.from(raw.replace(/[\r\n\t]+/g, ' ').trim()).slice(0, 28).join('');
+}
+try {
+  const savedWm = localStorage.getItem(WATERMARK_STORAGE_KEY);
+  if (savedWm) syncWatermarks(savedWm, null);
+} catch {}
+for (const sel of ['#exportWatermark', '#customWatermark']) {
+  $(sel)?.addEventListener('input', event => {
+    const clean = syncWatermarks(event.target.value, event.target);
+    if (event.target.value !== clean) event.target.value = clean;
+    try { localStorage.setItem(WATERMARK_STORAGE_KEY, clean.trim()); } catch {}
+  });
+}
+$('#customExportBtn')?.addEventListener('click', () => openExportDialog(true));
+$('#customClearBtn')?.addEventListener('click', () => {
+  document.querySelectorAll('#movesBox .cur').forEach(sel => { sel.value = ''; });
+  if ($('#customStatus')) $('#customStatus').textContent = '已清空所有自定义词条。';
+});
 $('#exportGo').addEventListener('click', exportChart);
 
 $('#adoptPlan').addEventListener('click', adoptRetake);

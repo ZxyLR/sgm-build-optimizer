@@ -39,6 +39,13 @@ function createExportCardModel({ STAT_IDS, GUARD, linePercent, critBase }) {
       rows: STAT_ROWS.map(pair => pair.map(([label, stat, base]) => ({
         label, value: stat == null ? base : values[stat],
       }))),
+      meta: {
+        baseAtk: Math.round(options.baseAtk),
+        baseHp: Math.round(options.baseHp),
+        defBase: options.tree ? 15 : 0,
+        crBase: cr,
+        cdBase: cd,
+      },
     };
   }
 
