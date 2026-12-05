@@ -2311,8 +2311,13 @@ function cardPanel(r, c) {
   };
 }
 
-async function buildChartCanvas({ r, c }) {
+async function ensureGuidesReady() {
   if (guideStatus === 'idle') await loadGuides();
+  else if (guideStatus === 'loading' && guideLoad) await guideLoad;
+}
+
+async function buildChartCanvas({ r, c }) {
+  await ensureGuidesReady();
   const state = ensureLoadout(curVariant);
   const group = state.groups[state.active ?? 0] || null;
   if (curVariant.ch === 'bd' && curVariant.id === 'unholy' && window.renderUnholyCard) {
@@ -2335,7 +2340,7 @@ async function buildChartCanvas({ r, c }) {
 
 async function openExportDialog() {
   if (!lastChart || !curVariant || $('#out').classList.contains('stale')) return;
-  if (guideStatus === 'idle') await loadGuides();
+  await ensureGuidesReady();
   const state = ensureLoadout(curVariant);
   const group = state.groups[state.active ?? 0] || null;
   const groupBox = $('#exportGroups');
