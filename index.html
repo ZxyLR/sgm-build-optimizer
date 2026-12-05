@@ -2353,8 +2353,10 @@ async function openExportDialog() {
   }
   if (curVariant.ch === 'bd' && curVariant.id === 'unholy') {
     $('#exportHint').textContent = `当前：${curVariant.chCN} · ${curVariant.cn}。新版斗士详情页卡：属性按当前求解；底卡/等级/战力沿用模板同款 5 技能。`;
+  } else if (!group || !group.slots.some(Boolean)) {
+    $('#exportHint').textContent = `当前：${curVariant.chCN} · ${curVariant.cn}。未选择技能，导出卡底部位暂用该角色推荐 5 技能补位；属性仍按当前求解。`;
   } else {
-    $('#exportHint').textContent = `当前：${curVariant.chCN} · ${curVariant.cn}。导出为 1277×1256 的 PNG（2× 分辨率）。`;
+    $('#exportHint').textContent = `当前：${curVariant.chCN} · ${curVariant.cn}。导出为 1277×1256 的斗士详情页卡（2× 分辨率）。`;
   }
   $('#exportDialog').showModal();
 }
