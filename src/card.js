@@ -630,7 +630,7 @@ function drawBand(ctx) {
         ctx.stroke();
         ctx.restore();
       }
-      text(ctx, '未选择', cx, y + H / 2, 22, '#c8d6e8', 'center', 700);
+      text(ctx, '+', cx, y + H / 2, 46, 'rgba(228,208,160,0.48)', 'center', 700);
       return;
     }
 
@@ -913,6 +913,336 @@ function drawBand(ctx) {
     return canvas;
   }
 
+  /* ---- v4 通用版：同一套详情页骨架，换角色立绘/名字/底卡 ---- */
+
+  function drawV4Divider(ctx) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillRect(20, 1011, 1237, 8);
+    const g = ctx.createLinearGradient(20, 0, 1257, 0);
+    g.addColorStop(0, 'rgba(214,169,79,0.25)');
+    g.addColorStop(0.5, '#e0b968');
+    g.addColorStop(1, 'rgba(214,169,79,0.25)');
+    ctx.fillStyle = g;
+    ctx.fillRect(20, 1014, 1237, 3);
+    ctx.fillStyle = '#e8c57a';
+    ctx.beginPath();
+    ctx.moveTo(638, 1005);
+    ctx.lineTo(650, 1015);
+    ctx.lineTo(638, 1025);
+    ctx.lineTo(626, 1015);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawV4Ring(ctx, portrait, cx, cy, radius) {
+    ctx.save();
+    const glow = ctx.createRadialGradient(cx, cy, radius * 0.2, cx, cy, radius * 1.2);
+    glow.addColorStop(0, 'rgba(145,86,215,0.30)');
+    glow.addColorStop(1, 'rgba(145,86,215,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius * 1.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    const petal = (angle, dist, w, h, c1, c2, c3) => {
+      ctx.save();
+      ctx.translate(cx + Math.cos(angle) * dist, cy + Math.sin(angle) * dist);
+      ctx.rotate(angle + Math.PI / 2);
+      const pg = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
+      pg.addColorStop(0, c1);
+      pg.addColorStop(0.5, c2);
+      pg.addColorStop(1, c3);
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.moveTo(0, -h / 2);
+      ctx.quadraticCurveTo(w, -h * 0.12, 0, h / 2);
+      ctx.quadraticCurveTo(-w, -h * 0.12, 0, -h / 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(230,198,255,0.42)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const outer = 20;
+    for (let i = 0; i < outer; i++) {
+      const a = (i * Math.PI * 2) / outer - Math.PI / 2;
+      petal(a, radius * 0.86, radius * 0.24, radius * 0.52, '#7b3bb8', '#56268a', '#2b1048');
+    }
+    const inner = 16;
+    for (let i = 0; i < inner; i++) {
+      const a = (i * Math.PI * 2) / inner - Math.PI / 2 + Math.PI / inner;
+      petal(a, radius * 0.66, radius * 0.20, radius * 0.44, '#c58bff', '#8f4ad6', '#3d1a63');
+    }
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius * 0.64, 0, Math.PI * 2);
+    ctx.fillStyle = '#120b1f';
+    ctx.fill();
+
+    if (portrait) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius * 0.61, 0, Math.PI * 2);
+      ctx.clip();
+      const size = radius * 1.30;
+      const sy = portrait.height * 0.30;
+      const sh = portrait.height * 0.70;
+      const sc = size / portrait.width;
+      ctx.drawImage(portrait, 0, sy, portrait.width, sh, cx - size / 2, cy - size / 2 - 6, size, sh * sc);
+      const shade = ctx.createLinearGradient(0, cy + radius * 0.16, 0, cy + radius * 0.64);
+      shade.addColorStop(0, 'rgba(10,16,28,0)');
+      shade.addColorStop(1, 'rgba(10,16,28,0.6)');
+      ctx.fillStyle = shade;
+      ctx.fillRect(cx - radius, cy + radius * 0.16, radius * 2, radius);
+      ctx.restore();
+    }
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius * 0.64, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(214,169,79,0.9)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawV4Name(ctx, variant) {
+    const cn = variant.chCN || '';
+    const varName = variant.cn || '';
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+
+    ctx.font = `900 46px ${FONT}`;
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#07101d';
+    ctx.strokeText(cn, 650, 748);
+    ctx.fillStyle = '#eadfcb';
+    ctx.fillText(cn, 650, 748);
+
+    ctx.font = `900 ${varName.length > 5 ? 36 : 42}px ${FONT}`;
+    const g = ctx.createLinearGradient(0, 790, 0, 830);
+    g.addColorStop(0, '#f0c4ff');
+    g.addColorStop(0.55, '#d68cf0');
+    g.addColorStop(1, '#9c4cc8');
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#1a0a26';
+    ctx.strokeText(varName, 650, 806);
+    ctx.fillStyle = g;
+    ctx.fillText(varName, 650, 806);
+
+    ctx.beginPath();
+    ctx.arc(1042, 746, 16, 0, Math.PI * 2);
+    ctx.fillStyle = '#d6a94f';
+    ctx.fill();
+    ctx.fillStyle = '#24160a';
+    ctx.font = `900 22px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('i', 1042, 748);
+    ctx.restore();
+  }
+
+  function drawV4Level(ctx) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(650, 838);
+    ctx.lineTo(1008, 838);
+    ctx.lineTo(1022, 859);
+    ctx.lineTo(1008, 880);
+    ctx.lineTo(650, 880);
+    ctx.lineTo(636, 859);
+    ctx.closePath();
+    ctx.fillStyle = '#1a2534';
+    ctx.fill();
+    ctx.strokeStyle = '#d6a94f';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    text(ctx, '等级', 668, 859, 24, '#cbbfa9', 'left', 700);
+    text(ctx, '60 / 60', 820, 859, 29, '#f4efe4', 'left', 900, 3, '#0a1424');
+
+    ctx.fillStyle = '#0a1424';
+    roundRect(ctx, 700, 900, 480, 16, 8);
+    ctx.fill();
+    const g = ctx.createLinearGradient(700, 0, 1180, 0);
+    g.addColorStop(0, '#2c74b8');
+    g.addColorStop(0.55, '#49a8dd');
+    g.addColorStop(1, '#8fe4ff');
+    ctx.fillStyle = g;
+    roundRect(ctx, 703, 903, 456, 10, 5);
+    ctx.fill();
+    ctx.fillStyle = '#d6a94f';
+    ctx.beginPath();
+    ctx.moveTo(1184, 908);
+    ctx.lineTo(1196, 897);
+    ctx.lineTo(1208, 908);
+    ctx.lineTo(1196, 919);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawV4PowerBadge(ctx, power, used) {
+    const cx = 615, cy = 966, r = 40;
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI * 2) / 6 - Math.PI / 2;
+      const px = cx + Math.cos(a) * r;
+      const py = cy + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = '#2d501d';
+    ctx.fill();
+    ctx.strokeStyle = '#a8d86b';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    text(ctx, power, cx, cy, 25, '#f4f9ee', 'center', 900, 3, '#132407');
+
+    ctx.beginPath();
+    ctx.arc(675, cy, 16, 0, Math.PI * 2);
+    ctx.fillStyle = '#6fbf2a';
+    ctx.fill();
+    ctx.strokeStyle = '#c9f18e';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(675, cy, 7, 0, Math.PI * 2);
+    ctx.fillStyle = '#2f5a12';
+    ctx.fill();
+
+    text(ctx, `${used} / 25`, 700, cy + 1, 27, '#e9f1fb', 'left', 800, 3, '#0a1424');
+    ctx.restore();
+  }
+
+  function fallbackMoveIds(variant, group) {
+    let fallback = [];
+    try {
+      if (typeof guides !== 'undefined') {
+        const map = guides.movesetsByVariant || {};
+        let ms = (map[variant.id] || [])[0];
+        if (!ms) {
+          const key = Object.keys(map).find(k => {
+            const s = (map[k] || [])[0];
+            if (!s) return false;
+            const first = (s.slotOrder || s.core || [])[0];
+            return first && first.startsWith(variant.ch + '_');
+          });
+          if (key) ms = map[key][0];
+        }
+        if (ms) fallback = ms.slotOrder || ms.core || [];
+      }
+    } catch (_) {}
+    const slots = (group && group.slots) || [];
+    return Array.from({ length: 5 }, (_, i) => slots[i] || fallback[i] || null);
+  }
+
+  async function renderV4GenericCard({ variant, c, r, group, iconUrl }) {
+    await loadKit();
+    const [base, portrait] = await Promise.all([
+      loadImage(V2_BASE + 'base.png', 20000),
+      loadImage(`${PORTRAIT_BASE}${variant.ch}/${variant.id}.png`),
+    ]);
+    if (!base) throw new Error('缺少 v4 底板 data/art/card-v2/base.png');
+
+    const ids = fallbackMoveIds(variant, group);
+    const moves = { slots: [], guest: null };
+    for (let i = 0; i < 5; i++) {
+      const id = ids[i];
+      const meta = id ? guideMoves[id] : null;
+      if (!meta) { moves.slots.push(null); continue; }
+      const icon = await loadImage(iconUrl ? iconUrl(meta.icon) : ICON_BASE + meta.icon);
+      const artPath = V2_MOVE_ART[id];
+      const cardArt = artPath ? await loadImage(V2_BASE + artPath) : null;
+      moves.slots.push({ ...meta, icon, cardArt });
+    }
+
+    let guestId = group && group.guest;
+    if (!guestId && typeof guideMoves !== 'undefined') {
+      guestId = Object.keys(guideMoves).find(k => guideMoves[k] && guideMoves[k].type === 'GUEST' && k.startsWith(variant.ch + 'rain_')) || null;
+    }
+    if (!guestId) {
+      try {
+        if (typeof guides !== 'undefined') {
+          const map = guides.movesetsByVariant || {};
+          let ms = (map[variant.id] || [])[0];
+          if (!ms) {
+            const key = Object.keys(map).find(k => {
+              const s = (map[k] || [])[0];
+              if (!s) return false;
+              const first = (s.slotOrder || s.core || [])[0];
+              return first && first.startsWith(variant.ch + '_');
+            });
+            if (key) ms = map[key][0];
+          }
+          if (ms && ms.guest && typeof guideMoves !== 'undefined' && guideMoves[ms.guest]) guestId = ms.guest;
+        }
+      } catch (_) {}
+    }
+    if (guestId && guideMoves[guestId]) {
+      const meta = guideMoves[guestId];
+      const icon = await loadImage(iconUrl ? iconUrl(meta.icon) : ICON_BASE + meta.icon);
+      moves.guest = { ...meta, icon };
+    }
+
+    const totals = totalsFromPlan(r);
+    const atkPct = r.atkPct || 0;
+    const baseAtk = c.baseAtk || Math.ceil(variant.atk * 1.5 * 12.8);
+    const baseHp = c.baseHp || Math.ceil(variant.hp * 1.5 * 12.8);
+    const bonus = Math.round(baseAtk * atkPct / 100);
+    const hp = Math.round(baseHp * (1 + (totals[9] || 0) / 100));
+    const used = moves.slots.reduce((sum, m) => sum + (m?.pts || 0), 0) || Math.round(r.cost || 0);
+    const power = fmtK(Math.round(baseAtk * 1.57));
+
+    const scale = 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = CARD_W * scale;
+    canvas.height = CARD_H * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+
+    ctx.drawImage(base, 0, 0, CARD_W, CARD_H);
+    drawV4Panel(ctx, totals, baseAtk, bonus, hp);
+
+    // 盖掉模板下半部的角色专属内容，保留外金框
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(20, 690, 1237, 546);
+    ctx.clip();
+    const bg = ctx.createLinearGradient(0, 690, 0, 1236);
+    bg.addColorStop(0, '#182b42');
+    bg.addColorStop(0.55, '#142740');
+    bg.addColorStop(1, '#0d1c2f');
+    ctx.fillStyle = bg;
+    ctx.fillRect(20, 690, 1237, 546);
+    const glow = ctx.createRadialGradient(230, 860, 30, 230, 860, 360);
+    glow.addColorStop(0, 'rgba(122,70,185,0.20)');
+    glow.addColorStop(1, 'rgba(122,70,185,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(20, 690, 560, 546);
+    ctx.restore();
+
+    drawV4Divider(ctx);
+    drawV4Ring(ctx, portrait, 205, 860, 132);
+    drawV4Name(ctx, variant);
+    drawV4Level(ctx);
+    drawV4PowerBadge(ctx, power, used);
+
+    drawSlot(ctx, 120, 1228, moves.guest, true, 165);
+    const centers = [330, 525, 720, 915, 1110];
+    for (let i = 0; i < 5; i++) {
+      drawSlot(ctx, centers[i], 1228, moves.slots[i], false, 175);
+    }
+
+    return canvas;
+  }
+
   async function renderBuildCard({ variant, c, r, group, iconUrl }) {
     await loadKit();
     const portraitPath = `${PORTRAIT_BASE}${variant.ch}/${variant.id}.png`;
@@ -976,6 +1306,7 @@ function drawBand(ctx) {
     return canvas;
   }
 
-  window.renderBuildCard = renderBuildCard;
+  window.renderBuildCard = renderV4GenericCard;
+  window.renderV4GenericCard = renderV4GenericCard;
   window.renderUnholyCard = renderUnholyCard;
 })();
