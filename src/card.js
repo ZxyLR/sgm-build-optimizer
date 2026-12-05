@@ -50,6 +50,11 @@
     return kitPromise;
   }
 
+  async function loadV4Base() {
+    return (await loadImage(V2_BASE + 'base.webp?v=1', 15000))
+      || loadImage(V2_BASE + 'base.png?v=6', 20000);
+  }
+
   function linePct(stat, points, guest) {
     if (guest) return 2 * (points + 1);
     const startsAtSix = stat === 0 || stat === 9 || stat === 11;
@@ -873,7 +878,7 @@ function drawBand(ctx) {
 
   async function renderUnholyCard({ variant, c, r, group, iconUrl }) {
     await loadKit();
-    const base = await loadImage(V2_BASE + 'base.png?v=6', 20000);
+    const base = await loadV4Base();
     if (!base) throw new Error('缺少 v4 底板 data/art/card-v2/base.png');
 
     const moves = { slots: [], guest: null };
@@ -1127,7 +1132,7 @@ function drawBand(ctx) {
   async function renderV4GenericCard({ variant, c, r, group, iconUrl }) {
     await loadKit();
     const [base, portrait] = await Promise.all([
-      loadImage(V2_BASE + 'base.png?v=6', 20000),
+      loadV4Base(),
       loadImage(`${PORTRAIT_BASE}${variant.ch}/${variant.id}.png`),
     ]);
     if (!base) throw new Error('缺少 v4 底板 data/art/card-v2/base.png');
