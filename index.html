@@ -592,7 +592,7 @@
 
 <script src="./src/solver.js"></script>
 <script src="./src/card-model.js"></script>
-<script src="./src/card.js?v=20261206-polish"></script>
+<script src="./src/card.js?v=20261206-white-icons"></script>
 <script src="./data/variants.js"></script>
 <script>
 const solverEngine = createSolverEngine();
@@ -2332,7 +2332,6 @@ async function exportChart() {
       panel: cardModel.panelStats(chart.r, chart.c),
       loadout: selectedExportLoadout(),
       movesById: guideMoves,
-      iconUrl: icon => resolveIconUrl(icon, iconBase).href,
     });
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error('浏览器无法生成 PNG。');

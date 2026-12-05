@@ -40,4 +40,4 @@
 | `card-v2/portrait_unholy.png` | Unholy Host 半身立绘裁切（555×358） | 同上 |
 | `card-v2/moves/*.png` | 5 张彩色招式卡（336×330，已去掉 wiki 自带的费用/心形角标） | wikiwiki.jp/mobarugawiki 必杀技页 |
 
-导出器为所有角色绘制同一套卡面。`card-v2/` 提供部分招式的彩色卡面，头像和技能位按当前角色及搭配渲染。
+导出器为所有角色绘制同一套卡面，技能图统一使用 `data/icons/` 中的官方白膜素材。

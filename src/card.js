@@ -2,11 +2,13 @@
 (function () {
   const CARD_W = 1277;
   const CARD_H = 1256;
+  const PANEL_BOTTOM = 628;
+  const SLOT_FRAME_SIZE = 172;
+  const SLOT_ICON_SIZE = 112;
   const FONT = '"Noto Sans SC","Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif';
   const CARD_BASE = 'data/art/card/';
   const PORTRAIT_BASE = 'data/art/portraits/';
   const ICON_BASE = 'data/icons/';
-  const MOVE_ART_BASE = 'data/art/card-v2/';
   const COLORS = {
     ink: '#eff2fa', soft: '#c1cddd', quiet: '#8fa2bb', accent: '#a9ed9a', gold: '#d6b47c',
     divider: 'rgba(127,159,198,0.20)', warning: '#ffc690',
@@ -18,13 +20,6 @@
     rf: 'Robofortune', sq: 'Squigly', um: 'Umbrella', va: 'Valentine',
   };
   const PORTRAIT_MISSING = new Set(['ma/wCrimes', 'pw/rCord']);
-  const MOVE_ART = {
-    bd_last_call: 'moves/last_call.png',
-    bd_stage_hazard: 'moves/stage_hazard.png',
-    bd_death_pendulum: 'moves/death_pendulum.png',
-    bd_girls_night: 'moves/girls_night.png',
-    bd_door_mat: 'moves/door_mat.png',
-  };
   const FRAMES = {
     BB1: { key: 'BB1', w: 252, h: 205, open: [56, 32, 138, 136] },
     BB2: { key: 'BB2', w: 256, h: 256, open: [57, 57, 140, 138] },
@@ -35,6 +30,7 @@
     Assist: 'Assist.png', Power: 'Power.png', Health: 'Health.png', portraitFrame: 'PortraitFrame.webp',
   };
   const imageCache = new Map();
+  const iconBoundsCache = new WeakMap();
   const fmt = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 1 });
   const percent = value => value == null ? '—' : `${fmt.format(value)}%`;
 
@@ -110,10 +106,39 @@
     ctx.restore();
   }
 
-  function drawImageCover(ctx, img, x, y, w, h) {
-    const s = Math.max(w / img.width, h / img.height);
-    const sw = w / s, sh = h / s;
-    ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, y, w, h);
+  function iconBounds(icon) {
+    if (iconBoundsCache.has(icon)) return iconBoundsCache.get(icon);
+
+    const { naturalWidth: width, naturalHeight: height } = icon;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(icon, 0, 0);
+    const pixels = ctx.getImageData(0, 0, width, height).data;
+    let left = width, top = height, right = -1, bottom = -1;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        if (pixels[4 * (y * width + x) + 3] < 16) continue;
+        left = Math.min(left, x);
+        top = Math.min(top, y);
+        right = Math.max(right, x);
+        bottom = Math.max(bottom, y);
+      }
+    }
+    const bounds = right < 0 ? null : { left, top, w: right - left + 1, h: bottom - top + 1 };
+    iconBoundsCache.set(icon, bounds);
+    return bounds;
+  }
+
+  function drawMoveIcon(ctx, icon, cx, cy) {
+    const bounds = icon && iconBounds(icon);
+    if (!bounds) return;
+
+    const { left, top, w, h } = bounds;
+    const scale = SLOT_ICON_SIZE / Math.max(w, h);
+    const width = w * scale, height = h * scale;
+    ctx.drawImage(icon, left, top, w, h, cx - width / 2, cy - height / 2, width, height);
   }
 
   function drawBackground(ctx) {
@@ -144,7 +169,7 @@
 
   function drawPanel(ctx, { headline, rows }, kit) {
     const left = 42, right = CARD_W - left, center = CARD_W / 2;
-    const top = 38, headerLine = 138, bottom = 628, rowHeight = 70;
+    const top = 38, headerLine = 138, bottom = PANEL_BOTTOM, rowHeight = 70;
     const surface = ctx.createLinearGradient(0, top, 0, bottom);
     surface.addColorStop(0, '#182d47');
     surface.addColorStop(.20, '#13263e');
@@ -221,7 +246,8 @@
     ctx.save();
     ctx.beginPath();
     ctx.arc(cx, cy, opening, 0, Math.PI * 2);
-    ctx.rect(cx - opening * .98, cy - radius * 1.36, opening * 1.96, radius * 1.13);
+    const top = Math.max(PANEL_BOTTOM + 2, cy - radius * 1.36);
+    ctx.rect(cx - opening * .98, top, opening * 1.96, cy - radius * .23 - top);
     ctx.clip();
     ctx.shadowColor = 'rgba(5,9,22,.62)';
     ctx.shadowBlur = 10;
@@ -251,7 +277,7 @@
     tile(ctx, left + 244, 882, 367, 10, 5, progress);
   }
 
-  function drawArt(ctx, move, x, y, w, h, round, guest) {
+  function drawSlotBackdrop(ctx, x, y, w, h, round, guest) {
     ctx.save();
     ctx.beginPath();
     if (round) ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
@@ -262,11 +288,6 @@
     glow.addColorStop(1, guest ? '#142b21' : '#251b15');
     ctx.fillStyle = glow;
     ctx.fillRect(x, y, w, h);
-    if (move.cardArt) drawImageCover(ctx, move.cardArt, x, y, w, h);
-    else if (move.icon) {
-      const size = Math.min(w, h) * (guest ? .79 : .95);
-      ctx.drawImage(move.icon, x + (w - size) / 2, y + (h - size) / 2, size, size);
-    }
     ctx.restore();
   }
 
@@ -294,11 +315,10 @@
   }
 
   function drawSlot(ctx, kit, move, center, guest) {
-    const width = guest ? 145 : 152;
-    const bottom = 1178, x = center - width / 2;
+    const centerY = 1100;
     if (!move) {
-      tile(ctx, center - 56, 1065, 112, 108, 12, 'rgba(54,76,108,.10)', COLORS.divider);
-      text(ctx, '—', center, 1118, 35, COLORS.quiet, { align: 'center' });
+      tile(ctx, center - 56, centerY - 54, 112, 108, 12, 'rgba(54,76,108,.10)', COLORS.divider);
+      text(ctx, '—', center, centerY, 35, COLORS.quiet, { align: 'center' });
       text(ctx, guest ? '未选嘉宾' : '空槽', center, 1216, 26, COLORS.quiet, { align: 'center' });
       return;
     }
@@ -306,20 +326,22 @@
     const special = move.type === 'SM';
     const def = FRAMES[move.type] || FRAMES.BB1;
     const frame = kit[guest ? 'Assist' : special ? 'SM' : def.key];
-    const height = guest ? width * 238 / 223 : special ? width : width * def.h / def.w;
-    const y = bottom - height;
+    const width = guest ? SLOT_FRAME_SIZE * 223 / 238 : SLOT_FRAME_SIZE;
+    const height = guest || special ? SLOT_FRAME_SIZE : width * def.h / def.w;
+    const x = center - width / 2, y = centerY - height / 2;
 
     if (guest) {
-      drawArt(ctx, move, x + width * .17, y + height * .15, width * .66, height * .60, true, true);
+      drawSlotBackdrop(ctx, x + width * .17, centerY - height * .30, width * .66, height * .60, true, true);
     } else if (special) {
-      drawArt(ctx, move, center - width * .33, y + height / 2 - width * .33, width * .66, width * .66, true, false);
+      drawSlotBackdrop(ctx, center - width * .33, centerY - width * .33, width * .66, width * .66, true, false);
     } else {
       const [ox, oy, ow, oh] = def.open;
-      drawArt(ctx, move, x + ox / def.w * width, y + oy / def.h * height, ow / def.w * width, oh / def.h * height, false, false);
+      drawSlotBackdrop(ctx, x + ox / def.w * width, y + oy / def.h * height, ow / def.w * width, oh / def.h * height, false, false);
     }
 
     if (frame) ctx.drawImage(frame, x, y, width, height);
     else tile(ctx, x, y, width, height, 8, 'rgba(14,25,43,.20)', COLORS.gold);
+    drawMoveIcon(ctx, move.icon, center, centerY);
     drawMoveName(ctx, move, center);
   }
 
@@ -346,17 +368,13 @@
     });
   }
 
-  async function renderBuildCard({ variant, panel, loadout, movesById, iconUrl }) {
+  async function renderBuildCard({ variant, panel, loadout, movesById }) {
     const kitPromise = Promise.all(Object.entries(KIT_FILES).map(async ([key, file]) => [key, await loadImage(CARD_BASE + file)]));
     const movePromises = [loadout.guest, ...loadout.slots].map(async id => {
       if (!id) return null;
       const meta = movesById[id];
-      const art = MOVE_ART[id];
-      const [icon, cardArt] = await Promise.all([
-        meta.icon ? loadImage(iconUrl ? iconUrl(meta.icon) : ICON_BASE + meta.icon) : null,
-        art ? loadImage(MOVE_ART_BASE + art) : null,
-      ]);
-      return { ...meta, icon, cardArt };
+      const icon = /^[a-z0-9_.-]+\.png$/i.test(meta.icon || '') ? await loadImage(ICON_BASE + meta.icon) : null;
+      return { ...meta, icon };
     });
     const [kitEntries, portrait, moves] = await Promise.all([kitPromise, loadPortrait(variant), Promise.all(movePromises)]);
     const kit = Object.fromEntries(kitEntries);
@@ -371,7 +389,7 @@
 
     drawBackground(ctx);
     drawPanel(ctx, panel, kit);
-    drawPortrait(ctx, portrait, kit.portraitFrame, 265, 814, 137, variant.ch);
+    drawPortrait(ctx, portrait, kit.portraitFrame, 265, 821, 149, variant.ch);
     drawProfile(ctx, variant);
     drawSkills(ctx, kit, moves, loadout);
     drawOuterFrame(ctx);
