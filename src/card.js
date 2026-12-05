@@ -25,11 +25,11 @@
   let kitPromise = null;
   let kit = null;
 
-  function loadImage(src) {
+  function loadImage(src, timeout = 10000) {
     if (imageCache.has(src)) return imageCache.get(src);
     const promise = new Promise(resolve => {
       const img = new Image();
-      const timer = setTimeout(() => resolve(null), 4000);
+      const timer = setTimeout(() => resolve(null), timeout);
       img.onload = () => { clearTimeout(timer); resolve(img); };
       img.onerror = () => { clearTimeout(timer); resolve(null); };
       img.src = src;
@@ -873,7 +873,7 @@ function drawBand(ctx) {
 
   async function renderUnholyCard({ variant, c, r, group, iconUrl }) {
     await loadKit();
-    const base = await loadImage(V2_BASE + 'base.png');
+    const base = await loadImage(V2_BASE + 'base.png', 20000);
     if (!base) throw new Error('缺少 v4 底板 data/art/card-v2/base.png');
 
     const moves = { slots: [], guest: null };
