@@ -521,7 +521,7 @@
         <div class="actions">
           <button class="action" id="copyPlan">复制配装文本</button>
           <button class="action hidden" id="adoptPlan">采纳为当前配装</button>
-          <button class="action" id="exportPng" disabled>导出配装图表</button>
+          <button class="action" id="exportPng" disabled>导出配装卡</button>
         </div>
         <div id="planStatus" class="note" role="status"></div>
       </section>
@@ -570,17 +570,13 @@
   </dialog>
 
   <dialog id="exportDialog" aria-labelledby="exportTitle">
-    <h2 id="exportTitle">导出配装图表</h2>
-    <p class="note" id="exportHint">将角色属性和技能搭配导出为 PNG。</p>
+    <h2 id="exportTitle">导出配装卡</h2>
+    <p class="note" id="exportHint">把当前配装渲染成游戏斗士详情页风格的 PNG。</p>
     <div class="exp-sec">
       <h3>技能搭配</h3>
       <div class="exp-list" id="exportGroups"></div>
+    <style>.exp-current{display:flex;align-items:baseline;gap:2px;padding:12px 16px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}.exp-current strong{font-size:15px}.exp-current small{color:var(--ink3);font-size:12px}</style>
     </div>
-    <div class="exp-sec">
-      <h3>连招（选填）</h3>
-      <div class="exp-list" id="exportCombos"></div>
-    </div>
-    <label class="chk"><input type="checkbox" id="exportLines">附上每槽词条分配</label>
     <div class="exp-actions">
       <form method="dialog"><button class="action">取消</button></form>
       <button type="button" class="action" id="exportGo">生成 PNG</button>
@@ -589,7 +585,7 @@
 </div>
 
 <script src="./src/solver.js"></script>
-<script src="./src/export-card.js"></script>
+<script src="./src/card.js"></script>
 <script src="./data/variants.js"></script>
 <script>
 const { linePercent, critBase, retakeChanges, GUARD, STAT_IDS } = createSolverEngine();
@@ -2315,141 +2311,71 @@ function cardPanel(r, c) {
   };
 }
 
-async function buildChartCanvas({ r, c, variant, groups, combos, showLines }) {
-  function makeSlot(id, arr, label, guest = false) {
-    const move = guideMoves[id];
-    return {
-      id, name: move?.cn, label, guest,
-      category: move?.type === 'GUEST' ? '嘉宾' : move?.type,
-      cost: move && !guest ? move.pts : null,
-      reinforcement: arr?.reduce((sum, [, pts]) => sum + pts, 0),
-      lines: (arr || []).map(([stat, pts]) =>
-        `${STAT_NAME[stat]} ${stat === 8 ? '' : `${fmt1(linePercent(stat, pts, guest))}% · `}${pts} 点`),
-    };
+async function buildChartCanvas({ r, c }) {
+  if (guideStatus === 'idle') await loadGuides();
+  const state = ensureLoadout(curVariant);
+  const group = state.groups[state.active ?? 0] || null;
+  if (curVariant.ch === 'bd' && curVariant.id === 'unholy' && window.renderUnholyCard) {
+    return renderUnholyCard({
+      variant: curVariant,
+      c,
+      r,
+      group,
+      iconUrl: icon => resolveIconUrl(icon, iconBase).href,
+    });
   }
-
-  const groupRows = (groups.length ? groups : [null]).map(group => {
-    const slots = [
-      makeSlot(group?.guest, r.guest?.arr, '支援嘉宾', true),
-      ...Array.from({ length: 5 }, (_, i) => makeSlot(group?.slots?.[i], r.plan[i], `技能 ${i + 1}`)),
-    ];
-    return {
-      name: groups.length > 1 || group?.name !== '搭配 1' ? group?.name || '' : '',
-      points: group ? slots.reduce((sum, slot) => sum + (slot.cost ?? 0), 0) : null,
-      bb3: slots.filter(slot => slot.category === 'BB3').length,
-      slots,
-    };
+  return renderBuildCard({
+    variant: curVariant,
+    c,
+    r,
+    group,
+    iconUrl: icon => resolveIconUrl(icon, iconBase).href,
   });
-  const ids = [...new Set(groupRows.flatMap(group => group.slots.map(slot => slot.id)).filter(Boolean))];
-  const portraitURL = new URL(`${encodeURIComponent(variant.ch)}/${encodeURIComponent(variant.id)}.png`, PORTRAIT_BASE);
-  const [portrait, icons] = await Promise.all([
-    readExportImage(portraitURL.href),
-    Promise.all(ids.map(async id => [id, await loadExportIcon(id)])).then(pairs => new Map(pairs)),
-  ]);
-  for (const group of groupRows) {
-    for (const slot of group.slots) slot.icon = icons.get(slot.id);
-  }
-
-  const defense = c.objective === 'defense';
-  const data = {
-    ...cardPanel(r, c),
-    portrait,
-    character: variant.chCN,
-    characterCode: variant.ch.toUpperCase(),
-    variant: variant.cn,
-    scoreLabel: defense ? '有效生命' : '期望伤害 / 次',
-    score: fmt(defense ? r.ehp : r.damage),
-    mode: [
-      defense ? '最佳防御' : '最佳输出',
-      PLAN_NAMES[c.mode],
-      c.mode === 'retake' ? `${r.cost} ${c.costMetric === 'steps' ? '步重洗' : '处变动'}` : '',
-    ].filter(Boolean).join(' · '),
-    groups: groupRows,
-    showLines,
-    combos: combos.map(({ combo, scope }) => ({
-      tag: combo.tag,
-      meta: [scope, combo.category && combo.category !== scope ? combo.category : '', `${combo.steps.length} 步`].filter(Boolean).join(' · '),
-      route: combo.steps.map(step => step.note ? `${step.label}（${step.note}）` : step.label).join(' → '),
-    })),
-  };
-  await document.fonts?.ready;
-  const canvas = document.createElement('canvas');
-  const height = drawExportCard(canvas.getContext('2d'), data, true);
-  const scale = 2;
-  canvas.width = EXPORT_CARD_WIDTH * scale;
-  canvas.height = Math.ceil(height * scale);
-  const ctx = canvas.getContext('2d');
-  ctx.scale(scale, scale);
-  drawExportCard(ctx, data);
-  return canvas;
 }
 
 async function openExportDialog() {
   if (!lastChart || !curVariant || $('#out').classList.contains('stale')) return;
-  const chart = lastChart;
-  await loadGuides();
-  if (chart !== lastChart || $('#exportDialog').open) return;
-  collectGuideCombos();
-  const groups = ensureLoadout(curVariant).groups;
+  if (guideStatus === 'idle') await loadGuides();
+  const state = ensureLoadout(curVariant);
+  const group = state.groups[state.active ?? 0] || null;
   const groupBox = $('#exportGroups');
   groupBox.replaceChildren();
-  if (!groups.length) groupBox.append(textElement('p', '暂无技能搭配', 'note'));
-  groups.forEach((group, i) => {
+  if (!group) {
+    groupBox.append(textElement('p', '暂无技能搭配', 'note'));
+  } else {
     const moves = group.slots.map(id => guideMoves[id]).filter(Boolean);
     const points = moves.reduce((sum, move) => sum + (move.pts || 0), 0);
-    const label = document.createElement('label');
-    const input = document.createElement('input');
-    input.type = 'checkbox';
-    input.value = String(i);
-    input.checked = i === (loadoutStore[curVariant.ch]?.active ?? 0);
-    const span = document.createElement('span');
-    span.textContent = group.name;
-    span.append(textElement('small', ` · ${points} / 50 点`));
-    label.append(input, span);
-    groupBox.append(label);
-  });
-  const all = [...currentCustomCombos().map(combo => ({ combo, scope: '自定义' })), ...guideCombos];
-  const comboBox = $('#exportCombos');
-  comboBox.replaceChildren();
-  all.forEach(({ combo, scope }, i) => {
-    const label = document.createElement('label');
-    const input = document.createElement('input');
-    input.type = 'checkbox';
-    input.value = String(i);
-    const span = document.createElement('span');
-    span.textContent = combo.tag;
-    span.append(textElement('small', ` · ${scope} · ${combo.category || '未分类'} · ${combo.steps.length} 步`));
-    label.append(input, span);
-    comboBox.append(label);
-  });
-  $('#exportHint').textContent = lastChart.c.objective === 'defense'
-    ? '用当前最佳防御方案生成角色属性与技能卡。'
-    : '用当前最佳输出方案生成角色属性与技能卡。';
+    const item = document.createElement('div');
+    item.className = 'exp-current';
+    item.append(textElement('strong', group.name || '当前搭配'));
+    item.append(textElement('small', ` · ${points} / 50 点 · ${group.slots.filter(Boolean).length} / 5 技能`));
+    groupBox.append(item);
+  }
+  if (curVariant.ch === 'bd' && curVariant.id === 'unholy') {
+    $('#exportHint').textContent = `当前：${curVariant.chCN} · ${curVariant.cn}。新版斗士详情页卡：属性按当前求解；底卡/等级/战力沿用模板同款 5 技能。`;
+  } else {
+    $('#exportHint').textContent = `当前：${curVariant.chCN} · ${curVariant.cn}。导出为 1277×1256 的 PNG（2× 分辨率）。`;
+  }
   $('#exportDialog').showModal();
 }
 
 async function exportChart() {
   if (!lastChart || !curVariant) return;
-  const chart = lastChart;
-  const groups = [...document.querySelectorAll('#exportGroups input:checked')]
-    .map(input => loadoutStore[curVariant.ch]?.groups?.[+input.value]).filter(Boolean);
-  const all = [...currentCustomCombos().map(combo => ({ combo, scope: '自定义' })), ...guideCombos];
-  const combos = [...document.querySelectorAll('#exportCombos input:checked')]
-    .map(input => all[+input.value]).filter(Boolean);
   const button = $('#exportGo');
   button.disabled = true;
   button.textContent = '生成中…';
   try {
-    const canvas = await buildChartCanvas({ ...chart, groups, combos, showLines: $('#exportLines').checked });
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-    if (!blob) throw new Error('浏览器无法生成 PNG。');
-    const name = `SGM_${chart.variant.cn}_${new Date().toISOString().slice(0, 10)}.png`;
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = name;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    const canvas = await buildChartCanvas({ ...lastChart });
+    const name = `SGM_${curVariant.cn}_${new Date().toISOString().slice(0, 10)}.png`;
+    canvas.toBlob(blob => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }, 'image/png');
     $('#planStatus').textContent = `已导出 ${name}`;
     $('#exportDialog').close();
   } catch (error) {
@@ -2459,6 +2385,7 @@ async function exportChart() {
     button.textContent = '生成 PNG';
   }
 }
+
 $('#exportPng').addEventListener('click', openExportDialog);
 $('#exportGo').addEventListener('click', exportChart);
 
