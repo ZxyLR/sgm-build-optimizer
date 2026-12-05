@@ -5,6 +5,7 @@
   const FONT = '"Noto Sans SC","Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif';
   const CARD_BASE = 'data/art/card/';
   const PORTRAIT_BASE = 'data/art/portraits/';
+  const PORTRAIT_FRAME = CARD_BASE + 'PortraitFrame.webp';
   const ICON_BASE = 'data/icons/';
   const V2_BASE = 'data/art/card-v2/';
   const V2_MOVE_ART = {
@@ -880,7 +881,11 @@ function drawBand(ctx) {
 
   async function renderUnholyCard({ variant, c, r, group, iconUrl }) {
     await loadKit();
-    const base = await loadV4Base();
+    const [base, portrait, frame] = await Promise.all([
+      loadV4Base(),
+      loadImage(`${PORTRAIT_BASE}${variant.ch}/${variant.id}.png`),
+      loadImage(PORTRAIT_FRAME),
+    ]);
     if (!base) throw new Error('缺少 v4 底板 data/art/card-v2/base.png');
 
     const moves = { slots: [], guest: null };
@@ -916,6 +921,20 @@ function drawBand(ctx) {
     ctx.scale(scale, scale);
 
     ctx.drawImage(base, 0, 0, CARD_W, CARD_H);
+    // Clear the baked-in portrait using the plain strip beside it.
+    // The polygon excludes the power plate below the portrait.
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(67, 655, 334, 331);
+    ctx.moveTo(116, 915);
+    ctx.lineTo(367, 915);
+    ctx.lineTo(350, 982);
+    ctx.lineTo(134, 982);
+    ctx.closePath();
+    ctx.clip('evenodd');
+    ctx.drawImage(base, 415, 655, 6, 331, 67, 655, 334, 331);
+    ctx.restore();
+    drawV4Ring(ctx, portrait, frame, 244, 800, 109);
     drawV4Panel(ctx, totals, baseAtk, bonus, hp);
     return canvas;
   }
@@ -943,76 +962,37 @@ function drawBand(ctx) {
     ctx.restore();
   }
 
-  function drawV4Ring(ctx, portrait, cx, cy, radius) {
+  function drawV4Ring(ctx, portrait, frame, cx, cy, radius) {
+    const opening = radius * 0.92;
     ctx.save();
-    const glow = ctx.createRadialGradient(cx, cy, radius * 0.2, cx, cy, radius * 1.2);
-    glow.addColorStop(0, 'rgba(145,86,215,0.30)');
-    glow.addColorStop(1, 'rgba(145,86,215,0)');
-    ctx.fillStyle = glow;
+    const backing = ctx.createRadialGradient(cx, cy - opening * 0.38, 0, cx, cy, opening);
+    backing.addColorStop(0, '#473655');
+    backing.addColorStop(1, '#191525');
     ctx.beginPath();
-    ctx.arc(cx, cy, radius * 1.2, 0, Math.PI * 2);
-    ctx.fill();
-
-    const petal = (angle, dist, w, h, c1, c2, c3) => {
-      ctx.save();
-      ctx.translate(cx + Math.cos(angle) * dist, cy + Math.sin(angle) * dist);
-      ctx.rotate(angle + Math.PI / 2);
-      const pg = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
-      pg.addColorStop(0, c1);
-      pg.addColorStop(0.5, c2);
-      pg.addColorStop(1, c3);
-      ctx.fillStyle = pg;
-      ctx.beginPath();
-      ctx.moveTo(0, -h / 2);
-      ctx.quadraticCurveTo(w, -h * 0.12, 0, h / 2);
-      ctx.quadraticCurveTo(-w, -h * 0.12, 0, -h / 2);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(230,198,255,0.42)';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-      ctx.restore();
-    };
-
-    const outer = 20;
-    for (let i = 0; i < outer; i++) {
-      const a = (i * Math.PI * 2) / outer - Math.PI / 2;
-      petal(a, radius * 0.86, radius * 0.24, radius * 0.52, '#7b3bb8', '#56268a', '#2b1048');
-    }
-    const inner = 16;
-    for (let i = 0; i < inner; i++) {
-      const a = (i * Math.PI * 2) / inner - Math.PI / 2 + Math.PI / inner;
-      petal(a, radius * 0.66, radius * 0.20, radius * 0.44, '#c58bff', '#8f4ad6', '#3d1a63');
-    }
-
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius * 0.64, 0, Math.PI * 2);
-    ctx.fillStyle = '#120b1f';
+    ctx.arc(cx, cy, opening, 0, Math.PI * 2);
+    ctx.fillStyle = backing;
     ctx.fill();
 
     if (portrait) {
       ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius * 0.61, 0, Math.PI * 2);
       ctx.clip();
-      const size = radius * 1.30;
-      const sy = portrait.height * 0.30;
-      const sh = portrait.height * 0.70;
-      const sc = size / portrait.width;
-      ctx.drawImage(portrait, 0, sy, portrait.width, sh, cx - size / 2, cy - size / 2 - 6, size, sh * sc);
-      const shade = ctx.createLinearGradient(0, cy + radius * 0.16, 0, cy + radius * 0.64);
-      shade.addColorStop(0, 'rgba(10,16,28,0)');
-      shade.addColorStop(1, 'rgba(10,16,28,0.6)');
-      ctx.fillStyle = shade;
-      ctx.fillRect(cx - radius, cy + radius * 0.16, radius * 2, radius);
+      const width = opening * 2.7;
+      const height = portrait.height * width / portrait.width;
+      // The portrait files have transparent headroom and place faces low in the image.
+      ctx.drawImage(portrait, cx - width / 2, cy - height * 0.67, width, height);
       ctx.restore();
+    } else {
+      text(ctx, '暂无头像', cx, cy, 22, '#d7c5e9', 'center', 700);
     }
 
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius * 0.64, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(214,169,79,0.9)';
-    ctx.lineWidth = 3;
-    ctx.stroke();
+    if (frame) {
+      const size = radius * 2.30;
+      ctx.drawImage(frame, cx - size / 2, cy - size / 2, size, size);
+    } else {
+      ctx.strokeStyle = '#b096d3';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -1133,9 +1113,10 @@ function drawBand(ctx) {
 
   async function renderV4GenericCard({ variant, c, r, group, iconUrl }) {
     await loadKit();
-    const [base, portrait] = await Promise.all([
+    const [base, portrait, frame] = await Promise.all([
       loadV4Base(),
       loadImage(`${PORTRAIT_BASE}${variant.ch}/${variant.id}.png`),
+      loadImage(PORTRAIT_FRAME),
     ]);
     if (!base) throw new Error('缺少 v4 底板 data/art/card-v2/base.png');
 
@@ -1217,7 +1198,7 @@ function drawBand(ctx) {
     ctx.restore();
 
     drawV4Divider(ctx);
-    drawV4Ring(ctx, portrait, 205, 860, 132);
+    drawV4Ring(ctx, portrait, frame, 205, 860, 132);
     drawV4Name(ctx, variant);
     drawV4Level(ctx);
 
