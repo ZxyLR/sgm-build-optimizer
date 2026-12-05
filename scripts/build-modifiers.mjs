@@ -40,10 +40,27 @@ if (errors.length) {
   process.exit(1);
 }
 
+// 拥有者英译中：直接复用站点变体表的官方简中名（data/variants.js）
+const variantSrc = readFileSync(resolve(root, 'data/variants.js'), 'utf8');
+const variants = JSON.parse(variantSrc.slice(variantSrc.indexOf('['), variantSrc.lastIndexOf(']') + 1));
+const zhOf = new Map(variants.filter((v) => v.en && v.cn).map((v) => [v.en.trim().toLowerCase(), v.cn]));
+const unknown = [];
+
 for (const e of all) {
   for (const key of ['replacedBy', 'counteredBy']) {
     e[key] = (e[key] || []).map((id) => ({ id, zh: all.find((x) => x.id === id).zh, en: all.find((x) => x.id === id).en }));
   }
+  e.users = e.users.map((en) => {
+    const zh = zhOf.get(en.trim().toLowerCase());
+    if (!zh) unknown.push(en);
+    return { en, zh: zh || en };
+  });
+}
+
+if (unknown.length) {
+  console.error('以下拥有者没有对应的官方简中名，请补齐 data/variants.js 或在手工数据里改名：');
+  for (const u of [...new Set(unknown)]) console.error('  -', u);
+  process.exit(1);
 }
 
 const out = {

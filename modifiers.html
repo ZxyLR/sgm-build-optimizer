@@ -266,7 +266,7 @@ function card(e) {
         <ul class="fx-notes">${e.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
         <div class="fx-users">
           <div class="fx-users-h">常见拥有者</div>
-          <div class="fx-user-list">${e.users.map((u) => `<span class="fx-user">${esc(u)}</span>`).join('')}</div>
+          <div class="fx-user-list">${e.users.map((u) => `<span class="fx-user" title="${esc(u.en)}">${esc(u.zh)}</span>`).join('')}</div>
         </div>
         <div class="fx-en-desc">${esc(e.descEn)}</div>
       </div>
@@ -279,7 +279,7 @@ function match(e) {
   if (filter.stack && !e.stack) return false;
   if (!filter.q) return true;
   const q = filter.q.toLowerCase();
-  const blob = [e.zh, e.en, e.jp, e.desc, e.descEn, ...e.notes, ...e.users].join(' ').toLowerCase();
+  const blob = [e.zh, e.en, e.jp, e.desc, e.descEn, ...e.notes, ...e.users.flatMap((u) => [u.zh, u.en])].join(' ').toLowerCase();
   return blob.includes(q);
 }
 

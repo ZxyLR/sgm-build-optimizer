@@ -58,25 +58,82 @@
         "叠满 5 层为 −100% 受伤，但破甲一旦生效会直接顶掉全部层数。"
       ],
       "users": [
-        "Model Leader",
-        "Underdog",
-        "Bassline",
-        "G.I. Jazz",
-        "Heavy Metal",
-        "Resonant Evil",
-        "Robocopy",
-        "Armed Forces",
-        "Crimson Cyclone",
-        "Understudy",
-        "Temple Tyrant",
-        "Curl Scout",
-        "Idol Threat",
-        "Megalomaniac",
-        "Rage Appropriate",
-        "Blue Screen",
-        "Reimaged",
-        "Vector Protector",
-        "Dead of Winter"
+        {
+          "en": "Model Leader",
+          "zh": "模范领导人"
+        },
+        {
+          "en": "Underdog",
+          "zh": "劣势狗"
+        },
+        {
+          "en": "Bassline",
+          "zh": "低音线"
+        },
+        {
+          "en": "G.I. Jazz",
+          "zh": "爵种部队"
+        },
+        {
+          "en": "Heavy Metal",
+          "zh": "重金属"
+        },
+        {
+          "en": "Resonant Evil",
+          "zh": "声化危机"
+        },
+        {
+          "en": "Robocopy",
+          "zh": "机械战琴"
+        },
+        {
+          "en": "Armed Forces",
+          "zh": "武装臂队"
+        },
+        {
+          "en": "Crimson Cyclone",
+          "zh": "血红旋风"
+        },
+        {
+          "en": "Understudy",
+          "zh": "后补演员"
+        },
+        {
+          "en": "Temple Tyrant",
+          "zh": "神庙领主"
+        },
+        {
+          "en": "Curl Scout",
+          "zh": "卷发女童军"
+        },
+        {
+          "en": "Idol Threat",
+          "zh": "偶像威胁"
+        },
+        {
+          "en": "Megalomaniac",
+          "zh": "无限狂妄"
+        },
+        {
+          "en": "Rage Appropriate",
+          "zh": "狂者降临"
+        },
+        {
+          "en": "Blue Screen",
+          "zh": "蓝屏"
+        },
+        {
+          "en": "Reimaged",
+          "zh": "另一个我"
+        },
+        {
+          "en": "Vector Protector",
+          "zh": "粒子卫士"
+        },
+        {
+          "en": "Dead of Winter",
+          "zh": "冻亡之夜"
+        }
       ]
     },
     {
@@ -109,14 +166,38 @@
         "被死亡之眼命中时不会触发。"
       ],
       "users": [
-        "Ageless Wonder",
-        "Galactic Glamour",
-        "Model Leader",
-        "Timeless Hero",
-        "Freedom Fighter",
-        "Big Baddy",
-        "Shear Force",
-        "Regally Blonde"
+        {
+          "en": "Ageless Wonder",
+          "zh": "不老奇迹"
+        },
+        {
+          "en": "Galactic Glamour",
+          "zh": "银河魅力"
+        },
+        {
+          "en": "Model Leader",
+          "zh": "模范领导人"
+        },
+        {
+          "en": "Timeless Hero",
+          "zh": "时光英雄"
+        },
+        {
+          "en": "Freedom Fighter",
+          "zh": "自由斗士"
+        },
+        {
+          "en": "Big Baddy",
+          "zh": "大坏蛋"
+        },
+        {
+          "en": "Shear Force",
+          "zh": "吹毛利刃"
+        },
+        {
+          "en": "Regally Blonde",
+          "zh": "金发公主"
+        }
       ]
     },
     {
@@ -136,40 +217,142 @@
         "出血等持续伤害优先扣屏障；回血仍加在生命条上。"
       ],
       "users": [
-        "Soulbound",
-        "Starlight Rose",
-        "Snake Bite",
-        "One Up",
-        "Robocopy",
-        "Unbearable",
-        "Corrosive Agent",
-        "Mekastar",
-        "Star-Spangled",
-        "Stone Sentinel",
-        "Noble Mogul",
-        "Rock Star",
-        "Feathered Edges",
-        "Gust Buster",
-        "Maid of Honor",
-        "Spell-Bent",
-        "Biting Cold",
-        "Bombshell",
-        "Princess Pride",
-        "Inkfluencer",
-        "Ionic Icon",
-        "Ultraviolent",
-        "Blue Bomber",
-        "Buffer Zone",
-        "Nyanotech",
-        "Overclocked",
-        "Persona Assistant",
-        "X-Bot",
-        "Glacial Ghoul",
-        "Nail Biter",
-        "Eager Deceiver",
-        "Rose-Tinted",
-        "Wunderkind",
-        "Très Chic"
+        {
+          "en": "Soulbound",
+          "zh": "灵魂契约"
+        },
+        {
+          "en": "Starlight Rose",
+          "zh": "星光玫瑰"
+        },
+        {
+          "en": "Snake Bite",
+          "zh": "蛇咬"
+        },
+        {
+          "en": "One Up",
+          "zh": "追加一命"
+        },
+        {
+          "en": "Robocopy",
+          "zh": "机械战琴"
+        },
+        {
+          "en": "Unbearable",
+          "zh": "熊受不了"
+        },
+        {
+          "en": "Corrosive Agent",
+          "zh": "饮蚀特工"
+        },
+        {
+          "en": "Mekastar",
+          "zh": "智械之星"
+        },
+        {
+          "en": "Star-Spangled",
+          "zh": "星条战士"
+        },
+        {
+          "en": "Stone Sentinel",
+          "zh": "磐石哨兵"
+        },
+        {
+          "en": "Noble Mogul",
+          "zh": "贵族大亨"
+        },
+        {
+          "en": "Rock Star",
+          "zh": "滚石明星"
+        },
+        {
+          "en": "Feathered Edges",
+          "zh": "羽状利刃"
+        },
+        {
+          "en": "Gust Buster",
+          "zh": "狂风终结者"
+        },
+        {
+          "en": "Maid of Honor",
+          "zh": "荣誉女仆"
+        },
+        {
+          "en": "Spell-Bent",
+          "zh": "魔无止境"
+        },
+        {
+          "en": "Biting Cold",
+          "zh": "撕咬之寒"
+        },
+        {
+          "en": "Bombshell",
+          "zh": "天生尤物"
+        },
+        {
+          "en": "Princess Pride",
+          "zh": "公主傲娘"
+        },
+        {
+          "en": "Inkfluencer",
+          "zh": "墨力网红"
+        },
+        {
+          "en": "Ionic Icon",
+          "zh": "奇术偶像"
+        },
+        {
+          "en": "Ultraviolent",
+          "zh": "夺命紫外线"
+        },
+        {
+          "en": "Blue Bomber",
+          "zh": "蓝色轰炸机"
+        },
+        {
+          "en": "Buffer Zone",
+          "zh": "缓冲区"
+        },
+        {
+          "en": "Nyanotech",
+          "zh": "纳咪科技"
+        },
+        {
+          "en": "Overclocked",
+          "zh": "超频"
+        },
+        {
+          "en": "Persona Assistant",
+          "zh": "人格助理"
+        },
+        {
+          "en": "X-Bot",
+          "zh": "X机器人"
+        },
+        {
+          "en": "Glacial Ghoul",
+          "zh": "冰川尸鬼"
+        },
+        {
+          "en": "Nail Biter",
+          "zh": "噬心之钉"
+        },
+        {
+          "en": "Eager Deceiver",
+          "zh": "饥渴欺诈者"
+        },
+        {
+          "en": "Rose-Tinted",
+          "zh": "粉色玫瑰"
+        },
+        {
+          "en": "Wunderkind",
+          "zh": "奇妙孩童"
+        },
+        {
+          "en": "Très Chic",
+          "zh": "秘密伪装"
+        }
       ]
     },
     {
@@ -195,18 +378,54 @@
         "被寂灭压制时无法复活。"
       ],
       "users": [
-        "Chaos Theory",
-        "Mummy Dearest",
-        "Shear Force",
-        "Phantom Threads",
-        "Firefly",
-        "Solid Gold",
-        "Number Cruncher",
-        "Persona Assistant",
-        "Yellow One",
-        "Eager Deceiver",
-        "Raining Champ",
-        "Salty"
+        {
+          "en": "Chaos Theory",
+          "zh": "混沌理论"
+        },
+        {
+          "en": "Mummy Dearest",
+          "zh": "木乃伊宝贝"
+        },
+        {
+          "en": "Shear Force",
+          "zh": "吹毛利刃"
+        },
+        {
+          "en": "Phantom Threads",
+          "zh": "幻影螺纹"
+        },
+        {
+          "en": "Firefly",
+          "zh": "萤火虫"
+        },
+        {
+          "en": "Solid Gold",
+          "zh": "纯金"
+        },
+        {
+          "en": "Number Cruncher",
+          "zh": "计算好手"
+        },
+        {
+          "en": "Persona Assistant",
+          "zh": "人格助理"
+        },
+        {
+          "en": "Yellow One",
+          "zh": "黄色那位"
+        },
+        {
+          "en": "Eager Deceiver",
+          "zh": "饥渴欺诈者"
+        },
+        {
+          "en": "Raining Champ",
+          "zh": "雨打芭蕉"
+        },
+        {
+          "en": "Salty",
+          "zh": "小心眼"
+        }
       ]
     },
     {
@@ -226,27 +445,90 @@
         "对荆棘、闪避、霸体、自动格挡是压制而非移除。"
       ],
       "users": [
-        "Materia Girl",
-        "Soulbound",
-        "Baba Yaga",
-        "Chill Guy",
-        "Number One",
-        "One Up",
-        "Psycommander",
-        "Soul Crusher",
-        "Bellarina",
-        "Sea Witch",
-        "Killing Time",
-        "Nightshade",
-        "Blue Streak",
-        "Feathered Edges",
-        "Foot Soldier",
-        "Web Crawler",
-        "Indomitable",
-        "Ultraviolent",
-        "Grave Danger",
-        "Psykid",
-        "Near Death"
+        {
+          "en": "Materia Girl",
+          "zh": "物质女孩"
+        },
+        {
+          "en": "Soulbound",
+          "zh": "灵魂契约"
+        },
+        {
+          "en": "Baba Yaga",
+          "zh": "芭芭雅嘎"
+        },
+        {
+          "en": "Chill Guy",
+          "zh": "冷面酷哥"
+        },
+        {
+          "en": "Number One",
+          "zh": "头号人物"
+        },
+        {
+          "en": "One Up",
+          "zh": "追加一命"
+        },
+        {
+          "en": "Psycommander",
+          "zh": "狂灵将军"
+        },
+        {
+          "en": "Soul Crusher",
+          "zh": "碎魂者"
+        },
+        {
+          "en": "Bellarina",
+          "zh": "芭蕾舞者"
+        },
+        {
+          "en": "Sea Witch",
+          "zh": "海女巫"
+        },
+        {
+          "en": "Killing Time",
+          "zh": "消磨杀机"
+        },
+        {
+          "en": "Nightshade",
+          "zh": "幽夜暗影"
+        },
+        {
+          "en": "Blue Streak",
+          "zh": "蓝色瞬影"
+        },
+        {
+          "en": "Feathered Edges",
+          "zh": "羽状利刃"
+        },
+        {
+          "en": "Foot Soldier",
+          "zh": "飞腿格斗家"
+        },
+        {
+          "en": "Web Crawler",
+          "zh": "挂网侠"
+        },
+        {
+          "en": "Indomitable",
+          "zh": "号令权者"
+        },
+        {
+          "en": "Ultraviolent",
+          "zh": "夺命紫外线"
+        },
+        {
+          "en": "Grave Danger",
+          "zh": "还魂恶灵"
+        },
+        {
+          "en": "Psykid",
+          "zh": "通灵少女"
+        },
+        {
+          "en": "Near Death",
+          "zh": "死生纪元"
+        }
       ]
     },
     {
@@ -272,74 +554,278 @@
         "效果期间伤害数字显示为橙色。"
       ],
       "users": [
-        "Death Defier",
-        "Fire Branded",
-        "Model Leader",
-        "Solar Flair",
-        "Starlight Rose",
-        "Timeless Hero",
-        "Dragon Brawler",
-        "Fan Favorite",
-        "Number One",
-        "Ogre Achiever",
-        "Beat Box",
-        "Brass Bandit",
-        "Megasonic",
-        "Private Dick",
-        "Robocopy",
-        "Vintage Virtuoso",
-        "Fur Monger",
-        "Psycommander",
-        "Trigger Happy",
-        "Heavy Handed",
-        "Mekastar",
-        "Scare Giver",
-        "Chaos Theory",
-        "Creature of Habit",
-        "Dark Lord",
-        "Killing Time",
-        "Scarlet Viper",
-        "Djinn Frizz",
-        "Windswept",
-        "Dream Demon",
-        "Infernal Twin",
-        "Phantom Threads",
-        "Souls Sister",
-        "Gust Buster",
-        "Mad Malice",
-        "Snake Charmer",
-        "Furry Fury",
-        "Hellcat",
-        "Blood Drive",
-        "Rage Appropriate",
-        "Raw Nerv",
-        "Bombshell",
-        "Iron Matron",
-        "Primed",
-        "Risky Ginger",
-        "Sheltered",
-        "Deal Breaker",
-        "Mean One",
-        "Rerun",
-        "Solid Gold",
-        "Nyanotech",
-        "Persona Assistant",
-        "Proton Pulse",
-        "Reimaged",
-        "Dead Heat",
-        "Demon Artist",
-        "Glacial Ghoul",
-        "Thrill Shrieker",
-        "Angel Maker",
-        "Eager Deceiver",
-        "Palace Plunderer",
-        "Puddle Pirate",
-        "Salty",
-        "Oh Mai",
-        "Pyro-Technique",
-        "Seraph Soldier",
-        "Surgeon General",
-        "Wetwork"
+        {
+          "en": "Death Defier",
+          "zh": "逆死者"
+        },
+        {
+          "en": "Fire Branded",
+          "zh": "烈焰印记"
+        },
+        {
+          "en": "Model Leader",
+          "zh": "模范领导人"
+        },
+        {
+          "en": "Solar Flair",
+          "zh": "太阳耀斑"
+        },
+        {
+          "en": "Starlight Rose",
+          "zh": "星光玫瑰"
+        },
+        {
+          "en": "Timeless Hero",
+          "zh": "时光英雄"
+        },
+        {
+          "en": "Dragon Brawler",
+          "zh": "诛龙者"
+        },
+        {
+          "en": "Fan Favorite",
+          "zh": "粉丝最爱"
+        },
+        {
+          "en": "Number One",
+          "zh": "头号人物"
+        },
+        {
+          "en": "Ogre Achiever",
+          "zh": "超凡绿怪"
+        },
+        {
+          "en": "Beat Box",
+          "zh": "口技大师"
+        },
+        {
+          "en": "Brass Bandit",
+          "zh": "铜管盗匪"
+        },
+        {
+          "en": "Megasonic",
+          "zh": "世家索尼克"
+        },
+        {
+          "en": "Private Dick",
+          "zh": "二等兵狄克"
+        },
+        {
+          "en": "Robocopy",
+          "zh": "机械战琴"
+        },
+        {
+          "en": "Vintage Virtuoso",
+          "zh": "古典演奏"
+        },
+        {
+          "en": "Fur Monger",
+          "zh": "时尚贩子"
+        },
+        {
+          "en": "Psycommander",
+          "zh": "狂灵将军"
+        },
+        {
+          "en": "Trigger Happy",
+          "zh": "尚战少女"
+        },
+        {
+          "en": "Heavy Handed",
+          "zh": "重肘击"
+        },
+        {
+          "en": "Mekastar",
+          "zh": "智械之星"
+        },
+        {
+          "en": "Scare Giver",
+          "zh": "吓唬专员"
+        },
+        {
+          "en": "Chaos Theory",
+          "zh": "混沌理论"
+        },
+        {
+          "en": "Creature of Habit",
+          "zh": "习性生物"
+        },
+        {
+          "en": "Dark Lord",
+          "zh": "暗夜领主"
+        },
+        {
+          "en": "Killing Time",
+          "zh": "消磨杀机"
+        },
+        {
+          "en": "Scarlet Viper",
+          "zh": "鲜红毒蛇"
+        },
+        {
+          "en": "Djinn Frizz",
+          "zh": "吉恩·弗里兹"
+        },
+        {
+          "en": "Windswept",
+          "zh": "风中飞扬"
+        },
+        {
+          "en": "Dream Demon",
+          "zh": "梦魇恶魔"
+        },
+        {
+          "en": "Infernal Twin",
+          "zh": "炼狱双胞胎"
+        },
+        {
+          "en": "Phantom Threads",
+          "zh": "幻影螺纹"
+        },
+        {
+          "en": "Souls Sister",
+          "zh": "灵魂姐妹"
+        },
+        {
+          "en": "Gust Buster",
+          "zh": "狂风终结者"
+        },
+        {
+          "en": "Mad Malice",
+          "zh": "茶言愠色"
+        },
+        {
+          "en": "Snake Charmer",
+          "zh": "耍蛇者"
+        },
+        {
+          "en": "Furry Fury",
+          "zh": "毛狂绒怒"
+        },
+        {
+          "en": "Hellcat",
+          "zh": "地狱猫"
+        },
+        {
+          "en": "Blood Drive",
+          "zh": "捐血义工"
+        },
+        {
+          "en": "Rage Appropriate",
+          "zh": "狂者降临"
+        },
+        {
+          "en": "Raw Nerv",
+          "zh": "铁音战士"
+        },
+        {
+          "en": "Bombshell",
+          "zh": "天生尤物"
+        },
+        {
+          "en": "Iron Matron",
+          "zh": "铁娘子"
+        },
+        {
+          "en": "Primed",
+          "zh": "银河战士"
+        },
+        {
+          "en": "Risky Ginger",
+          "zh": "红发赴险者"
+        },
+        {
+          "en": "Sheltered",
+          "zh": "遮风避雨"
+        },
+        {
+          "en": "Deal Breaker",
+          "zh": "交易破坏者"
+        },
+        {
+          "en": "Mean One",
+          "zh": "卑鄙怪杰"
+        },
+        {
+          "en": "Rerun",
+          "zh": "陈旧过时"
+        },
+        {
+          "en": "Solid Gold",
+          "zh": "纯金"
+        },
+        {
+          "en": "Nyanotech",
+          "zh": "纳咪科技"
+        },
+        {
+          "en": "Persona Assistant",
+          "zh": "人格助理"
+        },
+        {
+          "en": "Proton Pulse",
+          "zh": "质子脉冲"
+        },
+        {
+          "en": "Reimaged",
+          "zh": "另一个我"
+        },
+        {
+          "en": "Dead Heat",
+          "zh": "热死人"
+        },
+        {
+          "en": "Demon Artist",
+          "zh": "恶鬼艺术家"
+        },
+        {
+          "en": "Glacial Ghoul",
+          "zh": "冰川尸鬼"
+        },
+        {
+          "en": "Thrill Shrieker",
+          "zh": "惊声尖啸"
+        },
+        {
+          "en": "Angel Maker",
+          "zh": "天使制造者"
+        },
+        {
+          "en": "Eager Deceiver",
+          "zh": "饥渴欺诈者"
+        },
+        {
+          "en": "Palace Plunderer",
+          "zh": "殿堂偷心者"
+        },
+        {
+          "en": "Puddle Pirate",
+          "zh": "水坑海盗"
+        },
+        {
+          "en": "Salty",
+          "zh": "小心眼"
+        },
+        {
+          "en": "Oh Mai",
+          "zh": "不尸火舞"
+        },
+        {
+          "en": "Pyro-Technique",
+          "zh": "炎武师"
+        },
+        {
+          "en": "Seraph Soldier",
+          "zh": "六翼天兵"
+        },
+        {
+          "en": "Surgeon General",
+          "zh": "军医总监"
+        },
+        {
+          "en": "Wetwork",
+          "zh": "出击杀手"
+        }
       ]
     },
     {
@@ -366,31 +852,106 @@
         "被死亡之眼压制时不触发。"
       ],
       "users": [
-        "Soulbound",
-        "Pickle Baller",
-        "Snake Bite",
-        "Psycommander",
-        "Bellarina",
-        "Xenomorph",
-        "Tomb & Gloom",
-        "Windswept",
-        "Chameleon Twist",
-        "Hell's Belle",
-        "Megalomaniac",
-        "Fatal Fray",
-        "Fortune Cookie",
-        "Just Kitten",
-        "Rogue Agent",
-        "Buzzkill",
-        "Web Crawler",
-        "That's All Folks!",
-        "Double Exposure",
-        "Proton Pulse",
-        "Angel Maker",
-        "Eager Deceiver",
-        "Palace Plunderer",
-        "Superluminal",
-        "Wetwork"
+        {
+          "en": "Soulbound",
+          "zh": "灵魂契约"
+        },
+        {
+          "en": "Pickle Baller",
+          "zh": "比克大球王"
+        },
+        {
+          "en": "Snake Bite",
+          "zh": "蛇咬"
+        },
+        {
+          "en": "Psycommander",
+          "zh": "狂灵将军"
+        },
+        {
+          "en": "Bellarina",
+          "zh": "芭蕾舞者"
+        },
+        {
+          "en": "Xenomorph",
+          "zh": "异形"
+        },
+        {
+          "en": "Tomb & Gloom",
+          "zh": "暗黑墓穴"
+        },
+        {
+          "en": "Windswept",
+          "zh": "风中飞扬"
+        },
+        {
+          "en": "Chameleon Twist",
+          "zh": "变体蜥蜴"
+        },
+        {
+          "en": "Hell's Belle",
+          "zh": "地狱贝儿"
+        },
+        {
+          "en": "Megalomaniac",
+          "zh": "无限狂妄"
+        },
+        {
+          "en": "Fatal Fray",
+          "zh": "致命乱斗"
+        },
+        {
+          "en": "Fortune Cookie",
+          "zh": "厄运饼干"
+        },
+        {
+          "en": "Just Kitten",
+          "zh": "喵着玩"
+        },
+        {
+          "en": "Rogue Agent",
+          "zh": "叛逆特工"
+        },
+        {
+          "en": "Buzzkill",
+          "zh": "扫兴黄蜂"
+        },
+        {
+          "en": "Web Crawler",
+          "zh": "挂网侠"
+        },
+        {
+          "en": "That's All Folks!",
+          "zh": "告别诸位！"
+        },
+        {
+          "en": "Double Exposure",
+          "zh": "双重曝光"
+        },
+        {
+          "en": "Proton Pulse",
+          "zh": "质子脉冲"
+        },
+        {
+          "en": "Angel Maker",
+          "zh": "天使制造者"
+        },
+        {
+          "en": "Eager Deceiver",
+          "zh": "饥渴欺诈者"
+        },
+        {
+          "en": "Palace Plunderer",
+          "zh": "殿堂偷心者"
+        },
+        {
+          "en": "Superluminal",
+          "zh": "超光速级"
+        },
+        {
+          "en": "Wetwork",
+          "zh": "出击杀手"
+        }
       ]
     },
     {
@@ -416,17 +977,50 @@
         "末日到期时若身上有薄葬，可以活下来；被寂灭压制则失效。"
       ],
       "users": [
-        "Ageless Wonder",
-        "Fan Favorite",
-        "Weekend Warrior",
-        "Psycommander",
-        "Blue Streak",
-        "Idol Threat",
-        "Rock Star",
-        "Feline Lucky",
-        "Meow & Furever",
-        "Raw Nerv",
-        "Necrobreaker"
+        {
+          "en": "Ageless Wonder",
+          "zh": "不老奇迹"
+        },
+        {
+          "en": "Fan Favorite",
+          "zh": "粉丝最爱"
+        },
+        {
+          "en": "Weekend Warrior",
+          "zh": "周末战士"
+        },
+        {
+          "en": "Psycommander",
+          "zh": "狂灵将军"
+        },
+        {
+          "en": "Blue Streak",
+          "zh": "蓝色瞬影"
+        },
+        {
+          "en": "Idol Threat",
+          "zh": "偶像威胁"
+        },
+        {
+          "en": "Rock Star",
+          "zh": "滚石明星"
+        },
+        {
+          "en": "Feline Lucky",
+          "zh": "走运猫"
+        },
+        {
+          "en": "Meow & Furever",
+          "zh": "从今时到永远"
+        },
+        {
+          "en": "Raw Nerv",
+          "zh": "铁音战士"
+        },
+        {
+          "en": "Necrobreaker",
+          "zh": "断连亡灵"
+        }
       ]
     },
     {
@@ -451,34 +1045,118 @@
         "与减缓互斥：获得加速会清空所有减缓层数。"
       ],
       "users": [
-        "Materia Girl",
-        "Solar Flair",
-        "Number One",
-        "Snake Bite",
-        "Underdog",
-        "Weekend Warrior",
-        "Rhythm Rider",
-        "Martial Outlaw",
-        "Scare Giver",
-        "Sea Witch",
-        "Blue Streak",
-        "Hair Apparent",
-        "Apex Complex",
-        "Rough Copy",
-        "Dark Horse",
-        "Fortune Cookie",
-        "Just Kitten",
-        "Time Thief",
-        "Freaky Friday",
-        "Danger-Prone",
-        "Locked In",
-        "Deal Breaker",
-        "Sketchy",
-        "Ultraviolent",
-        "Blue Bomber",
-        "Candy Crusher",
-        "Superluminal",
-        "Très Chic"
+        {
+          "en": "Materia Girl",
+          "zh": "物质女孩"
+        },
+        {
+          "en": "Solar Flair",
+          "zh": "太阳耀斑"
+        },
+        {
+          "en": "Number One",
+          "zh": "头号人物"
+        },
+        {
+          "en": "Snake Bite",
+          "zh": "蛇咬"
+        },
+        {
+          "en": "Underdog",
+          "zh": "劣势狗"
+        },
+        {
+          "en": "Weekend Warrior",
+          "zh": "周末战士"
+        },
+        {
+          "en": "Rhythm Rider",
+          "zh": "律动骑手"
+        },
+        {
+          "en": "Martial Outlaw",
+          "zh": "法外萝莉"
+        },
+        {
+          "en": "Scare Giver",
+          "zh": "吓唬专员"
+        },
+        {
+          "en": "Sea Witch",
+          "zh": "海女巫"
+        },
+        {
+          "en": "Blue Streak",
+          "zh": "蓝色瞬影"
+        },
+        {
+          "en": "Hair Apparent",
+          "zh": "金发继承人"
+        },
+        {
+          "en": "Apex Complex",
+          "zh": "焦虑狂魔"
+        },
+        {
+          "en": "Rough Copy",
+          "zh": "山寨货"
+        },
+        {
+          "en": "Dark Horse",
+          "zh": "黑马王者"
+        },
+        {
+          "en": "Fortune Cookie",
+          "zh": "厄运饼干"
+        },
+        {
+          "en": "Just Kitten",
+          "zh": "喵着玩"
+        },
+        {
+          "en": "Time Thief",
+          "zh": "时光盗贼"
+        },
+        {
+          "en": "Freaky Friday",
+          "zh": "周五杀手"
+        },
+        {
+          "en": "Danger-Prone",
+          "zh": "危险亲和"
+        },
+        {
+          "en": "Locked In",
+          "zh": "豪侠佳丽"
+        },
+        {
+          "en": "Deal Breaker",
+          "zh": "交易破坏者"
+        },
+        {
+          "en": "Sketchy",
+          "zh": "鬼祟"
+        },
+        {
+          "en": "Ultraviolent",
+          "zh": "夺命紫外线"
+        },
+        {
+          "en": "Blue Bomber",
+          "zh": "蓝色轰炸机"
+        },
+        {
+          "en": "Candy Crusher",
+          "zh": "糖果粉碎者"
+        },
+        {
+          "en": "Superluminal",
+          "zh": "超光速级"
+        },
+        {
+          "en": "Très Chic",
+          "zh": "秘密伪装"
+        }
       ]
     },
     {
@@ -515,17 +1193,50 @@
         "与出血、大出血互斥，获得时全部清除。"
       ],
       "users": [
-        "Weekend Warrior",
-        "Bassline",
-        "Rhythm Rider",
-        "Big Top",
-        "Lapis Luxury",
-        "Mummy Dearest",
-        "Rage Appropriate",
-        "Grave Danger",
-        "Graveyard Shift",
-        "Last Hope",
-        "Surgeon General"
+        {
+          "en": "Weekend Warrior",
+          "zh": "周末战士"
+        },
+        {
+          "en": "Bassline",
+          "zh": "低音线"
+        },
+        {
+          "en": "Rhythm Rider",
+          "zh": "律动骑手"
+        },
+        {
+          "en": "Big Top",
+          "zh": "大块头"
+        },
+        {
+          "en": "Lapis Luxury",
+          "zh": "奢华青金石"
+        },
+        {
+          "en": "Mummy Dearest",
+          "zh": "木乃伊宝贝"
+        },
+        {
+          "en": "Rage Appropriate",
+          "zh": "狂者降临"
+        },
+        {
+          "en": "Grave Danger",
+          "zh": "还魂恶灵"
+        },
+        {
+          "en": "Graveyard Shift",
+          "zh": "墓地班次"
+        },
+        {
+          "en": "Last Hope",
+          "zh": "最后的希望"
+        },
+        {
+          "en": "Surgeon General",
+          "zh": "军医总监"
+        }
       ]
     },
     {
@@ -545,33 +1256,114 @@
         "「把增益转化为减益」类能力可以先移除免疫，再施加减益。"
       ],
       "users": [
-        "Ageless Wonder",
-        "Cosmic Rebel",
-        "Star Shine",
-        "Triple Threat",
-        "Ogre Achiever",
-        "Weekend Warrior",
-        "Dream Band",
-        "Hex Caliber",
-        "Blitz & Glamour",
-        "In Denile",
-        "Mummy Dearest",
-        "Noble Mogul",
-        "Blue Streak",
-        "Magicurl",
-        "Flower Power",
-        "Splitting Image",
-        "Gravedigger",
-        "Fatal Fray",
-        "Furmidable",
-        "Grim Fan",
-        "Deal Breaker",
-        "Sketchy",
-        "Double Exposure",
-        "Glacial Ghoul",
-        "Angel Maker",
-        "Tidal Traveler",
-        "Surgeon General"
+        {
+          "en": "Ageless Wonder",
+          "zh": "不老奇迹"
+        },
+        {
+          "en": "Cosmic Rebel",
+          "zh": "宇宙叛逆者"
+        },
+        {
+          "en": "Star Shine",
+          "zh": "星光闪耀"
+        },
+        {
+          "en": "Triple Threat",
+          "zh": "三重威胁"
+        },
+        {
+          "en": "Ogre Achiever",
+          "zh": "超凡绿怪"
+        },
+        {
+          "en": "Weekend Warrior",
+          "zh": "周末战士"
+        },
+        {
+          "en": "Dream Band",
+          "zh": "帝帝帝乐团"
+        },
+        {
+          "en": "Hex Caliber",
+          "zh": "女巫妖弹"
+        },
+        {
+          "en": "Blitz & Glamour",
+          "zh": "闪击魅力"
+        },
+        {
+          "en": "In Denile",
+          "zh": "尼罗江湖"
+        },
+        {
+          "en": "Mummy Dearest",
+          "zh": "木乃伊宝贝"
+        },
+        {
+          "en": "Noble Mogul",
+          "zh": "贵族大亨"
+        },
+        {
+          "en": "Blue Streak",
+          "zh": "蓝色瞬影"
+        },
+        {
+          "en": "Magicurl",
+          "zh": "魔力卷发"
+        },
+        {
+          "en": "Flower Power",
+          "zh": "花之力量"
+        },
+        {
+          "en": "Splitting Image",
+          "zh": "双重自我"
+        },
+        {
+          "en": "Gravedigger",
+          "zh": "掘墓者"
+        },
+        {
+          "en": "Fatal Fray",
+          "zh": "致命乱斗"
+        },
+        {
+          "en": "Furmidable",
+          "zh": "望喵生畏"
+        },
+        {
+          "en": "Grim Fan",
+          "zh": "死神粉丝"
+        },
+        {
+          "en": "Deal Breaker",
+          "zh": "交易破坏者"
+        },
+        {
+          "en": "Sketchy",
+          "zh": "鬼祟"
+        },
+        {
+          "en": "Double Exposure",
+          "zh": "双重曝光"
+        },
+        {
+          "en": "Glacial Ghoul",
+          "zh": "冰川尸鬼"
+        },
+        {
+          "en": "Angel Maker",
+          "zh": "天使制造者"
+        },
+        {
+          "en": "Tidal Traveler",
+          "zh": "潮汐旅行者"
+        },
+        {
+          "en": "Surgeon General",
+          "zh": "军医总监"
+        }
       ]
     },
     {
@@ -590,14 +1382,38 @@
         "一切削减生命的手段都无效，包括持续伤害。"
       ],
       "users": [
-        "Cosmic Rebel",
-        "Triple Threat",
-        "Big Top",
-        "Feline Lucky",
-        "Locked In",
-        "Untouchable",
-        "M-3OW",
-        "Nearly Departed"
+        {
+          "en": "Cosmic Rebel",
+          "zh": "宇宙叛逆者"
+        },
+        {
+          "en": "Triple Threat",
+          "zh": "三重威胁"
+        },
+        {
+          "en": "Big Top",
+          "zh": "大块头"
+        },
+        {
+          "en": "Feline Lucky",
+          "zh": "走运猫"
+        },
+        {
+          "en": "Locked In",
+          "zh": "豪侠佳丽"
+        },
+        {
+          "en": "Untouchable",
+          "zh": "铁面无私"
+        },
+        {
+          "en": "M-3OW",
+          "zh": "喵号机"
+        },
+        {
+          "en": "Nearly Departed",
+          "zh": "差点作古"
+        }
       ]
     },
     {
@@ -616,28 +1432,94 @@
         "只有「附近」的对手会被吸，远距离不生效。"
       ],
       "users": [
-        "Death Defier",
-        "Unfazed",
-        "Creature of Habit",
-        "Serpent Sin",
-        "Don Passione",
-        "Parasite Weave",
-        "Chameleon Twist",
-        "Hell's Belle",
-        "Night Terror",
-        "Shadow Puppet",
-        "Vaporwave Vixen",
-        "Bare Bones",
-        "Grin Reaper",
-        "Gust Buster",
-        "Fly Trap",
-        "Tyrannical",
-        "Indomitable",
-        "Iron Matron",
-        "Vector Protector",
-        "Gang Green",
-        "Nail Biter",
-        "Angel Maker"
+        {
+          "en": "Death Defier",
+          "zh": "逆死者"
+        },
+        {
+          "en": "Unfazed",
+          "zh": "矿甲战士"
+        },
+        {
+          "en": "Creature of Habit",
+          "zh": "习性生物"
+        },
+        {
+          "en": "Serpent Sin",
+          "zh": "原罪之蛇"
+        },
+        {
+          "en": "Don Passione",
+          "zh": "热情洋溢"
+        },
+        {
+          "en": "Parasite Weave",
+          "zh": "邪虫编发"
+        },
+        {
+          "en": "Chameleon Twist",
+          "zh": "变体蜥蜴"
+        },
+        {
+          "en": "Hell's Belle",
+          "zh": "地狱贝儿"
+        },
+        {
+          "en": "Night Terror",
+          "zh": "暗夜惊魂"
+        },
+        {
+          "en": "Shadow Puppet",
+          "zh": "暗影傀儡"
+        },
+        {
+          "en": "Vaporwave Vixen",
+          "zh": "蒸汽波恶女"
+        },
+        {
+          "en": "Bare Bones",
+          "zh": "森森白骨"
+        },
+        {
+          "en": "Grin Reaper",
+          "zh": "微笑死神"
+        },
+        {
+          "en": "Gust Buster",
+          "zh": "狂风终结者"
+        },
+        {
+          "en": "Fly Trap",
+          "zh": "捕蝇者"
+        },
+        {
+          "en": "Tyrannical",
+          "zh": "丧尸病狂"
+        },
+        {
+          "en": "Indomitable",
+          "zh": "号令权者"
+        },
+        {
+          "en": "Iron Matron",
+          "zh": "铁娘子"
+        },
+        {
+          "en": "Vector Protector",
+          "zh": "粒子卫士"
+        },
+        {
+          "en": "Gang Green",
+          "zh": "绿衣帮"
+        },
+        {
+          "en": "Nail Biter",
+          "zh": "噬心之钉"
+        },
+        {
+          "en": "Angel Maker",
+          "zh": "天使制造者"
+        }
       ]
     },
     {
@@ -658,42 +1540,150 @@
         "只有精准带来的暴击有此效果，普通暴击没有。"
       ],
       "users": [
-        "Ageless Wonder",
-        "Materia Girl",
-        "Star Shine",
-        "Dragon Brawler",
-        "Pickle Baller",
-        "Vintage Virtuoso",
-        "Golden Gunner",
-        "Hex Caliber",
-        "Heavy Handed",
-        "Myst-Match",
-        "Blue Streak",
-        "Windswept",
-        "Splitting Image",
-        "Gravedigger",
-        "Mad Malice",
-        "Feline Lucky",
-        "Fortune Cookie",
-        "Furmidable",
-        "Hack N' Splash",
-        "Hellcat",
-        "Just Kitten",
-        "Meow & Furever",
-        "Ms. Trial",
-        "Rogue Agent",
-        "Freaky Friday",
-        "Summer Salt",
-        "Dream Catcher",
-        "That's All Folks!",
-        "Head Hunter",
-        "Overclocked",
-        "Persona Assistant",
-        "Purrminator",
-        "X-Bot",
-        "Mana Flow",
-        "Eager Deceiver",
-        "Oh Mai"
+        {
+          "en": "Ageless Wonder",
+          "zh": "不老奇迹"
+        },
+        {
+          "en": "Materia Girl",
+          "zh": "物质女孩"
+        },
+        {
+          "en": "Star Shine",
+          "zh": "星光闪耀"
+        },
+        {
+          "en": "Dragon Brawler",
+          "zh": "诛龙者"
+        },
+        {
+          "en": "Pickle Baller",
+          "zh": "比克大球王"
+        },
+        {
+          "en": "Vintage Virtuoso",
+          "zh": "古典演奏"
+        },
+        {
+          "en": "Golden Gunner",
+          "zh": "金枪人"
+        },
+        {
+          "en": "Hex Caliber",
+          "zh": "女巫妖弹"
+        },
+        {
+          "en": "Heavy Handed",
+          "zh": "重肘击"
+        },
+        {
+          "en": "Myst-Match",
+          "zh": "变幻魔形"
+        },
+        {
+          "en": "Blue Streak",
+          "zh": "蓝色瞬影"
+        },
+        {
+          "en": "Windswept",
+          "zh": "风中飞扬"
+        },
+        {
+          "en": "Splitting Image",
+          "zh": "双重自我"
+        },
+        {
+          "en": "Gravedigger",
+          "zh": "掘墓者"
+        },
+        {
+          "en": "Mad Malice",
+          "zh": "茶言愠色"
+        },
+        {
+          "en": "Feline Lucky",
+          "zh": "走运猫"
+        },
+        {
+          "en": "Fortune Cookie",
+          "zh": "厄运饼干"
+        },
+        {
+          "en": "Furmidable",
+          "zh": "望喵生畏"
+        },
+        {
+          "en": "Hack N' Splash",
+          "zh": "抓挠喷溅"
+        },
+        {
+          "en": "Hellcat",
+          "zh": "地狱猫"
+        },
+        {
+          "en": "Just Kitten",
+          "zh": "喵着玩"
+        },
+        {
+          "en": "Meow & Furever",
+          "zh": "从今时到永远"
+        },
+        {
+          "en": "Ms. Trial",
+          "zh": "法庭小姐"
+        },
+        {
+          "en": "Rogue Agent",
+          "zh": "叛逆特工"
+        },
+        {
+          "en": "Freaky Friday",
+          "zh": "周五杀手"
+        },
+        {
+          "en": "Summer Salt",
+          "zh": "夏日雨衣"
+        },
+        {
+          "en": "Dream Catcher",
+          "zh": "追梦人"
+        },
+        {
+          "en": "That's All Folks!",
+          "zh": "告别诸位！"
+        },
+        {
+          "en": "Head Hunter",
+          "zh": "猎头者"
+        },
+        {
+          "en": "Overclocked",
+          "zh": "超频"
+        },
+        {
+          "en": "Persona Assistant",
+          "zh": "人格助理"
+        },
+        {
+          "en": "Purrminator",
+          "zh": "终结爪"
+        },
+        {
+          "en": "X-Bot",
+          "zh": "X机器人"
+        },
+        {
+          "en": "Mana Flow",
+          "zh": "法力流动"
+        },
+        {
+          "en": "Eager Deceiver",
+          "zh": "饥渴欺诈者"
+        },
+        {
+          "en": "Oh Mai",
+          "zh": "不尸火舞"
+        }
       ]
     },
     {
@@ -730,30 +1720,102 @@
         "可与大回血并存。"
       ],
       "users": [
-        "Starlight Rose",
-        "Timeless Hero",
-        "Pickle Baller",
-        "Wrestler X",
-        "G.I. Jazz",
-        "Fur Monger",
-        "Blitz & Glamour",
-        "Evergreen Evil",
-        "Bloodbath",
-        "Octoplasm",
-        "Spell-Bent",
-        "Biting Cold",
-        "Fly Trap",
-        "Bombshell",
-        "Princess Pride",
-        "Deal Breaker",
-        "Proton Pulse",
-        "Reimaged",
-        "Demon Artist",
-        "Angel Maker",
-        "Candy Crusher",
-        "Lucky Lure",
-        "Icy Hot",
-        "Kill Joy"
+        {
+          "en": "Starlight Rose",
+          "zh": "星光玫瑰"
+        },
+        {
+          "en": "Timeless Hero",
+          "zh": "时光英雄"
+        },
+        {
+          "en": "Pickle Baller",
+          "zh": "比克大球王"
+        },
+        {
+          "en": "Wrestler X",
+          "zh": "武者X"
+        },
+        {
+          "en": "G.I. Jazz",
+          "zh": "爵种部队"
+        },
+        {
+          "en": "Fur Monger",
+          "zh": "时尚贩子"
+        },
+        {
+          "en": "Blitz & Glamour",
+          "zh": "闪击魅力"
+        },
+        {
+          "en": "Evergreen Evil",
+          "zh": "邪恶常青"
+        },
+        {
+          "en": "Bloodbath",
+          "zh": "浴血坟身"
+        },
+        {
+          "en": "Octoplasm",
+          "zh": "八爪之力"
+        },
+        {
+          "en": "Spell-Bent",
+          "zh": "魔无止境"
+        },
+        {
+          "en": "Biting Cold",
+          "zh": "撕咬之寒"
+        },
+        {
+          "en": "Fly Trap",
+          "zh": "捕蝇者"
+        },
+        {
+          "en": "Bombshell",
+          "zh": "天生尤物"
+        },
+        {
+          "en": "Princess Pride",
+          "zh": "公主傲娘"
+        },
+        {
+          "en": "Deal Breaker",
+          "zh": "交易破坏者"
+        },
+        {
+          "en": "Proton Pulse",
+          "zh": "质子脉冲"
+        },
+        {
+          "en": "Reimaged",
+          "zh": "另一个我"
+        },
+        {
+          "en": "Demon Artist",
+          "zh": "恶鬼艺术家"
+        },
+        {
+          "en": "Angel Maker",
+          "zh": "天使制造者"
+        },
+        {
+          "en": "Candy Crusher",
+          "zh": "糖果粉碎者"
+        },
+        {
+          "en": "Lucky Lure",
+          "zh": "幸运诱饵"
+        },
+        {
+          "en": "Icy Hot",
+          "zh": "冰火双重天"
+        },
+        {
+          "en": "Kill Joy",
+          "zh": "扫兴专家"
+        }
       ]
     },
     {
@@ -779,16 +1841,46 @@
         "被死亡之眼命中时不触发。"
       ],
       "users": [
-        "Megasonic",
-        "Fur Monger",
-        "Unfazed",
-        "Criminal Mind",
-        "Evergreen Evil",
-        "Vaporwave Vixen",
-        "Bare Bones",
-        "Biting Cold",
-        "Shadow Ops",
-        "Rose-Tinted"
+        {
+          "en": "Megasonic",
+          "zh": "世家索尼克"
+        },
+        {
+          "en": "Fur Monger",
+          "zh": "时尚贩子"
+        },
+        {
+          "en": "Unfazed",
+          "zh": "矿甲战士"
+        },
+        {
+          "en": "Criminal Mind",
+          "zh": "犯罪首脑"
+        },
+        {
+          "en": "Evergreen Evil",
+          "zh": "邪恶常青"
+        },
+        {
+          "en": "Vaporwave Vixen",
+          "zh": "蒸汽波恶女"
+        },
+        {
+          "en": "Bare Bones",
+          "zh": "森森白骨"
+        },
+        {
+          "en": "Biting Cold",
+          "zh": "撕咬之寒"
+        },
+        {
+          "en": "Shadow Ops",
+          "zh": "暗影特工"
+        },
+        {
+          "en": "Rose-Tinted",
+          "zh": "粉色玫瑰"
+        }
       ]
     },
     {
@@ -814,29 +1906,98 @@
         "被投技、绝招命中、或自身浮空时不生效。"
       ],
       "users": [
-        "Death Defier",
-        "Triple Threat",
-        "Dark Might",
-        "Fan Favorite",
-        "Hex Caliber",
-        "Unfazed",
-        "Armed Forces",
-        "Big Top",
-        "Heavy Handed",
-        "Bad Ms Frosty",
-        "Blue Streak",
-        "Flower Power",
-        "True Self",
-        "Vaporwave Vixen",
-        "Gravedigger",
-        "Feline Lucky",
-        "Grim Fan",
-        "Deal Breaker",
-        "Untouchable",
-        "Buffer Zone",
-        "Nyanotech",
-        "Scared Stiff",
-        "Raining Champ"
+        {
+          "en": "Death Defier",
+          "zh": "逆死者"
+        },
+        {
+          "en": "Triple Threat",
+          "zh": "三重威胁"
+        },
+        {
+          "en": "Dark Might",
+          "zh": "黑力士"
+        },
+        {
+          "en": "Fan Favorite",
+          "zh": "粉丝最爱"
+        },
+        {
+          "en": "Hex Caliber",
+          "zh": "女巫妖弹"
+        },
+        {
+          "en": "Unfazed",
+          "zh": "矿甲战士"
+        },
+        {
+          "en": "Armed Forces",
+          "zh": "武装臂队"
+        },
+        {
+          "en": "Big Top",
+          "zh": "大块头"
+        },
+        {
+          "en": "Heavy Handed",
+          "zh": "重肘击"
+        },
+        {
+          "en": "Bad Ms Frosty",
+          "zh": "白霜小姐"
+        },
+        {
+          "en": "Blue Streak",
+          "zh": "蓝色瞬影"
+        },
+        {
+          "en": "Flower Power",
+          "zh": "花之力量"
+        },
+        {
+          "en": "True Self",
+          "zh": "真我"
+        },
+        {
+          "en": "Vaporwave Vixen",
+          "zh": "蒸汽波恶女"
+        },
+        {
+          "en": "Gravedigger",
+          "zh": "掘墓者"
+        },
+        {
+          "en": "Feline Lucky",
+          "zh": "走运猫"
+        },
+        {
+          "en": "Grim Fan",
+          "zh": "死神粉丝"
+        },
+        {
+          "en": "Deal Breaker",
+          "zh": "交易破坏者"
+        },
+        {
+          "en": "Untouchable",
+          "zh": "铁面无私"
+        },
+        {
+          "en": "Buffer Zone",
+          "zh": "缓冲区"
+        },
+        {
+          "en": "Nyanotech",
+          "zh": "纳咪科技"
+        },
+        {
+          "en": "Scared Stiff",
+          "zh": "吓僵了"
+        },
+        {
+          "en": "Raining Champ",
+          "zh": "雨打芭蕉"
+        }
       ]
     },
     {
@@ -861,26 +2022,86 @@
         "与护甲互斥：破甲生效会直接顶掉对手全部护甲层数。"
       ],
       "users": [
-        "Star Child",
-        "Chill Guy",
-        "Freedom Fighter",
-        "Martial Outlaw",
-        "Blitz & Glamour",
-        "Headstrong",
-        "In Denile",
-        "Lapis Luxury",
-        "Bad Ms Frosty",
-        "Idol Threat",
-        "Rain Shadow",
-        "Hack N' Splash",
-        "Danger-Prone",
-        "Iron Matron",
-        "Pea Shooter",
-        "That's All Folks!",
-        "Blue Bomber",
-        "Tidal Traveler",
-        "Très Chic",
-        "Wetwork"
+        {
+          "en": "Star Child",
+          "zh": "星星之女"
+        },
+        {
+          "en": "Chill Guy",
+          "zh": "冷面酷哥"
+        },
+        {
+          "en": "Freedom Fighter",
+          "zh": "自由斗士"
+        },
+        {
+          "en": "Martial Outlaw",
+          "zh": "法外萝莉"
+        },
+        {
+          "en": "Blitz & Glamour",
+          "zh": "闪击魅力"
+        },
+        {
+          "en": "Headstrong",
+          "zh": "头硬"
+        },
+        {
+          "en": "In Denile",
+          "zh": "尼罗江湖"
+        },
+        {
+          "en": "Lapis Luxury",
+          "zh": "奢华青金石"
+        },
+        {
+          "en": "Bad Ms Frosty",
+          "zh": "白霜小姐"
+        },
+        {
+          "en": "Idol Threat",
+          "zh": "偶像威胁"
+        },
+        {
+          "en": "Rain Shadow",
+          "zh": "雨中影"
+        },
+        {
+          "en": "Hack N' Splash",
+          "zh": "抓挠喷溅"
+        },
+        {
+          "en": "Danger-Prone",
+          "zh": "危险亲和"
+        },
+        {
+          "en": "Iron Matron",
+          "zh": "铁娘子"
+        },
+        {
+          "en": "Pea Shooter",
+          "zh": "豌豆射手"
+        },
+        {
+          "en": "That's All Folks!",
+          "zh": "告别诸位！"
+        },
+        {
+          "en": "Blue Bomber",
+          "zh": "蓝色轰炸机"
+        },
+        {
+          "en": "Tidal Traveler",
+          "zh": "潮汐旅行者"
+        },
+        {
+          "en": "Très Chic",
+          "zh": "秘密伪装"
+        },
+        {
+          "en": "Wetwork",
+          "zh": "出击杀手"
+        }
       ]
     },
     {
@@ -911,28 +2132,94 @@
         "出血本身不会致死，血量最低留 1 点。"
       ],
       "users": [
-        "Wrestler X",
-        "Lethal Weapon",
-        "Star-Spangled",
-        "Chaos Theory",
-        "Bloodbath",
-        "Dark Lord",
-        "Don Passione",
-        "Scarlet Viper",
-        "Bad Hair Day",
-        "Frayed Ends",
-        "Hell's Belle",
-        "Octoplasm",
-        "Furry Fury",
-        "Blood Drive",
-        "Freaky Friday",
-        "Rusty",
-        "Twisted Mettle",
-        "Tyrannical",
-        "Primed",
-        "Demon Artist",
-        "Salty",
-        "Pyro-Technique"
+        {
+          "en": "Wrestler X",
+          "zh": "武者X"
+        },
+        {
+          "en": "Lethal Weapon",
+          "zh": "机甲杀手"
+        },
+        {
+          "en": "Star-Spangled",
+          "zh": "星条战士"
+        },
+        {
+          "en": "Chaos Theory",
+          "zh": "混沌理论"
+        },
+        {
+          "en": "Bloodbath",
+          "zh": "浴血坟身"
+        },
+        {
+          "en": "Dark Lord",
+          "zh": "暗夜领主"
+        },
+        {
+          "en": "Don Passione",
+          "zh": "热情洋溢"
+        },
+        {
+          "en": "Scarlet Viper",
+          "zh": "鲜红毒蛇"
+        },
+        {
+          "en": "Bad Hair Day",
+          "zh": "头发凌乱"
+        },
+        {
+          "en": "Frayed Ends",
+          "zh": "发尾分叉"
+        },
+        {
+          "en": "Hell's Belle",
+          "zh": "地狱贝儿"
+        },
+        {
+          "en": "Octoplasm",
+          "zh": "八爪之力"
+        },
+        {
+          "en": "Furry Fury",
+          "zh": "毛狂绒怒"
+        },
+        {
+          "en": "Blood Drive",
+          "zh": "捐血义工"
+        },
+        {
+          "en": "Freaky Friday",
+          "zh": "周五杀手"
+        },
+        {
+          "en": "Rusty",
+          "zh": "生锈血腥"
+        },
+        {
+          "en": "Twisted Mettle",
+          "zh": "扭曲铁念"
+        },
+        {
+          "en": "Tyrannical",
+          "zh": "丧尸病狂"
+        },
+        {
+          "en": "Primed",
+          "zh": "银河战士"
+        },
+        {
+          "en": "Demon Artist",
+          "zh": "恶鬼艺术家"
+        },
+        {
+          "en": "Salty",
+          "zh": "小心眼"
+        },
+        {
+          "en": "Pyro-Technique",
+          "zh": "炎武师"
+        }
       ]
     },
     {
@@ -957,10 +2244,22 @@
         "与狂怒互斥：削弱生效会清空全部狂怒层数。"
       ],
       "users": [
-        "Wulfsbane",
-        "Headstrong",
-        "Hack N' Splash",
-        "Regally Blonde"
+        {
+          "en": "Wulfsbane",
+          "zh": "恶狼"
+        },
+        {
+          "en": "Headstrong",
+          "zh": "头硬"
+        },
+        {
+          "en": "Hack N' Splash",
+          "zh": "抓挠喷溅"
+        },
+        {
+          "en": "Regally Blonde",
+          "zh": "金发公主"
+        }
       ]
     },
     {
@@ -981,32 +2280,110 @@
         "「把减益转化为增益」类能力可以先移除诅咒再获得。"
       ],
       "users": [
-        "Rhythm Rider",
-        "Fire Branded",
-        "Miss Mercury",
-        "Beast King",
-        "Dark Might",
-        "Unholy Host",
-        "Mekastar",
-        "Grand Mother",
-        "Sea Witch",
-        "Killing Time",
-        "Tomb & Gloom",
-        "Apex Complex",
-        "Feared Faux",
-        "Comet Custodian",
-        "Dark Horse",
-        "Fortune Cookie",
-        "Patched Up",
-        "Purrfect Dark",
-        "Masked Menace",
-        "High Ruler",
-        "Shadow Ops",
-        "Primal Prodigy",
-        "Sketchy",
-        "Stage Fright",
-        "Final Fang",
-        "Graveyard Shift"
+        {
+          "en": "Rhythm Rider",
+          "zh": "律动骑手"
+        },
+        {
+          "en": "Fire Branded",
+          "zh": "烈焰印记"
+        },
+        {
+          "en": "Miss Mercury",
+          "zh": "水星小姐"
+        },
+        {
+          "en": "Beast King",
+          "zh": "兽王"
+        },
+        {
+          "en": "Dark Might",
+          "zh": "黑力士"
+        },
+        {
+          "en": "Unholy Host",
+          "zh": "嗜血名流"
+        },
+        {
+          "en": "Mekastar",
+          "zh": "智械之星"
+        },
+        {
+          "en": "Grand Mother",
+          "zh": "祖母之母"
+        },
+        {
+          "en": "Sea Witch",
+          "zh": "海女巫"
+        },
+        {
+          "en": "Killing Time",
+          "zh": "消磨杀机"
+        },
+        {
+          "en": "Tomb & Gloom",
+          "zh": "暗黑墓穴"
+        },
+        {
+          "en": "Apex Complex",
+          "zh": "焦虑狂魔"
+        },
+        {
+          "en": "Feared Faux",
+          "zh": "恐惧伪影"
+        },
+        {
+          "en": "Comet Custodian",
+          "zh": "彗星守护者"
+        },
+        {
+          "en": "Dark Horse",
+          "zh": "黑马王者"
+        },
+        {
+          "en": "Fortune Cookie",
+          "zh": "厄运饼干"
+        },
+        {
+          "en": "Patched Up",
+          "zh": "缝补包扎"
+        },
+        {
+          "en": "Purrfect Dark",
+          "zh": "完美黑喵"
+        },
+        {
+          "en": "Masked Menace",
+          "zh": "覆面恶徒"
+        },
+        {
+          "en": "High Ruler",
+          "zh": "王室公主"
+        },
+        {
+          "en": "Shadow Ops",
+          "zh": "暗影特工"
+        },
+        {
+          "en": "Primal Prodigy",
+          "zh": "灵猴天才"
+        },
+        {
+          "en": "Sketchy",
+          "zh": "鬼祟"
+        },
+        {
+          "en": "Stage Fright",
+          "zh": "怯场尸魅"
+        },
+        {
+          "en": "Final Fang",
+          "zh": "终极白牙"
+        },
+        {
+          "en": "Graveyard Shift",
+          "zh": "墓地班次"
+        }
       ]
     },
     {
@@ -1026,26 +2403,86 @@
         "格挡减伤被削弱，格挡时吃到的磨血更多。"
       ],
       "users": [
-        "Cosmic Rebel",
-        "Fan Favorite",
-        "Criminal Mind",
-        "Xenomorph",
-        "Dark Lord",
-        "Class Cutter",
-        "Dream Demon",
-        "Meow & Furever",
-        "Purrfect Dark",
-        "Rogue Agent",
-        "Wind Stalker",
-        "Freaky Friday",
-        "Raw Nerv",
-        "Risky Ginger",
-        "Ionic Icon",
-        "Purrminator",
-        "X-Bot",
-        "Love Crafted",
-        "Très Chic",
-        "Wetwork"
+        {
+          "en": "Cosmic Rebel",
+          "zh": "宇宙叛逆者"
+        },
+        {
+          "en": "Fan Favorite",
+          "zh": "粉丝最爱"
+        },
+        {
+          "en": "Criminal Mind",
+          "zh": "犯罪首脑"
+        },
+        {
+          "en": "Xenomorph",
+          "zh": "异形"
+        },
+        {
+          "en": "Dark Lord",
+          "zh": "暗夜领主"
+        },
+        {
+          "en": "Class Cutter",
+          "zh": "断斩红少女"
+        },
+        {
+          "en": "Dream Demon",
+          "zh": "梦魇恶魔"
+        },
+        {
+          "en": "Meow & Furever",
+          "zh": "从今时到永远"
+        },
+        {
+          "en": "Purrfect Dark",
+          "zh": "完美黑喵"
+        },
+        {
+          "en": "Rogue Agent",
+          "zh": "叛逆特工"
+        },
+        {
+          "en": "Wind Stalker",
+          "zh": "风行者"
+        },
+        {
+          "en": "Freaky Friday",
+          "zh": "周五杀手"
+        },
+        {
+          "en": "Raw Nerv",
+          "zh": "铁音战士"
+        },
+        {
+          "en": "Risky Ginger",
+          "zh": "红发赴险者"
+        },
+        {
+          "en": "Ionic Icon",
+          "zh": "奇术偶像"
+        },
+        {
+          "en": "Purrminator",
+          "zh": "终结爪"
+        },
+        {
+          "en": "X-Bot",
+          "zh": "X机器人"
+        },
+        {
+          "en": "Love Crafted",
+          "zh": "爱手艺"
+        },
+        {
+          "en": "Très Chic",
+          "zh": "秘密伪装"
+        },
+        {
+          "en": "Wetwork",
+          "zh": "出击杀手"
+        }
       ]
     },
     {
@@ -1064,16 +2501,46 @@
         "效果期间绝招图标带锁，且绝招条不再增长（减益扣条除外）。"
       ],
       "users": [
-        "Snake Charmer",
-        "Freedom Fighter",
-        "Bad Ms Frosty",
-        "Feathered Edges",
-        "Claw & Order",
-        "High Ruler",
-        "No Egrets",
-        "Love Crafted",
-        "Fresh Heir",
-        "Tidal Traveler"
+        {
+          "en": "Snake Charmer",
+          "zh": "耍蛇者"
+        },
+        {
+          "en": "Freedom Fighter",
+          "zh": "自由斗士"
+        },
+        {
+          "en": "Bad Ms Frosty",
+          "zh": "白霜小姐"
+        },
+        {
+          "en": "Feathered Edges",
+          "zh": "羽状利刃"
+        },
+        {
+          "en": "Claw & Order",
+          "zh": "爪力与秩序"
+        },
+        {
+          "en": "High Ruler",
+          "zh": "王室公主"
+        },
+        {
+          "en": "No Egrets",
+          "zh": "黑鹭无悔"
+        },
+        {
+          "en": "Love Crafted",
+          "zh": "爱手艺"
+        },
+        {
+          "en": "Fresh Heir",
+          "zh": "新鲜继承人"
+        },
+        {
+          "en": "Tidal Traveler",
+          "zh": "潮汐旅行者"
+        }
       ]
     },
     {
@@ -1092,10 +2559,22 @@
         "效果期间特别招式图标带锁，冷却也不回复。"
       ],
       "users": [
-        "No Egrets",
-        "Regally Blonde",
-        "Primal Prodigy",
-        "Terror Byte"
+        {
+          "en": "No Egrets",
+          "zh": "黑鹭无悔"
+        },
+        {
+          "en": "Regally Blonde",
+          "zh": "金发公主"
+        },
+        {
+          "en": "Primal Prodigy",
+          "zh": "灵猴天才"
+        },
+        {
+          "en": "Terror Byte",
+          "zh": "电子恐兽"
+        }
       ]
     },
     {
@@ -1114,13 +2593,34 @@
         "效果期间换人图标带锁，无法切线躲招。"
       ],
       "users": [
-        "Pillow Talk",
-        "Stellar Huntress",
-        "Feathered Edges",
-        "Wind Stalker",
-        "High Ruler",
-        "No Egrets",
-        "Buffer Zone"
+        {
+          "en": "Pillow Talk",
+          "zh": "枕边私语"
+        },
+        {
+          "en": "Stellar Huntress",
+          "zh": "星恒猎手"
+        },
+        {
+          "en": "Feathered Edges",
+          "zh": "羽状利刃"
+        },
+        {
+          "en": "Wind Stalker",
+          "zh": "风行者"
+        },
+        {
+          "en": "High Ruler",
+          "zh": "王室公主"
+        },
+        {
+          "en": "No Egrets",
+          "zh": "黑鹭无悔"
+        },
+        {
+          "en": "Buffer Zone",
+          "zh": "缓冲区"
+        }
       ]
     },
     {
@@ -1140,13 +2640,34 @@
         "无视无敌，但薄葬可以把血量留在 1 点。"
       ],
       "users": [
-        "Dame Slayer",
-        "Xenomorph",
-        "Scale Tipper",
-        "Wind Stalker",
-        "Masked Menace",
-        "Stage Fright",
-        "Space Case"
+        {
+          "en": "Dame Slayer",
+          "zh": "毁灭骑士"
+        },
+        {
+          "en": "Xenomorph",
+          "zh": "异形"
+        },
+        {
+          "en": "Scale Tipper",
+          "zh": "倾斜天平"
+        },
+        {
+          "en": "Wind Stalker",
+          "zh": "风行者"
+        },
+        {
+          "en": "Masked Menace",
+          "zh": "覆面恶徒"
+        },
+        {
+          "en": "Stage Fright",
+          "zh": "怯场尸魅"
+        },
+        {
+          "en": "Space Case",
+          "zh": "呆看太空"
+        }
       ]
     },
     {
@@ -1165,13 +2686,34 @@
         "眩晕判定在效果结束时，持续时间短的疲惫反而更危险。"
       ],
       "users": [
-        "Solar Flair",
-        "Star-Spangled",
-        "Dark Lord",
-        "Infernal Twin",
-        "Night Terror",
-        "High Ruler",
-        "Dream Girl"
+        {
+          "en": "Solar Flair",
+          "zh": "太阳耀斑"
+        },
+        {
+          "en": "Star-Spangled",
+          "zh": "星条战士"
+        },
+        {
+          "en": "Dark Lord",
+          "zh": "暗夜领主"
+        },
+        {
+          "en": "Infernal Twin",
+          "zh": "炼狱双胞胎"
+        },
+        {
+          "en": "Night Terror",
+          "zh": "暗夜惊魂"
+        },
+        {
+          "en": "High Ruler",
+          "zh": "王室公主"
+        },
+        {
+          "en": "Dream Girl",
+          "zh": "梦中女孩"
+        }
       ]
     },
     {
@@ -1196,18 +2738,54 @@
         "与自动格挡互斥：获得破除格挡会清空自动格挡。"
       ],
       "users": [
-        "Star Child",
-        "Galactic Glamour",
-        "Ninja Star",
-        "Vintage Virtuoso",
-        "Soul Crusher",
-        "Star-Spangled",
-        "Sea Witch",
-        "Web Crawler",
-        "Star-Crossed",
-        "Deal Breaker",
-        "Number Cruncher",
-        "Near Death"
+        {
+          "en": "Star Child",
+          "zh": "星星之女"
+        },
+        {
+          "en": "Galactic Glamour",
+          "zh": "银河魅力"
+        },
+        {
+          "en": "Ninja Star",
+          "zh": "忍者之星"
+        },
+        {
+          "en": "Vintage Virtuoso",
+          "zh": "古典演奏"
+        },
+        {
+          "en": "Soul Crusher",
+          "zh": "碎魂者"
+        },
+        {
+          "en": "Star-Spangled",
+          "zh": "星条战士"
+        },
+        {
+          "en": "Sea Witch",
+          "zh": "海女巫"
+        },
+        {
+          "en": "Web Crawler",
+          "zh": "挂网侠"
+        },
+        {
+          "en": "Star-Crossed",
+          "zh": "薄命星辰"
+        },
+        {
+          "en": "Deal Breaker",
+          "zh": "交易破坏者"
+        },
+        {
+          "en": "Number Cruncher",
+          "zh": "计算好手"
+        },
+        {
+          "en": "Near Death",
+          "zh": "死生纪元"
+        }
       ]
     },
     {
@@ -1226,16 +2804,46 @@
         "「以 X% 生命复活」不算治疗，不受封印治疗影响。"
       ],
       "users": [
-        "Crimson Cyclone",
-        "Wulfsbane",
-        "Red Rider",
-        "Class Cutter",
-        "Magicurl",
-        "Comet Custodian",
-        "Indomitable",
-        "Love Crafted",
-        "Graveyard Shift",
-        "Très Chic"
+        {
+          "en": "Crimson Cyclone",
+          "zh": "血红旋风"
+        },
+        {
+          "en": "Wulfsbane",
+          "zh": "恶狼"
+        },
+        {
+          "en": "Red Rider",
+          "zh": "绯红骑手"
+        },
+        {
+          "en": "Class Cutter",
+          "zh": "断斩红少女"
+        },
+        {
+          "en": "Magicurl",
+          "zh": "魔力卷发"
+        },
+        {
+          "en": "Comet Custodian",
+          "zh": "彗星守护者"
+        },
+        {
+          "en": "Indomitable",
+          "zh": "号令权者"
+        },
+        {
+          "en": "Love Crafted",
+          "zh": "爱手艺"
+        },
+        {
+          "en": "Graveyard Shift",
+          "zh": "墓地班次"
+        },
+        {
+          "en": "Très Chic",
+          "zh": "秘密伪装"
+        }
       ]
     },
     {
@@ -1267,15 +2875,42 @@
         "同样不会致死，最低留 1 点血。"
       ],
       "users": [
-        "Martial Outlaw",
-        "Class Cutter",
-        "Dread Locks",
-        "Flower Power",
-        "Heartless",
-        "Blood Drive",
-        "Double Exposure",
-        "Love Crafted",
-        "Assassin's Greed"
+        {
+          "en": "Martial Outlaw",
+          "zh": "法外萝莉"
+        },
+        {
+          "en": "Class Cutter",
+          "zh": "断斩红少女"
+        },
+        {
+          "en": "Dread Locks",
+          "zh": "骇人发绺"
+        },
+        {
+          "en": "Flower Power",
+          "zh": "花之力量"
+        },
+        {
+          "en": "Heartless",
+          "zh": "无情之人"
+        },
+        {
+          "en": "Blood Drive",
+          "zh": "捐血义工"
+        },
+        {
+          "en": "Double Exposure",
+          "zh": "双重曝光"
+        },
+        {
+          "en": "Love Crafted",
+          "zh": "爱手艺"
+        },
+        {
+          "en": "Assassin's Greed",
+          "zh": "刺客之贪婪"
+        }
       ]
     },
     {
@@ -1295,19 +2930,58 @@
         "不影响星之力（Star Power）。"
       ],
       "users": [
-        "Baba Yaga",
-        "Fire Branded",
-        "Soulbound",
-        "Heart of Darkness",
-        "Don Passione",
-        "Red Velvet",
-        "Tomb & Gloom",
-        "Heartless",
-        "High Ruler",
-        "Buffer Zone",
-        "Stage Fright",
-        "Death Wish",
-        "Hallow Fiend"
+        {
+          "en": "Baba Yaga",
+          "zh": "芭芭雅嘎"
+        },
+        {
+          "en": "Fire Branded",
+          "zh": "烈焰印记"
+        },
+        {
+          "en": "Soulbound",
+          "zh": "灵魂契约"
+        },
+        {
+          "en": "Heart of Darkness",
+          "zh": "黑暗的心"
+        },
+        {
+          "en": "Don Passione",
+          "zh": "热情洋溢"
+        },
+        {
+          "en": "Red Velvet",
+          "zh": "绯红薇尔"
+        },
+        {
+          "en": "Tomb & Gloom",
+          "zh": "暗黑墓穴"
+        },
+        {
+          "en": "Heartless",
+          "zh": "无情之人"
+        },
+        {
+          "en": "High Ruler",
+          "zh": "王室公主"
+        },
+        {
+          "en": "Buffer Zone",
+          "zh": "缓冲区"
+        },
+        {
+          "en": "Stage Fright",
+          "zh": "怯场尸魅"
+        },
+        {
+          "en": "Death Wish",
+          "zh": "吃心妄想"
+        },
+        {
+          "en": "Hallow Fiend",
+          "zh": "万圣邪魔"
+        }
       ]
     },
     {
@@ -1327,12 +3001,30 @@
         "技能与绝招自带的位移不受影响。"
       ],
       "users": [
-        "Snake Charmer",
-        "Ivy League",
-        "Ageless Wonder",
-        "Brain Freeze",
-        "Night Terror",
-        "Puddle Pirate"
+        {
+          "en": "Snake Charmer",
+          "zh": "耍蛇者"
+        },
+        {
+          "en": "Ivy League",
+          "zh": "常春藤盟"
+        },
+        {
+          "en": "Ageless Wonder",
+          "zh": "不老奇迹"
+        },
+        {
+          "en": "Brain Freeze",
+          "zh": "脑冻"
+        },
+        {
+          "en": "Night Terror",
+          "zh": "暗夜惊魂"
+        },
+        {
+          "en": "Puddle Pirate",
+          "zh": "水坑海盗"
+        }
       ]
     },
     {
@@ -1358,14 +3050,38 @@
         "如果反转导致血量归零，会直接死亡。"
       ],
       "users": [
-        "Buzzkill",
-        "Locked 'N' Loaded",
-        "Blitz & Glamour",
-        "Parasite Weave",
-        "Grin Reaper",
-        "Furmidable",
-        "Terror Byte",
-        "Psykid"
+        {
+          "en": "Buzzkill",
+          "zh": "扫兴黄蜂"
+        },
+        {
+          "en": "Locked 'N' Loaded",
+          "zh": "子弹上膛"
+        },
+        {
+          "en": "Blitz & Glamour",
+          "zh": "闪击魅力"
+        },
+        {
+          "en": "Parasite Weave",
+          "zh": "邪虫编发"
+        },
+        {
+          "en": "Grin Reaper",
+          "zh": "微笑死神"
+        },
+        {
+          "en": "Furmidable",
+          "zh": "望喵生畏"
+        },
+        {
+          "en": "Terror Byte",
+          "zh": "电子恐兽"
+        },
+        {
+          "en": "Psykid",
+          "zh": "通灵少女"
+        }
       ]
     },
     {
@@ -1384,14 +3100,38 @@
         "如果这一下把自己扣到 0，部分绝招不会发动，直接死亡。"
       ],
       "users": [
-        "Dark Might",
-        "Stellar Huntress",
-        "Rain Shadow",
-        "Ionic Icon",
-        "Head Hunter",
-        "Proton Pulse",
-        "Prototype",
-        "Wunderkind"
+        {
+          "en": "Dark Might",
+          "zh": "黑力士"
+        },
+        {
+          "en": "Stellar Huntress",
+          "zh": "星恒猎手"
+        },
+        {
+          "en": "Rain Shadow",
+          "zh": "雨中影"
+        },
+        {
+          "en": "Ionic Icon",
+          "zh": "奇术偶像"
+        },
+        {
+          "en": "Head Hunter",
+          "zh": "猎头者"
+        },
+        {
+          "en": "Proton Pulse",
+          "zh": "质子脉冲"
+        },
+        {
+          "en": "Prototype",
+          "zh": "原型"
+        },
+        {
+          "en": "Wunderkind",
+          "zh": "奇妙孩童"
+        }
       ]
     },
     {
@@ -1410,19 +3150,58 @@
         "寂灭本身可以被抗性抵挡，但一旦挂上，薄葬与天赐祝福就失效。"
       ],
       "users": [
-        "Miss Mercury",
-        "Pillow Talk",
-        "Criminal Mind",
-        "Xenomorph",
-        "Dark Lord",
-        "Don Passione",
-        "Tomb & Gloom",
-        "Shear Force",
-        "Heartless",
-        "Octoplasm",
-        "Wind Stalker",
-        "Masked Menace",
-        "Grave Danger"
+        {
+          "en": "Miss Mercury",
+          "zh": "水星小姐"
+        },
+        {
+          "en": "Pillow Talk",
+          "zh": "枕边私语"
+        },
+        {
+          "en": "Criminal Mind",
+          "zh": "犯罪首脑"
+        },
+        {
+          "en": "Xenomorph",
+          "zh": "异形"
+        },
+        {
+          "en": "Dark Lord",
+          "zh": "暗夜领主"
+        },
+        {
+          "en": "Don Passione",
+          "zh": "热情洋溢"
+        },
+        {
+          "en": "Tomb & Gloom",
+          "zh": "暗黑墓穴"
+        },
+        {
+          "en": "Shear Force",
+          "zh": "吹毛利刃"
+        },
+        {
+          "en": "Heartless",
+          "zh": "无情之人"
+        },
+        {
+          "en": "Octoplasm",
+          "zh": "八爪之力"
+        },
+        {
+          "en": "Wind Stalker",
+          "zh": "风行者"
+        },
+        {
+          "en": "Masked Menace",
+          "zh": "覆面恶徒"
+        },
+        {
+          "en": "Grave Danger",
+          "zh": "还魂恶灵"
+        }
       ]
     },
     {
@@ -1442,12 +3221,30 @@
         "可以致死。"
       ],
       "users": [
-        "Poltergust",
-        "Corrosive Agent",
-        "Octoplasm",
-        "Phantom Wrangler",
-        "Inkfluencer",
-        "Wild Child"
+        {
+          "en": "Poltergust",
+          "zh": "风尘促狭鬼"
+        },
+        {
+          "en": "Corrosive Agent",
+          "zh": "饮蚀特工"
+        },
+        {
+          "en": "Octoplasm",
+          "zh": "八爪之力"
+        },
+        {
+          "en": "Phantom Wrangler",
+          "zh": "幽灵捕手"
+        },
+        {
+          "en": "Inkfluencer",
+          "zh": "墨力网红"
+        },
+        {
+          "en": "Wild Child",
+          "zh": "野孩子"
+        }
       ]
     },
     {
@@ -1472,11 +3269,26 @@
         "与加速互斥：减缓生效会清空加速。"
       ],
       "users": [
-        "Ivy League",
-        "Chill Guy",
-        "Brain Freeze",
-        "Rough Copy",
-        "Sketchy"
+        {
+          "en": "Ivy League",
+          "zh": "常春藤盟"
+        },
+        {
+          "en": "Chill Guy",
+          "zh": "冷面酷哥"
+        },
+        {
+          "en": "Brain Freeze",
+          "zh": "脑冻"
+        },
+        {
+          "en": "Rough Copy",
+          "zh": "山寨货"
+        },
+        {
+          "en": "Sketchy",
+          "zh": "鬼祟"
+        }
       ]
     },
     {
@@ -1495,24 +3307,78 @@
         "原地踉跄，不能移动、攻击、格挡或换人。"
       ],
       "users": [
-        "Death Defier",
-        "Fire Branded",
-        "Chill Guy",
-        "Cold Stones",
-        "Freedom Fighter",
-        "Private Dick",
-        "Resonant Evil",
-        "Temple Tyrant",
-        "Parasite Weave",
-        "Rain Shadow",
-        "Megalomaniac",
-        "Meow & Furever",
-        "Bombshell",
-        "Star-Crossed",
-        "Dream Catcher",
-        "Freeze Frame",
-        "Ionic Icon",
-        "Double Exposure"
+        {
+          "en": "Death Defier",
+          "zh": "逆死者"
+        },
+        {
+          "en": "Fire Branded",
+          "zh": "烈焰印记"
+        },
+        {
+          "en": "Chill Guy",
+          "zh": "冷面酷哥"
+        },
+        {
+          "en": "Cold Stones",
+          "zh": "冷石"
+        },
+        {
+          "en": "Freedom Fighter",
+          "zh": "自由斗士"
+        },
+        {
+          "en": "Private Dick",
+          "zh": "二等兵狄克"
+        },
+        {
+          "en": "Resonant Evil",
+          "zh": "声化危机"
+        },
+        {
+          "en": "Temple Tyrant",
+          "zh": "神庙领主"
+        },
+        {
+          "en": "Parasite Weave",
+          "zh": "邪虫编发"
+        },
+        {
+          "en": "Rain Shadow",
+          "zh": "雨中影"
+        },
+        {
+          "en": "Megalomaniac",
+          "zh": "无限狂妄"
+        },
+        {
+          "en": "Meow & Furever",
+          "zh": "从今时到永远"
+        },
+        {
+          "en": "Bombshell",
+          "zh": "天生尤物"
+        },
+        {
+          "en": "Star-Crossed",
+          "zh": "薄命星辰"
+        },
+        {
+          "en": "Dream Catcher",
+          "zh": "追梦人"
+        },
+        {
+          "en": "Freeze Frame",
+          "zh": "冻结瞬间"
+        },
+        {
+          "en": "Ionic Icon",
+          "zh": "奇术偶像"
+        },
+        {
+          "en": "Double Exposure",
+          "zh": "双重曝光"
+        }
       ]
     },
     {
@@ -1531,20 +3397,62 @@
         "叠满时每秒掉 25% 绝招条，几乎无法攒出绝招。"
       ],
       "users": [
-        "Buzzkill",
-        "Moonstruck",
-        "Beast King",
-        "Locked 'N' Loaded",
-        "Red Rider",
-        "Scare Giver",
-        "Decrypted",
-        "Tomb & Gloom",
-        "Curl Scout",
-        "Apex Complex",
-        "Patched Up",
-        "Freeze Frame",
-        "Dead of Winter",
-        "Pyro-Technique"
+        {
+          "en": "Buzzkill",
+          "zh": "扫兴黄蜂"
+        },
+        {
+          "en": "Moonstruck",
+          "zh": "月亮明星"
+        },
+        {
+          "en": "Beast King",
+          "zh": "兽王"
+        },
+        {
+          "en": "Locked 'N' Loaded",
+          "zh": "子弹上膛"
+        },
+        {
+          "en": "Red Rider",
+          "zh": "绯红骑手"
+        },
+        {
+          "en": "Scare Giver",
+          "zh": "吓唬专员"
+        },
+        {
+          "en": "Decrypted",
+          "zh": "古墓奇妖"
+        },
+        {
+          "en": "Tomb & Gloom",
+          "zh": "暗黑墓穴"
+        },
+        {
+          "en": "Curl Scout",
+          "zh": "卷发女童军"
+        },
+        {
+          "en": "Apex Complex",
+          "zh": "焦虑狂魔"
+        },
+        {
+          "en": "Patched Up",
+          "zh": "缝补包扎"
+        },
+        {
+          "en": "Freeze Frame",
+          "zh": "冻结瞬间"
+        },
+        {
+          "en": "Dead of Winter",
+          "zh": "冻亡之夜"
+        },
+        {
+          "en": "Pyro-Technique",
+          "zh": "炎武师"
+        }
       ]
     }
   ]
