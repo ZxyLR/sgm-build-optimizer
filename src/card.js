@@ -52,8 +52,16 @@
   }
 
   async function loadV4Base() {
-    return (await loadImage(V2_BASE + 'base.webp?v=1', 15000))
-      || loadImage(V2_BASE + 'base.png?v=6', 20000);
+    return (await loadImage(V2_BASE + 'base_clean.webp?v=1', 15000))
+      || loadImage(V2_BASE + 'base_clean.png?v=1', 20000);
+  }
+
+  let frameOverlayPromise;
+  function loadFrameOverlay() {
+    if (!frameOverlayPromise) {
+      frameOverlayPromise = loadImage(V2_BASE + 'frame_overlay.webp?v=1', 15000);
+    }
+    return frameOverlayPromise;
   }
 
   function linePct(stat, points, guest) {
@@ -920,6 +928,8 @@ function drawBand(ctx) {
     const ctx = canvas.getContext('2d');
     ctx.scale(scale, scale);
 
+    ctx.fillStyle = '#0a1626';
+    ctx.fillRect(0, 0, CARD_W, CARD_H);
     ctx.drawImage(base, 0, 0, CARD_W, CARD_H);
     // Clear the baked-in portrait using the plain strip beside it.
     // The polygon excludes the power plate below the portrait.
@@ -965,16 +975,12 @@ function drawBand(ctx) {
   function drawV4Ring(ctx, portrait, frame, cx, cy, radius) {
     const opening = radius * 0.92;
     ctx.save();
-    const backing = ctx.createRadialGradient(cx, cy - opening * 0.38, 0, cx, cy, opening);
-    backing.addColorStop(0, '#473655');
-    backing.addColorStop(1, '#191525');
-    ctx.beginPath();
-    ctx.arc(cx, cy, opening, 0, Math.PI * 2);
-    ctx.fillStyle = backing;
-    ctx.fill();
+    // 背景保持卡片底色，不再铺深紫圆盘
 
     if (portrait) {
       ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, opening, 0, Math.PI * 2);
       ctx.clip();
       const width = opening * 2.7;
       const height = portrait.height * width / portrait.width;
@@ -1105,10 +1111,11 @@ function drawBand(ctx) {
 
   async function renderV4GenericCard({ variant, c, r, group, iconUrl }) {
     await loadKit();
-    const [base, portrait, frame] = await Promise.all([
+    const [base, portrait, frame, frameOverlay] = await Promise.all([
       loadV4Base(),
       loadImage(`${PORTRAIT_BASE}${variant.ch}/${variant.id}.png`),
       loadImage(PORTRAIT_FRAME),
+      loadFrameOverlay(),
     ]);
     if (!base) throw new Error('缺少 v4 底板 data/art/card-v2/base.png');
 
@@ -1168,6 +1175,8 @@ function drawBand(ctx) {
     const ctx = canvas.getContext('2d');
     ctx.scale(scale, scale);
 
+    ctx.fillStyle = '#0a1626';
+    ctx.fillRect(0, 0, CARD_W, CARD_H);
     ctx.drawImage(base, 0, 0, CARD_W, CARD_H);
     drawV4Panel(ctx, totals, baseAtk, bonus, hp);
 
@@ -1182,12 +1191,16 @@ function drawBand(ctx) {
     bg.addColorStop(1, '#0d1c2f');
     ctx.fillStyle = bg;
     ctx.fillRect(20, 690, 1237, 546);
-    const glow = ctx.createRadialGradient(230, 860, 30, 230, 860, 360);
-    glow.addColorStop(0, 'rgba(122,70,185,0.20)');
-    glow.addColorStop(1, 'rgba(122,70,185,0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(20, 690, 560, 546);
     ctx.restore();
+
+    if (frameOverlay) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 690, CARD_W, CARD_H - 690);
+      ctx.clip();
+      ctx.drawImage(frameOverlay, 0, 0, CARD_W, CARD_H);
+      ctx.restore();
+    }
 
     drawV4Divider(ctx);
     drawV4Ring(ctx, portrait, frame, 205, 860, 132);
