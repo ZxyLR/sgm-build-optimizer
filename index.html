@@ -489,7 +489,7 @@
 
   <dialog id="iconDialog" aria-labelledby="iconTitle">
     <h2 id="iconTitle">图标来源</h2>
-    <label class="f" for="iconBaseInput">图标目录（HTTPS）</label>
+    <label class="f" for="iconBaseInput">图标目录（相对路径或 HTTPS）</label>
     <input type="text" inputmode="url" id="iconBaseInput" spellcheck="false">
     <p class="note" id="iconStatus" role="status"></p>
     <div class="actions">
@@ -1898,7 +1898,9 @@ document.addEventListener('click', event => {
 });
 
 /* --- 攻略视图 --- */
-const ICON_BASE = 'https://raw.githubusercontent.com/Krazete/sgm/main/image/move/';
+const ICON_BASE = './data/icons/';
+const REMOTE_ICON_BASE = 'https://raw.githubusercontent.com/Krazete/sgm/main/image/move/';
+const ICON_BASE_KEY = 'sgm_icon_base_v2';
 const MOVE_TYPES = { SM: '特招', BB1: '一级必杀', BB2: '二级必杀', BB3: '三级必杀', GUEST: '支援嘉宾' };
 const STEP_TYPES = { normal: '基础攻击', cancel: '移动 / 取消', sm: '特招', bb: '必杀', bb3: '三级必杀' };
 const SCENE_NAMES = {
@@ -1906,11 +1908,11 @@ const SCENE_NAMES = {
   'Rift Battles Offense Moveset': '裂隙进攻',
 };
 const SAMPLE_MOVES = {
-  bd_death_pendulum: { cn: '死亡钟摆', en: 'Death Pendulum', type: 'SM', pts: 2 },
-  bd_empower: { cn: '大号弹药', en: 'Empower', type: 'BB1', pts: 4 },
-  bd_stage_hazard: { cn: '墙角油桶', en: 'Stage Hazard', type: 'BB1', pts: 3 },
-  bd_medici_mousetrap: { cn: '梅迪希捕鼠器', en: 'Medici Mousetrap', type: 'SM', pts: 2 },
-  bd_last_call: { cn: '最后招待', en: 'Last Call', type: 'BB3', pts: 7 },
+  bd_death_pendulum: { cn: '死亡钟摆', en: 'Death Pendulum', type: 'SM', pts: 2, icon: 'blackdahlia_sm8_deathpendulum.png' },
+  bd_empower: { cn: '大号弹药', en: 'Empower', type: 'BB1', pts: 4, icon: 'blackdahlia_bb3_empower.png' },
+  bd_stage_hazard: { cn: '墙角油桶', en: 'Stage Hazard', type: 'BB1', pts: 3, icon: 'blackdahlia_bb2_stagehazard.png' },
+  bd_medici_mousetrap: { cn: '梅迪希捕鼠器', en: 'Medici Mousetrap', type: 'SM', pts: 2, icon: 'blackdahlia_sm7_medicimousetrap.png' },
+  bd_last_call: { cn: '最后招待', en: 'Last Call', type: 'BB3', pts: 7, icon: 'blackdahlia_bb6_lastcall.png' },
 };
 const SAMPLE_GUIDES = {
   combosByChar: {
@@ -1995,13 +1997,30 @@ bindTabs($('#sceneTabs'), tab => {
 });
 
 function validatedIconBase(raw) {
-  const url = new URL(raw.trim());
-  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) throw new Error();
-  if (!url.pathname.endsWith('/')) url.pathname += '/';
-  return url.href;
+  const text = raw.trim();
+  if (!text || /[?#\\\x00-\x1f\x7f]/.test(text) || text.startsWith('//')) throw new Error();
+  if (/^https:\/\//i.test(text)) {
+    const url = new URL(text);
+    if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) throw new Error();
+    if (!url.pathname.endsWith('/')) url.pathname += '/';
+    return url.href;
+  }
+  if (text.includes(':')) throw new Error();
+  const normalized = text.endsWith('/') ? text : `${text}/`;
+  for (const segment of normalized.split('/')) {
+    const decoded = decodeURIComponent(segment);
+    if (decoded === '..' || /[/\\\x00-\x1f\x7f]/.test(decoded)) throw new Error();
+  }
+  const url = new URL(normalized, location.href);
+  if (url.origin !== location.origin || url.protocol !== location.protocol) throw new Error();
+  return url.href === new URL(ICON_BASE, location.href).href ? ICON_BASE : normalized;
+}
+function resolveIconUrl(file, base) {
+  return new URL(file, new URL(base, location.href));
 }
 try {
-  const saved = localStorage.getItem('sgm_icon_base');
+  const legacyBase = localStorage.getItem('sgm_icon_base');
+  const saved = localStorage.getItem(ICON_BASE_KEY) ?? (legacyBase === REMOTE_ICON_BASE ? null : legacyBase);
   if (saved) iconBase = validatedIconBase(saved);
 } catch {}
 
@@ -2035,12 +2054,20 @@ function moveIcon(move) {
     image.alt = '';
     image.hidden = true;
     image.referrerPolicy = 'no-referrer';
+    let triedRemote = iconBase !== ICON_BASE;
     image.addEventListener('load', () => {
       image.hidden = false;
       badge.setAttribute('hidden', '');
     }, { once: true });
-    image.addEventListener('error', () => image.remove(), { once: true });
-    image.src = new URL(move.icon, iconBase);
+    image.addEventListener('error', () => {
+      if (!triedRemote) {
+        triedRemote = true;
+        image.src = new URL(move.icon, REMOTE_ICON_BASE);
+        return;
+      }
+      image.remove();
+    });
+    image.src = resolveIconUrl(move.icon, iconBase);
     box.append(image);
   }
   return box;
@@ -2059,10 +2086,10 @@ $('#saveIcons').addEventListener('click', () => {
   try {
     iconBase = validatedIconBase($('#iconBaseInput').value);
   } catch {
-    $('#iconStatus').textContent = '请输入有效的 HTTPS 图标目录。';
+    $('#iconStatus').textContent = '请输入有效的相对路径或 HTTPS 图标目录。';
     return;
   }
-  try { localStorage.setItem('sgm_icon_base', iconBase); } catch {}
+  try { localStorage.setItem(ICON_BASE_KEY, iconBase); } catch {}
   $('#iconDialog').close();
   if (guideSets.length) renderLoadout(selectedMoves);
 });
@@ -2072,9 +2099,9 @@ $('#testIcons').addEventListener('click', async () => {
   const sample = selectedMoves.map(id => guideMoves[id]).find(move => move?.icon)?.icon ||
     'blackdahlia_sm8_deathpendulum.png';
   try {
-    url = new URL(sample, validatedIconBase($('#iconBaseInput').value));
+    url = resolveIconUrl(sample, validatedIconBase($('#iconBaseInput').value));
   } catch {
-    status.textContent = '请输入有效的 HTTPS 图标目录。';
+    status.textContent = '请输入有效的相对路径或 HTTPS 图标目录。';
     return;
   }
   const button = $('#testIcons');

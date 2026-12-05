@@ -5,10 +5,15 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 const CONFIG = {
   krazete: 'https://raw.githubusercontent.com/Krazete/sgm/main/data/',
+  krazeteIcons: 'https://raw.githubusercontent.com/Krazete/sgm/main/image/move/',
   tracker: 'https://raw.githubusercontent.com/Mattex111/sgm-roster-tracker/main/sgm_database.json',
   wiki: 'https://skullgirlsmobile.miraheze.org/w/api.php',
   wikiDelay: 350,
+  iconConcurrency: 8,
 };
+const USER_AGENT = 'SGMBuildOptimizer/2.0 (https://github.com/ZxyLR/sgm-build-optimizer)';
+const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const PNG_END = Buffer.from('0000000049454e44ae426082', 'hex');
 const TRACKER = 'Mattex111/sgm-roster-tracker';
 const WIKI = 'Skullgirls Mobile Wiki';
 const ROOT = new URL('../', import.meta.url);
@@ -31,7 +36,7 @@ async function fetchJson(url) {
   const response = await fetch(url, {
     headers: {
       Accept: 'application/json',
-      'User-Agent': 'SGMBuildOptimizer/2.0 (https://github.com/ZxyLR/sgm-build-optimizer)',
+      'User-Agent': USER_AGENT,
     },
     redirect: 'error',
     signal: AbortSignal.timeout(15_000),
@@ -41,6 +46,90 @@ async function fetchJson(url) {
     throw new Error(`HTTP ${response.status}${retry ? ` (Retry-After: ${retry})` : ''}`);
   }
   return response.json();
+}
+
+function isPng(buffer) {
+  return buffer.length >= 45 &&
+    buffer.subarray(0, PNG_MAGIC.length).equals(PNG_MAGIC) &&
+    buffer.toString('ascii', 12, 16) === 'IHDR' &&
+    buffer.subarray(-PNG_END.length).equals(PNG_END);
+}
+
+async function fetchIcon(filename) {
+  let lastError;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt) await sleep(300);
+    try {
+      const response = await fetch(`${CONFIG.krazeteIcons}${filename}`, {
+        headers: { Accept: 'image/png', 'User-Agent': USER_AGENT },
+        redirect: 'error',
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!response.ok) {
+        const retry = response.headers.get('retry-after');
+        if (response.status < 500 || retry) {
+          lastError = new Error(`HTTP ${response.status}${retry ? ` (Retry-After: ${retry})` : ''}`);
+          break;
+        }
+        throw new Error(`HTTP ${response.status}${retry ? ` (Retry-After: ${retry})` : ''}`);
+      }
+      const buffer = Buffer.from(await response.arrayBuffer());
+      if (!isPng(buffer)) throw new Error('非完整 PNG 图片');
+      return buffer;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError;
+}
+
+async function syncIcons(moves, { dryRun }) {
+  const icons = [...new Set(
+    Object.values(moves)
+      .map(move => move?.icon)
+      .filter(icon => typeof icon === 'string' && /^[a-z0-9_.-]+\.png$/i.test(icon)),
+  )].sort(compare);
+  const iconDir = new URL('data/icons/', ROOT);
+  const missing = [];
+  for (const filename of icons) {
+    try {
+      const image = await readFile(new URL(filename, iconDir));
+      if (isPng(image)) continue;
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+    missing.push(filename);
+  }
+  const existing = icons.length - missing.length;
+  if (dryRun || !missing.length) {
+    return { total: icons.length, existing, downloaded: 0, pending: missing.length, failed: 0 };
+  }
+  await mkdir(iconDir, { recursive: true });
+  const staging = await mkdtemp(fileURLToPath(new URL('data/.icon-sync-', ROOT)));
+  let downloaded = 0;
+  let failed = 0;
+  let cursor = 0;
+  async function worker() {
+    while (cursor < missing.length) {
+      const filename = missing[cursor++];
+      try {
+        const buffer = await fetchIcon(filename);
+        const tempPath = join(staging, filename);
+        await writeFile(tempPath, buffer);
+        await rename(tempPath, new URL(filename, iconDir));
+        downloaded++;
+      } catch (error) {
+        failed++;
+        console.warn(`[WARN] 图标 ${filename} 抓取失败：${error.message}`);
+      }
+    }
+  }
+  try {
+    await Promise.all(Array.from({ length: Math.min(CONFIG.iconConcurrency, missing.length) }, worker));
+  } finally {
+    await rm(staging, { recursive: true, force: true });
+  }
+  return { total: icons.length, existing, downloaded, pending: 0, failed };
 }
 
 async function buildMoves() {
@@ -276,7 +365,7 @@ async function writeOutputs(outputs, snapshots) {
 }
 
 async function main(args) {
-  const usage = '用法：node scripts/build-guides.mjs [--limit=N] [--skip-wiki] [--dry-run]';
+  const usage = '用法：node scripts/build-guides.mjs [--limit=N] [--skip-wiki] [--skip-icons] [--dry-run]';
   if (args.includes('--help')) {
     console.log(usage);
     return;
@@ -284,7 +373,7 @@ async function main(args) {
   const limits = args.filter(arg => /^--limit=\d+$/.test(arg));
   const limit = Number(limits[0]?.split('=')[1] ?? 15);
   if (limits.length > 1 || !Number.isSafeInteger(limit) || limit < 1 ||
-      args.some(arg => !limits.includes(arg) && !['--skip-wiki', '--dry-run'].includes(arg))) {
+      args.some(arg => !limits.includes(arg) && !['--skip-wiki', '--skip-icons', '--dry-run'].includes(arg))) {
     throw new Error(usage);
   }
   const [html, cachedMoves, cachedGuides, combos, overrides, aliases, cachedReport] = await Promise.all([
@@ -383,14 +472,23 @@ async function main(args) {
   }
   const unique = new Map(unmatched.map(item => [JSON.stringify(item), item]));
   const items = [...unique].sort(([a], [b]) => compare(a, b)).map(([, item]) => item);
-  if (!args.includes('--dry-run')) {
+  const dryRun = args.includes('--dry-run');
+  const iconStats = args.includes('--skip-icons')
+    ? null
+    : await syncIcons(moves, { dryRun });
+  if (!dryRun) {
     await writeOutputs([
       ['data/moves.json', moves],
       ['data/guides.json', guides],
       ['scripts/unmatched-report.json', { count: items.length, items }],
     ], [cachedMoves, cachedGuides, cachedReport]);
   }
-  console.log(`${args.includes('--dry-run') ? '预览' : '生成'}：${Object.keys(moves).length} 条招式，${guides.meta.variantsCovered} 个变体有配招，尝试 ${attempted} 个 Wiki 页面，${items.length} 条未匹配记录。`);
+  const iconSummary = iconStats
+    ? (dryRun
+      ? `，技能图标已有 ${iconStats.existing}/${iconStats.total}（待抓取 ${iconStats.pending}）`
+      : `，技能图标 ${iconStats.existing + iconStats.downloaded}/${iconStats.total}（新抓取 ${iconStats.downloaded}，失败 ${iconStats.failed}）`)
+    : '，已跳过图标抓取';
+  console.log(`${dryRun ? '预览' : '生成'}：${Object.keys(moves).length} 条招式，${guides.meta.variantsCovered} 个变体有配招，尝试 ${attempted} 个 Wiki 页面${iconSummary}，${items.length} 条未匹配记录。`);
 }
 
 main(process.argv.slice(2)).catch(error => {
