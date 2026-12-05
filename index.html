@@ -202,6 +202,19 @@
   .guide-heading{display:flex;justify-content:space-between;align-items:start;gap:16px;flex-wrap:wrap;margin-bottom:16px}
   .guide-view .guide-title{color:var(--ink);font-size:19px;font-weight:700;margin:0;letter-spacing:normal;text-transform:none}
   .guide-heading .sub{margin-top:4px}
+  .attack-effects{display:flex;flex-wrap:wrap;gap:0 14px;margin:0 0 14px;padding:0;border:0}
+  .attack-effects legend{margin-bottom:4px;color:var(--ink2);font-size:12px;font-weight:650}
+  .attack-effects .chk{margin:0}
+  .buff-panels{display:flex;align-items:start;gap:12px;flex-wrap:wrap}
+  .buff-list{flex:1 1 290px;min-width:0;margin:0;padding:12px 14px;border:1px solid var(--line);
+    border-radius:11px;background:var(--surface)}
+  .buff-list.portrait{aspect-ratio:3 / 4;max-width:390px;display:grid;align-content:space-between}
+  .buff-entry{padding:7px 0}
+  .buff-entry + .buff-entry{border-top:1px solid var(--line)}
+  .buff-entry dt{font-size:13px;font-weight:700}
+  .buff-entry dd{margin:3px 0 0;color:var(--ink2);font-size:12px;line-height:1.45}
+  .buff-list.portrait .buff-entry{display:grid;grid-template-columns:3em minmax(0,1fr);align-items:start;gap:8px;padding:5px 0}
+  .buff-list.portrait dd{margin:0}
   .scene-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
   .loadout-summary{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px 12px;margin:0 0 12px;
     color:var(--ink2);font-size:12px}
@@ -366,7 +379,13 @@
       <section class="card">
         <h2>目标参数</h2>
         <div id="attackFields">
-        <div class="segwrap">
+        <fieldset class="attack-effects">
+          <legend>局内效果</legend>
+          <label class="chk"><input type="checkbox" id="precision"> 精准（必定暴击）</label>
+          <label class="chk"><input type="checkbox" id="deadeye"> 死亡之眼（无视防御）</label>
+          <label class="chk"><input type="checkbox" id="deathMark"> 死亡标记（暴击伤害 +50%）</label>
+        </fieldset>
+        <div class="segwrap" id="critTargetControls">
           <div class="lbl">暴击率目标 <span class="v" id="crHint">满 100%</span></div>
           <div class="seg" id="crSeg">
             <button data-v="full" class="on">满 100%</button>
@@ -382,6 +401,7 @@
             <span>严格达成暴击率 <span style="color:var(--ink3);font-size:11.5px;font-weight:400">（有效方案的面板暴击率必须达到目标）</span></span>
           </label>
         </div>
+        <div id="pierceTargetControls">
         <div class="segwrap">
           <div class="lbl">穿透目标 <span class="v" id="pieHint">满 50%</span></div>
           <div class="seg" id="pieSeg">
@@ -398,6 +418,7 @@
           <label class="f">对手防御 DEF（决定每点穿透的减伤收益）</label>
           <input type="number" id="enemyDef" value="50" min="0" max="50" step="1">
           <div id="defHint" class="note hidden" style="margin-top:6px;color:var(--warn)">不堆穿透 ⇒ 对手防御按全额生效，伤害照扣。</div>
+        </div>
         </div>
         <label class="chk" style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px;align-items:flex-start">
           <input type="checkbox" id="useEB" style="margin-top:2px">
@@ -484,6 +505,25 @@
       </div>
       <div id="comboList"></div>
       <p id="comboStatus" class="note" role="status"></p>
+    </section>
+    <section class="card" aria-labelledby="buffTitle">
+      <div class="guide-heading"><h2 class="guide-title" id="buffTitle">Buff 总览</h2></div>
+      <div class="buff-panels">
+        <dl class="buff-list portrait">
+          <div class="buff-entry"><dt>大回血</dt><dd>每秒恢复自身最大生命的 2%，持续 15 秒。</dd></div>
+          <div class="buff-entry"><dt>回血</dt><dd>每秒恢复自身最大生命的 1%，持续 10 秒。</dd></div>
+          <div class="buff-entry"><dt>大出血</dt><dd>每秒吸取对方最大生命的 2%，持续 10 秒。</dd></div>
+          <div class="buff-entry"><dt>出血</dt><dd>每秒消耗对方最大生命的 1%。</dd></div>
+          <div class="buff-entry"><dt>瘴气</dt><dd>每秒消耗附近对手 1% 的生命和绝招条，持续 7 秒。</dd></div>
+          <div class="buff-entry"><dt>狂怒</dt><dd>造成的伤害提高 20%，持续 15 秒。</dd></div>
+          <div class="buff-entry"><dt>削弱</dt><dd>造成的伤害降低 20%，持续 10 秒。</dd></div>
+        </dl>
+        <dl class="buff-list">
+          <div class="buff-entry"><dt>精准</dt><dd>无视自身暴击率，攻击必定暴击。</dd></div>
+          <div class="buff-entry"><dt>死亡之眼</dt><dd>攻击无视对手防御。</dd></div>
+          <div class="buff-entry"><dt>死亡标记（Debuff）</dt><dd>目标受到的暴击伤害提高 50%。</dd></div>
+        </dl>
+      </div>
     </section>
   </div>
   </main>
@@ -680,6 +720,11 @@ function syncAccuracy() {
   $('#accWrap').classList.toggle('hidden', !$('#useAccuracy').checked);
 }
 
+function syncAttackEffects() {
+  $('#critTargetControls').hidden = $('#precision').checked;
+  $('#pierceTargetControls').hidden = $('#deadeye').checked;
+}
+
 function selectObjective(value) {
   objective = value;
   const defense = value === 'defense';
@@ -693,6 +738,7 @@ function selectObjective(value) {
     : '锁定的词条会随点数一起保留。勾选达标筛选时，右侧的严格暴击率条件也会生效。';
   updateBase();
   syncAccuracy();
+  syncAttackEffects();
 }
 
 bindSeg('#modeSeg', selectPlanMode);
@@ -715,6 +761,9 @@ function collect() {
   const noCritTree = $('#noCrit').checked;
   const atkMul = tree ? (noCritTree ? 1.34 : 1.5) : 1;
   const baseAtk = Math.ceil(curVariant.atk * atkMul * 12.8);
+  const precision = $('#precision').checked;
+  const deadeye = $('#deadeye').checked;
+  const deathMark = $('#deathMark').checked;
   const enemyDef = +$('#enemyDef').value;
   const crTarget = crMode === 'full' ? 100 : crMode === 'none' ? 0 : +$('#crCust').value;
   const pierceTarget = pieMode === 'full' ? 50 : pieMode === 'none' ? 0 : +$('#pieCust').value;
@@ -746,15 +795,18 @@ function collect() {
   const defense = objective === 'defense';
   const useAccuracy = $('#useAccuracy').checked;
   const inputs = defense ? ['#enemyPierce', '#enemyCR', '#enemyCD', '#defTarget', '#resTarget']
-    : ['#combatAtk', '#enrage', '#enemyDef'];
+    : ['#combatAtk', '#enrage'];
   if (defense && useAccuracy) inputs.push('#accTarget');
-  if (!defense && crMode === 'custom') inputs.push('#crCust');
-  if (!defense && pieMode === 'custom') inputs.push('#pieCust');
+  if (!defense && !precision && crMode === 'custom') inputs.push('#crCust');
+  if (!defense && !deadeye) {
+    inputs.push('#enemyDef');
+    if (pieMode === 'custom') inputs.push('#pieCust');
+  }
   if (planMode === 'retake') inputs.push('#retakeTolerance');
   if (inputs.some(sel => !$(sel).validity.valid || !Number.isFinite(+$(sel).value))) throw new Error('请检查优化目标和局内加成的数值范围。');
   return {
     objective, tree, noCritTree, baseAtk, baseHp: Math.ceil(curVariant.hp * (tree ? 1.5 : 1) * 12.8),
-    enemyDef, crTarget, pierceTarget, moves, variant: curVariant.cn,
+    enemyDef, crTarget, pierceTarget, precision, deadeye, deathMark, moves, variant: curVariant.cn,
     enemyPierce: +$('#enemyPierce').value, enemyCR: +$('#enemyCR').value, enemyCD: +$('#enemyCD').value,
     defTarget: +$('#defTarget').value, resTarget: +$('#resTarget').value, useAccuracy, accTarget: +$('#accTarget').value,
     useEB: $('#useEB').checked, mode: planMode, free: planMode === 'free', crStrict: $('#crStrict').checked,
@@ -994,8 +1046,8 @@ function render(r, c) {
     return;
   }
 
-  const pieCapUsed = Math.min(c.pierceTarget, 100);
-  const crCapUsed = Math.min(c.crTarget, 100);
+  const pieCapUsed = c.deadeye ? 0 : Math.min(c.pierceTarget, 100);
+  const crCapUsed = c.precision ? 0 : Math.min(c.crTarget, 100);
   const bars = [
     { k: '攻击 ATK%', v: r.atkPct, cap: null, color: 'var(--atk)' },
     { k: '穿透 Piercing', v: r.piercePct, cap: pieCapUsed > 0 ? pieCapUsed : 0, color: 'var(--pie)' },
@@ -1013,7 +1065,7 @@ function render(r, c) {
   if (pieCapUsed > 0 && r.piercePct < pieCapUsed - 3.001) {
     warns.push(`面板穿透 ${fmt1(r.piercePct)}%，低于 ${fmt1(pieCapUsed)}% 的目标。`);
   }
-  if (c.crTarget > 0 && r.crPct < c.crTarget - crTolerance) {
+  if (!c.precision && c.crTarget > 0 && r.crPct < c.crTarget - crTolerance) {
     warns.push(`面板暴击率 ${fmt1(r.crPct)}%，低于 ${fmt1(c.crTarget)}% 的目标。`);
   }
   if (r.free && r.free.damage > r.damage * 1.002) {
@@ -1021,15 +1073,16 @@ function render(r, c) {
     warns.push(`放开配装目标后，模型期望伤害可提升 ${fmt1(diff)}%。`);
   }
   $('#warnBox').innerHTML = warns.map(w => `<div class="warn">${w}</div>`).join('');
-  const effP = Math.min(r.piercePct, pieCapUsed);
-  const effCR = Math.min(r.crPct, crCapUsed);
   const options = [
-    `目标暴击率 ${fmt1(c.crTarget)}%${c.crStrict ? '（严格）' : ''}`,
-    `目标穿透 ${fmt1(pieCapUsed)}%`, `对手 DEF ${fmt1(c.enemyDef)}%`,
+    c.precision ? '精准（必定暴击）' : `目标暴击率 ${fmt1(c.crTarget)}%${c.crStrict ? '（严格）' : ''}`,
+    c.deadeye ? '死亡之眼（无视防御）' : `目标穿透 ${fmt1(pieCapUsed)}% · 对手 DEF ${fmt1(c.enemyDef)}%`,
+    c.deathMark ? '死亡标记（暴击伤害 ×1.5）' : '',
     `局内 ATK +${fmt1(c.combatAtk)}%`, `激怒 ${c.enrage} 层`, c.useEB ? '属性克制' : '中性属性',
   ];
   $('#noteBox').textContent = [
-    `有效穿透 ${fmt1(effP)}%`, `有效暴击率 ${fmt1(effCR)}%`,
+    c.deadeye ? `死亡之眼 · 对手有效防御 ${fmt1(r.effectiveDef)}%` : `有效穿透 ${fmt1(r.effectivePierce)}%`,
+    `${c.precision ? '精准 · ' : ''}有效暴击率 ${fmt1(r.effectiveCR)}%`,
+    c.deathMark ? '死亡标记 · 暴击伤害 ×1.5' : '',
     c.useEB ? `元素增益 ${fmt1(r.ebPct)}%（含基础 20%）` : '',
     c.enrage ? `激怒伤害 ×${fmt1(1 + c.enrage * .2)}` : '',
   ].filter(Boolean).join(' · ');
@@ -1037,7 +1090,7 @@ function render(r, c) {
     `SGM 招式配装 · ${c.variant} · ${PLAN_NAMES[c.mode]}`,
     ...(retake ? [c.costMetric === 'steps' ? `最少重洗 ${r.cost} 步（含中转）` : `变动 ${r.cost} 处`] : []),
     c.tree ? (c.noCritTree ? '满技能树（无爆分支）' : '满技能树') : '无技能树',
-    options.join(' · '), ...shareRows,
+    options.filter(Boolean).join(' · '), ...shareRows,
     `局内 ATK ${fmt(r.finalAtk)} · 期望伤害 ${fmt(r.damage)} / 次`,
   ].join('\n');
 }
@@ -1090,10 +1143,11 @@ function renderDefense(r, c, rows) {
 }
 
 const DEFENSE_FIELDS = ['enemyPierce', 'enemyCR', 'enemyCD', 'defTarget', 'resTarget', 'useAccuracy', 'accTarget'];
+const ATTACK_EFFECT_FIELDS = ['precision', 'deadeye', 'deathMark'];
 const SHARE_FIELDS = [
   'tree', 'noCrit', 'guestOn', 'useEB', 'crStrict',
   'crCust', 'pieCust', 'enemyDef', 'combatAtk', 'enrage',
-  'costMetric', 'retakeTolerance', 'keepGuest', 'requireRetakeTargets', ...DEFENSE_FIELDS,
+  'costMetric', 'retakeTolerance', 'keepGuest', 'requireRetakeTargets', ...DEFENSE_FIELDS, ...ATTACK_EFFECT_FIELDS,
 ];
 
 function configLink() {
@@ -1125,8 +1179,8 @@ function restoreConfig() {
     const restoredMode = version === 1 ? (settings.freeMode ? 'free' : 'fixed') : mode;
     for (const field of SHARE_FIELDS) {
       const el = $('#' + field);
-      const value = settings[field] ?? (DEFENSE_FIELDS.includes(field)
-        ? el.type === 'checkbox' ? el.defaultChecked : +el.defaultValue : undefined);
+      const restoreDefault = DEFENSE_FIELDS.includes(field) || ATTACK_EFFECT_FIELDS.includes(field);
+      const value = settings[field] ?? (restoreDefault ? el.type === 'checkbox' ? el.defaultChecked : +el.defaultValue : undefined);
       if (el.type === 'checkbox') {
         if (typeof value === 'boolean') el.checked = value;
       } else if (el.tagName === 'SELECT') {
@@ -1859,6 +1913,8 @@ $('#tree').addEventListener('change', updateBase);
 $('#noCrit').addEventListener('change', updateBase);
 $('#calcBtn').addEventListener('click', run);
 $('#useAccuracy').addEventListener('change', syncAccuracy);
+$('#precision').addEventListener('change', syncAttackEffects);
+$('#deadeye').addEventListener('change', syncAttackEffects);
 $('#cancelCalc').addEventListener('click', () => {
   stopRun?.();
   $('#status').textContent = '已取消计算。';

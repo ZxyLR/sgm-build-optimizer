@@ -18,18 +18,6 @@ function createSolverEngine() {
     return tree && !noCritTree ? [20, 35] : [5, 20];
   }
 
-  function buildPool(useEB, pierceCap, crTarget) {
-    const pool = [STAT.ATK];
-    if (pierceCap > 0) pool.push(STAT.PIE);
-    if (crTarget > 0) pool.push(STAT.CD, STAT.CR);
-    if (useEB) pool.push(STAT.EB);
-    for (const stat of STAT_IDS) {
-      if (pool.length === 3) break;
-      if (!pool.includes(stat)) pool.push(stat);
-    }
-    return pool;
-  }
-
   function retakeChanges(current, arr) {
     const edges = new Map();
     arr.forEach(([stat], i) => {
@@ -127,8 +115,12 @@ function createSolverEngine() {
   function damageFactor(a, p, d, c, e, ctx) {
     return (100 + ctx.combatAtk + a) *
       (100 - ctx.enemyDef * (1 - Math.min(p, ctx.pierceCap) / 100)) *
-      (1 + Math.min(ctx.critCap, ctx.baseCR + c) * (ctx.baseCD + d) / 10000) *
+      (1 + critSlope(c, ctx) * (ctx.baseCD + d)) *
       (100 + ctx.baseEB + e);
+  }
+
+  function critSlope(cr, ctx) {
+    return Math.min(ctx.critCap, ctx.baseCR + cr) * ctx.critScale / 10_000;
   }
 
   function defenseContext(opt) {
@@ -222,10 +214,17 @@ function createSolverEngine() {
   function solve(moves, guestMove, opt) {
     const defense = opt.objective === 'defense';
     const [baseCR, baseCD] = critBase(opt.tree, opt.noCritTree);
+    const critTarget = opt.precision ? 0 : opt.crTarget;
+    const enemyDef = opt.deadeye ? 0 : opt.enemyDef;
+    const critScale = opt.deathMark ? 1.5 : 1;
     const ctx = {
-      baseCR, baseCD, baseEB: opt.useEB ? 20 : 0, combatAtk: opt.combatAtk || 0,
-      critCap: Math.min(100, opt.crTarget), enemyDef: opt.enemyDef,
-      pierceCap: opt.enemyDef > 0 ? Math.min(opt.pierceTarget, 100) : 0,
+      baseCR: opt.precision ? 100 : baseCR,
+      // Rewriting the marked critical hit multiplier (1 + CD / 100) × scale
+      // as a bonus over a normal hit keeps the search bound linear in CD.
+      baseCD: baseCD + 100 - 100 / critScale,
+      critScale, critCap: opt.precision ? 100 : Math.min(100, critTarget),
+      baseEB: opt.useEB ? 20 : 0, combatAtk: opt.combatAtk || 0, enemyDef,
+      pierceCap: enemyDef > 0 ? Math.min(opt.pierceTarget, 100) : 0,
     };
     const guard = defenseContext(opt);
     const defNeed = Math.max(0, (opt.defTarget ?? 0) - guard.baseDef);
@@ -234,7 +233,7 @@ function createSolverEngine() {
     const defMatters = defNeed > 0 || guard.enemyPierce < 100;
     const critResMatters = guard.enemyCR > 0 && guard.enemyCD > 0;
     const active = defense ? [defMatters, critResMatters, true, resNeed > 0, accNeed > 0]
-      : [true, ctx.pierceCap > 0, ctx.critCap > 0, opt.crTarget > 0, !!opt.useEB];
+      : [true, ctx.pierceCap > 0, ctx.critCap > 0, critTarget > 0, !!opt.useEB];
     const valueOf = defense ? (a, p, d) => defenseFactor(a, p, d, guard)
       : (a, p, d, c, e) => damageFactor(a, p, d, c, e, ctx);
     const retake = opt.mode === 'retake';
@@ -243,7 +242,7 @@ function createSolverEngine() {
     // remain representable even when those stats have no value in the model.
     const pool = retake
       ? STAT_IDS.filter(stat => !defense || stat !== GUARD.ACC || accNeed > 0)
-      : defense ? GUARD_DIMENSIONS.filter((_, dim) => active[dim]) : buildPool(opt.useEB, ctx.pierceCap, opt.crTarget);
+      : (defense ? GUARD_DIMENSIONS : STAT_IDS).filter((_, dim) => active[dim]);
     for (const stat of [5, 6, 8]) {
       if (pool.length >= 3) break;
       pool.push(stat);
@@ -307,7 +306,7 @@ function createSolverEngine() {
       attackBounds[i] = bounds;
     }
     const [maxA, maxP, , maxCR, maxE] = suffix[0].max;
-    const crReq = Math.max(0, Math.ceil(opt.crTarget - (opt.crStrict ? .001 : 3.001) - baseCR));
+    const crReq = Math.max(0, Math.ceil(critTarget - (opt.crStrict ? .001 : 3.001) - ctx.baseCR));
     const pReq = Math.max(0, Math.ceil(ctx.pierceCap - (opt.pierceStrict ? .001 : 3.001)));
     const pKeyCap = defense ? Math.min(maxP, critResMatters ? guard.enemyCR : 0)
       : Math.min(maxP, Math.max(pReq, Math.ceil(ctx.pierceCap)));
@@ -333,7 +332,7 @@ function createSolverEngine() {
       const [needDef, needP, , needCR, needAcc] = need;
       let best = meets(seed, need) && seed.cost <= maxCost ? seed : null;
       const memo = order.map(() => new Map());
-      const crKeyCap = Math.min(maxCR, defense ? resNeed : Math.max(needCR, Math.ceil(ctx.critCap - baseCR), 0));
+      const crKeyCap = Math.min(maxCR, defense ? resNeed : Math.max(needCR, Math.ceil(ctx.critCap - ctx.baseCR), 0));
       const numericKeys = Number.isSafeInteger((aKeyCap + 1) * (pKeyCap + 1) * (crKeyCap + 1) * (eKeyCap + 1));
       const CostTable = suffix[0].max[2] <= 0x7fffffff ? Int32Array : Float64Array;
 
@@ -396,7 +395,7 @@ function createSolverEngine() {
         function band(lo, hi) {
           const remaining = available - lo * step;
           if (remaining < requiredPierce) return false;
-          const rate = Math.min(ctx.critCap, ctx.baseCR + minRate + hi * step) / 10000;
+          const rate = critSlope(minRate + hi * step, ctx);
           if (!competitive(bestProduct(remaining, rate), minCost)) return false;
           if (lo === hi) return true;
           const mid = Math.floor((lo + hi) / 2);
@@ -535,6 +534,9 @@ function createSolverEngine() {
       return {
         damage: opt.baseAtk * enrageMult * result.value / 1e6,
         atkPct, piercePct, cdPct: baseCD + cd, crPct: baseCR + cr,
+        effectiveCR: Math.min(ctx.critCap, ctx.baseCR + cr),
+        effectivePierce: Math.min(ctx.pierceCap, piercePct),
+        effectiveDef: ctx.enemyDef * (1 - Math.min(ctx.pierceCap, piercePct) / 100),
         ebPct: opt.useEB ? ctx.baseEB + eb : 0,
         ...kit, finalAtk: opt.baseAtk * atkMult,
       };

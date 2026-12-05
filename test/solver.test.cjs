@@ -7,16 +7,18 @@ const attack = {
   enemyDef: 50, pierceTarget: 50, crTarget: 100,
 };
 
-function damage([atk, pierce, critDamage, critRate], options) {
-  const rate = Math.min(100, options.crTarget, 20 + critRate);
-  return options.baseAtk * (1 + atk / 100) * (.5 + Math.min(options.pierceTarget, pierce) / 200) *
-    (1 + (35 + critDamage) * rate / 10_000);
+function damage([atk, pierce, critDamage, critRate, eb], options) {
+  const rate = options.precision ? 1 : Math.min(100, options.crTarget, 20 + critRate) / 100;
+  const defense = options.deadeye ? 0 : options.enemyDef * (1 - Math.min(options.pierceTarget, pierce) / 100);
+  const critHit = (1 + (35 + critDamage) / 100) * (options.deathMark ? 1.5 : 1);
+  const element = options.useEB ? 1.2 + eb / 100 : 1;
+  return options.baseAtk * (1 + atk / 100) * (1 - defense / 100) * ((1 - rate) + rate * critHit) * element;
 }
 
 // Small reference search with no pruning, memoization, or solver helpers.
 function exhaustive(moves, options, maxChanges = Infinity) {
   const retake = options.mode === 'retake';
-  const pool = Array.from({ length: retake ? 13 : 4 }, (_, i) => i);
+  const pool = Array.from({ length: retake ? 13 : options.useEB ? 5 : 4 }, (_, i) => i);
   const rows = moves.map(move => {
     const stats = move.locks.map((lock, i) => retake ? (lock ? [move.cur[i]] : pool) : (lock === null ? pool : [lock]));
     const points = [];
@@ -39,7 +41,7 @@ function exhaustive(moves, options, maxChanges = Infinity) {
           if (new Set(assigned).size !== 3) continue;
           const changes = retake ? assigned.filter((stat, i) => stat !== move.cur[i]).length : 0;
           for (const allocation of points) {
-            const totals = [0, 0, 0, 0];
+            const totals = [0, 0, 0, 0, 0];
             assigned.forEach((stat, i) => {
               if (stat < totals.length) totals[stat] = 3 * (allocation[i] + 1) + (stat === 0 ? 3 : 0);
             });
@@ -51,19 +53,20 @@ function exhaustive(moves, options, maxChanges = Infinity) {
     return configs;
   });
   let best = -Infinity;
-  function visit(row, atk, pierce, cd, cr, changes) {
+  function visit(row, atk, pierce, cd, cr, eb, changes) {
     if (changes > maxChanges) return;
     if (row === rows.length) {
-      if (options.requireTargets && (pierce < options.pierceTarget - 3 || 20 + cr < options.crTarget - 3)) return;
-      best = Math.max(best, damage([atk, pierce, cd, cr], options));
+      if (options.requireTargets && ((!options.deadeye && pierce < options.pierceTarget - 3) ||
+          (!options.precision && 20 + cr < options.crTarget - 3))) return;
+      best = Math.max(best, damage([atk, pierce, cd, cr, eb], options));
       return;
     }
     for (const config of rows[row]) {
-      const [a, p, d, c] = config.totals;
-      visit(row + 1, atk + a, pierce + p, cd + d, cr + c, changes + config.changes);
+      const [a, p, d, c, e] = config.totals;
+      visit(row + 1, atk + a, pierce + p, cd + d, cr + c, eb + e, changes + config.changes);
     }
   }
-  visit(0, 0, 0, 0, 0, 0);
+  visit(0, 0, 0, 0, 0, 0, 0);
   return best;
 }
 
@@ -119,4 +122,54 @@ test('large custom points only hit the free-mode limit when they create too many
   const [move] = moves;
   const result = solve([{ ...move, locks: [0, null, null] }], null, options);
   assert.deepEqual(result.plan[0][0], [0, 1_000]);
+});
+
+test('attack effects override combat rates and mark only the critical part of expected damage', () => {
+  const moves = [{ pts: [0, 0, 0], locks: [5, 6, 8] }];
+  const options = { ...attack, pierceTarget: 0 };
+  equalDamage(solve(moves, null, options).damage, 5_350);
+  equalDamage(solve(moves, null, { ...options, precision: true }).damage, 6_750);
+  equalDamage(solve(moves, null, { ...options, deadeye: true }).damage, 10_700);
+  equalDamage(solve(moves, null, { ...options, deathMark: true }).damage, 6_025);
+
+  const result = solve(moves, null, { ...attack, precision: true, deadeye: true, deathMark: true, crStrict: true, crTarget: 150 });
+  equalDamage(result.damage, 20_250);
+  assert.equal(result.feasible, true);
+  assert.equal(result.crPct, 20);
+  assert.equal(result.effectiveCR, 100);
+  assert.equal(result.effectiveDef, 0);
+  assert.equal(result.effectivePierce, 0);
+});
+
+test('attack search matches exhaustive score with each effect and their combinations', () => {
+  const moves = [
+    { pts: [4, 5, 0], locks: [5, null, null] },
+    { pts: [3, 1, 5], locks: [null, null, null] },
+    { pts: [5, 3, 6], locks: [5, null, null] },
+  ];
+  for (const precision of [false, true]) {
+    for (const deadeye of [false, true]) {
+      for (const deathMark of [false, true]) {
+        const options = { ...attack, pierceTarget: 20, crTarget: 38, precision, deadeye, deathMark };
+        const result = solve(moves, null, options);
+        assert.equal(result.feasible, true);
+        equalDamage(result.damage, exhaustive(moves, { ...options, requireTargets: true }));
+        if (precision) assert.equal(result.crPct, 20);
+        if (deadeye) assert.equal(result.piercePct, 0);
+      }
+    }
+  }
+});
+
+test('free mode optimizes critical and elemental bonuses together with all three effects', () => {
+  const moves = [
+    { pts: [3, 2, 1], locks: [null, null, null] },
+    { pts: [2, 1, 3], locks: [null, 2, null] },
+  ];
+  const effects = { precision: true, deadeye: true, deathMark: true };
+  const options = { ...attack, ...effects, mode: 'free', free: true, useEB: true };
+  equalDamage(solve(moves, null, options).damage, exhaustive(moves, options));
+
+  const defense = { ...attack, objective: 'defense', baseHp: 10_000 };
+  assert.deepEqual(solve(moves, null, { ...defense, ...effects }), solve(moves, null, defense));
 });
