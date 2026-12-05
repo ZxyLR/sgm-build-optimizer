@@ -447,7 +447,7 @@
         <label class="chk" style="margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line);align-items:flex-start">
           <input type="checkbox" id="allowOverflow" checked style="margin-top:2px">
           <span>允许属性溢出<br>
-          <span style="color:var(--ink3);font-size:11.5px;font-weight:400">勾选时优先以达到满值为目标（如 100% 暴击率、50% 穿透、50% 防御）；取消勾选则严格不溢出属性上限。</span></span>
+          <span style="color:var(--ink3);font-size:11.5px;font-weight:400">勾选时优先以达到满值为目标（如 100% 暴击率、50% 穿透、50% 防御、100% 暴击抗性）；取消勾选则严格不溢出属性上限。</span></span>
         </label>
         <div id="attackFields">
         <fieldset class="attack-effects">
@@ -508,9 +508,9 @@
             <div><label class="f" for="enemyCR">对手暴击率 %</label><input type="number" id="enemyCR" min="0" max="100" value="100" required></div>
             <div><label class="f" for="enemyCD">对手暴伤 %</label><input type="number" id="enemyCD" min="0" value="110" required></div>
           </div>
-          <div class="row" style="margin-top:12px">
-            <div><label class="f" for="defTarget">最低面板防御 %</label><input type="number" id="defTarget" min="0" max="50" value="0" required></div>
-            <div><label class="f" for="resTarget">最低 Debuff 抗性 %</label><input type="number" id="resTarget" min="0" max="50" value="0" required></div>
+          <div style="margin-top:12px">
+            <label class="f" for="resTarget">最低 Debuff 抗性 %</label>
+            <input type="number" id="resTarget" min="0" max="50" value="50" required>
           </div>
           <label class="chk" style="margin-top:6px"><input type="checkbox" id="useAccuracy"> 加入准度目标</label>
           <div id="accWrap" class="hidden">
@@ -606,6 +606,14 @@
         <input type="checkbox" id="exportFillRecommended">补齐推荐技能
       </label>
     </div>
+    <div class="exp-sec">
+      <h3>画质与胶片感</h3>
+      <div class="seg" id="exportQualitySeg">
+        <button type="button" data-q="hd" class="on">高清版（3~5MB）</button>
+        <button type="button" data-q="uhd">超清版（极致清晰）</button>
+      </div>
+      <p class="note" id="exportQualityDesc" style="margin:6px 0 0">1916×2052 · 胶片颗粒较轻，文件控制在 3～5 MB 内，导出更快。</p>
+    </div>
     <div class="exp-actions">
       <form method="dialog"><button class="action">取消</button></form>
       <button type="button" class="action" id="exportGo">生成 PNG</button>
@@ -613,9 +621,9 @@
   </dialog>
 </div>
 
-<script src="./src/solver.js"></script>
-<script src="./src/card-model.js?v=20261206-card-final"></script>
-<script src="./src/card.js?v=20261206-card-final"></script>
+<script src="./src/solver.js?v=20261206-v18"></script>
+<script src="./src/card-model.js?v=20261206-v18"></script>
+<script src="./src/card.js?v=20261206-v18"></script>
 <script src="./data/variants.js"></script>
 <script>
 const solverEngine = createSolverEngine();
@@ -873,7 +881,7 @@ function collect() {
   if (!Number.isSafeInteger(maximumTotal)) throw new Error('招式总点数超出了可精确计算的数值范围。');
   const defense = objective === 'defense';
   const useAccuracy = $('#useAccuracy').checked;
-  const inputs = defense ? ['#enemyPierce', '#enemyCR', '#enemyCD', '#defTarget', '#resTarget']
+  const inputs = defense ? ['#enemyPierce', '#enemyCR', '#enemyCD', '#resTarget']
     : ['#combatAtk', '#enrage'];
   if (defense && useAccuracy) inputs.push('#accTarget');
   if (!defense && !precision && crMode === 'custom') inputs.push('#crCust');
@@ -887,7 +895,7 @@ function collect() {
     objective, tree, noCritTree, baseAtk, baseHp: Math.ceil(curVariant.hp * (tree ? 1.5 : 1) * 12.8),
     enemyDef, crTarget, pierceTarget, precision, deadeye, deathMark, moves, variant: curVariant.cn,
     enemyPierce: +$('#enemyPierce').value, enemyCR: +$('#enemyCR').value, enemyCD: +$('#enemyCD').value,
-    defTarget: +$('#defTarget').value, resTarget: +$('#resTarget').value, useAccuracy, accTarget: +$('#accTarget').value,
+    defTarget: 0, resTarget: +$('#resTarget').value, useAccuracy, accTarget: +$('#accTarget').value,
     useEB: $('#useEB').checked, mode: planMode, free: planMode === 'free', crStrict: $('#crStrict').checked, allowOverflow: $('#allowOverflow').checked,
     costMetric: $('#costMetric').value, keepGuest: $('#keepGuest').checked,
     requireRetakeTargets: defense || $('#requireRetakeTargets').checked,
@@ -1216,7 +1224,7 @@ function renderDefense(r, c, rows) {
   }
   const defTol = c.allowOverflow === false ? 3.001 : .001;
   for (const [name, actual, target] of [
-    ['面板防御', r.defPct, c.defTarget], ['Debuff 抗性', r.resPct, c.resTarget],
+    ['Debuff 抗性', r.resPct, c.resTarget],
     ['准度', r.accPct, c.useAccuracy ? c.accTarget : 0],
   ]) {
     if (target > 0 && actual < target - defTol) warns.push(`${name} ${fmt1(actual)}%，低于目标 ${fmt1(target)}%。`);
@@ -1231,13 +1239,13 @@ function renderDefense(r, c, rows) {
     `SGM 防御配装 · ${c.variant} · ${PLAN_NAMES[c.mode]}`,
     ...(c.mode === 'retake' ? [cost] : []),
     `对手穿透 ${fmt1(c.enemyPierce)}% · 暴击率 ${fmt1(c.enemyCR)}% · 暴伤 ${fmt1(c.enemyCD)}%`,
-    `最低面板防御 ${fmt1(c.defTarget)}% · Debuff 抗性 ${fmt1(c.resTarget)}%${c.useAccuracy ? ` · 准度 ${fmt1(c.accTarget)}%` : ''}`,
+    `最低 Debuff 抗性 ${fmt1(c.resTarget)}%${c.useAccuracy ? ` · 准度 ${fmt1(c.accTarget)}%` : ''}`,
     ...rows,
     `最终生命 ${fmt(r.finalHp)} · EHP ${fmt(r.ehp)}`,
   ].join('\n');
 }
 
-const DEFENSE_FIELDS = ['enemyPierce', 'enemyCR', 'enemyCD', 'defTarget', 'resTarget', 'useAccuracy', 'accTarget'];
+const DEFENSE_FIELDS = ['enemyPierce', 'enemyCR', 'enemyCD', 'resTarget', 'useAccuracy', 'accTarget'];
 const ATTACK_EFFECT_FIELDS = ['precision', 'deadeye', 'deathMark'];
 const SHARE_FIELDS = [
   'tree', 'noCrit', 'guestOn', 'useEB', 'crStrict', 'allowOverflow',
@@ -2224,7 +2232,7 @@ function collectGuideCombos() {
 
 function applyGuidePreset(preset) {
   const defense = preset.objective === 'defense';
-  const fields = defense ? ['defTarget', 'resTarget', 'useAccuracy', 'accTarget'] : ['noCrit', 'enrage'];
+  const fields = defense ? ['resTarget', 'useAccuracy', 'accTarget'] : ['noCrit', 'enrage'];
   $(`#objectiveSeg button[data-v="${preset.objective}"]`).click();
   let changed = false;
   for (const id of fields) {
@@ -2384,7 +2392,7 @@ async function openExportDialog(useCustom = false) {
       chart = buildCustomChart();
       if ($('#customStatus')) $('#customStatus').textContent = '';
     } catch (error) {
-      if ($('#customStatus')) $('#customStatus').textContent = error.message;
+      if ($('#customStatus')) { $('#customStatus').style.color = 'var(--warn)'; $('#customStatus').textContent = error.message; }
       else $('#status').textContent = error.message;
       return;
     }
@@ -2406,8 +2414,74 @@ async function openExportDialog(useCustom = false) {
   $('#exportFillOption').hidden = exportSelection.recommended.filled === 0;
   $('#exportFillRecommended').checked = false;
   updateExportSummary();
-  $('#exportHint').textContent = `${chart.variant.chCN} · ${chart.variant.cn} · PNG`;
+  updateExportHint();
+  if (typeof window.preloadBuildCardAssets === 'function') {
+    window.preloadBuildCardAssets({
+      variant: chart.variant,
+      loadout: selectedExportLoadout(),
+      movesById: guideMoves,
+    });
+  }
   dialog.showModal();
+}
+
+const QUALITY_STORAGE_KEY = 'sgm_export_quality';
+const QUALITY_META = {
+  hd: {
+    label: '高清版',
+    suffix: '高清',
+    desc: '1916×2052 · 胶片颗粒较轻，文件控制在 3～5 MB 内，导出更快。',
+  },
+  uhd: {
+    label: '超清版',
+    suffix: '超清',
+    desc: '2554×2736 · 极致清晰细节，银盐胶片质感与色相差更鲜明。',
+  },
+};
+let exportQuality = 'hd';
+try {
+  const savedQ = localStorage.getItem(QUALITY_STORAGE_KEY);
+  if (savedQ === 'hd' || savedQ === 'uhd') exportQuality = savedQ;
+} catch {}
+
+function setExportQuality(q) {
+  exportQuality = q === 'uhd' ? 'uhd' : 'hd';
+  document.querySelectorAll('#exportQualitySeg button').forEach(btn => {
+    btn.classList.toggle('on', btn.dataset.q === exportQuality);
+  });
+  const desc = $('#exportQualityDesc');
+  if (desc) desc.textContent = QUALITY_META[exportQuality].desc;
+  updateExportHint();
+  try { localStorage.setItem(QUALITY_STORAGE_KEY, exportQuality); } catch {}
+}
+
+function updateExportHint() {
+  const v = exportSelection?.chart?.variant;
+  if (!v) return;
+  $('#exportHint').textContent = `${v.chCN} · ${v.cn} · ${QUALITY_META[exportQuality].label} PNG`;
+}
+
+document.querySelectorAll('#exportQualitySeg button').forEach(btn => {
+  btn.addEventListener('click', () => setExportQuality(btn.dataset.q));
+});
+setExportQuality(exportQuality);
+
+async function encodePngWithCap(canvas, quality) {
+  let blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+  if (!blob) throw new Error('浏览器无法生成 PNG。');
+  // 高清版硬上限保护：若极端细节场景超过 5MB，平滑微缩一次确保控制在 5MB 以内
+  if (quality === 'hd' && blob.size > 5 * 1024 * 1024) {
+    const shrink = document.createElement('canvas');
+    shrink.width = Math.round(canvas.width * 0.86);
+    shrink.height = Math.round(canvas.height * 0.86);
+    const sctx = shrink.getContext('2d');
+    sctx.imageSmoothingEnabled = true;
+    sctx.imageSmoothingQuality = 'high';
+    sctx.drawImage(canvas, 0, 0, shrink.width, shrink.height);
+    const smaller = await new Promise(resolve => shrink.toBlob(resolve, 'image/png'));
+    if (smaller && smaller.size < blob.size) blob = smaller;
+  }
+  return blob;
 }
 
 async function exportChart() {
@@ -2419,7 +2493,10 @@ async function exportChart() {
   const button = $('#exportGo');
   button.disabled = true;
   button.textContent = '生成中…';
+  const t0 = performance.now();
   try {
+    // 让按钮状态先完成一帧绘制再进入 Canvas 渲染
+    await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
     const canvas = await renderBuildCard({
       variant: chart.variant,
       panel: cardModel.panelStats(chart.r, chart.c),
@@ -2427,17 +2504,26 @@ async function exportChart() {
       loadout: selectedExportLoadout(),
       movesById: guideMoves,
       watermark: readCustomWatermark(),
+      quality: exportQuality,
     });
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-    if (!blob) throw new Error('浏览器无法生成 PNG。');
-    const name = `SGM_${chart.variant.cn}_${new Date().toISOString().slice(0, 10)}.png`;
+    const blob = await encodePngWithCap(canvas, exportQuality);
+    const mb = (blob.size / (1024 * 1024)).toFixed(2);
+    const sec = ((performance.now() - t0) / 1000).toFixed(2);
+    const tag = QUALITY_META[exportQuality].suffix;
+    const name = `SGM_${chart.variant.cn}_${tag}_${new Date().toISOString().slice(0, 10)}.png`;
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
     link.download = name;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
-    $('#planStatus').textContent = `已导出 ${name}`;
+    const msg = `已导出 ${name}（${mb} MB · ${sec}s）`;
+    if (chart.custom && $('#customStatus')) {
+      $('#customStatus').style.color = 'var(--ok)';
+      $('#customStatus').textContent = msg;
+    } else {
+      $('#planStatus').textContent = msg;
+    }
     $('#exportDialog').close();
   } catch (error) {
     $('#exportHint').textContent = `导出失败：${error.message}`;

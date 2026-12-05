@@ -154,20 +154,23 @@ function createSolverEngine() {
     const required = (current, dim) => Math.max(0, Math.ceil((need[dim] - current - min[dim]) / step)) * step;
     const spendable = budget - aMin - pMin - dMin - cMin - eMin - required(c, 3) - required(e, 4);
     const minSpendDef = required(a, 0);
+    const minSpendCrit = required(p, 1);
+    if (minSpendDef + minSpendCrit > spendable || minSpendCrit > max[1] - pMin) return false;
     const capDef = Math.max(minSpendDef, Math.ceil((50 - ctx.baseDef - a - aMin) / step) * step);
-    const maxSpendDef = Math.min(spendable, max[0] - aMin, capDef);
+    const maxSpendDef = Math.min(spendable - minSpendCrit, max[0] - aMin, capDef);
     const baseCritRes = p + pMin;
     const belowCritCap = Math.max(0, Math.floor((ctx.enemyCR - baseCritRes) / step) * step);
     const aboveCritCap = Math.max(0, Math.ceil((ctx.enemyCR - baseCritRes) / step) * step);
     for (let def = minSpendDef; def <= maxSpendDef; def += step) {
       const left = spendable - def;
       const maxCrit = Math.min(left, max[1] - pMin);
+      if (maxCrit < minSpendCrit) continue;
       const actualDef = a + aMin + def;
       const hp = d + dMin + left;
-      if (competitive(defenseFactor(actualDef, baseCritRes, hp, ctx))) return true;
+      if (competitive(defenseFactor(actualDef, baseCritRes + minSpendCrit, hp - minSpendCrit, ctx))) return true;
       const lower = Math.min(belowCritCap, maxCrit);
-      if (lower && competitive(defenseFactor(actualDef, baseCritRes + lower, hp - lower, ctx))) return true;
-      if (aboveCritCap > lower && aboveCritCap <= maxCrit &&
+      if (lower > minSpendCrit && competitive(defenseFactor(actualDef, baseCritRes + lower, hp - lower, ctx))) return true;
+      if (aboveCritCap > Math.max(lower, minSpendCrit) && aboveCritCap <= maxCrit &&
           competitive(defenseFactor(actualDef, baseCritRes + aboveCritCap, hp - aboveCritCap, ctx))) return true;
     }
     return false;
@@ -251,6 +254,12 @@ function createSolverEngine() {
     for (const stat of [5, 6, 8]) {
       if (pool.length >= 3) break;
       pool.push(stat);
+    }
+    // 严格不溢出模式下允许使用功能词条占位，避免因池中词条数不足而被迫叠加已满上限的属性
+    if (noOverflow && !retake) {
+      for (const stat of [5, 6]) {
+        if (!pool.includes(stat)) pool.push(stat);
+      }
     }
     const guest = Array.isArray(guestMove) ? { pts: guestMove } : guestMove;
     const rows = moves.concat(guest ? [guest] : []);
@@ -350,7 +359,8 @@ function createSolverEngine() {
     // DEF can still affect EHP above a lower user goal, up to the game cap.
     const aKeyCap = defense ? Math.min(maxA, Math.max(defNeed, 50 - guard.baseDef)) : maxA;
     const eKeyCap = defense ? Math.min(maxE, accNeed) : maxE;
-    const requirements = defense ? [defNeed, 0, 0, resNeed, accNeed] : [0, pReq, 0, crReq, 0];
+    const critResNeed = preferFull && critResMatters ? Math.min(100, guard.enemyCR) : 0;
+    const requirements = defense ? [defNeed, critResNeed, 0, resNeed, accNeed] : [0, pReq, 0, crReq, 0];
     const noRequirements = [0, 0, 0, 0, 0];
     const meets = (plan, need, limits = upperLimits) =>
       plan && need.every((goal, dim) => plan.totals[dim] >= goal) &&
@@ -622,8 +632,19 @@ function createSolverEngine() {
       unconstrained = search(noRequirements, seed(noRequirements, noLimits), maxRetakeCost, noLimits);
     }
     const activeLimits = overflowFallback ? noLimits : upperLimits;
-    const feasible = !overflowFallback && (meets(unconstrained, requirements, activeLimits)
+    let feasible = !overflowFallback && (meets(unconstrained, requirements, activeLimits)
       ? unconstrained : search(requirements, seed(requirements, activeLimits), maxRetakeCost, activeLimits));
+    // 防御模式允许溢出时，若点数不足以同时拉满防御+暴抗+抗性/准度，逐级保留用户显式目标再回退
+    if (!feasible && !overflowFallback && defense && preferFull) {
+      const defOnlyFull = [defNeed, 0, 0, resNeed, accNeed];
+      const explicitOnly = [Math.max(0, rawDefTarget - guard.baseDef), 0, 0, resNeed, accNeed];
+      for (const fallbackNeed of [defOnlyFull, explicitOnly]) {
+        if (fallbackNeed.every((v, idx) => v === requirements[idx])) continue;
+        const found = meets(unconstrained, fallbackNeed, activeLimits)
+          ? unconstrained : search(fallbackNeed, seed(fallbackNeed, activeLimits), maxRetakeCost, activeLimits);
+        if (found) { feasible = found; break; }
+      }
+    }
     const strictFallback = [0, 0, 0, noOverflow ? Math.min(maxCR, upperLimits[3]) : maxCR, 0];
     const best = feasible || (!defense && opt.crStrict && crReq > 0
       ? (search(strictFallback, seed(strictFallback, activeLimits), maxRetakeCost, activeLimits) || unconstrained)

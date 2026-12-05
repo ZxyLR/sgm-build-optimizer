@@ -246,6 +246,13 @@ test('defense mode: allowOverflow: true prioritizes 50% DEF; allowOverflow: fals
   assert.equal(full.resPct, 50);
   assert.equal(full.accPct, 50);
 
+  // 默认最优防御（无额外抗性/准度硬要求）开启允许溢出时，优先将暴击抗性拉满至 >= 100%（允许 102% 溢出）
+  const fullBestDef = solve(moves, null, { ...baseDefOpt, resTarget: 0, useAccuracy: false, allowOverflow: true });
+  assert.equal(fullBestDef.feasible, true);
+  assert.equal(fullBestDef.defPct, 50);
+  assert.ok(fullBestDef.critResPct >= 100, `expected critResPct >= 100, got ${fullBestDef.critResPct}`);
+  assert.equal(fullBestDef.effectiveCR, 0);
+
   const noOver = solve(moves, null, { ...baseDefOpt, defTarget: 50, allowOverflow: false });
   assert.equal(noOver.feasible, true);
   assert.equal(noOver.overflowFallback, false);
