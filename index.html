@@ -585,7 +585,7 @@
 </div>
 
 <script src="./src/solver.js"></script>
-<script src="./src/card.js"></script>
+<script src="./src/card.js?v=20261206"></script>
 <script src="./data/variants.js"></script>
 <script>
 const { linePercent, critBase, retakeChanges, GUARD, STAT_IDS } = createSolverEngine();
@@ -2320,15 +2320,6 @@ async function buildChartCanvas({ r, c }) {
   await ensureGuidesReady();
   const state = ensureLoadout(curVariant);
   const group = state.groups[state.active ?? 0] || null;
-  if (curVariant.ch === 'bd' && curVariant.id === 'unholy' && window.renderUnholyCard) {
-    return renderUnholyCard({
-      variant: curVariant,
-      c,
-      r,
-      group,
-      iconUrl: icon => resolveIconUrl(icon, iconBase).href,
-    });
-  }
   return renderBuildCard({
     variant: curVariant,
     c,

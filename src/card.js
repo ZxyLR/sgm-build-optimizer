@@ -6,6 +6,23 @@
   const CARD_BASE = 'data/art/card/';
   const PORTRAIT_BASE = 'data/art/portraits/';
   const PORTRAIT_FRAME = CARD_BASE + 'PortraitFrame.webp';
+  const PORTRAIT_FALLBACK = {
+    an: 'Annie', bb: 'BigBand', bd: 'BlackDahlia', be: 'Beowulf', ce: 'Cerebella',
+    do: 'Double', el: 'Eliza', fi: 'Filia', fu: 'Fukua', ma: 'Marie',
+    mf: 'MsFortune', pa: 'Parasoul', pe: 'Peacock', pw: 'Painwheel',
+    rf: 'Robofortune', sq: 'Squigly', um: 'Umbrella', va: 'Valentine',
+  };
+
+  const PORTRAIT_MISSING = new Set(['ma/wCrimes', 'pw/rCord']);
+
+  async function loadPortrait(variant) {
+    const own = PORTRAIT_MISSING.has(`${variant.ch}/${variant.id}`)
+      ? null
+      : await loadImage(`${PORTRAIT_BASE}${variant.ch}/${variant.id}.png`, 7000);
+    if (own) return own;
+    const fallback = PORTRAIT_FALLBACK[variant.ch];
+    return fallback ? loadImage(`data/art/official/${fallback}_MasteryIcon.png`, 10000) : null;
+  }
   const ICON_BASE = 'data/icons/';
   const V2_BASE = 'data/art/card-v2/';
   const V2_MOVE_ART = {
@@ -891,7 +908,7 @@ function drawBand(ctx) {
     await loadKit();
     const [base, portrait, frame] = await Promise.all([
       loadV4Base(),
-      loadImage(`${PORTRAIT_BASE}${variant.ch}/${variant.id}.png`),
+      loadPortrait(variant),
       loadImage(PORTRAIT_FRAME),
     ]);
     if (!base) throw new Error('缺少 v4 底板 data/art/card-v2/base.png');
@@ -1113,13 +1130,26 @@ function drawBand(ctx) {
     await loadKit();
     const [base, portrait, frame, frameOverlay] = await Promise.all([
       loadV4Base(),
-      loadImage(`${PORTRAIT_BASE}${variant.ch}/${variant.id}.png`),
+      loadPortrait(variant),
       loadImage(PORTRAIT_FRAME),
       loadFrameOverlay(),
     ]);
     if (!base) throw new Error('缺少 v4 底板 data/art/card-v2/base.png');
 
     const ids = fallbackMoveIds(variant, group);
+    if (typeof guideMoves !== 'undefined') {
+      const pool = Object.entries(guideMoves)
+        .filter(([, m]) => m && m.ch === variant.ch && m.type !== 'GUEST')
+        .map(([id]) => id);
+      const ordered = pool.filter(id => /^BB/.test(guideMoves[id].type))
+        .concat(pool.filter(id => guideMoves[id].type === 'SM'));
+      let cursor = 0;
+      for (let i = 0; i < 5; i++) {
+        if (ids[i]) continue;
+        while (cursor < ordered.length && ids.includes(ordered[cursor])) cursor++;
+        if (cursor < ordered.length) ids[i] = ordered[cursor++];
+      }
+    }
     const moves = { slots: [], guest: null };
     for (let i = 0; i < 5; i++) {
       const id = ids[i];
