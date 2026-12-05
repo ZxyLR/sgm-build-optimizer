@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const engine = require('../src/solver.js');
-const { panelStats, exportLoadout } = require('../src/card-model.js')(engine);
+const { panelStats, skillAllocation, exportLoadout } = require('../src/card-model.js')(engine);
 
 const options = {
   objective: 'attack', mode: 'fixed', tree: true, noCritTree: false,
@@ -23,25 +23,53 @@ const guides = {
   otherVariant: [{ core: ['two'], flex: [] }],
 };
 
-test('card panel reports full critical stats with separate gear contributions', () => {
+test('card panel reports totals and the standard elemental, tag and block values', () => {
   const rows = [[7, 4, 3], [5, 5, 4], [6, 5, 3], [3, 3, 8], [4, 2, 8]]
     .map(pts => ({ pts, locks: [null, null, null] }));
   const result = engine.solve(rows, { pts: [8, 8, 3] }, options);
   const card = panelStats(result, options);
   const byName = Object.fromEntries(card.rows.flat().map(row => [row.label, row]));
-  assert.deepEqual(byName['暴击率'], { label: '暴击率', value: 98, gear: 78 });
-  assert.deepEqual(byName['暴击伤害'], { label: '暴击伤害', value: 110, gear: 75 });
-  assert.deepEqual(byName['防御'], { label: '防御', value: 15, gear: 0 });
-  assert.deepEqual(byName['特别招式冷却时间'], { label: '特别招式冷却时间', value: 0, gear: 0 });
-  assert.equal(byName['元素减效值'].value, null);
+  assert.deepEqual(byName['暴击率'], { label: '暴击率', value: 98 });
+  assert.deepEqual(byName['暴击伤害'], { label: '暴击伤害', value: 110 });
+  assert.deepEqual(byName['防御'], { label: '防御', value: 15 });
+  assert.equal(byName['特别招式冷却时间'].value, 0);
+  assert.equal(byName['元素增益值'].value, 20);
+  assert.equal(byName['元素减益值'].value, -20);
+  assert.equal(byName['换人冷却时间'].value, 0);
+  assert.equal(byName['格挡效率+'].value, 0);
+});
+
+test('elemental gear adds to the panel base even when battle advantage is off', () => {
+  const result = { plan: [[[4, 6]]], guest: { arr: [[4, 2]] }, ebPct: 0 };
+  const card = panelStats(result, { ...options, useEB: false });
+  assert.equal(card.rows[2][0].value, 47);
+});
+
+test('allocation tables keep skill order, exact roll percentages, and enhancement points', () => {
+  const statNames = ['攻击', '穿透', '暴伤', '暴击率', '元素增益', '特招冷却', '充条率', '准度', '其他功能'];
+  const result = { plan: [[[1, 6], [0, 7], [3, 1]]], guest: { arr: [[1, 3], [8, 0], [5, 2]] } };
+  const [guest, first, second] = skillAllocation(result, statNames);
+  assert.deepEqual(first, [
+    { label: '穿透', value: 21, points: 6 },
+    { label: '攻击', value: 27, points: 7 },
+    { label: '暴击率', value: 6, points: 1 },
+  ]);
+  assert.deepEqual(guest, [
+    { label: '穿透', value: 8, points: 3 },
+    { label: '其他功能', value: null, points: 0 },
+    { label: '特招冷却', value: -6, points: 2 },
+  ]);
+  assert.deepEqual(second, []);
+  assert.equal(skillAllocation(result, statNames).length, 6);
+  assert.deepEqual(skillAllocation({ plan: result.plan }, statNames)[0], []);
 });
 
 test('defense panel uses capped totals and retains a locked attack roll', () => {
   const defense = { ...options, objective: 'defense', defTarget: 50 };
   const result = engine.solve([{ pts: [3, 15, 0], locks: [0, 10, 9] }], null, defense);
   const card = panelStats(result, defense);
-  assert.deepEqual(card.rows[0][1], { label: '防御', value: 50, gear: 48 });
-  assert.equal(card.headline[0].gear, 1501);
+  assert.deepEqual(card.rows[0][1], { label: '防御', value: 50 });
+  assert.equal(card.headline[0].value, 11505);
   assert.equal(card.headline[1].value, Math.round(result.finalHp));
 });
 

@@ -591,8 +591,8 @@
 </div>
 
 <script src="./src/solver.js"></script>
-<script src="./src/card-model.js"></script>
-<script src="./src/card.js?v=20261206-white-icons"></script>
+<script src="./src/card-model.js?v=20261206-allocation"></script>
+<script src="./src/card.js?v=20261206-allocation"></script>
 <script src="./data/variants.js"></script>
 <script>
 const solverEngine = createSolverEngine();
@@ -2313,7 +2313,7 @@ async function openExportDialog() {
   $('#exportFillOption').hidden = exportSelection.recommended.filled === 0;
   $('#exportFillRecommended').checked = false;
   updateExportSummary();
-  $('#exportHint').textContent = `${chart.variant.chCN} · ${chart.variant.cn} · 2554 × 2512 PNG`;
+  $('#exportHint').textContent = `${chart.variant.chCN} · ${chart.variant.cn} · PNG`;
   dialog.showModal();
 }
 
@@ -2330,6 +2330,7 @@ async function exportChart() {
     const canvas = await renderBuildCard({
       variant: chart.variant,
       panel: cardModel.panelStats(chart.r, chart.c),
+      allocation: cardModel.skillAllocation(chart.r, STAT_NAME),
       loadout: selectedExportLoadout(),
       movesById: guideMoves,
     });

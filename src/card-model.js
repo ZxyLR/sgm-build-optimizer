@@ -5,9 +5,9 @@ function createExportCardModel({ STAT_IDS, GUARD, linePercent, critBase }) {
   const STAT_ROWS = [
     [['穿透', 1], ['防御', GUARD.DEF]],
     [['准度', GUARD.ACC], ['抗性', GUARD.RES]],
-    [['元素增效值', 4], ['元素减效值', null]],
-    [['换人冷却时间', null], ['特别招式冷却时间', 5]],
-    [['格挡效率+', null], ['充条率', 6]],
+    [['元素增益值', 4], ['元素减益值', null, -20]],
+    [['换人冷却时间', null, 0], ['特别招式冷却时间', 5]],
+    [['格挡效率+', null, 0], ['充条率', 6]],
     [['暴击率', 3], ['暴击抗性', GUARD.CR_RES]],
     [['暴击伤害', 2]],
   ];
@@ -25,24 +25,30 @@ function createExportCardModel({ STAT_IDS, GUARD, linePercent, critBase }) {
     values[1] = result.piercePct ?? gear[1];
     values[2] = result.cdPct ?? cd + gear[2];
     values[3] = result.crPct ?? cr + gear[3];
-    if (options.objective === 'attack' && options.useEB) values[4] = result.ebPct ?? 20 + gear[4];
+    values[4] = 20 + gear[4];
     values[GUARD.DEF] = result.defPct ?? Math.min(50, (options.tree ? 15 : 0) + gear[GUARD.DEF]);
     values[GUARD.RES] = result.resPct ?? Math.min(50, gear[GUARD.RES]);
     values[GUARD.ACC] = result.accPct ?? Math.min(50, gear[GUARD.ACC]);
     values[5] = gear[5] ? -gear[5] : 0;
 
-    const baseHeadline = (label, base, units, value = base * (1 + units / 100)) => ({
-      label, value: Math.round(value), gear: Math.round(base * (1 + units / 100)) - Math.round(base),
-    });
     return {
       headline: [
-        baseHeadline('攻击', options.baseAtk, gear[0]),
-        baseHeadline('血量', options.baseHp, gear[GUARD.HP], result.finalHp),
+        { label: '攻击', value: Math.round(options.baseAtk * (1 + gear[0] / 100)) },
+        { label: '血量', value: Math.round(result.finalHp ?? options.baseHp * (1 + gear[GUARD.HP] / 100)) },
       ],
-      rows: STAT_ROWS.map(pair => pair.map(([label, stat]) => ({
-        label, value: stat == null ? null : values[stat], gear: stat === 5 ? values[5] : (gear[stat] ?? 0),
+      rows: STAT_ROWS.map(pair => pair.map(([label, stat, base]) => ({
+        label, value: stat == null ? base : values[stat],
       }))),
     };
+  }
+
+  function skillAllocation(result, statNames) {
+    const rows = (arr = [], guest = false) => arr.map(([stat, points]) => ({
+      label: statNames[stat],
+      value: stat === 8 ? null : linePercent(stat, points, guest) * (stat === 5 ? -1 : 1),
+      points,
+    }));
+    return [rows(result.guest?.arr, true), ...Array.from({ length: MOVE_SLOTS }, (_, i) => rows(result.plan[i]))];
   }
 
   function exportLoadout(variant, group, moves, movesetsByVariant, fillRecommended = false) {
@@ -86,7 +92,7 @@ function createExportCardModel({ STAT_IDS, GUARD, linePercent, critBase }) {
     return { slots, guest, points, bb3, filled, equipmentLimit: EQUIPMENT_LIMIT, bb3Limit: BB3_LIMIT };
   }
 
-  return { panelStats, exportLoadout };
+  return { panelStats, skillAllocation, exportLoadout };
 }
 
 if (typeof module !== 'undefined') module.exports = createExportCardModel;

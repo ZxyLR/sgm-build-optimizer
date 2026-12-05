@@ -1,10 +1,11 @@
 /* 斗士详情页风格的配装 PNG。 */
 (function () {
   const CARD_W = 1277;
-  const CARD_H = 1256;
+  const CARD_H = 1352;
   const PANEL_BOTTOM = 628;
   const SLOT_FRAME_SIZE = 172;
   const SLOT_ICON_SIZE = 112;
+  const PORTRAIT_ZOOM = 1.09;
   const FONT = '"Noto Sans SC","Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif';
   const CARD_BASE = 'data/art/card/';
   const PORTRAIT_BASE = 'data/art/portraits/';
@@ -184,11 +185,8 @@
       const icon = i === 0 ? kit.Power : kit.Health;
       if (icon) ctx.drawImage(icon, x + 26, 59, 62, 62);
       text(ctx, stat.label, x + (icon ? 108 : 28), 90, 36, COLORS.ink);
-      text(ctx, fmt.format(stat.value), end, stat.gear ? 77 : 90, 46, COLORS.ink,
+      text(ctx, fmt.format(stat.value), end, 90, 46, COLORS.ink,
         { align: 'right', weight: 800, maxWidth: 280 });
-      if (stat.gear) {
-        text(ctx, `装备 +${fmt.format(stat.gear)}`, end, 113, 22, COLORS.accent, { align: 'right' });
-      }
     });
 
     rows.forEach((pair, i) => {
@@ -199,12 +197,7 @@
         const end = (j === 0 ? center : right) - 27;
         const mid = y + rowHeight / 2;
         text(ctx, stat.label, x + 28, mid, 31, COLORS.soft);
-        text(ctx, percent(stat.value), end, stat.gear ? mid - 12 : mid, 35,
-          stat.value == null ? COLORS.quiet : COLORS.ink, { align: 'right', weight: 750, maxWidth: 162 });
-        if (stat.gear) {
-          const sign = stat.gear > 0 ? '+' : '−';
-          text(ctx, `装备 ${sign}${fmt.format(Math.abs(stat.gear))}%`, end, mid + 20, 21, COLORS.accent, { align: 'right' });
-        }
+        text(ctx, percent(stat.value), end, mid, 35, COLORS.ink, { align: 'right', weight: 750, maxWidth: 162 });
       });
     });
   }
@@ -237,7 +230,7 @@
       return;
     }
     if (portrait.emblem) {
-      const size = opening * 1.23;
+      const size = opening * 1.23 * PORTRAIT_ZOOM;
       ctx.drawImage(portrait.image, cx - size / 2, cy - size / 2, size, size);
       return;
     }
@@ -253,10 +246,10 @@
     ctx.shadowBlur = 10;
     ctx.shadowOffsetY = 4;
     const tallHat = character === 'bd';
-    const width = opening * (tallHat ? 2.28 : 2.65);
+    const width = opening * (tallHat ? 2.28 : 2.65) * PORTRAIT_ZOOM;
     const height = portrait.image.height * width / portrait.image.width;
     const anchor = tallHat ? .60 : .65;
-    ctx.drawImage(portrait.image, cx - width / 2, cy - height * anchor, width, height);
+    ctx.drawImage(portrait.image, cx - width / 2, cy + 7 - height * anchor, width, height);
     ctx.restore();
   }
 
@@ -291,11 +284,10 @@
     ctx.restore();
   }
 
-  function drawMoveName(ctx, move, center) {
-    const name = move.cn || move.en || '';
+  function drawMoveName(ctx, name, center) {
     const lines = [''];
     ctx.save();
-    ctx.font = `650 28px ${FONT}`;
+    ctx.font = `650 24px ${FONT}`;
     for (const char of name) {
       const i = lines.length - 1;
       if (ctx.measureText(lines[i] + char).width <= 175) {
@@ -310,16 +302,33 @@
     }
     ctx.restore();
     lines.forEach((label, i) => {
-      text(ctx, label, center, (lines.length === 1 ? 1216 : 1201) + i * 29, 28, COLORS.ink, { align: 'center' });
+      text(ctx, label, center, (lines.length === 1 ? 1040 : 1030) + i * 22, 24, COLORS.ink, { align: 'center' });
+    });
+  }
+
+  function drawAllocation(ctx, move, rows, center, index) {
+    const left = center - 92, right = center + 92;
+    const empty = index === 0 ? '未选嘉宾' : `技能 ${index} · 空槽`;
+    tile(ctx, left, 1012, right - left, 129, 8, '#15263c', COLORS.divider);
+    drawMoveName(ctx, move?.cn || move?.en || empty, center);
+    line(ctx, left + 7, 1064, right - 7, 1064, COLORS.divider);
+    if (!rows.length) {
+      text(ctx, '未分配', center, 1100, 22, COLORS.quiet, { align: 'center' });
+      return;
+    }
+    rows.forEach(({ label, value, points }, i) => {
+      const y = 1078 + i * 23;
+      text(ctx, label, left + 7, y, 21, COLORS.soft, { maxWidth: 76 });
+      text(ctx, percent(value), center + 36, y, 21, COLORS.accent, { align: 'right', maxWidth: 42 });
+      text(ctx, `${fmt.format(points)} 点`, right - 7, y, 20, COLORS.quiet, { align: 'right', maxWidth: 46 });
     });
   }
 
   function drawSlot(ctx, kit, move, center, guest) {
-    const centerY = 1100;
+    const centerY = 1240;
     if (!move) {
       tile(ctx, center - 56, centerY - 54, 112, 108, 12, 'rgba(54,76,108,.10)', COLORS.divider);
       text(ctx, '—', center, centerY, 35, COLORS.quiet, { align: 'center' });
-      text(ctx, guest ? '未选嘉宾' : '空槽', center, 1216, 26, COLORS.quiet, { align: 'center' });
       return;
     }
 
@@ -342,10 +351,9 @@
     if (frame) ctx.drawImage(frame, x, y, width, height);
     else tile(ctx, x, y, width, height, 8, 'rgba(14,25,43,.20)', COLORS.gold);
     drawMoveIcon(ctx, move.icon, center, centerY);
-    drawMoveName(ctx, move, center);
   }
 
-  function drawSkills(ctx, kit, moves, loadout) {
+  function drawSkills(ctx, kit, moves, loadout, allocation) {
     const edge = ctx.createLinearGradient(42, 0, 1235, 0);
     edge.addColorStop(0, 'rgba(213,171,110,.12)');
     edge.addColorStop(.5, '#cfad74');
@@ -358,17 +366,17 @@
     text(ctx, `装备 ${loadout.points} / ${loadout.equipmentLimit}   ·   BB3 ${loadout.bb3} / ${loadout.bb3Limit}`,
       center, 989, 24, warning ? COLORS.warning : COLORS.gold, { align: 'center' });
     if (loadout.filled) {
-      text(ctx, `含推荐 ${loadout.filled} 招`, 1218, 1019, 21, COLORS.soft, { align: 'right' });
+      text(ctx, `含推荐 ${loadout.filled} 招`, 1218, 989, 21, COLORS.soft, { align: 'right' });
     }
 
     moves.forEach((move, i) => {
       const x = 137 + i * 200.6;
-      if (i > 0) line(ctx, x - 100.3, 1037, x - 100.3, 1234, COLORS.divider);
+      drawAllocation(ctx, move, allocation[i], x, i);
       drawSlot(ctx, kit, move, x, i === 0);
     });
   }
 
-  async function renderBuildCard({ variant, panel, loadout, movesById }) {
+  async function renderBuildCard({ variant, panel, allocation, loadout, movesById }) {
     const kitPromise = Promise.all(Object.entries(KIT_FILES).map(async ([key, file]) => [key, await loadImage(CARD_BASE + file)]));
     const movePromises = [loadout.guest, ...loadout.slots].map(async id => {
       if (!id) return null;
@@ -389,9 +397,9 @@
 
     drawBackground(ctx);
     drawPanel(ctx, panel, kit);
-    drawPortrait(ctx, portrait, kit.portraitFrame, 265, 821, 149, variant.ch);
+    drawPortrait(ctx, portrait, kit.portraitFrame, 265, 814, 137, variant.ch);
     drawProfile(ctx, variant);
-    drawSkills(ctx, kit, moves, loadout);
+    drawSkills(ctx, kit, moves, loadout, allocation);
     drawOuterFrame(ctx);
     return canvas;
   }
