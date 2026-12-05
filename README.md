@@ -3,3 +3,5 @@
 SGM 招式配点与伤害对比工具。支持最佳输出、最佳防御、固定点数、自由分配和现有配装微调，可直接部署到 GitHub Pages。
 
 https://zxylr.github.io/sgm-build-optimizer/
+
+另附「状态图鉴」`modifiers.html`：全部 39 条增益／减益的数值、叠加、替换与克制、常见拥有者。数据在 `data/manual/modifiers-*.json`，改完运行 `node scripts/build-modifiers.mjs` 生成 `data/modifiers.json`。

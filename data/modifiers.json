@@ -1,0 +1,1551 @@
+{
+  "meta": {
+    "version": 1,
+    "updatedAt": "2026-12-05",
+    "counts": {
+      "total": 39,
+      "buff": 17,
+      "debuff": 22,
+      "stackable": 16
+    },
+    "sources": [
+      {
+        "id": "fandom",
+        "name": "Skullgirls Mobile Wiki (Fandom) / Modifiers",
+        "url": "https://skullgirlsmobile.fandom.com/wiki/Modifiers",
+        "used": "效果数值、替换与克制关系、叠加上限、常见拥有者"
+      },
+      {
+        "id": "wikiwiki",
+        "name": "Skullgirls Mobile Wiki* / 特殊効果",
+        "url": "https://wikiwiki.jp/mobarugawiki/%E7%89%B9%E6%AE%8A%E5%8A%B9%E6%9E%9C",
+        "used": "日文名、计时环与永久效果规则、逐条细则"
+      },
+      {
+        "id": "krazete",
+        "name": "Krazete/sgm · zh-cn.json",
+        "url": "https://github.com/Krazete/sgm",
+        "used": "官方简体中文名（取自游戏本地化文本）"
+      }
+    ],
+    "notes": [
+      "叠加上限 5：图标右下角显示层数，层数不延长时间，同时到期的层数一起消失。",
+      "永久效果（四角带螺栓边框）不会因换人、驱散或互斥效果消失，只会在死亡时移除；同名普通效果与永久效果分开计数、可叠加。",
+      "「替换」是双向互斥（护甲↔破甲、狂怒↔削弱、回血↔出血、加速↔减缓、自动格挡↔破除格挡）；「克制」是单方面压制（死亡之眼压自动格挡/霸体/闪避/荆棘，寂灭压薄葬/天赐祝福）。"
+    ]
+  },
+  "effects": [
+    {
+      "id": "armor",
+      "type": "buff",
+      "en": "ARMOR",
+      "zh": "护甲",
+      "jp": "シールド",
+      "icon": "data/icons/modifiers/armor.jpg",
+      "desc": "受到的伤害降低 20%。获得时移除破甲。",
+      "descEn": "Reduces damage taken by 20%. Removes ARMOR BREAK upon activation.",
+      "stack": 5,
+      "replacedBy": [
+        {
+          "id": "armor_break",
+          "zh": "破甲",
+          "en": "ARMOR BREAK"
+        }
+      ],
+      "counteredBy": [],
+      "notes": [
+        "与破甲互斥：获得护甲会清掉身上所有破甲。",
+        "叠满 5 层为 −100% 受伤，但破甲一旦生效会直接顶掉全部层数。"
+      ],
+      "users": [
+        "Model Leader",
+        "Underdog",
+        "Bassline",
+        "G.I. Jazz",
+        "Heavy Metal",
+        "Resonant Evil",
+        "Robocopy",
+        "Armed Forces",
+        "Crimson Cyclone",
+        "Understudy",
+        "Temple Tyrant",
+        "Curl Scout",
+        "Idol Threat",
+        "Megalomaniac",
+        "Rage Appropriate",
+        "Blue Screen",
+        "Reimaged",
+        "Vector Protector",
+        "Dead of Winter"
+      ]
+    },
+    {
+      "id": "autoblock",
+      "type": "buff",
+      "en": "AUTO BLOCK",
+      "zh": "自动格挡",
+      "jp": "自動ガード",
+      "icon": "data/icons/modifiers/autoblock.jpg",
+      "desc": "10% 概率自动格挡下一次命中。获得时移除破除格挡。",
+      "descEn": "10% chance to automatically BLOCK the next HIT. Removes GUARD BREAK upon activation.",
+      "stack": 5,
+      "replacedBy": [
+        {
+          "id": "guard_break",
+          "zh": "破除格挡",
+          "en": "GUARD BREAK"
+        }
+      ],
+      "counteredBy": [
+        {
+          "id": "deadeye",
+          "zh": "死亡之眼",
+          "en": "DEADEYE"
+        }
+      ],
+      "notes": [
+        "仅在地面生效；触发时取消受击击退并立即进入格挡。",
+        "与破除格挡互斥：获得时清空破除格挡，反之亦然。",
+        "被死亡之眼命中时不会触发。"
+      ],
+      "users": [
+        "Ageless Wonder",
+        "Galactic Glamour",
+        "Model Leader",
+        "Timeless Hero",
+        "Freedom Fighter",
+        "Big Baddy",
+        "Shear Force",
+        "Regally Blonde"
+      ]
+    },
+    {
+      "id": "barrier",
+      "type": "buff",
+      "en": "BARRIER",
+      "zh": "屏障",
+      "jp": "バリアー",
+      "icon": "data/icons/modifiers/barrier.jpg",
+      "desc": "吸收相当于最大生命 10% 的伤害，可挡下全部伤害类型（出血、扣血、物理命中、投技等）。",
+      "descEn": "Absorbs damage equal to 10% of max HEALTH. Blocks ALL damage (bleed, health removal, physical hits, throws, et cetera).",
+      "stack": 5,
+      "replacedBy": [],
+      "counteredBy": [],
+      "notes": [
+        "触发时血条上以蓝色显示屏障量；持续时间结束或被打光即失效。",
+        "出血等持续伤害优先扣屏障；回血仍加在生命条上。"
+      ],
+      "users": [
+        "Soulbound",
+        "Starlight Rose",
+        "Snake Bite",
+        "One Up",
+        "Robocopy",
+        "Unbearable",
+        "Corrosive Agent",
+        "Mekastar",
+        "Star-Spangled",
+        "Stone Sentinel",
+        "Noble Mogul",
+        "Rock Star",
+        "Feathered Edges",
+        "Gust Buster",
+        "Maid of Honor",
+        "Spell-Bent",
+        "Biting Cold",
+        "Bombshell",
+        "Princess Pride",
+        "Inkfluencer",
+        "Ionic Icon",
+        "Ultraviolent",
+        "Blue Bomber",
+        "Buffer Zone",
+        "Nyanotech",
+        "Overclocked",
+        "Persona Assistant",
+        "X-Bot",
+        "Glacial Ghoul",
+        "Nail Biter",
+        "Eager Deceiver",
+        "Rose-Tinted",
+        "Wunderkind",
+        "Très Chic"
+      ]
+    },
+    {
+      "id": "blessing",
+      "type": "buff",
+      "en": "BLESSING",
+      "zh": "天赐祝福",
+      "jp": "リザレクト",
+      "icon": "data/icons/modifiers/blessing.jpg",
+      "desc": "受到致命伤害时以 10% 生命复活，每层一次。",
+      "descEn": "When taking lethal damage, REVIVE with 10% HEALTH per STACK.",
+      "stack": 5,
+      "replacedBy": [],
+      "counteredBy": [
+        {
+          "id": "quietus",
+          "zh": "寂灭",
+          "en": "QUIETUS"
+        }
+      ],
+      "notes": [
+        "死亡时一次性消耗全部层数。",
+        "被寂灭压制时无法复活。"
+      ],
+      "users": [
+        "Chaos Theory",
+        "Mummy Dearest",
+        "Shear Force",
+        "Phantom Threads",
+        "Firefly",
+        "Solid Gold",
+        "Number Cruncher",
+        "Persona Assistant",
+        "Yellow One",
+        "Eager Deceiver",
+        "Raining Champ",
+        "Salty"
+      ]
+    },
+    {
+      "id": "deadeye",
+      "type": "buff",
+      "en": "DEADEYE",
+      "zh": "死亡之眼",
+      "jp": "デッドアイ",
+      "icon": "data/icons/modifiers/deadeye.jpg",
+      "desc": "攻击无视对手防御，且不会触发自动格挡、霸体、闪避、荆棘。",
+      "descEn": "Attacks ignore the opponent’s DEFENSE and will not trigger the effects of AUTO-BLOCK, UNFLINCHING, EVASION, or THORNS.",
+      "stack": 0,
+      "replacedBy": [],
+      "counteredBy": [],
+      "notes": [
+        "只无视面板 DEF；护盾、星之力等额外减伤不属于「防御」，仍按原规则结算。",
+        "对荆棘、闪避、霸体、自动格挡是压制而非移除。"
+      ],
+      "users": [
+        "Materia Girl",
+        "Soulbound",
+        "Baba Yaga",
+        "Chill Guy",
+        "Number One",
+        "One Up",
+        "Psycommander",
+        "Soul Crusher",
+        "Bellarina",
+        "Sea Witch",
+        "Killing Time",
+        "Nightshade",
+        "Blue Streak",
+        "Feathered Edges",
+        "Foot Soldier",
+        "Web Crawler",
+        "Indomitable",
+        "Ultraviolent",
+        "Grave Danger",
+        "Psykid",
+        "Near Death"
+      ]
+    },
+    {
+      "id": "enrage",
+      "type": "buff",
+      "en": "ENRAGE",
+      "zh": "狂怒",
+      "jp": "レイジ",
+      "icon": "data/icons/modifiers/enrage.jpg",
+      "desc": "造成的伤害提高 20%。获得时移除削弱。",
+      "descEn": "Increases damage by 20%. Removes CRIPPLE upon activation.",
+      "stack": 5,
+      "replacedBy": [
+        {
+          "id": "cripple",
+          "zh": "削弱",
+          "en": "CRIPPLE"
+        }
+      ],
+      "counteredBy": [],
+      "notes": [
+        "与削弱互斥：获得狂怒会清掉削弱，反之亦然。",
+        "效果期间伤害数字显示为橙色。"
+      ],
+      "users": [
+        "Death Defier",
+        "Fire Branded",
+        "Model Leader",
+        "Solar Flair",
+        "Starlight Rose",
+        "Timeless Hero",
+        "Dragon Brawler",
+        "Fan Favorite",
+        "Number One",
+        "Ogre Achiever",
+        "Beat Box",
+        "Brass Bandit",
+        "Megasonic",
+        "Private Dick",
+        "Robocopy",
+        "Vintage Virtuoso",
+        "Fur Monger",
+        "Psycommander",
+        "Trigger Happy",
+        "Heavy Handed",
+        "Mekastar",
+        "Scare Giver",
+        "Chaos Theory",
+        "Creature of Habit",
+        "Dark Lord",
+        "Killing Time",
+        "Scarlet Viper",
+        "Djinn Frizz",
+        "Windswept",
+        "Dream Demon",
+        "Infernal Twin",
+        "Phantom Threads",
+        "Souls Sister",
+        "Gust Buster",
+        "Mad Malice",
+        "Snake Charmer",
+        "Furry Fury",
+        "Hellcat",
+        "Blood Drive",
+        "Rage Appropriate",
+        "Raw Nerv",
+        "Bombshell",
+        "Iron Matron",
+        "Primed",
+        "Risky Ginger",
+        "Sheltered",
+        "Deal Breaker",
+        "Mean One",
+        "Rerun",
+        "Solid Gold",
+        "Nyanotech",
+        "Persona Assistant",
+        "Proton Pulse",
+        "Reimaged",
+        "Dead Heat",
+        "Demon Artist",
+        "Glacial Ghoul",
+        "Thrill Shrieker",
+        "Angel Maker",
+        "Eager Deceiver",
+        "Palace Plunderer",
+        "Puddle Pirate",
+        "Salty",
+        "Oh Mai",
+        "Pyro-Technique",
+        "Seraph Soldier",
+        "Surgeon General",
+        "Wetwork"
+      ]
+    },
+    {
+      "id": "evasion",
+      "type": "buff",
+      "en": "EVASION",
+      "zh": "闪避",
+      "jp": "イベーション",
+      "icon": "data/icons/modifiers/evasion.jpg",
+      "desc": "免疫下一次命中的伤害与受击反应。",
+      "descEn": "Prevents damage and hit reactions from the next hit.",
+      "stack": 5,
+      "replacedBy": [],
+      "counteredBy": [
+        {
+          "id": "deadeye",
+          "zh": "死亡之眼",
+          "en": "DEADEYE"
+        }
+      ],
+      "notes": [
+        "受击时自动消耗 1 层回避一次攻击，随后可立即行动。",
+        "部分投技与三级绝招无法回避；抓取动作本身也能闪掉。",
+        "被死亡之眼压制时不触发。"
+      ],
+      "users": [
+        "Soulbound",
+        "Pickle Baller",
+        "Snake Bite",
+        "Psycommander",
+        "Bellarina",
+        "Xenomorph",
+        "Tomb & Gloom",
+        "Windswept",
+        "Chameleon Twist",
+        "Hell's Belle",
+        "Megalomaniac",
+        "Fatal Fray",
+        "Fortune Cookie",
+        "Just Kitten",
+        "Rogue Agent",
+        "Buzzkill",
+        "Web Crawler",
+        "That's All Folks!",
+        "Double Exposure",
+        "Proton Pulse",
+        "Angel Maker",
+        "Eager Deceiver",
+        "Palace Plunderer",
+        "Superluminal",
+        "Wetwork"
+      ]
+    },
+    {
+      "id": "final_stand",
+      "type": "buff",
+      "en": "FINAL STAND",
+      "zh": "薄葬",
+      "jp": "ファイナルスタンド",
+      "icon": "data/icons/modifiers/final_stand.jpg",
+      "desc": "生命不会降到 1 点以下，并挡下末日的即死。",
+      "descEn": "Prevents HEALTH from dropping below 1HP. Blocks death effect from DOOM.",
+      "stack": 0,
+      "replacedBy": [],
+      "counteredBy": [
+        {
+          "id": "quietus",
+          "zh": "寂灭",
+          "en": "QUIETUS"
+        }
+      ],
+      "notes": [
+        "任何伤害与即死效果都只能把血量压到 1。",
+        "末日到期时若身上有薄葬，可以活下来；被寂灭压制则失效。"
+      ],
+      "users": [
+        "Ageless Wonder",
+        "Fan Favorite",
+        "Weekend Warrior",
+        "Psycommander",
+        "Blue Streak",
+        "Idol Threat",
+        "Rock Star",
+        "Feline Lucky",
+        "Meow & Furever",
+        "Raw Nerv",
+        "Necrobreaker"
+      ]
+    },
+    {
+      "id": "haste",
+      "type": "buff",
+      "en": "HASTE",
+      "zh": "加速",
+      "jp": "ゲージヘイスト",
+      "icon": "data/icons/modifiers/haste.jpg",
+      "desc": "绝招条积攒速度提高 100%。获得时移除减缓。",
+      "descEn": "Increases meter gain rate by 100%. Removes SLOW upon activation.",
+      "stack": 0,
+      "replacedBy": [
+        {
+          "id": "slow",
+          "zh": "减缓",
+          "en": "SLOW"
+        }
+      ],
+      "counteredBy": [],
+      "notes": [
+        "与减缓互斥：获得加速会清空所有减缓层数。"
+      ],
+      "users": [
+        "Materia Girl",
+        "Solar Flair",
+        "Number One",
+        "Snake Bite",
+        "Underdog",
+        "Weekend Warrior",
+        "Rhythm Rider",
+        "Martial Outlaw",
+        "Scare Giver",
+        "Sea Witch",
+        "Blue Streak",
+        "Hair Apparent",
+        "Apex Complex",
+        "Rough Copy",
+        "Dark Horse",
+        "Fortune Cookie",
+        "Just Kitten",
+        "Time Thief",
+        "Freaky Friday",
+        "Danger-Prone",
+        "Locked In",
+        "Deal Breaker",
+        "Sketchy",
+        "Ultraviolent",
+        "Blue Bomber",
+        "Candy Crusher",
+        "Superluminal",
+        "Très Chic"
+      ]
+    },
+    {
+      "id": "heavy_regen",
+      "type": "buff",
+      "en": "HEAVY REGEN",
+      "zh": "大回血",
+      "jp": "自動回復(大)",
+      "icon": "data/icons/modifiers/heavy_regen.jpg",
+      "desc": "每秒回复最大生命的 2%。获得时移除出血与大出血。",
+      "descEn": "Heals 2% of max HEALTH per second. Removes BLEED and HEAVY BLEED upon activation.",
+      "stack": 0,
+      "replacedBy": [
+        {
+          "id": "bleed",
+          "zh": "出血",
+          "en": "BLEED"
+        },
+        {
+          "id": "heavy_bleed",
+          "zh": "大出血",
+          "en": "HEAVY BLEED"
+        }
+      ],
+      "counteredBy": [
+        {
+          "id": "inverse_polarity",
+          "zh": "倒转极性",
+          "en": "INVERSE POLARITY"
+        }
+      ],
+      "notes": [
+        "不叠加，但可以与普通回血同时存在（每秒合计 3%）。",
+        "与出血、大出血互斥，获得时全部清除。"
+      ],
+      "users": [
+        "Weekend Warrior",
+        "Bassline",
+        "Rhythm Rider",
+        "Big Top",
+        "Lapis Luxury",
+        "Mummy Dearest",
+        "Rage Appropriate",
+        "Grave Danger",
+        "Graveyard Shift",
+        "Last Hope",
+        "Surgeon General"
+      ]
+    },
+    {
+      "id": "immunity",
+      "type": "buff",
+      "en": "IMMUNITY",
+      "zh": "免疫",
+      "jp": "デバフ無効",
+      "icon": "data/icons/modifiers/immunity.jpg",
+      "desc": "阻止新的减益被施加。",
+      "descEn": "Prevents new DEBUFFS from being applied.",
+      "stack": 0,
+      "replacedBy": [],
+      "counteredBy": [],
+      "notes": [
+        "不净化已存在的减益，已有减益继续生效。",
+        "「把增益转化为减益」类能力可以先移除免疫，再施加减益。"
+      ],
+      "users": [
+        "Ageless Wonder",
+        "Cosmic Rebel",
+        "Star Shine",
+        "Triple Threat",
+        "Ogre Achiever",
+        "Weekend Warrior",
+        "Dream Band",
+        "Hex Caliber",
+        "Blitz & Glamour",
+        "In Denile",
+        "Mummy Dearest",
+        "Noble Mogul",
+        "Blue Streak",
+        "Magicurl",
+        "Flower Power",
+        "Splitting Image",
+        "Gravedigger",
+        "Fatal Fray",
+        "Furmidable",
+        "Grim Fan",
+        "Deal Breaker",
+        "Sketchy",
+        "Double Exposure",
+        "Glacial Ghoul",
+        "Angel Maker",
+        "Tidal Traveler",
+        "Surgeon General"
+      ]
+    },
+    {
+      "id": "invincible",
+      "type": "buff",
+      "en": "INVINCIBLE",
+      "zh": "无敌",
+      "jp": "無敵",
+      "icon": "data/icons/modifiers/invincible.jpg",
+      "desc": "免疫命中伤害，同时免疫出血与反伤。",
+      "descEn": "Prevents damage taken from hits. Blocks damage from BLEED and reflect damage, as well.",
+      "stack": 0,
+      "replacedBy": [],
+      "counteredBy": [],
+      "notes": [
+        "一切削减生命的手段都无效，包括持续伤害。"
+      ],
+      "users": [
+        "Cosmic Rebel",
+        "Triple Threat",
+        "Big Top",
+        "Feline Lucky",
+        "Locked In",
+        "Untouchable",
+        "M-3OW",
+        "Nearly Departed"
+      ]
+    },
+    {
+      "id": "miasma",
+      "type": "buff",
+      "en": "MIASMA",
+      "zh": "瘴气",
+      "jp": "瘴気",
+      "icon": "data/icons/modifiers/miasma.jpg",
+      "desc": "每秒从附近对手吸取 1% 生命与 1% 绝招条，同时自身每秒回复 1% 生命与 1% 绝招条。",
+      "descEn": "Drains 1% HEALTH from nearby opponents, while healing 1% HEALTH per second. Also drains 1% BLOCKBUSTER METER from nearby opponents every second, while granting 1% BLOCKBUSTER METER per second.",
+      "stack": 5,
+      "replacedBy": [],
+      "counteredBy": [],
+      "notes": [
+        "只有「附近」的对手会被吸，远距离不生效。"
+      ],
+      "users": [
+        "Death Defier",
+        "Unfazed",
+        "Creature of Habit",
+        "Serpent Sin",
+        "Don Passione",
+        "Parasite Weave",
+        "Chameleon Twist",
+        "Hell's Belle",
+        "Night Terror",
+        "Shadow Puppet",
+        "Vaporwave Vixen",
+        "Bare Bones",
+        "Grin Reaper",
+        "Gust Buster",
+        "Fly Trap",
+        "Tyrannical",
+        "Indomitable",
+        "Iron Matron",
+        "Vector Protector",
+        "Gang Green",
+        "Nail Biter",
+        "Angel Maker"
+      ]
+    },
+    {
+      "id": "precision",
+      "type": "buff",
+      "en": "PRECISION",
+      "zh": "精准",
+      "jp": "会心",
+      "icon": "data/icons/modifiers/precision.jpg",
+      "desc": "保证下一次命中暴击；精准暴击不会触发对手的受击与死亡固有能力。",
+      "descEn": "Guarantees the next HIT is CRITICAL. PRECISION HITS will not trigger enemy SIGNATURE ABILITIES.",
+      "stack": 5,
+      "replacedBy": [],
+      "counteredBy": [],
+      "notes": [
+        "没有持续时间，命中时自动消耗 1 层。",
+        "压制范围包括反伤、受击获得增益、死亡触发（含复活）。",
+        "只有精准带来的暴击有此效果，普通暴击没有。"
+      ],
+      "users": [
+        "Ageless Wonder",
+        "Materia Girl",
+        "Star Shine",
+        "Dragon Brawler",
+        "Pickle Baller",
+        "Vintage Virtuoso",
+        "Golden Gunner",
+        "Hex Caliber",
+        "Heavy Handed",
+        "Myst-Match",
+        "Blue Streak",
+        "Windswept",
+        "Splitting Image",
+        "Gravedigger",
+        "Mad Malice",
+        "Feline Lucky",
+        "Fortune Cookie",
+        "Furmidable",
+        "Hack N' Splash",
+        "Hellcat",
+        "Just Kitten",
+        "Meow & Furever",
+        "Ms. Trial",
+        "Rogue Agent",
+        "Freaky Friday",
+        "Summer Salt",
+        "Dream Catcher",
+        "That's All Folks!",
+        "Head Hunter",
+        "Overclocked",
+        "Persona Assistant",
+        "Purrminator",
+        "X-Bot",
+        "Mana Flow",
+        "Eager Deceiver",
+        "Oh Mai"
+      ]
+    },
+    {
+      "id": "regen",
+      "type": "buff",
+      "en": "REGEN",
+      "zh": "回血",
+      "jp": "自動回復",
+      "icon": "data/icons/modifiers/regen.jpg",
+      "desc": "每秒回复最大生命的 1%。获得时移除出血与大出血。",
+      "descEn": "Heals 1% of max HEALTH per second. Removes BLEED and HEAVY BLEED upon activation.",
+      "stack": 5,
+      "replacedBy": [
+        {
+          "id": "bleed",
+          "zh": "出血",
+          "en": "BLEED"
+        },
+        {
+          "id": "heavy_bleed",
+          "zh": "大出血",
+          "en": "HEAVY BLEED"
+        }
+      ],
+      "counteredBy": [
+        {
+          "id": "inverse_polarity",
+          "zh": "倒转极性",
+          "en": "INVERSE POLARITY"
+        }
+      ],
+      "notes": [
+        "与出血、大出血互斥：获得回血会清空两者。",
+        "可与大回血并存。"
+      ],
+      "users": [
+        "Starlight Rose",
+        "Timeless Hero",
+        "Pickle Baller",
+        "Wrestler X",
+        "G.I. Jazz",
+        "Fur Monger",
+        "Blitz & Glamour",
+        "Evergreen Evil",
+        "Bloodbath",
+        "Octoplasm",
+        "Spell-Bent",
+        "Biting Cold",
+        "Fly Trap",
+        "Bombshell",
+        "Princess Pride",
+        "Deal Breaker",
+        "Proton Pulse",
+        "Reimaged",
+        "Demon Artist",
+        "Angel Maker",
+        "Candy Crusher",
+        "Lucky Lure",
+        "Icy Hot",
+        "Kill Joy"
+      ]
+    },
+    {
+      "id": "thorns",
+      "type": "buff",
+      "en": "THORNS",
+      "zh": "荆棘",
+      "jp": "トゲ",
+      "icon": "data/icons/modifiers/thorns.jpg",
+      "desc": "被命中时反弹攻击者 20% 物理伤害，每层独立计算。",
+      "descEn": "Reflect 20% of the attacker's physical damage when HIT, per STACK.",
+      "stack": 5,
+      "replacedBy": [],
+      "counteredBy": [
+        {
+          "id": "deadeye",
+          "zh": "死亡之眼",
+          "en": "DEADEYE"
+        }
+      ],
+      "notes": [
+        "只反弹物理伤害，不反射持续伤害。",
+        "被死亡之眼命中时不触发。"
+      ],
+      "users": [
+        "Megasonic",
+        "Fur Monger",
+        "Unfazed",
+        "Criminal Mind",
+        "Evergreen Evil",
+        "Vaporwave Vixen",
+        "Bare Bones",
+        "Biting Cold",
+        "Shadow Ops",
+        "Rose-Tinted"
+      ]
+    },
+    {
+      "id": "unflinching",
+      "type": "buff",
+      "en": "UNFLINCHING",
+      "zh": "霸体",
+      "jp": "ソフトアーマー",
+      "icon": "data/icons/modifiers/unflinching.jpg",
+      "desc": "不会出现受击反应。对浮空中的角色与绝招命中无效。",
+      "descEn": "Prevents Fighter from experiencing hit reactions. Has no effect on airborne Fighters and against BLOCKBUSTER HITS.",
+      "stack": 0,
+      "replacedBy": [],
+      "counteredBy": [
+        {
+          "id": "deadeye",
+          "zh": "死亡之眼",
+          "en": "DEADEYE"
+        }
+      ],
+      "notes": [
+        "仍然会受到伤害与硬直以外的判定，只是不被打断。",
+        "被投技、绝招命中、或自身浮空时不生效。"
+      ],
+      "users": [
+        "Death Defier",
+        "Triple Threat",
+        "Dark Might",
+        "Fan Favorite",
+        "Hex Caliber",
+        "Unfazed",
+        "Armed Forces",
+        "Big Top",
+        "Heavy Handed",
+        "Bad Ms Frosty",
+        "Blue Streak",
+        "Flower Power",
+        "True Self",
+        "Vaporwave Vixen",
+        "Gravedigger",
+        "Feline Lucky",
+        "Grim Fan",
+        "Deal Breaker",
+        "Untouchable",
+        "Buffer Zone",
+        "Nyanotech",
+        "Scared Stiff",
+        "Raining Champ"
+      ]
+    },
+    {
+      "id": "armor_break",
+      "type": "debuff",
+      "en": "ARMOR BREAK",
+      "zh": "破甲",
+      "jp": "シールドブレイク",
+      "icon": "data/icons/modifiers/armor_break.jpg",
+      "desc": "受到的伤害提高 20%。获得时移除护甲。",
+      "descEn": "Increases damage taken by 20%. Removes ARMOR upon activation.",
+      "stack": 0,
+      "replacedBy": [
+        {
+          "id": "armor",
+          "zh": "护甲",
+          "en": "ARMOR"
+        }
+      ],
+      "counteredBy": [],
+      "notes": [
+        "与护甲互斥：破甲生效会直接顶掉对手全部护甲层数。"
+      ],
+      "users": [
+        "Star Child",
+        "Chill Guy",
+        "Freedom Fighter",
+        "Martial Outlaw",
+        "Blitz & Glamour",
+        "Headstrong",
+        "In Denile",
+        "Lapis Luxury",
+        "Bad Ms Frosty",
+        "Idol Threat",
+        "Rain Shadow",
+        "Hack N' Splash",
+        "Danger-Prone",
+        "Iron Matron",
+        "Pea Shooter",
+        "That's All Folks!",
+        "Blue Bomber",
+        "Tidal Traveler",
+        "Très Chic",
+        "Wetwork"
+      ]
+    },
+    {
+      "id": "bleed",
+      "type": "debuff",
+      "en": "BLEED",
+      "zh": "出血",
+      "jp": "出血",
+      "icon": "data/icons/modifiers/bleed.jpg",
+      "desc": "每秒流失最大生命的 1%，最多叠 5 层。获得时移除回血与大回血。",
+      "descEn": "Drains 1% max HEALTH per second. Removes REGEN and HEAVY REGEN upon activation. Can stack up to 5 times.",
+      "stack": 5,
+      "replacedBy": [
+        {
+          "id": "regen",
+          "zh": "回血",
+          "en": "REGEN"
+        },
+        {
+          "id": "heavy_regen",
+          "zh": "大回血",
+          "en": "HEAVY REGEN"
+        }
+      ],
+      "counteredBy": [],
+      "notes": [
+        "与回血、大回血互斥，获得时全部清除。",
+        "出血本身不会致死，血量最低留 1 点。"
+      ],
+      "users": [
+        "Wrestler X",
+        "Lethal Weapon",
+        "Star-Spangled",
+        "Chaos Theory",
+        "Bloodbath",
+        "Dark Lord",
+        "Don Passione",
+        "Scarlet Viper",
+        "Bad Hair Day",
+        "Frayed Ends",
+        "Hell's Belle",
+        "Octoplasm",
+        "Furry Fury",
+        "Blood Drive",
+        "Freaky Friday",
+        "Rusty",
+        "Twisted Mettle",
+        "Tyrannical",
+        "Primed",
+        "Demon Artist",
+        "Salty",
+        "Pyro-Technique"
+      ]
+    },
+    {
+      "id": "cripple",
+      "type": "debuff",
+      "en": "CRIPPLE",
+      "zh": "削弱",
+      "jp": "萎縮",
+      "icon": "data/icons/modifiers/cripple.jpg",
+      "desc": "造成的伤害降低 20%。获得时移除狂怒。",
+      "descEn": "Reduces damage inflicted by 20%. Removes ENRAGE upon activation.",
+      "stack": 0,
+      "replacedBy": [
+        {
+          "id": "enrage",
+          "zh": "狂怒",
+          "en": "ENRAGE"
+        }
+      ],
+      "counteredBy": [],
+      "notes": [
+        "与狂怒互斥：削弱生效会清空全部狂怒层数。"
+      ],
+      "users": [
+        "Wulfsbane",
+        "Headstrong",
+        "Hack N' Splash",
+        "Regally Blonde"
+      ]
+    },
+    {
+      "id": "curse",
+      "type": "debuff",
+      "en": "CURSE",
+      "zh": "诅咒",
+      "jp": "呪術",
+      "icon": "data/icons/modifiers/curse.jpg",
+      "desc": "无法获得新的增益。",
+      "descEn": "Prevents new BUFFS from being applied.",
+      "stack": 0,
+      "replacedBy": [],
+      "counteredBy": [],
+      "notes": [
+        "不驱散已有增益，已获得的继续生效。",
+        "永久增益同样会被挡住：满足条件时若身上有诅咒，则不会获得。",
+        "「把减益转化为增益」类能力可以先移除诅咒再获得。"
+      ],
+      "users": [
+        "Rhythm Rider",
+        "Fire Branded",
+        "Miss Mercury",
+        "Beast King",
+        "Dark Might",
+        "Unholy Host",
+        "Mekastar",
+        "Grand Mother",
+        "Sea Witch",
+        "Killing Time",
+        "Tomb & Gloom",
+        "Apex Complex",
+        "Feared Faux",
+        "Comet Custodian",
+        "Dark Horse",
+        "Fortune Cookie",
+        "Patched Up",
+        "Purrfect Dark",
+        "Masked Menace",
+        "High Ruler",
+        "Shadow Ops",
+        "Primal Prodigy",
+        "Sketchy",
+        "Stage Fright",
+        "Final Fang",
+        "Graveyard Shift"
+      ]
+    },
+    {
+      "id": "death_mark",
+      "type": "debuff",
+      "en": "DEATH MARK",
+      "zh": "死亡标记",
+      "jp": "デスマーク",
+      "icon": "data/icons/modifiers/death_mark.jpg",
+      "desc": "受到暴击的伤害提高 50%；格挡时受到的伤害提高 50%。",
+      "descEn": "Increases damage taken from CRITICAL HITS by 50%. Increases damage taken while blocking by 50%.",
+      "stack": 0,
+      "replacedBy": [],
+      "counteredBy": [],
+      "notes": [
+        "与暴击伤害分开计算，不是简单相加。",
+        "格挡减伤被削弱，格挡时吃到的磨血更多。"
+      ],
+      "users": [
+        "Cosmic Rebel",
+        "Fan Favorite",
+        "Criminal Mind",
+        "Xenomorph",
+        "Dark Lord",
+        "Class Cutter",
+        "Dream Demon",
+        "Meow & Furever",
+        "Purrfect Dark",
+        "Rogue Agent",
+        "Wind Stalker",
+        "Freaky Friday",
+        "Raw Nerv",
+        "Risky Ginger",
+        "Ionic Icon",
+        "Purrminator",
+        "X-Bot",
+        "Love Crafted",
+        "Très Chic",
+        "Wetwork"
+      ]
+    },
+    {
+      "id": "disable_blockbusters",
+      "type": "debuff",
+      "en": "DISABLE BLOCKBUSTERS",
+      "zh": "封印绝招",
+      "jp": "ブロックバスター使用不可",
+      "icon": "data/icons/modifiers/disable_blockbusters.jpg",
+      "desc": "无法使用绝招。",
+      "descEn": "Prevents BLOCKBUSTER usage.",
+      "stack": 0,
+      "replacedBy": [],
+      "counteredBy": [],
+      "notes": [
+        "效果期间绝招图标带锁，且绝招条不再增长（减益扣条除外）。"
+      ],
+      "users": [
+        "Snake Charmer",
+        "Freedom Fighter",
+        "Bad Ms Frosty",
+        "Feathered Edges",
+        "Claw & Order",
+        "High Ruler",
+        "No Egrets",
+        "Love Crafted",
+        "Fresh Heir",
+        "Tidal Traveler"
+      ]
+    },
+    {
+      "id": "disable_specials",
+      "type": "debuff",
+      "en": "DISABLE SPECIALS",
+      "zh": "封印特别招式",
+      "jp": "必殺技使用不可",
+      "icon": "data/icons/modifiers/disable_specials.jpg",
+      "desc": "无法使用特别招式。",
+      "descEn": "Prevents SPECIAL MOVE usage.",
+      "stack": 0,
+      "replacedBy": [],
+      "counteredBy": [],
+      "notes": [
+        "效果期间特别招式图标带锁，冷却也不回复。"
+      ],
+      "users": [
+        "No Egrets",
+        "Regally Blonde",
+        "Primal Prodigy",
+        "Terror Byte"
+      ]
+    },
+    {
+      "id": "disable_tag",
+      "type": "debuff",
+      "en": "DISABLE TAG INS",
+      "zh": "封印换人",
+      "jp": "交代使用不可",
+      "icon": "data/icons/modifiers/disable_tag.jpg",
+      "desc": "无法换人。",
+      "descEn": "Prevents TAG IN usage.",
+      "stack": 0,
+      "replacedBy": [],
+      "counteredBy": [],
+      "notes": [
+        "效果期间换人图标带锁，无法切线躲招。"
+      ],
+      "users": [
+        "Pillow Talk",
+        "Stellar Huntress",
+        "Feathered Edges",
+        "Wind Stalker",
+        "High Ruler",
+        "No Egrets",
+        "Buffer Zone"
+      ]
+    },
+    {
+      "id": "doom",
+      "type": "debuff",
+      "en": "DOOM",
+      "zh": "末日",
+      "jp": "暗い報せ",
+      "icon": "data/icons/modifiers/doom.jpg",
+      "desc": "效果结束时立即死亡，无视无敌。",
+      "descEn": "Causes an instant death upon expiration. Bypasses INVINCIBILITY.",
+      "stack": 0,
+      "replacedBy": [],
+      "counteredBy": [],
+      "notes": [
+        "即死判定；有复活能力仍会触发。",
+        "无视无敌，但薄葬可以把血量留在 1 点。"
+      ],
+      "users": [
+        "Dame Slayer",
+        "Xenomorph",
+        "Scale Tipper",
+        "Wind Stalker",
+        "Masked Menace",
+        "Stage Fright",
+        "Space Case"
+      ]
+    },
+    {
+      "id": "fatigue",
+      "type": "debuff",
+      "en": "FATIGUE",
+      "zh": "疲惫",
+      "jp": "倦怠感",
+      "icon": "data/icons/modifiers/fatigue.jpg",
+      "desc": "特别招式与换人的冷却以半速回复；结束时 50% 概率造成 2 秒晕眩。",
+      "descEn": "SPECIAL MOVE and TAG IN cooldowns recharge at half speed. When FATIGUE expires, it has a 50% chance to apply STUN for 2 seconds on the afflicted fighter.",
+      "stack": 0,
+      "replacedBy": [],
+      "counteredBy": [],
+      "notes": [
+        "眩晕判定在效果结束时，持续时间短的疲惫反而更危险。"
+      ],
+      "users": [
+        "Solar Flair",
+        "Star-Spangled",
+        "Dark Lord",
+        "Infernal Twin",
+        "Night Terror",
+        "High Ruler",
+        "Dream Girl"
+      ]
+    },
+    {
+      "id": "guard_break",
+      "type": "debuff",
+      "en": "GUARD BREAK",
+      "zh": "破除格挡",
+      "jp": "ガードブレイク",
+      "icon": "data/icons/modifiers/guard_break.jpg",
+      "desc": "格挡时有 10% 概率格挡失败，最多叠 5 层。获得时移除自动格挡。",
+      "descEn": "10% chance while BLOCKING for the block to fail. Removes AUTO BLOCK upon activation. Can stack up to 5 times.",
+      "stack": 5,
+      "replacedBy": [
+        {
+          "id": "autoblock",
+          "zh": "自动格挡",
+          "en": "AUTO BLOCK"
+        }
+      ],
+      "counteredBy": [],
+      "notes": [
+        "与自动格挡互斥：获得破除格挡会清空自动格挡。"
+      ],
+      "users": [
+        "Star Child",
+        "Galactic Glamour",
+        "Ninja Star",
+        "Vintage Virtuoso",
+        "Soul Crusher",
+        "Star-Spangled",
+        "Sea Witch",
+        "Web Crawler",
+        "Star-Crossed",
+        "Deal Breaker",
+        "Number Cruncher",
+        "Near Death"
+      ]
+    },
+    {
+      "id": "heal_block",
+      "type": "debuff",
+      "en": "HEAL BLOCK",
+      "zh": "封印治疗",
+      "jp": "回復ブロック",
+      "icon": "data/icons/modifiers/heal_block.jpg",
+      "desc": "阻止来自任何来源的治疗。",
+      "descEn": "Prevents healing from all sources.",
+      "stack": 0,
+      "replacedBy": [],
+      "counteredBy": [],
+      "notes": [
+        "「以 X% 生命复活」不算治疗，不受封印治疗影响。"
+      ],
+      "users": [
+        "Crimson Cyclone",
+        "Wulfsbane",
+        "Red Rider",
+        "Class Cutter",
+        "Magicurl",
+        "Comet Custodian",
+        "Indomitable",
+        "Love Crafted",
+        "Graveyard Shift",
+        "Très Chic"
+      ]
+    },
+    {
+      "id": "heavy_bleed",
+      "type": "debuff",
+      "en": "HEAVY BLEED",
+      "zh": "大出血",
+      "jp": "出血(大)",
+      "icon": "data/icons/modifiers/heavy_bleed.jpg",
+      "desc": "每秒流失最大生命的 2%。不叠加，但可与出血共存。获得时移除回血与大回血。",
+      "descEn": "Drains 2% max HEALTH per second. Removes REGEN and HEAVY REGEN upon activation.",
+      "stack": 0,
+      "replacedBy": [
+        {
+          "id": "regen",
+          "zh": "回血",
+          "en": "REGEN"
+        },
+        {
+          "id": "heavy_regen",
+          "zh": "大回血",
+          "en": "HEAVY REGEN"
+        }
+      ],
+      "counteredBy": [],
+      "notes": [
+        "与出血并存时每秒合计 3%。",
+        "与回血、大回血互斥。",
+        "同样不会致死，最低留 1 点血。"
+      ],
+      "users": [
+        "Martial Outlaw",
+        "Class Cutter",
+        "Dread Locks",
+        "Flower Power",
+        "Heartless",
+        "Blood Drive",
+        "Double Exposure",
+        "Love Crafted",
+        "Assassin's Greed"
+      ]
+    },
+    {
+      "id": "hex",
+      "type": "debuff",
+      "en": "HEX",
+      "zh": "妖术",
+      "jp": "魔術",
+      "icon": "data/icons/modifiers/hex.jpg",
+      "desc": "禁用固有能力，Marquee 不受影响。",
+      "descEn": "Disables the use of Signature Abilities. Marquee Abilities are unaffected.",
+      "stack": 0,
+      "replacedBy": [],
+      "counteredBy": [],
+      "notes": [
+        "已发动的固有能力不会被取消，要在发动前施加。",
+        "不影响星之力（Star Power）。"
+      ],
+      "users": [
+        "Baba Yaga",
+        "Fire Branded",
+        "Soulbound",
+        "Heart of Darkness",
+        "Don Passione",
+        "Red Velvet",
+        "Tomb & Gloom",
+        "Heartless",
+        "High Ruler",
+        "Buffer Zone",
+        "Stage Fright",
+        "Death Wish",
+        "Hallow Fiend"
+      ]
+    },
+    {
+      "id": "immobilize",
+      "type": "debuff",
+      "en": "IMMOBILIZE",
+      "zh": "定身",
+      "jp": "固定",
+      "icon": "data/icons/modifiers/immobilize.jpg",
+      "desc": "无法冲刺。",
+      "descEn": "DASHING is disabled.",
+      "stack": 0,
+      "replacedBy": [],
+      "counteredBy": [],
+      "notes": [
+        "前后冲刺的输入会被直接弹开。",
+        "技能与绝招自带的位移不受影响。"
+      ],
+      "users": [
+        "Snake Charmer",
+        "Ivy League",
+        "Ageless Wonder",
+        "Brain Freeze",
+        "Night Terror",
+        "Puddle Pirate"
+      ]
+    },
+    {
+      "id": "inverse_polarity",
+      "type": "debuff",
+      "en": "INVERSE POLARITY",
+      "zh": "倒转极性",
+      "jp": "効果反転",
+      "icon": "data/icons/modifiers/inverse_polarity.jpg",
+      "desc": "反转一切治疗效果。",
+      "descEn": "Reverse all effects of healing.",
+      "stack": 0,
+      "replacedBy": [],
+      "counteredBy": [
+        {
+          "id": "invincible",
+          "zh": "无敌",
+          "en": "INVINCIBLE"
+        }
+      ],
+      "notes": [
+        "包括回血、大回血、虹吸与固有能力带来的治疗。",
+        "如果反转导致血量归零，会直接死亡。"
+      ],
+      "users": [
+        "Buzzkill",
+        "Locked 'N' Loaded",
+        "Blitz & Glamour",
+        "Parasite Weave",
+        "Grin Reaper",
+        "Furmidable",
+        "Terror Byte",
+        "Psykid"
+      ]
+    },
+    {
+      "id": "power_surge",
+      "type": "debuff",
+      "en": "POWER SURGE",
+      "zh": "能量激荡",
+      "jp": "パワーサージ",
+      "icon": "data/icons/modifiers/power_surge.jpg",
+      "desc": "使用绝招时受到相当于最大生命 5% 的伤害，每层独立计算。",
+      "descEn": "On Blockbuster activation, take damage equal to 5% of max HEALTH. Can stack up to 5 times.",
+      "stack": 5,
+      "replacedBy": [],
+      "counteredBy": [],
+      "notes": [
+        "如果这一下把自己扣到 0，部分绝招不会发动，直接死亡。"
+      ],
+      "users": [
+        "Dark Might",
+        "Stellar Huntress",
+        "Rain Shadow",
+        "Ionic Icon",
+        "Head Hunter",
+        "Proton Pulse",
+        "Prototype",
+        "Wunderkind"
+      ]
+    },
+    {
+      "id": "quietus",
+      "type": "debuff",
+      "en": "QUIETUS",
+      "zh": "寂灭",
+      "jp": "永眠",
+      "icon": "data/icons/modifiers/quietus.jpg",
+      "desc": "无视抗性，并使薄葬与天赐祝福失效。",
+      "descEn": "RESISTANCE is ignored and the effects of FINAL STAND and BLESSING will be bypassed.",
+      "stack": 0,
+      "replacedBy": [],
+      "counteredBy": [],
+      "notes": [
+        "寂灭本身可以被抗性抵挡，但一旦挂上，薄葬与天赐祝福就失效。"
+      ],
+      "users": [
+        "Miss Mercury",
+        "Pillow Talk",
+        "Criminal Mind",
+        "Xenomorph",
+        "Dark Lord",
+        "Don Passione",
+        "Tomb & Gloom",
+        "Shear Force",
+        "Heartless",
+        "Octoplasm",
+        "Wind Stalker",
+        "Masked Menace",
+        "Grave Danger"
+      ]
+    },
+    {
+      "id": "slime",
+      "type": "debuff",
+      "en": "SLIME",
+      "zh": "粘液",
+      "jp": "スライム",
+      "icon": "data/icons/modifiers/slime.jpg",
+      "desc": "每次获得增益时受到相当于最大生命 2% 的伤害，每层独立计算。",
+      "descEn": "Suffer damage equal to 2% MAX HEALTH each time a BUFF is gained. Can stack up to 5 times.",
+      "stack": 5,
+      "replacedBy": [],
+      "counteredBy": [],
+      "notes": [
+        "每一层增益单独判定：获得 3 层增益会掉 6%。",
+        "可以致死。"
+      ],
+      "users": [
+        "Poltergust",
+        "Corrosive Agent",
+        "Octoplasm",
+        "Phantom Wrangler",
+        "Inkfluencer",
+        "Wild Child"
+      ]
+    },
+    {
+      "id": "slow",
+      "type": "debuff",
+      "en": "SLOW",
+      "zh": "减缓",
+      "jp": "ゲージスロウ",
+      "icon": "data/icons/modifiers/slow.jpg",
+      "desc": "绝招条积攒速度降低 50%，最多叠 5 层。获得时移除加速。",
+      "descEn": "Decreases meter gain rate by 50%. Removes HASTE upon activation. Can stack up to 5 times.",
+      "stack": 5,
+      "replacedBy": [
+        {
+          "id": "haste",
+          "zh": "加速",
+          "en": "HASTE"
+        }
+      ],
+      "counteredBy": [],
+      "notes": [
+        "与加速互斥：减缓生效会清空加速。"
+      ],
+      "users": [
+        "Ivy League",
+        "Chill Guy",
+        "Brain Freeze",
+        "Rough Copy",
+        "Sketchy"
+      ]
+    },
+    {
+      "id": "stun",
+      "type": "debuff",
+      "en": "STUN",
+      "zh": "晕眩",
+      "jp": "スタン",
+      "icon": "data/icons/modifiers/stun.jpg",
+      "desc": "无法行动，直到效果结束。",
+      "descEn": "Prevents all actions until effect expires.",
+      "stack": 0,
+      "replacedBy": [],
+      "counteredBy": [],
+      "notes": [
+        "原地踉跄，不能移动、攻击、格挡或换人。"
+      ],
+      "users": [
+        "Death Defier",
+        "Fire Branded",
+        "Chill Guy",
+        "Cold Stones",
+        "Freedom Fighter",
+        "Private Dick",
+        "Resonant Evil",
+        "Temple Tyrant",
+        "Parasite Weave",
+        "Rain Shadow",
+        "Megalomaniac",
+        "Meow & Furever",
+        "Bombshell",
+        "Star-Crossed",
+        "Dream Catcher",
+        "Freeze Frame",
+        "Ionic Icon",
+        "Double Exposure"
+      ]
+    },
+    {
+      "id": "wither",
+      "type": "debuff",
+      "en": "WITHER",
+      "zh": "凋零",
+      "jp": "ゲージ減",
+      "icon": "data/icons/modifiers/wither.jpg",
+      "desc": "每秒失去 5% 绝招条，最多叠 5 层。",
+      "descEn": "Removes 5% BLOCKBUSTER METER every second. Can stack up to 5 times.",
+      "stack": 5,
+      "replacedBy": [],
+      "counteredBy": [],
+      "notes": [
+        "叠满时每秒掉 25% 绝招条，几乎无法攒出绝招。"
+      ],
+      "users": [
+        "Buzzkill",
+        "Moonstruck",
+        "Beast King",
+        "Locked 'N' Loaded",
+        "Red Rider",
+        "Scare Giver",
+        "Decrypted",
+        "Tomb & Gloom",
+        "Curl Scout",
+        "Apex Complex",
+        "Patched Up",
+        "Freeze Frame",
+        "Dead of Winter",
+        "Pyro-Technique"
+      ]
+    }
+  ]
+}

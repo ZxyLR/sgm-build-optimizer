@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SGM 招式配点优化器</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%234f6ef7'/%3E%3Cpath d='M16 7l7 4v6c0 5-3 7-7 8-4-1-7-3-7-8v-6z' fill='white'/%3E%3C/svg%3E">
 <style>
   :root{
     color-scheme:light;
@@ -300,6 +301,7 @@
   <nav class="view-tabs" id="viewTabs" role="tablist" aria-label="页面视图">
     <button type="button" class="action" role="tab" id="optimizerTab" aria-selected="true" aria-controls="optimizerView">配点优化器</button>
     <button type="button" class="action" role="tab" id="guideTab" aria-selected="false" aria-controls="guideView" tabindex="-1">配招与连招指南</button>
+    <a class="action" href="modifiers.html" title="全部 BUFF / DEBUFF 的数值、叠加与克制">状态图鉴</a>
   </nav>
   <section class="card shared-character" aria-label="角色与变体">
         <div class="var-search">
@@ -507,7 +509,10 @@
       <p id="comboStatus" class="note" role="status"></p>
     </section>
     <section class="card" aria-labelledby="buffTitle">
-      <div class="guide-heading"><h2 class="guide-title" id="buffTitle">Buff 总览</h2></div>
+      <div class="guide-heading">
+        <h2 class="guide-title" id="buffTitle">Buff 速查</h2>
+        <a class="action" href="modifiers.html">完整图鉴 · 39 条 →</a>
+      </div>
       <div class="buff-panels">
         <dl class="buff-list portrait">
           <div class="buff-entry"><dt>大回血</dt><dd>每秒恢复自身最大生命的 2%，持续 15 秒。</dd></div>

@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>状态图鉴 · SGM 全部 BUFF / DEBUFF</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%234f6ef7'/%3E%3Cpath d='M16 7l7 4v6c0 5-3 7-7 8-4-1-7-3-7-8v-6z' fill='white'/%3E%3C/svg%3E">
+<style>
+  :root{
+    color-scheme:light;
+    --bg:#f4f6fa; --card:#ffffff; --line:#e3e7ef; --ink:#151922; --ink2:#5c6478; --ink3:#687289;
+    --pri:#4f6ef7; --pri-d:#3b56d4;
+    --glow:#e8edff; --surface:#fbfcfe; --soft:#eef2ff; --field-focus:#fff;
+    --buff:#0f7a44; --buff-bg:#e8f7ee; --buff-line:#bfe8cf;
+    --debuff:#b42318; --debuff-bg:#fdecec; --debuff-line:#f6cfcb;
+    --r:14px;
+  }
+  :root[data-theme="dark"]{
+    color-scheme:dark;
+    --bg:#10141d; --card:#181e2a; --line:#364056; --ink:#edf0fa; --ink2:#c0c9dd; --ink3:#a7b2c9;
+    --pri:#6d85ff; --pri-d:#a9b9ff;
+    --glow:#222c4c; --surface:#121823; --soft:#252f49; --field-focus:#101622;
+    --buff:#6ee7a8; --buff-bg:#12291f; --buff-line:#255c41;
+    --debuff:#ff9d97; --debuff-bg:#2c1618; --debuff-line:#6b2f2c;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    background:radial-gradient(1200px 600px at 50% -200px,var(--glow) 0%,var(--bg) 55%) no-repeat,var(--bg);
+    color:var(--ink); min-height:100vh; padding:32px 20px 64px;
+    font-variant-numeric:tabular-nums;
+  }
+  .wrap{max-width:1260px;margin:0 auto}
+  header{margin-bottom:20px;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  h1{font-size:24px;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+  h1 .dot{width:9px;height:9px;border-radius:50%;background:var(--pri);box-shadow:0 0 0 4px #4f6ef722}
+  .sub{color:var(--ink2);font-size:13px;margin-top:7px;line-height:1.6}
+  .sub b{color:var(--ink);font-weight:600}
+  .head-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .action{border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--pri-d);
+          font:inherit;font-size:12.5px;padding:7px 11px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+  .action:hover{border-color:var(--pri)}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+        padding:18px;box-shadow:0 1px 2px #10182808,0 8px 24px -18px #10182830}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+  .stat{padding:14px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+  .stat .k{font-size:11px;letter-spacing:.06em;color:var(--ink3);text-transform:uppercase}
+  .stat .v{font-size:24px;font-weight:700;letter-spacing:-.02em;margin-top:4px}
+  .stat .v small{font-size:11px;font-weight:500;color:var(--ink3);margin-left:4px;letter-spacing:0}
+  @media(max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}}
+
+  .rules{margin-bottom:14px}
+  .rules h2{font-size:12px;font-weight:650;letter-spacing:.09em;color:var(--ink3);text-transform:uppercase;margin-bottom:12px}
+  .rules-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  @media(max-width:900px){.rules-grid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:520px){.rules-grid{grid-template-columns:1fr}}
+  .rule .n{font-size:11px;font-weight:700;color:var(--pri);letter-spacing:.08em}
+  .rule .t{font-size:13.5px;font-weight:650;margin:3px 0 5px}
+  .rule p{font-size:12.5px;line-height:1.65;color:var(--ink2)}
+  .rule em{font-style:normal;color:var(--ink);font-weight:600}
+
+  .toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+  .seg{display:flex;gap:6px}
+  .seg button{padding:8px 13px;border:1px solid var(--line);background:var(--surface);border-radius:9px;
+              font:inherit;font-size:12.5px;color:var(--ink2);cursor:pointer;transition:.13s;white-space:nowrap}
+  .seg button:hover{border-color:#c9d3ea}
+  .seg button.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600;box-shadow:0 2px 8px -2px #4f6ef766}
+  :root[data-theme="dark"] .seg button.on{color:#10141d}
+  .search{flex:1;min-width:200px;position:relative}
+  .search input{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);
+    font:inherit;font-size:13px;color:var(--ink);outline:none;transition:.15s}
+  .search input:focus{border-color:var(--pri);background:var(--field-focus);box-shadow:0 0 0 3px #4f6ef71a}
+  .chk{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink2);cursor:pointer;user-select:none}
+  .chk input{width:15px;height:15px;accent-color:var(--pri);cursor:pointer}
+  .count{font-size:12px;color:var(--ink3);margin-left:auto;white-space:nowrap}
+
+  .group{margin-bottom:10px;display:flex;align-items:baseline;gap:10px}
+  .group h2{font-size:13px;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+  .group.buff h2{color:var(--buff)}
+  .group.debuff h2{color:var(--debuff)}
+  .group .num{font-size:11.5px;color:var(--ink3)}
+
+  .fx-grid{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:24px;justify-content:center}
+  .fx{flex:1 1 340px;max-width:calc((100% - 28px) / 3);
+      background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:15px 16px 13px;
+      display:flex;flex-direction:column;gap:9px;transition:box-shadow .2s,border-color .2s}
+  @media(max-width:1180px){.fx{max-width:calc((100% - 14px) / 2)}}
+  @media(max-width:760px){.fx{max-width:100%}}
+  .fx:hover{box-shadow:0 10px 28px -22px #10182860}
+  .fx.flash{border-color:var(--pri);box-shadow:0 0 0 3px #4f6ef733}
+  .fx-head{display:flex;align-items:center;gap:11px}
+  .fx-icon{width:50px;height:50px;border-radius:50%;object-fit:cover;flex:none;
+           box-shadow:0 0 0 1px #00000014,0 6px 14px -10px #00000080}
+  .fx-title{flex:1;min-width:0}
+  .fx-zh{font-size:16px;font-weight:680;letter-spacing:-.01em;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .fx-en{font-size:10.5px;letter-spacing:.08em;color:var(--ink3);font-weight:600}
+  .fx-jp{font-size:11.5px;color:var(--ink3);margin-top:2px}
+  .fx-type{font-size:10.5px;font-weight:700;letter-spacing:.06em;padding:3px 8px;border-radius:999px;flex:none}
+  .fx.buff .fx-type{color:var(--buff);background:var(--buff-bg);border:1px solid var(--buff-line)}
+  .fx.debuff .fx-type{color:var(--debuff);background:var(--debuff-bg);border:1px solid var(--debuff-line)}
+  .fx-desc{font-size:12.8px;line-height:1.7;color:var(--ink)}
+  .fx-meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .tag{font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);white-space:nowrap}
+  .tag b{font-weight:650;color:var(--ink)}
+  .tag.rel{cursor:pointer;transition:.13s}
+  .tag.rel:hover{border-color:var(--pri);color:var(--pri-d)}
+  .tag.rel::after{content:"↗";font-size:9px;margin-left:4px;opacity:.55}
+  .fx-more{border-top:1px dashed var(--line);padding-top:8px}
+  .fx-more summary{font-size:12px;color:var(--ink2);cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px}
+  .fx-more summary::-webkit-details-marker{display:none}
+  .fx-more summary::before{content:"＋";color:var(--ink3);font-size:12px}
+  .fx-more[open] summary::before{content:"－"}
+  .fx-more:not([open]) .fx-body{display:none}
+  .fx-more summary:hover{color:var(--pri-d)}
+  .fx-notes{margin:9px 0 0;padding-left:16px;display:flex;flex-direction:column;gap:5px}
+  .fx-notes li{font-size:12.3px;line-height:1.65;color:var(--ink2)}
+  .fx-users{margin-top:11px}
+  .fx-users-h{font-size:11px;letter-spacing:.05em;color:var(--ink3);margin-bottom:6px}
+  .fx-user-list{display:flex;flex-wrap:wrap;gap:4px}
+  .fx-user{font-size:11px;padding:2px 7px;border-radius:6px;background:var(--soft);color:var(--ink2)}
+  .fx-en-desc{margin-top:10px;font-size:11.5px;line-height:1.6;color:var(--ink3);font-style:italic}
+  .empty{padding:40px 0;text-align:center;color:var(--ink3);font-size:13px}
+  footer{border-top:1px solid var(--line);padding-top:16px;color:var(--ink3);font-size:11.5px;line-height:1.8}
+  footer a{color:var(--pri-d);text-decoration:none;border-bottom:1px solid #4f6ef733}
+  footer a:hover{border-bottom-color:var(--pri)}
+  .src{display:flex;gap:14px;flex-wrap:wrap;margin-top:4px}
+  @media(max-width:640px){
+    .sub{font-size:14px}
+    .rule p{font-size:13.8px}
+    .fx-desc{font-size:14px}
+    .fx-notes li{font-size:13.6px}
+    .fx-jp{font-size:12px}
+    .fx-user{font-size:12px}
+    .tag{font-size:11.5px}
+    .search input{font-size:16px}
+    footer{font-size:12px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1><span class="dot"></span>状态图鉴</h1>
+      <div class="sub">SGM <b>全部 39 种</b>增益 / 减益 · 数值、叠加上限、替换与克制、常见拥有者</div>
+    </div>
+    <div class="head-tools">
+      <a class="action" href="index.html">← 配点优化器</a>
+      <button class="action" id="themeBtn" type="button" aria-pressed="false">深色模式</button>
+    </div>
+  </header>
+
+  <section class="stats" aria-label="条目统计">
+    <div class="stat"><div class="k">总计</div><div class="v" id="statTotal">—<small>条</small></div></div>
+    <div class="stat"><div class="k">增益 BUFF</div><div class="v" id="statBuff">—<small>条</small></div></div>
+    <div class="stat"><div class="k">减益 DEBUFF</div><div class="v" id="statDebuff">—<small>条</small></div></div>
+    <div class="stat"><div class="k">可叠加</div><div class="v" id="statStack">—<small>条</small></div></div>
+  </section>
+
+  <section class="card rules" aria-label="机制说明">
+    <h2>先看四条规则</h2>
+    <div class="rules-grid">
+      <div class="rule">
+        <div class="n">01</div>
+        <div class="t">图标外圈＝剩余时间</div>
+        <p>身上的每个效果都显示在血条下方，<em>图标周围的一圈就是倒计时</em>；点暂停可以查看全部在身效果与固有能力。</p>
+      </div>
+      <div class="rule">
+        <div class="n">02</div>
+        <div class="t">最多叠 5 层</div>
+        <p>层数写在图标右下角。<em>叠加只加数值，不延长时间</em>，同时到期的层会一起消失。</p>
+      </div>
+      <div class="rule">
+        <div class="n">03</div>
+        <div class="t">永久效果看完不消失</div>
+        <p>四角带螺栓边框的是永久效果：换人、驱散、互斥都不会移除，<em>只有死亡清空</em>；与同名普通效果分开计数，可共存（永久出血 5 ＋ 出血 5 ＝ 每秒 10%）。</p>
+      </div>
+      <div class="rule">
+        <div class="n">04</div>
+        <div class="t">替换是互斥，克制是压制</div>
+        <p>护甲↔破甲、狂怒↔削弱这类<em>双向顶掉</em>叫替换；死亡之眼压自动格挡／霸体／闪避／荆棘、寂灭压薄葬／天赐祝福，是<em>单向压制</em>。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="toolbar" aria-label="筛选">
+    <div class="seg" id="typeSeg" role="group" aria-label="类型">
+      <button type="button" data-v="all" class="on" aria-pressed="true">全部</button>
+      <button type="button" data-v="buff" aria-pressed="false">增益</button>
+      <button type="button" data-v="debuff" aria-pressed="false">减益</button>
+    </div>
+    <div class="search">
+      <input type="text" id="q" placeholder="搜索名称、效果或变体，如 护甲 / deadeye / 出血" autocomplete="off" aria-label="搜索">
+    </div>
+    <label class="chk"><input type="checkbox" id="onlyStack"> 只看可叠加</label>
+    <div class="count" id="count">加载中…</div>
+  </section>
+
+  <main id="board"></main>
+
+  <footer>
+    <div>数据来源：<a href="https://skullgirlsmobile.fandom.com/wiki/Modifiers" target="_blank" rel="noopener">Fandom · Modifiers</a>（数值 / 替换克制 / 叠加 / 拥有者）、
+      <a href="https://wikiwiki.jp/mobarugawiki/%E7%89%B9%E6%AE%8A%E5%8A%B9%E6%9E%9C" target="_blank" rel="noopener">wikiwiki · 特殊効果</a>（日文名 / 计时与永久规则 / 细则）、
+      <a href="https://github.com/Krazete/sgm" target="_blank" rel="noopener">Krazete/sgm · zh-cn.json</a>（官方简中名）。
+    </div>
+    <div>数值以 Fandom 表为准；两站冲突时以更新时间更近的日文 wiki 细则为补充说明。官方译名取自游戏本地化文本，个别条目在不同文本里有变体（如眩晕／晕眩）。</div>
+    <div>收录范围：Fandom 表中的 39 条通用效果；突袭／活动专属的规则效果（如「无法格挡」）不在此列。</div>
+    <div id="updated"></div>
+  </footer>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+let DATA = null;
+let filter = { type: 'all', q: '', stack: false };
+
+/* 主题：与配点页共用 sgm_theme */
+let theme = 'light';
+try { theme = localStorage.getItem('sgm_theme') || 'light'; } catch {}
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  const dark = t === 'dark';
+  $('#themeBtn').textContent = dark ? '浅色模式' : '深色模式';
+  $('#themeBtn').setAttribute('aria-pressed', String(dark));
+}
+applyTheme(theme);
+$('#themeBtn').addEventListener('click', () => {
+  theme = theme === 'dark' ? 'light' : 'dark';
+  applyTheme(theme);
+  try { localStorage.setItem('sgm_theme', theme); } catch {}
+});
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+const byId = (id) => DATA.effects.find((e) => e.id === id);
+const stackText = (e) => (e.stack ? `最多 ${e.stack} 层` : '不叠加');
+
+function relationTags(e) {
+  const out = [];
+  for (const r of e.replacedBy) out.push(`<button type="button" class="tag rel" data-goto="${r.id}" title="与「${esc(r.zh)}」互斥">替换 <b>${esc(r.zh)}</b></button>`);
+  for (const r of e.counteredBy) out.push(`<button type="button" class="tag rel" data-goto="${r.id}" title="被「${esc(r.zh)}」压制">被 <b>${esc(r.zh)}</b> 克制</button>`);
+  return out.join('');
+}
+
+function card(e) {
+  return `<article class="fx ${e.type}" id="fx-${e.id}">
+    <div class="fx-head">
+      <img class="fx-icon" src="${esc(e.icon)}" alt="${esc(e.zh)}图标" loading="lazy" width="50" height="50">
+      <div class="fx-title">
+        <div class="fx-zh">${esc(e.zh)}<span class="fx-en">${esc(e.en)}</span></div>
+        <div class="fx-jp">${esc(e.jp)}</div>
+      </div>
+      <span class="fx-type">${e.type === 'buff' ? '增益' : '减益'}</span>
+    </div>
+    <p class="fx-desc">${esc(e.desc)}</p>
+    <div class="fx-meta">
+      <span class="tag">${stackText(e)}</span>
+      ${relationTags(e)}
+    </div>
+    <details class="fx-more">
+      <summary>细则与常见拥有者（${e.users.length}）</summary>
+      <div class="fx-body">
+        <ul class="fx-notes">${e.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
+        <div class="fx-users">
+          <div class="fx-users-h">常见拥有者</div>
+          <div class="fx-user-list">${e.users.map((u) => `<span class="fx-user">${esc(u)}</span>`).join('')}</div>
+        </div>
+        <div class="fx-en-desc">${esc(e.descEn)}</div>
+      </div>
+    </details>
+  </article>`;
+}
+
+function match(e) {
+  if (filter.type !== 'all' && e.type !== filter.type) return false;
+  if (filter.stack && !e.stack) return false;
+  if (!filter.q) return true;
+  const q = filter.q.toLowerCase();
+  const blob = [e.zh, e.en, e.jp, e.desc, e.descEn, ...e.notes, ...e.users].join(' ').toLowerCase();
+  return blob.includes(q);
+}
+
+function render() {
+  const list = DATA.effects.filter(match);
+  const groups = [
+    { key: 'buff', label: '增益 BUFFS', items: list.filter((e) => e.type === 'buff') },
+    { key: 'debuff', label: '减益 DEBUFFS', items: list.filter((e) => e.type === 'debuff') }
+  ].filter((g) => g.items.length);
+
+  $('#board').innerHTML = groups.length
+    ? groups.map((g) => `<div class="group ${g.key}"><h2>${g.label}</h2><span class="num">${g.items.length} 条</span></div>
+        <div class="fx-grid">${g.items.map(card).join('')}</div>`).join('')
+    : `<div class="empty">没有匹配的效果，换个关键词试试。</div>`;
+
+  $('#count').textContent = `显示 ${list.length} / ${DATA.effects.length} 条`;
+}
+
+$('#typeSeg').addEventListener('click', (ev) => {
+  const btn = ev.target.closest('button[data-v]');
+  if (!btn) return;
+  filter.type = btn.dataset.v;
+  [...$('#typeSeg').children].forEach((b) => {
+    const on = b === btn;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+  render();
+});
+$('#q').addEventListener('input', (ev) => { filter.q = ev.target.value.trim(); render(); });
+$('#onlyStack').addEventListener('change', (ev) => { filter.stack = ev.target.checked; render(); });
+
+$('#board').addEventListener('click', (ev) => {
+  const btn = ev.target.closest('[data-goto]');
+  if (!btn) return;
+  const target = document.getElementById('fx-' + btn.dataset.goto);
+  if (!target) return;
+  target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  target.classList.add('flash');
+  setTimeout(() => target.classList.remove('flash'), 1600);
+});
+
+fetch('data/modifiers.json')
+  .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then((d) => {
+    DATA = d;
+    const c = d.meta.counts;
+    $('#statTotal').innerHTML = `${c.total}<small>条</small>`;
+    $('#statBuff').innerHTML = `${c.buff}<small>条</small>`;
+    $('#statDebuff').innerHTML = `${c.debuff}<small>条</small>`;
+    $('#statStack').innerHTML = `${c.stackable}<small>条</small>`;
+    $('#updated').textContent = `本地数据更新：${d.meta.updatedAt}`;
+    render();
+  })
+  .catch(() => {
+    $('#count').textContent = '加载失败';
+    $('#board').innerHTML = '<div class="empty">数据读取失败：请通过站点地址访问（本地需起 http 服务），不要直接双击打开 HTML。</div>';
+  });
+</script>
+</body>
+</html>
