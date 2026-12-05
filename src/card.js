@@ -606,7 +606,7 @@ function drawBand(ctx) {
     }
   }
 
-  function drawSlot(ctx, cx, bottom, move, isGuest, width) {
+  function drawSlot(ctx, cx, bottom, move, isGuest, width, showBadges = true) {
     const W = width || (isGuest ? 210 : (move?.type === 'SM' ? 200 : 210));
     let frame = null;
     let H;
@@ -683,12 +683,14 @@ function drawBand(ctx) {
       ctx.restore();
     }
 
-    if (isGuest) {
-      drawCost(ctx, x - 8, y - 10, 1);
-      drawGuestStars(ctx, cx, bottom - 2);
-    } else {
-      drawCost(ctx, x - 8, y - 10, move?.pts ?? 0);
-      drawHeart(ctx, cx, bottom - 2);
+    if (showBadges) {
+      if (isGuest) {
+        drawCost(ctx, x - 8, y - 10, 1);
+        drawGuestStars(ctx, cx, bottom - 2);
+      } else {
+        drawCost(ctx, x - 8, y - 10, move?.pts ?? 0);
+        drawHeart(ctx, cx, bottom - 2);
+      }
     }
 
   }
@@ -1219,10 +1221,10 @@ function drawBand(ctx) {
     drawV4Name(ctx, variant);
     drawV4Level(ctx);
 
-    drawSlot(ctx, 120, 1228, moves.guest, true, 165);
+    drawSlot(ctx, 120, 1228, moves.guest, true, 165, false);
     const centers = [330, 525, 720, 915, 1110];
     for (let i = 0; i < 5; i++) {
-      drawSlot(ctx, centers[i], 1228, moves.slots[i], false, 175);
+      drawSlot(ctx, centers[i], 1228, moves.slots[i], false, 175, false);
     }
 
     return canvas;
