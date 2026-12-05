@@ -1022,14 +1022,6 @@ function drawBand(ctx) {
     ctx.fillStyle = g;
     ctx.fillText(varName, 650, 806);
 
-    ctx.beginPath();
-    ctx.arc(1042, 746, 16, 0, Math.PI * 2);
-    ctx.fillStyle = '#d6a94f';
-    ctx.fill();
-    ctx.fillStyle = '#24160a';
-    ctx.font = `900 22px ${FONT}`;
-    ctx.textAlign = 'center';
-    ctx.fillText('i', 1042, 748);
     ctx.restore();
   }
 
