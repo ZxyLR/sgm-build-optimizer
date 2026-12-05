@@ -347,14 +347,14 @@
         <div class="note" id="attackRules">
           <b>基础属性</b>按钻石 60 级计算。未点技能树时，暴击率为 5%，暴伤为 20%。<br>
           <b>招式词条</b>采用「初始值 + 强化点数 × 每点数值」。普通招式的攻击、生命%和暴击抗性起始 6%，其余百分比词条起始 3%，每点 +3%。支援嘉宾起始 2%，每点 +2%。<br>
-          <b>伤害模型</b>以 100% 招式倍率为基准。局内 ATK% 与招式 ATK% 相加，激怒按输出乘区计算。克制时计入 20% 基础元素增益及招式加成。<br>
+          <b>伤害模型</b>以 100% 招式倍率为基准。局内 ATK% 与招式 ATK% 相加，激怒按输出乘区计算。克制时计入 20% 基础元素增益及招式加成。穿透按比例削减对手防御，不是 1:1 抵扣：50% 穿透只能把 50% 防御压到 25%。<br>
           <b>槽位约束</b>每个招式使用三种不同词条。自由分配可将未锁槽位降到 0 点，保留词条初始值。<br>
           <b>数据来源</b>为 <a href="https://github.com/Krazete/sgm">Krazete/sgm</a> 的 311 个可选变体。
         </div>
         <div class="note hidden" id="defenseRules">
           <b>有效生命值 EHP</b> = 最终生命值 ÷（1 − 有效防御）÷（1 + 对手有效暴击率 × 对手暴伤）。<br>
-          面板防御先封顶 50%，再扣对手穿透。暴击抗性从对手暴击率中扣除，两项最低为 0%。<br>
-          <b>默认对手</b>按 50% 穿透、100% 暴击率、110% 暴伤的高压进攻方估算；穿透打满时面板防御不再减伤，收益转向生命%、暴击抗性与 Debuff 抗性。<br>
+          面板防御先封顶 50%，再按对手穿透的百分比削减：50% 防御遇到 50% 穿透只剩 25%，不是 1:1 抵消。暴击抗性从对手暴击率中扣除，两项最低为 0%。<br>
+          <b>默认对手</b>按 50% 穿透、100% 暴击率、110% 暴伤的高压进攻方估算；穿透按比例打折防御，防御仍有收益但被腰斩。<br>
           满技能树给基础生命 ×1.5、15% 防御。未点技能树时使用原基础生命和 0% 防御。暴击抗性、Debuff 抗性和准度的基础值均为 0%。<br>
           普通招式生命%和暴击抗性初始 6%，防御、Debuff 抗性与准度初始 3%，每点 +3%。支援嘉宾初始 2%，每点 +2%。
         </div>
@@ -391,13 +391,13 @@
           </div>
           <div style="margin-top:7px" id="pieCustWrap" class="hidden">
             <input type="number" id="pieCust" value="30" min="0" max="100" step="1" class="cust" style="width:88px">
-            <span style="font-size:12px;color:var(--ink3)">% （对方实际防御上限内有效）</span>
+            <span style="font-size:12px;color:var(--ink3)">% （按比例削减对方防御）</span>
           </div>
         </div>
         <div>
-          <label class="f">对手防御 DEF（决定穿透的实际收益上限）</label>
+          <label class="f">对手防御 DEF（决定每点穿透的减伤收益）</label>
           <input type="number" id="enemyDef" value="50" min="0" max="50" step="1">
-          <div id="defHint" class="note hidden" style="margin-top:6px;color:var(--warn)">不堆穿透 ⇒ 按对手 0 防御计算，防御不减免伤害。</div>
+          <div id="defHint" class="note hidden" style="margin-top:6px;color:var(--warn)">不堆穿透 ⇒ 对手防御按全额生效，伤害照扣。</div>
         </div>
         <label class="chk" style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px;align-items:flex-start">
           <input type="checkbox" id="useEB" style="margin-top:2px">
@@ -615,7 +615,7 @@ function genConfigs(move, pool, free, guest, active, metric, dimensions) {
 
 function damageFactor(a, p, d, c, e, ctx) {
   return (100 + ctx.combatAtk + a) *
-    (100 - ctx.enemyDef + Math.min(p, ctx.pierceCap)) *
+    (100 - ctx.enemyDef * (1 - Math.min(p, ctx.pierceCap) / 100)) *
     (1 + Math.min(ctx.critCap, ctx.baseCR + c) * (ctx.baseCD + d) / 10000) *
     (100 + ctx.baseEB + e);
 }
@@ -629,8 +629,11 @@ function defenseContext(opt) {
   };
 }
 
+/* Piercing scales the panel value down instead of cancelling it: 50% DEF
+ * against 50% piercing still leaves 25% DEF. */
 function effectiveDefense(def, ctx) {
-  return Math.max(0, Math.min(50, ctx.baseDef + def) - ctx.enemyPierce);
+  const panel = Math.min(50, ctx.baseDef + def);
+  return panel * (1 - Math.min(100, Math.max(0, ctx.enemyPierce)) / 100);
 }
 
 function defenseFactor(def, critRes, hp, ctx) {
@@ -711,13 +714,13 @@ function solve(moves, guestMove, opt) {
   const ctx = {
     baseCR, baseCD, baseEB: opt.useEB ? 20 : 0, combatAtk: opt.combatAtk || 0,
     critCap: Math.min(100, opt.crTarget), enemyDef: opt.enemyDef,
-    pierceCap: Math.min(opt.pierceTarget, opt.enemyDef),
+    pierceCap: opt.enemyDef > 0 ? Math.min(opt.pierceTarget, 100) : 0,
   };
   const guard = defenseContext(opt);
   const defNeed = Math.max(0, (opt.defTarget ?? 0) - guard.baseDef);
   const resNeed = opt.resTarget || 0;
   const accNeed = opt.useAccuracy ? opt.accTarget ?? 50 : 0;
-  const defMatters = defNeed > 0 || guard.enemyPierce < 50;
+  const defMatters = defNeed > 0 || guard.enemyPierce < 100;
   const critResMatters = guard.enemyCR > 0 && guard.enemyCD > 0;
   const active = defense ? [defMatters, critResMatters, true, resNeed > 0, accNeed > 0]
     : [true, ctx.pierceCap > 0, ctx.critCap > 0, opt.crTarget > 0, !!opt.useEB];
@@ -798,7 +801,7 @@ function solve(moves, guestMove, opt) {
   const pKeyCap = defense ? Math.min(maxP, critResMatters ? guard.enemyCR : 0)
     : Math.min(maxP, Math.max(pReq, Math.ceil(ctx.pierceCap)));
   // DEF can still affect EHP above a lower user goal, up to the game cap.
-  const aKeyCap = defense ? Math.min(maxA, guard.enemyPierce < 50 ? 50 - guard.baseDef : defNeed) : maxA;
+  const aKeyCap = defense ? Math.min(maxA, Math.max(defNeed, 50 - guard.baseDef)) : maxA;
   const eKeyCap = defense ? Math.min(maxE, accNeed) : maxE;
   const requirements = defense ? [defNeed, 0, 0, resNeed, accNeed] : [0, pReq, 0, crReq, 0];
   const noRequirements = [0, 0, 0, 0, 0];
@@ -846,14 +849,12 @@ function solve(moves, guestMove, opt) {
         Math.ceil((ctx.critCap - ctx.baseCR - minRate) / step)));
       const minPierce = p + pMin;
       const requiredPierce = Math.max(0, Math.ceil((needP - minPierce) / step)) * step;
-      const capPierce = Math.min(max[1] - pMin, ctx.pierceCap - minPierce);
-      const floorPierce = Math.max(requiredPierce, Math.floor(capPierce / step) * step);
-      const ceilPierce = Math.max(requiredPierce, Math.ceil(capPierce / step) * step);
+      const maxPierce = Math.min(max[1] - pMin, ctx.pierceCap - minPierce);
       const atkLevel = 100 + ctx.combatAtk + a + aMin;
       const elemLevel = ctx.baseEB ? 100 + ctx.baseEB + e + eMin : Infinity;
 
       function productAt(pierce, remaining, rate) {
-        const defense = 100 - ctx.enemyDef + Math.min(ctx.pierceCap, minPierce + pierce);
+        const defense = 100 - ctx.enemyDef * (1 - Math.min(ctx.pierceCap, minPierce + pierce) / 100);
         const spend = remaining - pierce;
         const critLevel = rate ? 1 / rate + ctx.baseCD + d + dMin : Infinity;
         if (elemLevel < Infinity && critLevel < Infinity) {
@@ -866,17 +867,24 @@ function solve(moves, guestMove, opt) {
         return defense * (atkLevel + spend) * 100;
       }
 
+      // Piercing now scales defense down instead of cancelling it point for
+      // point, so it is no longer always optimal to fill it to the cap.
+      // Evaluate every reachable split on the 3% grid instead.
+      function bestProduct(remaining, rate) {
+        const ceiling = Math.min(maxPierce, remaining);
+        let best = -Infinity;
+        for (let pierce = requiredPierce; pierce <= ceiling; pierce += step) {
+          const value = productAt(pierce, remaining, rate);
+          if (value > best) best = value;
+        }
+        return best;
+      }
+
       function band(lo, hi) {
         const remaining = available - lo * step;
         if (remaining < requiredPierce) return false;
-        // At a fixed crit rate, piercing has priority until the cap. Only the
-        // discrete values just below and just above the cap can be optimal.
         const rate = Math.min(ctx.critCap, ctx.baseCR + minRate + hi * step) / 10000;
-        const pierce = Math.min(Math.floor(remaining / step) * step, floorPierce);
-        const canImprove = competitive(productAt(pierce, remaining, rate), minCost) ||
-          (ceilPierce > pierce && ceilPierce <= remaining &&
-            competitive(productAt(ceilPierce, remaining, rate), minCost));
-        if (!canImprove) return false;
+        if (!competitive(bestProduct(remaining, rate), minCost)) return false;
         if (lo === hi) return true;
         const mid = Math.floor((lo + hi) / 2);
         return band(lo, mid) || band(mid + 1, hi);
@@ -1258,19 +1266,8 @@ bindSeg('#crSeg', v => {
 bindSeg('#pieSeg', v => {
   pieMode = v;
   $('#pieCustWrap').classList.toggle('hidden', v !== 'custom');
-  $('#pieHint').textContent = v === 'full' ? '满 50%' : v === 'none' ? '不要（对手 0 防御）' : '自定义';
+  $('#pieHint').textContent = v === 'full' ? '满 50%' : v === 'none' ? '不要（0%）' : '自定义';
   $('#defHint').classList.toggle('hidden', v !== 'none');
-  const ed = $('#enemyDef');
-  if (v === 'none') {
-    if (!ed.dataset.prev) ed.dataset.prev = ed.value;
-    ed.value = '0';
-    ed.disabled = true;
-    ed.style.opacity = .55;
-  } else {
-    ed.disabled = false;
-    ed.style.opacity = 1;
-    if (ed.dataset.prev) { ed.value = ed.dataset.prev; delete ed.dataset.prev; }
-  }
 });
 
 /* --- 计算 --- */
@@ -1279,9 +1276,9 @@ function collect() {
   const noCritTree = $('#noCrit').checked;
   const atkMul = tree ? (noCritTree ? 1.34 : 1.5) : 1;
   const baseAtk = Math.ceil(curVariant.atk * atkMul * 12.8);
-  const enemyDef = pieMode === 'none' ? 0 : +$('#enemyDef').value;
+  const enemyDef = +$('#enemyDef').value;
   const crTarget = crMode === 'full' ? 100 : crMode === 'none' ? 0 : +$('#crCust').value;
-  const pierceTarget = pieMode === 'full' ? enemyDef : pieMode === 'none' ? 0 : +$('#pieCust').value;
+  const pierceTarget = pieMode === 'full' ? 50 : pieMode === 'none' ? 0 : +$('#pieCust').value;
   const moves = [...document.querySelectorAll('.mv')].flatMap((el, i) => {
     const def = MOVE_DEFS[i];
     if (def.guest && !$('#guestOn').checked) return [];
@@ -1559,7 +1556,7 @@ function render(r, c) {
     return;
   }
 
-  const pieCapUsed = Math.min(c.pierceTarget, c.enemyDef);
+  const pieCapUsed = Math.min(c.pierceTarget, 100);
   const crCapUsed = Math.min(c.crTarget, 100);
   const bars = [
     { k: '攻击 ATK%', v: r.atkPct, cap: null, color: 'var(--atk)' },
@@ -1664,7 +1661,7 @@ const SHARE_FIELDS = [
 function configLink() {
   const settings = Object.fromEntries(SHARE_FIELDS.map(id => {
     const el = $('#' + id);
-    return [id, el.type === 'checkbox' ? el.checked : el.tagName === 'SELECT' ? el.value : +(id === 'enemyDef' ? el.dataset.prev ?? el.value : el.value)];
+    return [id, el.type === 'checkbox' ? el.checked : el.tagName === 'SELECT' ? el.value : +el.value];
   }));
   settings.objective = objective;
   const slots = [...document.querySelectorAll('.mv')].map(el => [
@@ -1688,7 +1685,6 @@ function restoreConfig() {
     if (!variant || !modes.includes(cr) || !modes.includes(pie) || !settings || !Array.isArray(slots) ||
         (version === 2 && !PLAN_MODES.includes(mode))) throw new Error();
     const restoredMode = version === 1 ? (settings.freeMode ? 'free' : 'fixed') : mode;
-    delete $('#enemyDef').dataset.prev;
     for (const field of SHARE_FIELDS) {
       const el = $('#' + field);
       const value = settings[field] ?? (DEFENSE_FIELDS.includes(field)
