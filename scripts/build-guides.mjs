@@ -1,0 +1,399 @@
+import { mkdir, mkdtemp, readFile, rename, rm, rmdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { setTimeout as sleep } from 'node:timers/promises';
+
+const CONFIG = {
+  krazete: 'https://raw.githubusercontent.com/Krazete/sgm/main/data/',
+  tracker: 'https://raw.githubusercontent.com/Mattex111/sgm-roster-tracker/main/sgm_database.json',
+  wiki: 'https://skullgirlsmobile.miraheze.org/w/api.php',
+  wikiDelay: 350,
+};
+const TRACKER = 'Mattex111/sgm-roster-tracker';
+const WIKI = 'Skullgirls Mobile Wiki';
+const ROOT = new URL('../', import.meta.url);
+const isRecord = value => value && typeof value === 'object' && !Array.isArray(value);
+const normal = text => text.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g, '');
+const slug = text => text.normalize('NFKD').toLowerCase().replace(/[’']/g, '')
+  .replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+
+async function readJson(path, fallback) {
+  try {
+    return JSON.parse(await readFile(new URL(path, ROOT), 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT' && fallback !== undefined) return fallback;
+    throw error;
+  }
+}
+
+async function fetchJson(url) {
+  const response = await fetch(url, {
+    headers: {
+      Accept: 'application/json',
+      'User-Agent': 'SGMBuildOptimizer/2.0 (https://github.com/ZxyLR/sgm-build-optimizer)',
+    },
+    redirect: 'error',
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!response.ok) {
+    const retry = response.headers.get('retry-after');
+    throw new Error(`HTTP ${response.status}${retry ? ` (Retry-After: ${retry})` : ''}`);
+  }
+  return response.json();
+}
+
+async function buildMoves() {
+  const [en, cn, specials, blockbusters, guests] = await Promise.all(
+    ['en', 'zh-cn', 'sms', 'bbs', 'gss'].map(file => fetchJson(`${CONFIG.krazete}${file}.json`)),
+  );
+  if (![en, cn, specials, blockbusters, guests].every(data => isRecord(data) && Object.keys(data).length)) {
+    throw new Error('Krazete 数据格式不完整');
+  }
+  const moves = new Map();
+  function add(entries, typeOf) {
+    for (const [key, item] of Object.entries(entries)) {
+      const type = typeOf(item);
+      if (!['SM', 'BB1', 'BB2', 'BB3', 'GUEST'].includes(type)) continue;
+      const guest = type === 'GUEST';
+      if (!guest && item.tier !== 2) continue;
+      const name = en[item.title];
+      const translated = cn[item.title];
+      const pts = guest ? 0 : item.cost;
+      if (typeof name !== 'string' || !name || !item.base || !Number.isSafeInteger(pts) || pts < 0) continue;
+      const id = guest ? slug(key) : `${item.base}_${slug(name)}`;
+      const entry = {
+        ch: item.base,
+        en: guest && en[item.name] ? `${en[item.name]} · ${name}` : name,
+        cn: guest && cn[item.name] ? `${cn[item.name]} · ${translated || name}` : translated || name,
+        type, pts,
+        icon: /^[a-z0-9_.-]+\.png$/i.test(item.icon) ? item.icon : '',
+      };
+      // Use a stable representative for gold entries that share the same localized title.
+      if (!moves.has(id) || entry.pts > moves.get(id).pts) moves.set(id, entry);
+    }
+  }
+  add(specials, () => 'SM');
+  add(blockbusters, item => `BB${item.strength}`);
+  add(guests, () => 'GUEST');
+  if (!moves.size) throw new Error('招式词典为空');
+  return Object.fromEntries([...moves.entries()].sort(([a], [b]) => compare(a, b)));
+}
+
+function moveLookup(moves, aliases) {
+  const byChar = new Map();
+  for (const [id, move] of Object.entries(moves)) {
+    if (move.type === 'GUEST') continue;
+    if (!byChar.has(move.ch)) byChar.set(move.ch, new Map());
+    byChar.get(move.ch).set(normal(move.en), id);
+  }
+  const mapAliases = entry => new Map(Object.entries(entry || {}).map(([name, value]) => [normal(name), value]));
+  const globalAliases = mapAliases(aliases.global);
+  const charAliases = new Map(Object.entries(aliases.byChar || {}).map(([ch, values]) => [ch, mapAliases(values)]));
+  return (ch, label) => {
+    const key = normal(label);
+    const names = byChar.get(ch);
+    const alias = charAliases.get(ch)?.get(key) ?? globalAliases.get(key);
+    if (alias === 'BB3') {
+      const matches = [...(names?.values() || [])].filter(id => moves[id].type === 'BB3');
+      return matches.length === 1 ? matches[0] : undefined;
+    }
+    return names?.get(key) ?? (typeof alias === 'string' ? names?.get(normal(alias)) : undefined);
+  };
+}
+
+const fingerprint = set => [...set.core, ...set.flex].sort(compare).join('|');
+
+function appendUnique(target, incoming) {
+  const seen = new Set(target.map(fingerprint));
+  for (const set of incoming) {
+    const key = fingerprint(set);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    target.push(set);
+  }
+}
+
+function translateSet(variant, source, scene, row, lookup, unmatched) {
+  if (!Array.isArray(row) || row.length !== 5 || row.some(slot => typeof slot !== 'string')) return null;
+  const alternatives = {};
+  const slots = row.map((slot, i) => {
+    const ids = new Set();
+    for (const name of slot.trim().split(/\s+(?:\/|or)\s+/i)) {
+      if (!name) continue;
+      const id = lookup(variant.ch, name);
+      if (id) ids.add(id);
+      else unmatched.push({ source, variant: variant.id, scene, slot: i + 1, name });
+    }
+    const [preferred, ...other] = ids;
+    if (other.length) alternatives[i] = other;
+    return preferred;
+  });
+  if (slots.some(id => !id)) return null;
+  return {
+    scene, source,
+    core: slots.filter((_, i) => !alternatives[i]),
+    flex: slots.filter((_, i) => alternatives[i]),
+    // Automatic sources keep their original slot order even when core and flex slots alternate.
+    slotOrder: slots,
+    ...(Object.keys(alternatives).length ? { alternatives } : {}),
+  };
+}
+
+function wikiLabel(text) {
+  return text.trim()
+    .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target, display) => display || target.split('#').at(-1))
+    .replace(/'{2,3}/g, '')
+    .replace(/<br\s*\/?>/gi, ' / ')
+    .split(/\s+[—–-]\s+/u)[0].trim();
+}
+
+function wikiRows(wikitext) {
+  const rows = [];
+  let level = 0;
+  let scene = '';
+  let list = [];
+  let cells = [];
+  function flush(items) {
+    if (items.length === 5) rows.push([scene, items.map(wikiLabel)]);
+  }
+  for (const line of wikitext.replace(/<!--[\s\S]*?-->/g, '').split(/\r?\n/)) {
+    const heading = line.match(/^[ \t]*(={2,6})[ \t]*(.*?)[ \t]*\1[ \t]*$/);
+    if (heading) {
+      flush(list);
+      flush(cells);
+      list = [];
+      cells = [];
+      const [, marker, label] = heading;
+      if (level && marker.length <= level) level = 0;
+      if (/^(?:(?:recommended|suggested|preferred|offensive|defensive|rift battles offense)\s+)?(?:movesets?|move sets?|recommended moves)$/i.test(label)) {
+        level = marker.length;
+        scene = label;
+      } else if (level) {
+        scene = label;
+      }
+      continue;
+    }
+    if (!level) continue;
+    const bullet = line.match(/^\s*[*#]\s*([^*#\s].*)$/);
+    if (bullet) {
+      list.push(bullet[1]);
+      continue;
+    }
+    if (/^\s*[*#]{2}/.test(line)) continue;
+    flush(list);
+    list = [];
+    const row = line.match(/^\s*\|(?![+}-])\s*(.+)$/);
+    if (row) {
+      cells.push(...row[1].split('||'));
+    } else {
+      flush(cells);
+      cells = [];
+    }
+  }
+  flush(list);
+  flush(cells);
+  return rows;
+}
+
+async function readWiki(variant) {
+  const url = new URL(CONFIG.wiki);
+  url.search = new URLSearchParams({
+    action: 'parse', page: variant.en, redirects: '1', prop: 'wikitext', format: 'json', formatversion: '2',
+  });
+  const body = await fetchJson(url);
+  if (body.error?.code === 'missingtitle') return null;
+  if (body.error || typeof body.parse?.wikitext !== 'string' || typeof body.parse.title !== 'string') {
+    throw new Error(body.error?.code || '未收到有效的页面源码');
+  }
+  return normal(body.parse.title) === normal(variant.en) ? wikiRows(body.parse.wikitext) : [];
+}
+
+function validCached(set, ch, moves) {
+  return Array.isArray(set?.core) && Array.isArray(set?.flex) &&
+    set.core.length + set.flex.length === 5 &&
+    [...set.core, ...set.flex, ...Object.values(set.alternatives || {}).flat()]
+      .every(id => moves[id]?.ch === ch && moves[id].type !== 'GUEST');
+}
+
+function validateManual(combos, overrides, variants, moves) {
+  const byId = new Map(variants.map(variant => [variant.id, variant.ch]));
+  const chars = new Set(byId.values());
+  for (const [key, valid] of [['combosByChar', chars], ['combosByVariant', byId]]) {
+    if (!isRecord(combos[key])) throw new Error(`手工连招缺少 ${key}`);
+    for (const [id, rows] of Object.entries(combos[key])) {
+      if (!valid.has(id) || !Array.isArray(rows) || !rows.length || rows.some(row =>
+        !row?.tag || !Array.isArray(row.steps) || !row.steps.length ||
+        row.steps.some(step => !['normal', 'cancel', 'sm', 'bb', 'bb3'].includes(step?.t) || !step.label))) {
+        throw new Error(`无效手工连招：${key}/${id}`);
+      }
+    }
+  }
+  for (const ch of chars) {
+    if (!combos.combosByChar[ch]) throw new Error(`缺少角色通用连招：${ch}`);
+  }
+  for (const [id, entry] of Object.entries(overrides)) {
+    const ch = byId.get(id);
+    if (!ch || !Array.isArray(entry?.movesets) || entry.movesets.some(set =>
+      !set.scene || !validCached(set, ch, moves) ||
+      (set.guestId && moves[set.guestId]?.type !== 'GUEST'))) {
+      throw new Error(`无效手工配招：${id}，请检查招式 ID 和槽位。`);
+    }
+  }
+}
+
+async function writeOutputs(outputs, snapshots) {
+  const lock = new URL('data/guides.json.sync.lock', ROOT);
+  try {
+    await mkdir(lock);
+  } catch (error) {
+    if (error.code === 'EEXIST') throw new Error('正在同步攻略。确认同步进程均已退出后可移除 data/guides.json.sync.lock。');
+    throw error;
+  }
+  let staging;
+  try {
+    const changed = [];
+    for (const [index, [path, content]] of outputs.entries()) {
+      const current = JSON.stringify(await readJson(path, {}));
+      if (current !== JSON.stringify(snapshots[index])) {
+        throw new Error('已生成数据在同步期间发生变化，请重新运行。');
+      }
+      if (current !== JSON.stringify(content)) changed.push([path, content, index]);
+    }
+    if (!changed.length) return;
+    // Stage all changed artifacts before replacing the published files.
+    staging = await mkdtemp(fileURLToPath(new URL('data/.guide-sync-', ROOT)));
+    for (const [, content, index] of changed) {
+      await writeFile(join(staging, String(index)), JSON.stringify(content, null, 2) + '\n', { encoding: 'utf8' });
+    }
+    for (const [path, , index] of changed) {
+      await rename(join(staging, String(index)), new URL(path, ROOT));
+    }
+  } finally {
+    if (staging) await rm(staging, { recursive: true });
+    await rmdir(lock);
+  }
+}
+
+async function main(args) {
+  const usage = '用法：node scripts/build-guides.mjs [--limit=N] [--skip-wiki] [--dry-run]';
+  if (args.includes('--help')) {
+    console.log(usage);
+    return;
+  }
+  const limits = args.filter(arg => /^--limit=\d+$/.test(arg));
+  const limit = Number(limits[0]?.split('=')[1] ?? 15);
+  if (limits.length > 1 || !Number.isSafeInteger(limit) || limit < 1 ||
+      args.some(arg => !limits.includes(arg) && !['--skip-wiki', '--dry-run'].includes(arg))) {
+    throw new Error(usage);
+  }
+  const [html, cachedMoves, cachedGuides, combos, overrides, aliases, cachedReport] = await Promise.all([
+    readFile(new URL('index.html', ROOT), 'utf8'),
+    readJson('data/moves.json', {}),
+    readJson('data/guides.json', {}),
+    readJson('data/manual/combos.json'),
+    readJson('data/manual/overrides.json'),
+    readJson('data/manual/aliases.json'),
+    readJson('scripts/unmatched-report.json', {}),
+  ]);
+  const variantsLine = html.match(/^const VARIANTS = (\[.*\]);$/m);
+  if (!variantsLine) throw new Error('未找到 VARIANTS');
+  const variants = JSON.parse(variantsLine[1]);
+
+  const [moveResult, trackerResult] = await Promise.allSettled([buildMoves(), fetchJson(CONFIG.tracker)]);
+  let moves = cachedMoves;
+  if (moveResult.status === 'fulfilled') moves = moveResult.value;
+  else console.warn(`[WARN] Krazete/sgm：${moveResult.reason.message}；使用已有招式表。`);
+  if (!Object.keys(moves).length) throw new Error('没有可用的招式表，且无法从 Krazete/sgm 生成。');
+  validateManual(combos, overrides, variants, moves);
+  const tracker = trackerResult.status === 'fulfilled' && isRecord(trackerResult.value) &&
+    Object.values(trackerResult.value).some(record => isRecord(record?.loadouts)) ? trackerResult.value : null;
+  if (!tracker) {
+    const reason = trackerResult.status === 'rejected' ? trackerResult.reason.message : '未识别到 loadouts 结构';
+    console.warn(`[WARN] ${TRACKER}：${reason}；使用已有 Tracker 配招。`);
+  }
+
+  const lookup = moveLookup(moves, aliases);
+  const unmatched = (cachedReport.items || []).filter(item => item.source === WIKI || (!tracker && item.source === TRACKER));
+  const previous = cachedGuides.meta?.version === 2 ? cachedGuides.movesetsByVariant : {};
+  const trackerNames = new Map(Object.entries(tracker || {}).map(([name, record]) => [normal(name), record]));
+  const movesetsByVariant = {};
+  const pending = [];
+  for (const variant of variants) {
+    const manual = overrides[variant.id];
+    const sets = [...(manual?.movesets || [])];
+    if (!manual?.replace) {
+      const cached = (previous?.[variant.id] || []).filter(set => validCached(set, variant.ch, moves));
+      if (tracker) {
+        const loadouts = trackerNames.get(normal(variant.en))?.loadouts;
+        const groups = Object.entries(loadouts?.movesets || {});
+        if (!groups.length && Array.isArray(loadouts?.preferred_moveset) && loadouts.preferred_moveset.length) {
+          groups.push(['Preferred Moveset', [loadouts.preferred_moveset]]);
+        }
+        for (const [scene, rows] of groups) {
+          if (!Array.isArray(rows)) continue;
+          for (const row of rows) {
+            const translated = translateSet(variant, TRACKER, scene, row, lookup, unmatched);
+            if (translated) appendUnique(sets, [translated]);
+          }
+        }
+      } else {
+        appendUnique(sets, cached.filter(set => set.source === TRACKER));
+      }
+      appendUnique(sets, cached.filter(set => set.source === WIKI));
+      if (!sets.length) pending.push(variant);
+    }
+    if (sets.length) movesetsByVariant[variant.id] = sets;
+  }
+
+  let attempted = 0;
+  if (!args.includes('--skip-wiki')) {
+    for (const variant of pending.slice(0, limit)) {
+      if (attempted) await sleep(CONFIG.wikiDelay);
+      attempted++;
+      let rows;
+      try {
+        rows = await readWiki(variant);
+      } catch (error) {
+        console.warn(`[WARN] ${WIKI}（${variant.en}）：${error.message}；停止本批 Wiki 请求，保留已有攻略。`);
+        break;
+      }
+      if (!rows?.length) continue;
+      const sets = [];
+      for (const [scene, row] of rows) {
+        const translated = translateSet(variant, WIKI, scene, row, lookup, unmatched);
+        if (translated) appendUnique(sets, [translated]);
+      }
+      if (sets.length) movesetsByVariant[variant.id] = sets;
+    }
+  }
+
+  const presentSources = new Set(Object.values(movesetsByVariant).flat().map(set => set.source));
+  const sources = ['Krazete/sgm', ...[TRACKER, WIKI].filter(source => presentSources.has(source)), 'manual'];
+  const guides = {
+    meta: { version: 2, updatedAt: cachedGuides.meta?.updatedAt, variantsCovered: Object.keys(movesetsByVariant).length, sources },
+    combosByChar: combos.combosByChar,
+    combosByVariant: combos.combosByVariant,
+    movesetsByVariant: Object.fromEntries(variants
+      .filter(variant => movesetsByVariant[variant.id])
+      .map(variant => [variant.id, movesetsByVariant[variant.id]])),
+  };
+  if (JSON.stringify(guides) !== JSON.stringify(cachedGuides) || JSON.stringify(moves) !== JSON.stringify(cachedMoves)) {
+    guides.meta.updatedAt = new Date().toISOString().slice(0, 10);
+  }
+  const unique = new Map(unmatched.map(item => [JSON.stringify(item), item]));
+  const items = [...unique].sort(([a], [b]) => compare(a, b)).map(([, item]) => item);
+  if (!args.includes('--dry-run')) {
+    await writeOutputs([
+      ['data/moves.json', moves],
+      ['data/guides.json', guides],
+      ['scripts/unmatched-report.json', { count: items.length, items }],
+    ], [cachedMoves, cachedGuides, cachedReport]);
+  }
+  console.log(`${args.includes('--dry-run') ? '预览' : '生成'}：${Object.keys(moves).length} 条招式，${guides.meta.variantsCovered} 个变体有配招，尝试 ${attempted} 个 Wiki 页面，${items.length} 条未匹配记录。`);
+}
+
+main(process.argv.slice(2)).catch(error => {
+  console.error(error.message);
+  process.exitCode = 1;
+});

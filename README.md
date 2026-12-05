@@ -10,20 +10,26 @@ SGM 招式配点与伤害对比工具。支持最佳输出、最佳防御、固�
 python3 -m http.server 3000 --bind 0.0.0.0
 ```
 
-页面会加载 `data/guides.json`，其中包含 18 个角色的通用连招参考和两种大丽花变体的三套配招样例。变体推荐可一键应用优化目标，已有招式点数与锁定设置会保留。连招衔接请在训练模式中确认。
+顶部两个视图共用同一组角色和变体。指南页可切换配招场景与摇摆位，实时查看装备点数和 BB3 数量，筛选并复制连招。一键套用只调整数值优化目标，保留招式强化点数与词条锁定。连招衔接请在训练模式中确认。
 
-直接打开 `index.html` 也可以使用数值优化器，攻略区会显示内置样例。
+直接打开 `index.html` 也可以使用数值优化器，攻略区会显示内置样例。远端图标加载失败时，会显示类别徽章。可在「图标来源」里测试或切换图标目录。
 
 ## 更新攻略
 
-`data/guides.json` 的 `combosByChar` 按角色代号维护，`movesetsByVariant` 按变体 ID 维护。手工条目可包含 `preset`。输出预设支持 `noCrit` 和 `enrage`，防御预设支持 `defTarget`、`resTarget`、`useAccuracy` 和 `accTarget`。
+日常编辑 `data/manual/`。
 
-同步脚本需要 Node.js 18+，并访问 `skullgirlsmobile.miraheze.org` 和 `raw.githubusercontent.com`。云环境通过 HTTPS 代理访问时，使用内置的 Node.js 24 和下方的代理参数。
+- `combos.json` 按角色代号和变体 ID 维护连招。
+- `overrides.json` 维护人工置顶配招。`replace: true` 会排除该变体的自动条目。输出预设支持 `noCrit` 和 `enrage`，防御预设支持 `defTarget`、`resTarget`、`useAccuracy` 和 `accTarget`。
+- `aliases.json` 维护英文缩写及拼写映射。
+
+需要 Node.js 18+。编译器从 Krazete/sgm 的金阶招式及嘉宾表读取费用、类别、图标文件名和简体中文名称，从 Roster Tracker 的 `loadouts` 补充配招，最后尝试用 Wiki 填补空缺。相同五槽组合按人工、Tracker、Wiki 的优先顺序保留。脚本输出 `data/moves.json`、`data/guides.json` 和 `scripts/unmatched-report.json`。
 
 ```sh
-node scripts/sync-guides.mjs 10 --dry-run
-node scripts/sync-guides.mjs 10
-NODE_USE_ENV_PROXY=1 NODE_USE_SYSTEM_CA=1 node scripts/sync-guides.mjs 10 --dry-run
+node scripts/build-guides.mjs --limit=5 --dry-run
+node scripts/build-guides.mjs --limit=5
+node scripts/build-guides.mjs --skip-wiki
 ```
 
-默认检查最多 10 个尚未录入配招的变体，传入 `999` 可扫描当前全部待补变体。脚本只导入 Wiki 推荐区内能用 [Krazete/sgm](https://github.com/Krazete/sgm) 对应角色词典确认的五槽配招。添加前先试跑，复核自动导入的条目，再补充适用场景和求解预设。已有变体条目和角色连招会保留。
+`--limit` 默认 15，只限制 Wiki 请求数。Tracker 通过一个文件更新全部可解析的配招。`--skip-wiki` 复用此前导入的 Wiki 配招。云环境需要代理时，可在 Node.js 24 中使用 `NODE_USE_ENV_PROXY=1 NODE_USE_SYSTEM_CA=1`。旧的 `scripts/sync-guides.mjs` 命令仍可使用。
+
+也可在 GitHub Actions 手动运行 **Sync SGM guides**。默认最多查询 50 个 Wiki 页面，工作流只提交生成文件。

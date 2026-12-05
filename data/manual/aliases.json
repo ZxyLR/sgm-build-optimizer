@@ -1,0 +1,38 @@
+{
+  "global": {
+    "bb3": "BB3"
+  },
+  "byChar": {
+    "an": {
+      "dp": "Destruction Pillar",
+      "poc": "Pillar of Creation",
+      "gs": "Gravity Slingshot"
+    },
+    "bd": {
+      "dp": "Death Pendulum",
+      "stagehazards": "Stage Hazard",
+      "medicitrap": "Medici Mousetrap",
+      "lastcallbb3": "Last Call"
+    },
+    "bb": {
+      "a train": "Take the 'A' Train",
+      "Sonic Jazz (Super)": "Super-Sonic Jazz"
+    },
+    "be": {
+      "wulfshot": "Wulf Shoot"
+    },
+    "el": {
+      "Kephri Sun": "Khepri Sun"
+    },
+    "fi": {
+      "ringlet": "Ringlet Spike"
+    },
+    "pa": {
+      "tear shot": "Napalm Shot"
+    },
+    "sq": {
+      "silver chord": "The Silver Chord",
+      "Snake Charmer SM": "Snake Charmer"
+    }
+  }
+}

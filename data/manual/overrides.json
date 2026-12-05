@@ -1,0 +1,98 @@
+{
+  "unholy": {
+    "replace": false,
+    "movesets": [
+      {
+        "scene": "常规进攻 / 控场",
+        "source": "人工精修",
+        "core": [
+          "bd_death_pendulum",
+          "bd_empower",
+          "bd_stage_hazard"
+        ],
+        "flex": [
+          "bd_onslaught",
+          "bd_last_call"
+        ],
+        "alternatives": {
+          "4": [
+            "bd_parting_gift"
+          ]
+        },
+        "alts": [
+          "可将最后招待换成临别礼，降低该槽的装备点数。"
+        ],
+        "guest": "可选具备输出或增益处理能力的支援嘉宾",
+        "statOrder": [
+          "攻击 %",
+          "穿透 50%",
+          "准度",
+          "特招冷却"
+        ],
+        "note": "以控场和续连为主，按对局选用摇摆位。",
+        "preset": {
+          "objective": "attack",
+          "noCrit": false,
+          "enrage": 0
+        }
+      },
+      {
+        "scene": "裂隙防守",
+        "source": "人工精修",
+        "core": [
+          "bd_death_pendulum",
+          "bd_empower",
+          "bd_stage_hazard"
+        ],
+        "flex": [
+          "bd_medici_mousetrap",
+          "bd_last_call"
+        ],
+        "guest": "优先考虑能补生存的支援嘉宾",
+        "statOrder": [
+          "面板防御 50%",
+          "Debuff 抗性 50%",
+          "生命 %"
+        ],
+        "note": "在达成防御和抗性目标后比较有效生命值。",
+        "preset": {
+          "objective": "defense",
+          "defTarget": 50,
+          "resTarget": 50,
+          "useAccuracy": false
+        }
+      }
+    ]
+  },
+  "furM": {
+    "replace": false,
+    "movesets": [
+      {
+        "scene": "爆发输出",
+        "source": "人工精修",
+        "core": [
+          "bd_death_pendulum",
+          "bd_stage_hazard",
+          "bd_onslaught"
+        ],
+        "flex": [
+          "bd_tea_slip",
+          "bd_last_call"
+        ],
+        "guest": "可选输出型支援嘉宾",
+        "statOrder": [
+          "攻击 %",
+          "穿透 50%",
+          "暴击率",
+          "暴击伤害"
+        ],
+        "note": "采用 5 层激怒作为输出计算条件。",
+        "preset": {
+          "objective": "attack",
+          "noCrit": false,
+          "enrage": 5
+        }
+      }
+    ]
+  }
+}

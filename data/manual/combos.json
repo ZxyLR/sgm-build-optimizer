@@ -1,0 +1,617 @@
+{
+  "combosByChar": {
+    "bd": [
+      {
+        "tag": "通用 BnB",
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "稳定消耗弹夹并衔接必杀技"
+        ],
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "sm",
+            "label": "射击",
+            "note": "确认弹量后再衔接"
+          },
+          {
+            "t": "cancel",
+            "label": "冲刺攻击"
+          },
+          {
+            "t": "sm",
+            "label": "射击"
+          },
+          {
+            "t": "normal",
+            "label": "两连击"
+          },
+          {
+            "t": "sm",
+            "label": "射击"
+          }
+        ],
+        "scope": "通用练习",
+        "difficulty": 1,
+        "video": {
+          "bilibili": "黑色大丽花 骷髅女孩 连招",
+          "youtube": "Black Dahlia SGM combo"
+        }
+      }
+    ],
+    "sq": [
+      {
+        "tag": "通用 BnB",
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "注意留龙息充能时机"
+        ],
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "normal",
+            "label": "空中连"
+          },
+          {
+            "t": "cancel",
+            "label": "倒地追击 (OTG)"
+          },
+          {
+            "t": "bb",
+            "label": "必杀技"
+          }
+        ]
+      }
+    ],
+    "el": [
+      {
+        "tag": "通用 BnB",
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "练习特招后的冲刺续连"
+        ],
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "sm",
+            "label": "消除大混乱"
+          },
+          {
+            "t": "cancel",
+            "label": "冲刺攻击"
+          },
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "normal",
+            "label": "空中连"
+          }
+        ]
+      }
+    ],
+    "do": [
+      {
+        "tag": "通用 BnB",
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "连段末尾衔接特招维持压制"
+        ],
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "normal",
+            "label": "空中连"
+          },
+          {
+            "t": "sm",
+            "label": "西莉亚滑行"
+          },
+          {
+            "t": "bb",
+            "label": "必杀技"
+          }
+        ]
+      }
+    ],
+    "bb": [
+      {
+        "tag": "通用 BnB",
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "按距离选择收尾招式"
+        ],
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "normal",
+            "label": "空中连"
+          },
+          {
+            "t": "sm",
+            "label": "黄铜指虎 / 大跨步"
+          }
+        ]
+      }
+    ],
+    "pe": [
+      {
+        "tag": "控场连段",
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "以远程投射物压制与控场为主"
+        ],
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "sm",
+            "label": "乔治出游"
+          },
+          {
+            "t": "cancel",
+            "label": "冲刺拉距"
+          },
+          {
+            "t": "sm",
+            "label": "砰砰砰！ / 末日将近"
+          }
+        ]
+      }
+    ],
+    "an": [
+      {
+        "tag": "星能连段",
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "星能期间高段数衔接特招"
+        ],
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "sm",
+            "label": "星能开启"
+          },
+          {
+            "t": "normal",
+            "label": "空中连"
+          },
+          {
+            "t": "sm",
+            "label": "毁灭之柱"
+          }
+        ]
+      }
+    ],
+    "mf": [
+      {
+        "tag": "无头 / 常规 BnB",
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "无头模式下可考虑用猫头控制节奏"
+        ],
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "normal",
+            "label": "空中连"
+          },
+          {
+            "t": "sm",
+            "label": "喵懒腰"
+          },
+          {
+            "t": "sm",
+            "label": "猫挠"
+          }
+        ]
+      }
+    ],
+    "rf": [
+      {
+        "tag": "光束连段",
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "中远距离用光束蹭血并安全起手"
+        ],
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "normal",
+            "label": "空中连"
+          },
+          {
+            "t": "sm",
+            "label": "紫晶矿光束"
+          },
+          {
+            "t": "bb",
+            "label": "必杀技"
+          }
+        ]
+      }
+    ],
+    "ma": [
+      {
+        "tag": "骷髅连段",
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "练习扫地后接骷髅招式时留意距离与时机"
+        ],
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "normal",
+            "label": "空中连"
+          },
+          {
+            "t": "cancel",
+            "label": "扫地"
+          },
+          {
+            "t": "bb",
+            "label": "骷髅投射 / 必杀"
+          }
+        ]
+      }
+    ],
+    "va": [
+      {
+        "tag": "通用 BnB",
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "连段稳定，易于衔接治疗或流血必杀"
+        ],
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "normal",
+            "label": "空中连"
+          },
+          {
+            "t": "cancel",
+            "label": "倒地追击"
+          },
+          {
+            "t": "sm",
+            "label": "终局切口 / 抗毒剂"
+          }
+        ]
+      }
+    ],
+    "um": [
+      {
+        "tag": "饥饿度连段",
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "根据变体需求控制饱腹或饥饿状态"
+        ],
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "normal",
+            "label": "空中连"
+          },
+          {
+            "t": "sm",
+            "label": "波布林泡泡 / 喂食时间"
+          }
+        ]
+      }
+    ],
+    "fu": [
+      {
+        "tag": "通用 BnB",
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "多段投技与远程影子衔接流畅"
+        ],
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "normal",
+            "label": "空中连"
+          },
+          {
+            "t": "sm",
+            "label": "如影独行"
+          },
+          {
+            "t": "bb",
+            "label": "必杀技"
+          }
+        ]
+      }
+    ],
+    "pw": [
+      {
+        "tag": "通用 BnB",
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "防反伤对局注意控制暴击频率"
+        ],
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "normal",
+            "label": "空中连"
+          },
+          {
+            "t": "sm",
+            "label": "迦叶波加毒刺"
+          },
+          {
+            "t": "bb",
+            "label": "必杀技"
+          }
+        ]
+      }
+    ],
+    "fi": [
+      {
+        "tag": "通用 BnB",
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "可用小环尖刺配合流血，衔接时留意距离"
+        ],
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "normal",
+            "label": "空中连"
+          },
+          {
+            "t": "sm",
+            "label": "小环尖刺"
+          },
+          {
+            "t": "sm",
+            "label": "毛球"
+          }
+        ]
+      }
+    ],
+    "be": [
+      {
+        "tag": "摔投连段",
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "练习投技衔接时留意对手距离与起身时机"
+        ],
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "sm",
+            "label": "狼群发射"
+          },
+          {
+            "t": "sm",
+            "label": "苦痛之障"
+          },
+          {
+            "t": "sm",
+            "label": "狼群发射"
+          }
+        ]
+      }
+    ],
+    "ce": [
+      {
+        "tag": "指令投连段",
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "高单发倍率，适合破防与爆发"
+        ],
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "sm",
+            "label": "旋转大猩猩"
+          },
+          {
+            "t": "sm",
+            "label": "大锤投掷"
+          },
+          {
+            "t": "bb",
+            "label": "必杀技"
+          }
+        ]
+      }
+    ],
+    "pa": [
+      {
+        "tag": "泪滴连段",
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "提前铺设泪滴，并按变体技能选择引爆时机"
+        ],
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "normal",
+            "label": "空中连"
+          },
+          {
+            "t": "sm",
+            "label": "投掷汽油弹"
+          },
+          {
+            "t": "sm",
+            "label": "汽油弹触击"
+          }
+        ]
+      }
+    ]
+  },
+  "combosByVariant": {
+    "unholy": [
+      {
+        "tag": "射击接必杀练习",
+        "category": "变体练习",
+        "starter": "普攻起手",
+        "scope": "按距离调整",
+        "difficulty": 2,
+        "highlights": [
+          "练习在射击后接必杀；先在训练模式确认衔接。"
+        ],
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "sm",
+            "label": "射击",
+            "note": "确认剩余弹量"
+          },
+          {
+            "t": "bb",
+            "label": "墙角油桶",
+            "note": "按落点与距离判断时机"
+          }
+        ],
+        "video": {
+          "bilibili": "嗜血名流 黑色大丽花 连招",
+          "youtube": "Unholy Host Black Dahlia SGM combos"
+        }
+      }
+    ]
+  }
+}

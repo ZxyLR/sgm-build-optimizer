@@ -1,295 +1,3451 @@
 {
   "meta": {
-    "version": 1,
+    "version": 2,
     "updatedAt": "2026-12-05",
+    "variantsCovered": 84,
     "sources": [
-      "用户提供的升级方案（连招与配装样例）",
-      "Krazete/sgm（简体中文招式名称）"
+      "Krazete/sgm",
+      "Mattex111/sgm-roster-tracker",
+      "manual"
     ]
   },
   "combosByChar": {
     "bd": [
       {
         "tag": "通用 BnB",
-        "seq": [
-          "地面连",
-          "上挑浮空",
-          "射击",
-          "冲刺攻击",
-          "射击",
-          "两连击",
-          "射击"
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "稳定消耗弹夹并衔接必杀技"
         ],
-        "note": "稳定消耗弹夹并衔接必杀技"
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "sm",
+            "label": "射击",
+            "note": "确认弹量后再衔接"
+          },
+          {
+            "t": "cancel",
+            "label": "冲刺攻击"
+          },
+          {
+            "t": "sm",
+            "label": "射击"
+          },
+          {
+            "t": "normal",
+            "label": "两连击"
+          },
+          {
+            "t": "sm",
+            "label": "射击"
+          }
+        ],
+        "scope": "通用练习",
+        "difficulty": 1,
+        "video": {
+          "bilibili": "黑色大丽花 骷髅女孩 连招",
+          "youtube": "Black Dahlia SGM combo"
+        }
       }
     ],
     "sq": [
       {
         "tag": "通用 BnB",
-        "seq": [
-          "地面连",
-          "上挑浮空",
-          "空中连",
-          "倒地追击 (OTG)",
-          "必杀技"
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "注意留龙息充能时机"
         ],
-        "note": "注意留龙息充能时机"
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "normal",
+            "label": "空中连"
+          },
+          {
+            "t": "cancel",
+            "label": "倒地追击 (OTG)"
+          },
+          {
+            "t": "bb",
+            "label": "必杀技"
+          }
+        ]
       }
     ],
     "el": [
       {
         "tag": "通用 BnB",
-        "seq": [
-          "地面连",
-          "消除大混乱",
-          "冲刺攻击",
-          "地面连",
-          "上挑浮空",
-          "空中连"
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "练习特招后的冲刺续连"
         ],
-        "note": "练习特招后的冲刺续连"
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "sm",
+            "label": "消除大混乱"
+          },
+          {
+            "t": "cancel",
+            "label": "冲刺攻击"
+          },
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "normal",
+            "label": "空中连"
+          }
+        ]
       }
     ],
     "do": [
       {
         "tag": "通用 BnB",
-        "seq": [
-          "地面连",
-          "上挑浮空",
-          "空中连",
-          "西莉亚滑行",
-          "必杀技"
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "连段末尾衔接特招维持压制"
         ],
-        "note": "连段末尾衔接特招维持压制"
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "normal",
+            "label": "空中连"
+          },
+          {
+            "t": "sm",
+            "label": "西莉亚滑行"
+          },
+          {
+            "t": "bb",
+            "label": "必杀技"
+          }
+        ]
       }
     ],
     "bb": [
       {
         "tag": "通用 BnB",
-        "seq": [
-          "地面连",
-          "上挑浮空",
-          "空中连",
-          "黄铜指虎 / 大跨步"
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "按距离选择收尾招式"
         ],
-        "note": "按距离选择收尾招式"
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "normal",
+            "label": "空中连"
+          },
+          {
+            "t": "sm",
+            "label": "黄铜指虎 / 大跨步"
+          }
+        ]
       }
     ],
     "pe": [
       {
         "tag": "控场连段",
-        "seq": [
-          "地面连",
-          "乔治出游",
-          "冲刺拉距",
-          "砰砰砰！ / 末日将近"
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "以远程投射物压制与控场为主"
         ],
-        "note": "以远程投射物压制与控场为主"
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "sm",
+            "label": "乔治出游"
+          },
+          {
+            "t": "cancel",
+            "label": "冲刺拉距"
+          },
+          {
+            "t": "sm",
+            "label": "砰砰砰！ / 末日将近"
+          }
+        ]
       }
     ],
     "an": [
       {
         "tag": "星能连段",
-        "seq": [
-          "地面连",
-          "上挑浮空",
-          "星能开启",
-          "空中连",
-          "毁灭之柱"
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "星能期间高段数衔接特招"
         ],
-        "note": "星能期间高段数衔接特招"
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "sm",
+            "label": "星能开启"
+          },
+          {
+            "t": "normal",
+            "label": "空中连"
+          },
+          {
+            "t": "sm",
+            "label": "毁灭之柱"
+          }
+        ]
       }
     ],
     "mf": [
       {
         "tag": "无头 / 常规 BnB",
-        "seq": [
-          "地面连",
-          "上挑浮空",
-          "空中连",
-          "喵懒腰",
-          "猫挠"
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "无头模式下可考虑用猫头控制节奏"
         ],
-        "note": "无头模式下可考虑用猫头控制节奏"
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "normal",
+            "label": "空中连"
+          },
+          {
+            "t": "sm",
+            "label": "喵懒腰"
+          },
+          {
+            "t": "sm",
+            "label": "猫挠"
+          }
+        ]
       }
     ],
     "rf": [
       {
         "tag": "光束连段",
-        "seq": [
-          "地面连",
-          "上挑浮空",
-          "空中连",
-          "紫晶矿光束",
-          "必杀技"
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "中远距离用光束蹭血并安全起手"
         ],
-        "note": "中远距离用光束蹭血并安全起手"
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "normal",
+            "label": "空中连"
+          },
+          {
+            "t": "sm",
+            "label": "紫晶矿光束"
+          },
+          {
+            "t": "bb",
+            "label": "必杀技"
+          }
+        ]
       }
     ],
     "ma": [
       {
         "tag": "骷髅连段",
-        "seq": [
-          "地面连",
-          "上挑浮空",
-          "空中连",
-          "扫地",
-          "骷髅投射 / 必杀"
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "练习扫地后接骷髅招式时留意距离与时机"
         ],
-        "note": "练习扫地后接骷髅招式时留意距离与时机"
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "normal",
+            "label": "空中连"
+          },
+          {
+            "t": "cancel",
+            "label": "扫地"
+          },
+          {
+            "t": "bb",
+            "label": "骷髅投射 / 必杀"
+          }
+        ]
       }
     ],
     "va": [
       {
         "tag": "通用 BnB",
-        "seq": [
-          "地面连",
-          "上挑浮空",
-          "空中连",
-          "倒地追击",
-          "终局切口 / 抗毒剂"
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "连段稳定，易于衔接治疗或流血必杀"
         ],
-        "note": "连段稳定，易于衔接治疗或流血必杀"
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "normal",
+            "label": "空中连"
+          },
+          {
+            "t": "cancel",
+            "label": "倒地追击"
+          },
+          {
+            "t": "sm",
+            "label": "终局切口 / 抗毒剂"
+          }
+        ]
       }
     ],
     "um": [
       {
         "tag": "饥饿度连段",
-        "seq": [
-          "地面连",
-          "上挑浮空",
-          "空中连",
-          "波布林泡泡 / 喂食时间"
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "根据变体需求控制饱腹或饥饿状态"
         ],
-        "note": "根据变体需求控制饱腹或饥饿状态"
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "normal",
+            "label": "空中连"
+          },
+          {
+            "t": "sm",
+            "label": "波布林泡泡 / 喂食时间"
+          }
+        ]
       }
     ],
     "fu": [
       {
         "tag": "通用 BnB",
-        "seq": [
-          "地面连",
-          "上挑浮空",
-          "空中连",
-          "如影独行",
-          "必杀技"
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "多段投技与远程影子衔接流畅"
         ],
-        "note": "多段投技与远程影子衔接流畅"
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "normal",
+            "label": "空中连"
+          },
+          {
+            "t": "sm",
+            "label": "如影独行"
+          },
+          {
+            "t": "bb",
+            "label": "必杀技"
+          }
+        ]
       }
     ],
     "pw": [
       {
         "tag": "通用 BnB",
-        "seq": [
-          "地面连",
-          "上挑浮空",
-          "空中连",
-          "迦叶波加毒刺",
-          "必杀技"
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "防反伤对局注意控制暴击频率"
         ],
-        "note": "防反伤对局注意控制暴击频率"
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "normal",
+            "label": "空中连"
+          },
+          {
+            "t": "sm",
+            "label": "迦叶波加毒刺"
+          },
+          {
+            "t": "bb",
+            "label": "必杀技"
+          }
+        ]
       }
     ],
     "fi": [
       {
         "tag": "通用 BnB",
-        "seq": [
-          "地面连",
-          "上挑浮空",
-          "空中连",
-          "小环尖刺",
-          "毛球"
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "可用小环尖刺配合流血，衔接时留意距离"
         ],
-        "note": "可用小环尖刺配合流血，衔接时留意距离"
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "normal",
+            "label": "空中连"
+          },
+          {
+            "t": "sm",
+            "label": "小环尖刺"
+          },
+          {
+            "t": "sm",
+            "label": "毛球"
+          }
+        ]
       }
     ],
     "be": [
       {
         "tag": "摔投连段",
-        "seq": [
-          "地面连",
-          "狼群发射",
-          "苦痛之障",
-          "狼群发射"
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "练习投技衔接时留意对手距离与起身时机"
         ],
-        "note": "练习投技衔接时留意对手距离与起身时机"
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "sm",
+            "label": "狼群发射"
+          },
+          {
+            "t": "sm",
+            "label": "苦痛之障"
+          },
+          {
+            "t": "sm",
+            "label": "狼群发射"
+          }
+        ]
       }
     ],
     "ce": [
       {
         "tag": "指令投连段",
-        "seq": [
-          "地面连",
-          "旋转大猩猩",
-          "大锤投掷",
-          "必杀技"
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "高单发倍率，适合破防与爆发"
         ],
-        "note": "高单发倍率，适合破防与爆发"
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "sm",
+            "label": "旋转大猩猩"
+          },
+          {
+            "t": "sm",
+            "label": "大锤投掷"
+          },
+          {
+            "t": "bb",
+            "label": "必杀技"
+          }
+        ]
       }
     ],
     "pa": [
       {
         "tag": "泪滴连段",
-        "seq": [
-          "地面连",
-          "上挑浮空",
-          "空中连",
-          "投掷汽油弹",
-          "汽油弹触击"
+        "category": "基础连段",
+        "starter": "地面连",
+        "highlights": [
+          "提前铺设泪滴，并按变体技能选择引爆时机"
         ],
-        "note": "提前铺设泪滴，并按变体技能选择引爆时机"
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "normal",
+            "label": "空中连"
+          },
+          {
+            "t": "sm",
+            "label": "投掷汽油弹"
+          },
+          {
+            "t": "sm",
+            "label": "汽油弹触击"
+          }
+        ]
+      }
+    ]
+  },
+  "combosByVariant": {
+    "unholy": [
+      {
+        "tag": "射击接必杀练习",
+        "category": "变体练习",
+        "starter": "普攻起手",
+        "scope": "按距离调整",
+        "difficulty": 2,
+        "highlights": [
+          "练习在射击后接必杀；先在训练模式确认衔接。"
+        ],
+        "steps": [
+          {
+            "t": "normal",
+            "label": "地面连"
+          },
+          {
+            "t": "cancel",
+            "label": "上挑浮空"
+          },
+          {
+            "t": "sm",
+            "label": "射击",
+            "note": "确认剩余弹量"
+          },
+          {
+            "t": "bb",
+            "label": "墙角油桶",
+            "note": "按落点与距离判断时机"
+          }
+        ],
+        "video": {
+          "bilibili": "嗜血名流 黑色大丽花 连招",
+          "youtube": "Unholy Host Black Dahlia SGM combos"
+        }
       }
     ]
   },
   "movesetsByVariant": {
+    "mFlow": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "sq_daisy_pusher",
+          "sq_inferno_of_leviathan",
+          "sq_battle_opera",
+          "sq_draugen_punch",
+          "sq_snake_charmer"
+        ],
+        "flex": [],
+        "slotOrder": [
+          "sq_daisy_pusher",
+          "sq_inferno_of_leviathan",
+          "sq_battle_opera",
+          "sq_draugen_punch",
+          "sq_snake_charmer"
+        ]
+      },
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "sq_rage_of_the_dragon",
+          "sq_battle_opera",
+          "sq_inferno_of_leviathan",
+          "sq_snake_charmer"
+        ],
+        "flex": [
+          "sq_draugen_punch"
+        ],
+        "slotOrder": [
+          "sq_rage_of_the_dragon",
+          "sq_battle_opera",
+          "sq_inferno_of_leviathan",
+          "sq_draugen_punch",
+          "sq_snake_charmer"
+        ],
+        "alternatives": {
+          "3": [
+            "sq_drag_n_bite",
+            "sq_the_silver_chord"
+          ]
+        }
+      }
+    ],
+    "dCrypt": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "el_sekhmets_bite",
+          "el_sekhmets_fury",
+          "el_osiris_spiral",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "flex": [],
+        "slotOrder": [
+          "el_sekhmets_bite",
+          "el_sekhmets_fury",
+          "el_osiris_spiral",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ]
+      }
+    ],
+    "inDeni": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "el_khepri_sun",
+          "el_sekhmets_bite",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "flex": [
+          "el_sekhmets_fury"
+        ],
+        "slotOrder": [
+          "el_khepri_sun",
+          "el_sekhmets_bite",
+          "el_sekhmets_fury",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "alternatives": {
+          "2": [
+            "el_osiris_spiral"
+          ]
+        }
+      }
+    ],
+    "gloom": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "el_osiris_spiral",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "flex": [
+          "el_sekhmets_bite",
+          "el_burst"
+        ],
+        "slotOrder": [
+          "el_sekhmets_bite",
+          "el_burst",
+          "el_osiris_spiral",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "alternatives": {
+          "0": [
+            "el_exile_from_aaru"
+          ],
+          "1": [
+            "el_scarlet_ladies",
+            "el_upper_khat"
+          ]
+        }
+      }
+    ],
+    "bValen": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "el_osiris_spiral",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "flex": [
+          "el_khepri_sun",
+          "el_burst"
+        ],
+        "slotOrder": [
+          "el_khepri_sun",
+          "el_burst",
+          "el_osiris_spiral",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "alternatives": {
+          "0": [
+            "el_sekhmets_bite",
+            "el_exile_from_aaru"
+          ],
+          "1": [
+            "el_upper_khat"
+          ]
+        }
+      }
+    ],
+    "sViper": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "el_sekhmets_bite",
+          "el_sekhmets_fury",
+          "el_scarlet_ladies",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "flex": [],
+        "slotOrder": [
+          "el_sekhmets_bite",
+          "el_sekhmets_fury",
+          "el_scarlet_ladies",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ]
+      }
+    ],
+    "iPiece": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "el_sekhmets_bite",
+          "el_sekhmets_fury",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "flex": [
+          "el_exile_from_aaru"
+        ],
+        "slotOrder": [
+          "el_sekhmets_bite",
+          "el_sekhmets_fury",
+          "el_exile_from_aaru",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "alternatives": {
+          "2": [
+            "el_upper_khat"
+          ]
+        }
+      },
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "el_exile_from_aaru",
+          "el_upper_khat",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "flex": [
+          "el_sekhmets_bite"
+        ],
+        "slotOrder": [
+          "el_sekhmets_bite",
+          "el_exile_from_aaru",
+          "el_upper_khat",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "alternatives": {
+          "0": [
+            "el_sekhmets_fury"
+          ]
+        }
+      }
+    ],
+    "lLux": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "el_lady_of_slaughter",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "flex": [
+          "el_sekhmets_bite",
+          "el_exile_from_aaru"
+        ],
+        "slotOrder": [
+          "el_lady_of_slaughter",
+          "el_sekhmets_bite",
+          "el_exile_from_aaru",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "alternatives": {
+          "1": [
+            "el_sekhmets_fury"
+          ],
+          "2": [
+            "el_scarlet_ladies"
+          ]
+        }
+      }
+    ],
+    "dInterv": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "el_sekhmets_bite",
+          "el_sekhmets_fury",
+          "el_osiris_spiral",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "flex": [],
+        "slotOrder": [
+          "el_sekhmets_bite",
+          "el_sekhmets_fury",
+          "el_osiris_spiral",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ]
+      }
+    ],
+    "bBath": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "el_sekhmets_bite",
+          "el_sekhmets_fury",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "flex": [
+          "el_sekhmets_turn"
+        ],
+        "slotOrder": [
+          "el_sekhmets_bite",
+          "el_sekhmets_fury",
+          "el_sekhmets_turn",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "alternatives": {
+          "2": [
+            "el_osiris_spiral"
+          ]
+        }
+      }
+    ],
+    "rVelvet": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "el_sekhmets_bite",
+          "el_exile_from_aaru",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "flex": [
+          "el_upper_khat"
+        ],
+        "slotOrder": [
+          "el_sekhmets_bite",
+          "el_exile_from_aaru",
+          "el_upper_khat",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "alternatives": {
+          "2": [
+            "el_osiris_spiral"
+          ]
+        }
+      }
+    ],
+    "dNaire": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "el_sekhmets_bite",
+          "el_sekhmets_fury",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "flex": [
+          "el_khepri_sun"
+        ],
+        "slotOrder": [
+          "el_sekhmets_bite",
+          "el_sekhmets_fury",
+          "el_khepri_sun",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "alternatives": {
+          "2": [
+            "el_osiris_spiral"
+          ]
+        }
+      }
+    ],
+    "sOut": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "el_sekhmets_bite",
+          "el_sekhmets_fury",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "flex": [
+          "el_khepri_sun"
+        ],
+        "slotOrder": [
+          "el_sekhmets_bite",
+          "el_sekhmets_fury",
+          "el_khepri_sun",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "alternatives": {
+          "2": [
+            "el_osiris_spiral"
+          ]
+        }
+      },
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "el_exile_from_aaru",
+          "el_upper_khat",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "flex": [
+          "el_sekhmets_bite"
+        ],
+        "slotOrder": [
+          "el_sekhmets_bite",
+          "el_exile_from_aaru",
+          "el_upper_khat",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "alternatives": {
+          "0": [
+            "el_osiris_spiral"
+          ]
+        }
+      }
+    ],
+    "Draccy": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "el_sekhmets_bite",
+          "el_osiris_spiral",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "flex": [
+          "el_sekhmets_fury"
+        ],
+        "slotOrder": [
+          "el_sekhmets_bite",
+          "el_sekhmets_fury",
+          "el_osiris_spiral",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "alternatives": {
+          "1": [
+            "el_khepri_sun",
+            "el_dive_of_horus"
+          ]
+        }
+      }
+    ],
+    "mDear": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "el_sekhmets_bite",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "flex": [
+          "el_lady_of_slaughter",
+          "el_scarlet_ladies"
+        ],
+        "slotOrder": [
+          "el_lady_of_slaughter",
+          "el_sekhmets_bite",
+          "el_scarlet_ladies",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "alternatives": {
+          "0": [
+            "el_khepri_sun"
+          ],
+          "2": [
+            "el_burst"
+          ]
+        }
+      }
+    ],
+    "kTime": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "el_sekhmets_fury",
+          "el_sekhmets_bite",
+          "el_khepri_sun",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "flex": [],
+        "slotOrder": [
+          "el_sekhmets_fury",
+          "el_sekhmets_bite",
+          "el_khepri_sun",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ]
+      }
+    ],
+    "pIcon": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "el_sekhmets_bite",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "flex": [
+          "el_sekhmets_fury",
+          "el_upper_khat"
+        ],
+        "slotOrder": [
+          "el_sekhmets_bite",
+          "el_sekhmets_fury",
+          "el_upper_khat",
+          "el_chaos_banish",
+          "el_weight_of_anubis"
+        ],
+        "alternatives": {
+          "1": [
+            "el_sekhmets_turn",
+            "el_exile_from_aaru"
+          ],
+          "2": [
+            "el_osiris_spiral"
+          ]
+        }
+      }
+    ],
+    "sWitch": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "do_catellite_lives",
+          "do_bandwagon_rushdown",
+          "do_beast_of_gehenna",
+          "do_cilia_slide",
+          "do_bogus_buzzard"
+        ],
+        "flex": [],
+        "slotOrder": [
+          "do_catellite_lives",
+          "do_bandwagon_rushdown",
+          "do_beast_of_gehenna",
+          "do_cilia_slide",
+          "do_bogus_buzzard"
+        ]
+      },
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "do_catellite_lives",
+          "do_bandwagon_rushdown",
+          "do_cilia_slide",
+          "do_bogus_buzzard",
+          "do_hornet_bomber"
+        ],
+        "flex": [],
+        "slotOrder": [
+          "do_catellite_lives",
+          "do_bandwagon_rushdown",
+          "do_cilia_slide",
+          "do_bogus_buzzard",
+          "do_hornet_bomber"
+        ]
+      },
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "do_megalith_array",
+          "do_bandwagon_rushdown",
+          "do_cilia_slide",
+          "do_bogus_buzzard",
+          "do_hornet_bomber"
+        ],
+        "flex": [],
+        "slotOrder": [
+          "do_megalith_array",
+          "do_bandwagon_rushdown",
+          "do_cilia_slide",
+          "do_bogus_buzzard",
+          "do_hornet_bomber"
+        ]
+      },
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "do_bandwagon_rushdown",
+          "do_gun_blades",
+          "do_beast_of_gehenna",
+          "do_cilia_slide",
+          "do_luger_replica"
+        ],
+        "flex": [],
+        "slotOrder": [
+          "do_bandwagon_rushdown",
+          "do_gun_blades",
+          "do_beast_of_gehenna",
+          "do_cilia_slide",
+          "do_luger_replica"
+        ]
+      }
+    ],
+    "NBrakes": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "do_megalith_array",
+          "do_bandwagon_rushdown",
+          "do_catellite_lives",
+          "do_cilia_slide"
+        ],
+        "flex": [
+          "do_bogus_buzzard"
+        ],
+        "slotOrder": [
+          "do_megalith_array",
+          "do_bandwagon_rushdown",
+          "do_catellite_lives",
+          "do_cilia_slide",
+          "do_bogus_buzzard"
+        ],
+        "alternatives": {
+          "4": [
+            "do_hornet_bomber",
+            "do_luger_replica"
+          ]
+        }
+      },
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "do_megalith_array",
+          "do_bandwagon_rushdown",
+          "do_cilia_slide",
+          "do_bogus_buzzard"
+        ],
+        "flex": [
+          "do_hornet_bomber"
+        ],
+        "slotOrder": [
+          "do_megalith_array",
+          "do_bandwagon_rushdown",
+          "do_cilia_slide",
+          "do_bogus_buzzard",
+          "do_hornet_bomber"
+        ],
+        "alternatives": {
+          "4": [
+            "do_luger_replica"
+          ]
+        }
+      }
+    ],
+    "oUp": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "bb_beat_extend",
+          "bb_super_sonic_jazz",
+          "bb_cymbal_clash",
+          "bb_giant_step"
+        ],
+        "flex": [
+          "bb_tympani_drive"
+        ],
+        "slotOrder": [
+          "bb_tympani_drive",
+          "bb_beat_extend",
+          "bb_super_sonic_jazz",
+          "bb_cymbal_clash",
+          "bb_giant_step"
+        ],
+        "alternatives": {
+          "0": [
+            "bb_strike_up_the_band"
+          ]
+        }
+      }
+    ],
+    "sGold": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "pe_deadly_airport",
+          "pe_argus_agony",
+          "pe_impending_doom"
+        ],
+        "flex": [
+          "pe_bang_bang_bang",
+          "pe_bang_bang_bang"
+        ],
+        "slotOrder": [
+          "pe_deadly_airport",
+          "pe_argus_agony",
+          "pe_impending_doom",
+          "pe_bang_bang_bang",
+          "pe_bang_bang_bang"
+        ],
+        "alternatives": {
+          "3": [
+            "pe_bandwagon_rushdown"
+          ],
+          "4": [
+            "pe_hi_hi_birdie"
+          ]
+        }
+      }
+    ],
+    "iFluencer": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "pe_deadly_airport",
+          "pe_bandwagon_rushdown",
+          "pe_impending_doom",
+          "pe_bang_bang_bang",
+          "pe_boxcar_george"
+        ],
+        "flex": [],
+        "slotOrder": [
+          "pe_deadly_airport",
+          "pe_bandwagon_rushdown",
+          "pe_impending_doom",
+          "pe_bang_bang_bang",
+          "pe_boxcar_george"
+        ]
+      }
+    ],
+    "solar": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "an_photo_bop",
+          "an_sagan_beam",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "flex": [
+          "an_pillar_of_creation"
+        ],
+        "slotOrder": [
+          "an_photo_bop",
+          "an_sagan_beam",
+          "an_pillar_of_creation",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "alternatives": {
+          "2": [
+            "an_destruction_pillar"
+          ]
+        }
+      }
+    ],
+    "starC": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "an_sagan_beam",
+          "an_pillar_of_creation",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "flex": [
+          "an_gravity_slingshot"
+        ],
+        "slotOrder": [
+          "an_sagan_beam",
+          "an_pillar_of_creation",
+          "an_gravity_slingshot",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "alternatives": {
+          "2": [
+            "an_photo_bop"
+          ]
+        }
+      }
+    ],
+    "triple": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "flex": [
+          "an_sagan_beam",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "slotOrder": [
+          "an_sagan_beam",
+          "an_destruction_pillar",
+          "an_destruction_pillar",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "alternatives": {
+          "0": [
+            "an_photo_bop"
+          ],
+          "1": [
+            "an_photo_bop"
+          ],
+          "4": [
+            "an_saturn_slash"
+          ]
+        }
+      }
+    ],
+    "ninja": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "an_sagan_beam",
+          "an_pillar_of_creation",
+          "an_gravity_slingshot",
+          "an_crescent_cut",
+          "an_crescent_cut"
+        ],
+        "flex": [],
+        "slotOrder": [
+          "an_sagan_beam",
+          "an_pillar_of_creation",
+          "an_gravity_slingshot",
+          "an_crescent_cut",
+          "an_crescent_cut"
+        ]
+      },
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "an_sagan_beam",
+          "an_pillar_of_creation",
+          "an_destruction_pillar"
+        ],
+        "flex": [
+          "an_gravity_slingshot",
+          "an_destruction_pillar"
+        ],
+        "slotOrder": [
+          "an_sagan_beam",
+          "an_pillar_of_creation",
+          "an_gravity_slingshot",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "alternatives": {
+          "2": [
+            "an_destruction_pillar"
+          ],
+          "4": [
+            "an_crescent_cut"
+          ]
+        }
+      }
+    ],
+    "mMercury": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "an_sagan_beam",
+          "an_gravity_slingshot",
+          "an_pillar_of_creation",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "flex": [],
+        "slotOrder": [
+          "an_sagan_beam",
+          "an_gravity_slingshot",
+          "an_pillar_of_creation",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ]
+      }
+    ],
+    "galaxy": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "an_sagan_beam",
+          "an_destruction_pillar",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "flex": [
+          "an_gravity_slingshot"
+        ],
+        "slotOrder": [
+          "an_sagan_beam",
+          "an_gravity_slingshot",
+          "an_destruction_pillar",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "alternatives": {
+          "1": [
+            "an_photo_bop"
+          ]
+        }
+      }
+    ],
+    "aWond": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "an_sagan_beam",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "flex": [
+          "an_pillar_of_creation",
+          "an_destruction_pillar"
+        ],
+        "slotOrder": [
+          "an_sagan_beam",
+          "an_pillar_of_creation",
+          "an_destruction_pillar",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "alternatives": {
+          "1": [
+            "an_gravity_slingshot"
+          ],
+          "4": [
+            "an_crescent_cut"
+          ]
+        }
+      }
+    ],
+    "rForce": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "an_sagan_beam",
+          "an_destruction_pillar",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "flex": [
+          "an_pillar_of_creation"
+        ],
+        "slotOrder": [
+          "an_sagan_beam",
+          "an_pillar_of_creation",
+          "an_destruction_pillar",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "alternatives": {
+          "1": [
+            "an_gravity_slingshot"
+          ]
+        }
+      }
+    ],
+    "hero": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "an_sagan_beam",
+          "an_gravity_slingshot"
+        ],
+        "flex": [
+          "an_photo_bop",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "slotOrder": [
+          "an_sagan_beam",
+          "an_gravity_slingshot",
+          "an_photo_bop",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "alternatives": {
+          "2": [
+            "an_pillar_of_creation"
+          ],
+          "3": [
+            "an_re_entry"
+          ],
+          "4": [
+            "an_reflection_nebula"
+          ]
+        }
+      }
+    ],
+    "aTeen": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "an_sagan_beam",
+          "an_gravity_slingshot",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "flex": [
+          "an_pillar_of_creation"
+        ],
+        "slotOrder": [
+          "an_sagan_beam",
+          "an_gravity_slingshot",
+          "an_pillar_of_creation",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "alternatives": {
+          "2": [
+            "an_destruction_pillar"
+          ]
+        }
+      }
+    ],
+    "mGirl": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "an_sagan_beam",
+          "an_destruction_pillar",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "flex": [
+          "an_pillar_of_creation"
+        ],
+        "slotOrder": [
+          "an_sagan_beam",
+          "an_pillar_of_creation",
+          "an_destruction_pillar",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "alternatives": {
+          "1": [
+            "an_gravity_slingshot"
+          ]
+        }
+      }
+    ],
+    "dDefier": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "an_sagan_beam",
+          "an_destruction_pillar",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "flex": [
+          "an_pillar_of_creation"
+        ],
+        "slotOrder": [
+          "an_sagan_beam",
+          "an_pillar_of_creation",
+          "an_destruction_pillar",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "alternatives": {
+          "1": [
+            "an_gravity_slingshot"
+          ]
+        }
+      }
+    ],
+    "sRose": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "flex": [
+          "an_sagan_beam",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "slotOrder": [
+          "an_sagan_beam",
+          "an_destruction_pillar",
+          "an_destruction_pillar",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "alternatives": {
+          "0": [
+            "an_photo_bop"
+          ],
+          "1": [
+            "an_photo_bop"
+          ],
+          "4": [
+            "an_saturn_slash"
+          ]
+        }
+      }
+    ],
+    "sShine": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "an_sagan_beam",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "flex": [
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "slotOrder": [
+          "an_sagan_beam",
+          "an_destruction_pillar",
+          "an_destruction_pillar",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "alternatives": {
+          "1": [
+            "an_pillar_of_creation"
+          ],
+          "4": [
+            "an_saturn_slash"
+          ]
+        }
+      }
+    ],
+    "model": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "an_photo_bop",
+          "an_gravity_slingshot",
+          "an_sagan_beam",
+          "an_burst",
+          "an_destruction_pillar"
+        ],
+        "flex": [],
+        "slotOrder": [
+          "an_photo_bop",
+          "an_gravity_slingshot",
+          "an_sagan_beam",
+          "an_burst",
+          "an_destruction_pillar"
+        ]
+      }
+    ],
+    "sBound": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "an_sagan_beam",
+          "an_pillar_of_creation",
+          "an_saturn_slash",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "flex": [],
+        "slotOrder": [
+          "an_sagan_beam",
+          "an_pillar_of_creation",
+          "an_saturn_slash",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ]
+      }
+    ],
+    "heat": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "an_sagan_beam",
+          "an_destruction_pillar",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "flex": [
+          "an_pillar_of_creation"
+        ],
+        "slotOrder": [
+          "an_sagan_beam",
+          "an_pillar_of_creation",
+          "an_destruction_pillar",
+          "an_destruction_pillar",
+          "an_destruction_pillar"
+        ],
+        "alternatives": {
+          "1": [
+            "an_gravity_slingshot"
+          ]
+        }
+      }
+    ],
+    "purr": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "rf_fidget_spin",
+          "rf_catastrophe_cannon_alpha",
+          "rf_magnetic_trap",
+          "rf_catastrophe_cannon_omega"
+        ],
+        "flex": [
+          "rf_assault_battery"
+        ],
+        "slotOrder": [
+          "rf_fidget_spin",
+          "rf_catastrophe_cannon_alpha",
+          "rf_assault_battery",
+          "rf_magnetic_trap",
+          "rf_catastrophe_cannon_omega"
+        ],
+        "alternatives": {
+          "2": [
+            "rf_circuit_breaker"
+          ]
+        }
+      }
+    ],
+    "dExposure": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "rf_catastrophe_cannon_omega",
+          "rf_phaser_burn",
+          "rf_theonite_beam",
+          "rf_theonite_beam"
+        ],
+        "flex": [
+          "rf_catastrophe_cannon_alpha"
+        ],
+        "slotOrder": [
+          "rf_catastrophe_cannon_omega",
+          "rf_catastrophe_cannon_alpha",
+          "rf_phaser_burn",
+          "rf_theonite_beam",
+          "rf_theonite_beam"
+        ],
+        "alternatives": {
+          "1": [
+            "rf_variable_cutter",
+            "rf_phaser_burn"
+          ]
+        }
+      }
+    ],
+    "pTech": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "va_countervenom_sedative",
+          "va_laryngectomy",
+          "va_checkmate_incision",
+          "va_dead_cross"
+        ],
+        "flex": [
+          "va_countervenom_paralysis"
+        ],
+        "slotOrder": [
+          "va_countervenom_sedative",
+          "va_countervenom_paralysis",
+          "va_laryngectomy",
+          "va_checkmate_incision",
+          "va_dead_cross"
+        ],
+        "alternatives": {
+          "1": [
+            "va_countervenom_detox"
+          ]
+        }
+      }
+    ],
+    "wunderKind": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "um_hungern_rush",
+          "um_projection_lens",
+          "um_tongue_twister"
+        ],
+        "flex": [
+          "um_salt_grinder",
+          "um_acid_reflux"
+        ],
+        "slotOrder": [
+          "um_salt_grinder",
+          "um_hungern_rush",
+          "um_projection_lens",
+          "um_tongue_twister",
+          "um_acid_reflux"
+        ],
+        "alternatives": {
+          "0": [
+            "um_bobblin_bubble"
+          ],
+          "4": [
+            "um_feeding_time"
+          ]
+        }
+      }
+    ],
+    "fullSail": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "um_bobblin_bubble",
+          "um_bobblin_bubble",
+          "um_tongue_twister"
+        ],
+        "flex": [
+          "um_salt_grinder",
+          "um_acid_reflux"
+        ],
+        "slotOrder": [
+          "um_salt_grinder",
+          "um_bobblin_bubble",
+          "um_bobblin_bubble",
+          "um_tongue_twister",
+          "um_acid_reflux"
+        ],
+        "alternatives": {
+          "0": [
+            "um_bobblin_bubble"
+          ],
+          "4": [
+            "um_feeding_time"
+          ]
+        }
+      }
+    ],
+    "rain": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "fu_drill_of_my_dreams",
+          "fu_forever_a_clone",
+          "fu_lobs_of_love",
+          "fu_lobs_of_love"
+        ],
+        "flex": [
+          "fu_twice_shy"
+        ],
+        "slotOrder": [
+          "fu_twice_shy",
+          "fu_drill_of_my_dreams",
+          "fu_forever_a_clone",
+          "fu_lobs_of_love",
+          "fu_lobs_of_love"
+        ],
+        "alternatives": {
+          "0": [
+            "fu_inevitable_snuggle"
+          ]
+        }
+      }
+    ],
+    "fTrap": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "pw_buer_overdrive",
+          "pw_death_crawl"
+        ],
+        "flex": [
+          "pw_fracture_reaper",
+          "pw_pinion_dash",
+          "pw_pinion_dash"
+        ],
+        "slotOrder": [
+          "pw_buer_overdrive",
+          "pw_fracture_reaper",
+          "pw_death_crawl",
+          "pw_pinion_dash",
+          "pw_pinion_dash"
+        ],
+        "alternatives": {
+          "1": [
+            "pw_buer_thresher"
+          ],
+          "3": [
+            "pw_gae_bolga_stinger"
+          ],
+          "4": [
+            "pw_gae_bolga_stinger",
+            "pw_snapdragon"
+          ]
+        }
+      }
+    ],
+    "sTipper": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "fi_drill_tempered",
+          "fi_widows_peak",
+          "fi_ringlet_spike",
+          "fi_ringlet_spike",
+          "fi_ringlet_spike"
+        ],
+        "flex": [],
+        "slotOrder": [
+          "fi_drill_tempered",
+          "fi_widows_peak",
+          "fi_ringlet_spike",
+          "fi_ringlet_spike",
+          "fi_ringlet_spike"
+        ]
+      }
+    ],
+    "sGiver": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "ce_grab_bag",
+          "ce_diamond_drop",
+          "ce_merry_go_rilla",
+          "ce_cerecopter"
+        ],
+        "flex": [
+          "ce_hammer_toss"
+        ],
+        "slotOrder": [
+          "ce_grab_bag",
+          "ce_diamond_drop",
+          "ce_merry_go_rilla",
+          "ce_cerecopter",
+          "ce_hammer_toss"
+        ],
+        "alternatives": {
+          "4": [
+            "ce_pummel_horse"
+          ]
+        }
+      }
+    ],
+    "bRina": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "ce_diamond_drop",
+          "ce_diamonds_are_forever",
+          "ce_merry_go_rilla",
+          "ce_battle_butt",
+          "ce_cerecopter"
+        ],
+        "flex": [],
+        "slotOrder": [
+          "ce_diamond_drop",
+          "ce_diamonds_are_forever",
+          "ce_merry_go_rilla",
+          "ce_battle_butt",
+          "ce_cerecopter"
+        ]
+      }
+    ],
+    "hHanded": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "ce_diamond_drop",
+          "ce_diamonds_are_forever",
+          "ce_merry_go_rilla",
+          "ce_battle_butt"
+        ],
+        "flex": [
+          "ce_hammer_toss"
+        ],
+        "slotOrder": [
+          "ce_diamond_drop",
+          "ce_diamonds_are_forever",
+          "ce_hammer_toss",
+          "ce_merry_go_rilla",
+          "ce_battle_butt"
+        ],
+        "alternatives": {
+          "2": [
+            "ce_merry_go_rilla"
+          ]
+        }
+      }
+    ],
+    "hReign": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "pa_inferno_brigade",
+          "pa_napalm_shot",
+          "pa_ba_illement",
+          "pa_egret_call"
+        ],
+        "flex": [
+          "pa_silent_scope"
+        ],
+        "slotOrder": [
+          "pa_inferno_brigade",
+          "pa_silent_scope",
+          "pa_napalm_shot",
+          "pa_ba_illement",
+          "pa_egret_call"
+        ],
+        "alternatives": {
+          "1": [
+            "pa_motor_brigade"
+          ]
+        }
+      }
+    ],
+    "shelt": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "pa_canopy_bounce",
+          "pa_napalm_shot",
+          "pa_egret_call",
+          "pa_ba_illement"
+        ],
+        "flex": [
+          "pa_silent_scope"
+        ],
+        "slotOrder": [
+          "pa_canopy_bounce",
+          "pa_silent_scope",
+          "pa_napalm_shot",
+          "pa_egret_call",
+          "pa_ba_illement"
+        ],
+        "alternatives": {
+          "1": [
+            "pa_motor_brigade"
+          ]
+        }
+      }
+    ],
+    "dProne": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "pa_canopy_bounce",
+          "pa_napalm_shot",
+          "pa_ba_illement",
+          "pa_egret_call"
+        ],
+        "flex": [
+          "pa_silent_scope"
+        ],
+        "slotOrder": [
+          "pa_canopy_bounce",
+          "pa_silent_scope",
+          "pa_napalm_shot",
+          "pa_ba_illement",
+          "pa_egret_call"
+        ],
+        "alternatives": {
+          "1": [
+            "pa_motor_brigade"
+          ]
+        }
+      },
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "pa_canopy_bounce",
+          "pa_napalm_shot",
+          "pa_ba_illement"
+        ],
+        "flex": [
+          "pa_silent_scope",
+          "pa_napalm_toss"
+        ],
+        "slotOrder": [
+          "pa_canopy_bounce",
+          "pa_silent_scope",
+          "pa_napalm_toss",
+          "pa_napalm_shot",
+          "pa_ba_illement"
+        ],
+        "alternatives": {
+          "1": [
+            "pa_motor_brigade"
+          ],
+          "2": [
+            "pa_motor_brigade"
+          ]
+        }
+      }
+    ],
+    "iLeague": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "pa_napalm_shot",
+          "pa_napalm_shot",
+          "pa_ba_illement",
+          "pa_egret_call"
+        ],
+        "flex": [
+          "pa_silent_scope"
+        ],
+        "slotOrder": [
+          "pa_silent_scope",
+          "pa_napalm_shot",
+          "pa_napalm_shot",
+          "pa_ba_illement",
+          "pa_egret_call"
+        ],
+        "alternatives": {
+          "0": [
+            "pa_motor_brigade"
+          ]
+        }
+      },
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "pa_motor_brigade",
+          "pa_silent_scope",
+          "pa_napalm_shot",
+          "pa_napalm_shot",
+          "pa_ba_illement"
+        ],
+        "flex": [],
+        "slotOrder": [
+          "pa_motor_brigade",
+          "pa_silent_scope",
+          "pa_napalm_shot",
+          "pa_napalm_shot",
+          "pa_ba_illement"
+        ]
+      }
+    ],
+    "sOps": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "pa_canopy_bounce",
+          "pa_napalm_shot",
+          "pa_ba_illement",
+          "pa_egret_call"
+        ],
+        "flex": [
+          "pa_silent_scope"
+        ],
+        "slotOrder": [
+          "pa_canopy_bounce",
+          "pa_silent_scope",
+          "pa_napalm_shot",
+          "pa_ba_illement",
+          "pa_egret_call"
+        ],
+        "alternatives": {
+          "1": [
+            "pa_motor_brigade"
+          ]
+        }
+      },
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "pa_canopy_bounce",
+          "pa_napalm_shot",
+          "pa_ba_illement"
+        ],
+        "flex": [
+          "pa_silent_scope",
+          "pa_napalm_toss"
+        ],
+        "slotOrder": [
+          "pa_canopy_bounce",
+          "pa_silent_scope",
+          "pa_napalm_toss",
+          "pa_napalm_shot",
+          "pa_ba_illement"
+        ],
+        "alternatives": {
+          "1": [
+            "pa_motor_brigade"
+          ],
+          "2": [
+            "pa_motor_brigade"
+          ]
+        }
+      }
+    ],
+    "nEgrets": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "pa_canopy_bounce",
+          "pa_napalm_shot",
+          "pa_ba_illement",
+          "pa_egret_call"
+        ],
+        "flex": [
+          "pa_silent_scope"
+        ],
+        "slotOrder": [
+          "pa_canopy_bounce",
+          "pa_silent_scope",
+          "pa_napalm_shot",
+          "pa_ba_illement",
+          "pa_egret_call"
+        ],
+        "alternatives": {
+          "1": [
+            "pa_motor_brigade"
+          ]
+        }
+      }
+    ],
+    "pPride": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "pa_canopy_bounce",
+          "pa_napalm_shot",
+          "pa_ba_illement",
+          "pa_egret_call"
+        ],
+        "flex": [
+          "pa_silent_scope"
+        ],
+        "slotOrder": [
+          "pa_canopy_bounce",
+          "pa_silent_scope",
+          "pa_napalm_shot",
+          "pa_ba_illement",
+          "pa_egret_call"
+        ],
+        "alternatives": {
+          "1": [
+            "pa_motor_brigade"
+          ]
+        }
+      },
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "pa_canopy_bounce",
+          "pa_napalm_shot",
+          "pa_ba_illement"
+        ],
+        "flex": [
+          "pa_motor_brigade",
+          "pa_banishment"
+        ],
+        "slotOrder": [
+          "pa_canopy_bounce",
+          "pa_motor_brigade",
+          "pa_banishment",
+          "pa_napalm_shot",
+          "pa_ba_illement"
+        ],
+        "alternatives": {
+          "1": [
+            "pa_inferno_brigade"
+          ],
+          "2": [
+            "pa_inferno_brigade"
+          ]
+        }
+      }
+    ],
+    "iDom": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "pa_inferno_brigade",
+          "pa_canopy_bounce",
+          "pa_napalm_shot",
+          "pa_ba_illement"
+        ],
+        "flex": [
+          "pa_egret_call"
+        ],
+        "slotOrder": [
+          "pa_inferno_brigade",
+          "pa_canopy_bounce",
+          "pa_napalm_shot",
+          "pa_egret_call",
+          "pa_ba_illement"
+        ],
+        "alternatives": {
+          "3": [
+            "pa_motor_brigade"
+          ]
+        }
+      }
+    ],
+    "hRuler": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "pa_napalm_shot",
+          "pa_napalm_trigger",
+          "pa_ba_illement"
+        ],
+        "flex": [
+          "pa_canopy_bounce",
+          "pa_silent_scope"
+        ],
+        "slotOrder": [
+          "pa_canopy_bounce",
+          "pa_silent_scope",
+          "pa_napalm_shot",
+          "pa_napalm_trigger",
+          "pa_ba_illement"
+        ],
+        "alternatives": {
+          "0": [
+            "pa_silent_scope"
+          ],
+          "1": [
+            "pa_motor_brigade"
+          ]
+        }
+      }
+    ],
+    "sCross": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "pa_canopy_bounce",
+          "pa_napalm_shot",
+          "pa_ba_illement",
+          "pa_egret_call"
+        ],
+        "flex": [
+          "pa_silent_scope"
+        ],
+        "slotOrder": [
+          "pa_canopy_bounce",
+          "pa_silent_scope",
+          "pa_napalm_shot",
+          "pa_ba_illement",
+          "pa_egret_call"
+        ],
+        "alternatives": {
+          "1": [
+            "pa_motor_brigade"
+          ]
+        }
+      }
+    ],
+    "rBlonde": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "pa_canopy_bounce",
+          "pa_napalm_shot",
+          "pa_ba_illement",
+          "pa_egret_call"
+        ],
+        "flex": [
+          "pa_silent_scope"
+        ],
+        "slotOrder": [
+          "pa_canopy_bounce",
+          "pa_silent_scope",
+          "pa_napalm_shot",
+          "pa_ba_illement",
+          "pa_egret_call"
+        ],
+        "alternatives": {
+          "1": [
+            "pa_motor_brigade"
+          ]
+        }
+      }
+    ],
+    "bigSister": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "pa_napalm_shot",
+          "pa_napalm_trigger"
+        ],
+        "flex": [
+          "pa_inferno_brigade",
+          "pa_canopy_bounce",
+          "pa_ba_illement"
+        ],
+        "slotOrder": [
+          "pa_inferno_brigade",
+          "pa_canopy_bounce",
+          "pa_napalm_shot",
+          "pa_napalm_trigger",
+          "pa_ba_illement"
+        ],
+        "alternatives": {
+          "0": [
+            "pa_motor_brigade"
+          ],
+          "1": [
+            "pa_silent_scope"
+          ],
+          "4": [
+            "pa_egret_call"
+          ]
+        }
+      },
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "pa_napalm_shot",
+          "pa_napalm_trigger",
+          "pa_ba_illement"
+        ],
+        "flex": [
+          "pa_inferno_brigade",
+          "pa_napalm_toss"
+        ],
+        "slotOrder": [
+          "pa_inferno_brigade",
+          "pa_napalm_shot",
+          "pa_napalm_trigger",
+          "pa_ba_illement",
+          "pa_napalm_toss"
+        ],
+        "alternatives": {
+          "0": [
+            "pa_canopy_bounce",
+            "pa_silent_scope"
+          ],
+          "4": [
+            "pa_egret_call"
+          ]
+        }
+      }
+    ],
+    "prime": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "pa_canopy_bounce",
+          "pa_napalm_shot",
+          "pa_ba_illement",
+          "pa_egret_call"
+        ],
+        "flex": [
+          "pa_silent_scope"
+        ],
+        "slotOrder": [
+          "pa_canopy_bounce",
+          "pa_silent_scope",
+          "pa_napalm_shot",
+          "pa_ba_illement",
+          "pa_egret_call"
+        ],
+        "alternatives": {
+          "1": [
+            "pa_motor_brigade"
+          ]
+        }
+      }
+    ],
+    "sSalt": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "pa_canopy_bounce",
+          "pa_napalm_shot",
+          "pa_ba_illement",
+          "pa_egret_call"
+        ],
+        "flex": [
+          "pa_egret_call"
+        ],
+        "slotOrder": [
+          "pa_canopy_bounce",
+          "pa_egret_call",
+          "pa_napalm_shot",
+          "pa_ba_illement",
+          "pa_egret_call"
+        ],
+        "alternatives": {
+          "1": [
+            "pa_motor_brigade"
+          ]
+        }
+      },
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "pa_canopy_bounce",
+          "pa_napalm_shot",
+          "pa_napalm_trigger",
+          "pa_ba_illement"
+        ],
+        "flex": [
+          "pa_silent_scope"
+        ],
+        "slotOrder": [
+          "pa_canopy_bounce",
+          "pa_silent_scope",
+          "pa_napalm_shot",
+          "pa_napalm_trigger",
+          "pa_ba_illement"
+        ],
+        "alternatives": {
+          "1": [
+            "pa_motor_brigade"
+          ]
+        }
+      }
+    ],
+    "bShell": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "pa_canopy_bounce",
+          "pa_napalm_shot",
+          "pa_napalm_trigger",
+          "pa_ba_illement"
+        ],
+        "flex": [
+          "pa_inferno_brigade"
+        ],
+        "slotOrder": [
+          "pa_inferno_brigade",
+          "pa_canopy_bounce",
+          "pa_napalm_shot",
+          "pa_napalm_trigger",
+          "pa_ba_illement"
+        ],
+        "alternatives": {
+          "0": [
+            "pa_motor_brigade"
+          ]
+        }
+      }
+    ],
+    "wBorne": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "pa_inferno_brigade",
+          "pa_napalm_shot",
+          "pa_ba_illement"
+        ],
+        "flex": [
+          "pa_canopy_bounce",
+          "pa_egret_call"
+        ],
+        "slotOrder": [
+          "pa_inferno_brigade",
+          "pa_canopy_bounce",
+          "pa_napalm_shot",
+          "pa_egret_call",
+          "pa_ba_illement"
+        ],
+        "alternatives": {
+          "1": [
+            "pa_motor_brigade"
+          ],
+          "3": [
+            "pa_napalm_shot"
+          ]
+        }
+      }
+    ],
+    "rGing": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "pa_canopy_bounce",
+          "pa_napalm_shot",
+          "pa_ba_illement",
+          "pa_egret_call"
+        ],
+        "flex": [
+          "pa_silent_scope"
+        ],
+        "slotOrder": [
+          "pa_canopy_bounce",
+          "pa_silent_scope",
+          "pa_napalm_shot",
+          "pa_ba_illement",
+          "pa_egret_call"
+        ],
+        "alternatives": {
+          "1": [
+            "pa_motor_brigade"
+          ]
+        }
+      }
+    ],
+    "bBelle": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "pa_napalm_shot",
+          "pa_ba_illement",
+          "pa_egret_call"
+        ],
+        "flex": [
+          "pa_inferno_brigade",
+          "pa_silent_scope"
+        ],
+        "slotOrder": [
+          "pa_inferno_brigade",
+          "pa_silent_scope",
+          "pa_napalm_shot",
+          "pa_ba_illement",
+          "pa_egret_call"
+        ],
+        "alternatives": {
+          "0": [
+            "pa_motor_brigade"
+          ],
+          "1": [
+            "pa_canopy_bounce"
+          ]
+        }
+      }
+    ],
+    "trigger": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "bd_medici_mousetrap",
+          "bd_empower",
+          "bd_last_call"
+        ],
+        "flex": [
+          "bd_death_pendulum",
+          "bd_door_mat"
+        ],
+        "slotOrder": [
+          "bd_medici_mousetrap",
+          "bd_death_pendulum",
+          "bd_empower",
+          "bd_door_mat",
+          "bd_last_call"
+        ],
+        "alternatives": {
+          "1": [
+            "bd_onslaught"
+          ],
+          "3": [
+            "bd_stage_hazard"
+          ]
+        }
+      }
+    ],
+    "goldG": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "bd_medici_mousetrap",
+          "bd_tea_slip",
+          "bd_empower"
+        ],
+        "flex": [
+          "bd_girls_night",
+          "bd_parting_gift"
+        ],
+        "slotOrder": [
+          "bd_medici_mousetrap",
+          "bd_tea_slip",
+          "bd_empower",
+          "bd_girls_night",
+          "bd_parting_gift"
+        ],
+        "alternatives": {
+          "3": [
+            "bd_stage_hazard"
+          ],
+          "4": [
+            "bd_last_call"
+          ]
+        }
+      }
+    ],
+    "lethalW": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "bd_medici_mousetrap",
+          "bd_death_pendulum",
+          "bd_empower",
+          "bd_last_call"
+        ],
+        "flex": [
+          "bd_door_mat"
+        ],
+        "slotOrder": [
+          "bd_medici_mousetrap",
+          "bd_death_pendulum",
+          "bd_empower",
+          "bd_door_mat",
+          "bd_last_call"
+        ],
+        "alternatives": {
+          "3": [
+            "bd_parting_gift"
+          ]
+        }
+      }
+    ],
+    "dame": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "bd_death_pendulum",
+          "bd_empower",
+          "bd_stage_hazard"
+        ],
+        "flex": [
+          "bd_tea_slip",
+          "bd_door_mat"
+        ],
+        "slotOrder": [
+          "bd_tea_slip",
+          "bd_death_pendulum",
+          "bd_empower",
+          "bd_door_mat",
+          "bd_stage_hazard"
+        ],
+        "alternatives": {
+          "0": [
+            "bd_medici_mousetrap"
+          ],
+          "3": [
+            "bd_parting_gift"
+          ]
+        }
+      }
+    ],
+    "bHazard": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "bd_empower",
+          "bd_stage_hazard",
+          "bd_onslaught",
+          "bd_death_pendulum",
+          "bd_medici_mousetrap"
+        ],
+        "flex": [],
+        "slotOrder": [
+          "bd_empower",
+          "bd_stage_hazard",
+          "bd_onslaught",
+          "bd_death_pendulum",
+          "bd_medici_mousetrap"
+        ]
+      }
+    ],
+    "soulC": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "bd_medici_mousetrap",
+          "bd_empower",
+          "bd_stage_hazard",
+          "bd_parting_gift"
+        ],
+        "flex": [
+          "bd_death_pendulum"
+        ],
+        "slotOrder": [
+          "bd_medici_mousetrap",
+          "bd_death_pendulum",
+          "bd_empower",
+          "bd_stage_hazard",
+          "bd_parting_gift"
+        ],
+        "alternatives": {
+          "1": [
+            "bd_counter_strike"
+          ]
+        }
+      }
+    ],
+    "sHuntress": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "bd_medici_mousetrap",
+          "bd_empower",
+          "bd_stage_hazard",
+          "bd_parting_gift"
+        ],
+        "flex": [
+          "bd_death_pendulum"
+        ],
+        "slotOrder": [
+          "bd_medici_mousetrap",
+          "bd_death_pendulum",
+          "bd_empower",
+          "bd_stage_hazard",
+          "bd_parting_gift"
+        ],
+        "alternatives": {
+          "1": [
+            "bd_tea_slip"
+          ]
+        }
+      }
+    ],
+    "martialO": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "bd_onslaught",
+          "bd_empower",
+          "bd_stage_hazard",
+          "bd_parting_gift"
+        ],
+        "flex": [
+          "bd_death_pendulum"
+        ],
+        "slotOrder": [
+          "bd_death_pendulum",
+          "bd_onslaught",
+          "bd_empower",
+          "bd_stage_hazard",
+          "bd_parting_gift"
+        ],
+        "alternatives": {
+          "0": [
+            "bd_counter_strike"
+          ]
+        }
+      }
+    ],
+    "psyco": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "bd_onslaught",
+          "bd_empower",
+          "bd_stage_hazard"
+        ],
+        "flex": [
+          "bd_medici_mousetrap",
+          "bd_last_call"
+        ],
+        "slotOrder": [
+          "bd_medici_mousetrap",
+          "bd_onslaught",
+          "bd_empower",
+          "bd_stage_hazard",
+          "bd_last_call"
+        ],
+        "alternatives": {
+          "0": [
+            "bd_death_pendulum"
+          ],
+          "4": [
+            "bd_parting_gift"
+          ]
+        }
+      }
+    ],
+    "unfazed": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "bd_onslaught",
+          "bd_empower",
+          "bd_door_mat",
+          "bd_last_call"
+        ],
+        "flex": [
+          "bd_medici_mousetrap"
+        ],
+        "slotOrder": [
+          "bd_medici_mousetrap",
+          "bd_onslaught",
+          "bd_empower",
+          "bd_door_mat",
+          "bd_last_call"
+        ],
+        "alternatives": {
+          "0": [
+            "bd_death_pendulum"
+          ]
+        }
+      }
+    ],
+    "wildH": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "bd_counter_strike",
+          "bd_empower",
+          "bd_parting_gift"
+        ],
+        "flex": [
+          "bd_tea_slip",
+          "bd_door_mat"
+        ],
+        "slotOrder": [
+          "bd_tea_slip",
+          "bd_counter_strike",
+          "bd_empower",
+          "bd_door_mat",
+          "bd_parting_gift"
+        ],
+        "alternatives": {
+          "0": [
+            "bd_medici_mousetrap"
+          ],
+          "3": [
+            "bd_stage_hazard"
+          ]
+        }
+      }
+    ],
+    "corrosive": [
+      {
+        "scene": "Offensive Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "bd_death_pendulum",
+          "bd_onslaught",
+          "bd_empower"
+        ],
+        "flex": [
+          "bd_door_mat",
+          "bd_parting_gift"
+        ],
+        "slotOrder": [
+          "bd_death_pendulum",
+          "bd_onslaught",
+          "bd_empower",
+          "bd_door_mat",
+          "bd_parting_gift"
+        ],
+        "alternatives": {
+          "3": [
+            "bd_stage_hazard"
+          ],
+          "4": [
+            "bd_last_call"
+          ]
+        }
+      },
+      {
+        "scene": "Defensive Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "bd_burst",
+          "bd_girls_night",
+          "bd_last_call"
+        ],
+        "flex": [
+          "bd_tea_slip",
+          "bd_onslaught"
+        ],
+        "slotOrder": [
+          "bd_burst",
+          "bd_tea_slip",
+          "bd_onslaught",
+          "bd_girls_night",
+          "bd_last_call"
+        ],
+        "alternatives": {
+          "1": [
+            "bd_death_pendulum"
+          ],
+          "2": [
+            "bd_medici_mousetrap"
+          ]
+        }
+      }
+    ],
     "unholy": [
       {
         "scene": "常规进攻 / 控场",
-        "moves": [
-          "死亡钟摆",
-          "大号弹药",
-          "墙角油桶",
-          "猛袭",
-          "最后招待"
+        "source": "人工精修",
+        "core": [
+          "bd_death_pendulum",
+          "bd_empower",
+          "bd_stage_hazard"
         ],
-        "note": "搭配控场与续连招式，可按对局替换",
+        "flex": [
+          "bd_onslaught",
+          "bd_last_call"
+        ],
+        "alternatives": {
+          "4": [
+            "bd_parting_gift"
+          ]
+        },
+        "alts": [
+          "可将最后招待换成临别礼，降低该槽的装备点数。"
+        ],
+        "guest": "可选具备输出或增益处理能力的支援嘉宾",
+        "statOrder": [
+          "攻击 %",
+          "穿透 50%",
+          "准度",
+          "特招冷却"
+        ],
+        "note": "以控场和续连为主，按对局选用摇摆位。",
         "preset": {
           "objective": "attack",
           "noCrit": false,
-          "useAccuracy": false
+          "enrage": 0
         }
       },
       {
         "scene": "裂隙防守",
-        "moves": [
-          "死亡钟摆",
-          "大号弹药",
-          "墙角油桶",
-          "梅迪希捕鼠器",
-          "最后招待"
+        "source": "人工精修",
+        "core": [
+          "bd_death_pendulum",
+          "bd_empower",
+          "bd_stage_hazard"
         ],
-        "note": "堆叠生命、防御与抗性，拖延时间并消耗进攻方",
+        "flex": [
+          "bd_medici_mousetrap",
+          "bd_last_call"
+        ],
+        "guest": "优先考虑能补生存的支援嘉宾",
+        "statOrder": [
+          "面板防御 50%",
+          "Debuff 抗性 50%",
+          "生命 %"
+        ],
+        "note": "在达成防御和抗性目标后比较有效生命值。",
         "preset": {
           "objective": "defense",
           "defTarget": 50,
-          "resTarget": 50
+          "resTarget": 50,
+          "useAccuracy": false
+        }
+      },
+      {
+        "scene": "Offensive Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "bd_see_you_around",
+          "bd_empower",
+          "bd_stage_hazard"
+        ],
+        "flex": [
+          "bd_death_pendulum",
+          "bd_parting_gift"
+        ],
+        "slotOrder": [
+          "bd_see_you_around",
+          "bd_death_pendulum",
+          "bd_empower",
+          "bd_stage_hazard",
+          "bd_parting_gift"
+        ],
+        "alternatives": {
+          "1": [
+            "bd_onslaught"
+          ],
+          "4": [
+            "bd_last_call"
+          ]
+        }
+      },
+      {
+        "scene": "Offensive Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "bd_see_you_around",
+          "bd_onslaught",
+          "bd_medici_mousetrap",
+          "bd_empower"
+        ],
+        "flex": [
+          "bd_door_mat"
+        ],
+        "slotOrder": [
+          "bd_see_you_around",
+          "bd_onslaught",
+          "bd_medici_mousetrap",
+          "bd_empower",
+          "bd_door_mat"
+        ],
+        "alternatives": {
+          "4": [
+            "bd_parting_gift"
+          ]
+        }
+      },
+      {
+        "scene": "Rift Battles Offense Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "bd_see_you_around",
+          "bd_tea_slip",
+          "bd_onslaught",
+          "bd_empower"
+        ],
+        "flex": [
+          "bd_death_pendulum"
+        ],
+        "slotOrder": [
+          "bd_see_you_around",
+          "bd_tea_slip",
+          "bd_onslaught",
+          "bd_death_pendulum",
+          "bd_empower"
+        ],
+        "alternatives": {
+          "3": [
+            "bd_medici_mousetrap",
+            "bd_burst"
+          ]
+        }
+      },
+      {
+        "scene": "Defensive Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "bd_burst",
+          "bd_girls_night",
+          "bd_last_call"
+        ],
+        "flex": [
+          "bd_death_pendulum",
+          "bd_onslaught"
+        ],
+        "slotOrder": [
+          "bd_burst",
+          "bd_death_pendulum",
+          "bd_onslaught",
+          "bd_girls_night",
+          "bd_last_call"
+        ],
+        "alternatives": {
+          "1": [
+            "bd_tea_slip"
+          ],
+          "2": [
+            "bd_medici_mousetrap"
+          ]
+        }
+      }
+    ],
+    "hCaliber": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "bd_death_pendulum",
+          "bd_empower",
+          "bd_stage_hazard"
+        ],
+        "flex": [
+          "bd_medici_mousetrap",
+          "bd_parting_gift"
+        ],
+        "slotOrder": [
+          "bd_medici_mousetrap",
+          "bd_death_pendulum",
+          "bd_empower",
+          "bd_stage_hazard",
+          "bd_parting_gift"
+        ],
+        "alternatives": {
+          "0": [
+            "bd_onslaught"
+          ],
+          "4": [
+            "bd_last_call"
+          ]
+        }
+      }
+    ],
+    "dLocked": [
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "bd_last_call",
+          "bd_stage_hazard",
+          "bd_empower",
+          "bd_tea_slip"
+        ],
+        "flex": [
+          "bd_medici_mousetrap"
+        ],
+        "slotOrder": [
+          "bd_last_call",
+          "bd_stage_hazard",
+          "bd_empower",
+          "bd_tea_slip",
+          "bd_medici_mousetrap"
+        ],
+        "alternatives": {
+          "4": [
+            "bd_death_pendulum",
+            "bd_onslaught"
+          ]
         }
       }
     ],
     "furM": [
       {
         "scene": "爆发输出",
-        "moves": [
-          "死亡钟摆",
-          "幻步",
-          "墙角油桶",
-          "猛袭",
-          "最后招待"
+        "source": "人工精修",
+        "core": [
+          "bd_death_pendulum",
+          "bd_stage_hazard",
+          "bd_onslaught"
         ],
-        "note": "采用 5 层激怒作为输出计算条件",
+        "flex": [
+          "bd_tea_slip",
+          "bd_last_call"
+        ],
+        "guest": "可选输出型支援嘉宾",
+        "statOrder": [
+          "攻击 %",
+          "穿透 50%",
+          "暴击率",
+          "暴击伤害"
+        ],
+        "note": "采用 5 层激怒作为输出计算条件。",
         "preset": {
           "objective": "attack",
+          "noCrit": false,
           "enrage": 5
+        }
+      },
+      {
+        "scene": "Preferred Moveset",
+        "source": "Mattex111/sgm-roster-tracker",
+        "core": [
+          "bd_medici_mousetrap",
+          "bd_empower",
+          "bd_last_call"
+        ],
+        "flex": [
+          "bd_burst",
+          "bd_parting_gift"
+        ],
+        "slotOrder": [
+          "bd_medici_mousetrap",
+          "bd_burst",
+          "bd_empower",
+          "bd_parting_gift",
+          "bd_last_call"
+        ],
+        "alternatives": {
+          "1": [
+            "bd_counter_strike"
+          ],
+          "3": [
+            "bd_girls_night"
+          ]
         }
       }
     ]

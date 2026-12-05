@@ -32,7 +32,7 @@
     color:var(--ink); min-height:100vh; padding:32px 20px 64px;
     font-variant-numeric:tabular-nums;
   }
-  .wrap{max-width:1080px;margin:0 auto}
+  .wrap{max-width:1260px;margin:0 auto}
   header{margin-bottom:22px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
   h1{font-size:24px;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
   h1 .dot{width:9px;height:9px;border-radius:50%;background:var(--pri);box-shadow:0 0 0 4px #4f6ef722}
@@ -41,6 +41,13 @@
   .head-tools{display:flex;align-items:center;gap:8px}
   .head-tools .seg{margin:0}
   .head-tools .seg button{padding:7px 12px}
+  .view-tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .view-tabs [aria-selected="true"],.scene-tabs [aria-selected="true"]{
+    background:var(--soft);border-color:var(--pri);color:var(--pri-d);font-weight:700}
+  .shared-character{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:end;margin-bottom:16px}
+  .shared-character :is(.row,.var-search){margin:0}
+  #optimizerView{max-width:1120px;margin:0 auto}
+  [hidden]{display:none!important}
 
   .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:16px;align-items:start}
   @media(max-width:820px){.grid{grid-template-columns:1fr}}
@@ -189,17 +196,59 @@
   .var-hits small{color:var(--ink3);text-align:right}
   .var-hits .note{padding:4px 8px;margin:0}
 
-  .guide-box{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
-  .guide-box summary,.rules summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--pri-d)}
-  .guide-sec{margin-top:12px}
-  .guide-sec h3{font-size:12px;color:var(--ink2);margin-bottom:6px}
-  .guide-item{padding:9px 10px;border:1px solid var(--line);border-radius:9px;margin-bottom:6px;font-size:12px;line-height:1.55}
-  .guide-item .note{margin-top:4px}
-  .guide-seq{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:6px}
-  .guide-seq span{padding:2px 7px;border-radius:6px;background:var(--soft);font-size:11.5px}
-  .guide-seq b{color:var(--ink3);font-weight:500}
-  .guide-item .action{margin-top:8px;font-size:11.5px;padding:5px 8px}
+  .rules summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--pri-d)}
   .rules a{color:var(--pri-d)}
+  .guide-view{display:grid;gap:16px}
+  .guide-heading{display:flex;justify-content:space-between;align-items:start;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+  .guide-view .guide-title{color:var(--ink);font-size:19px;font-weight:700;margin:0;letter-spacing:normal;text-transform:none}
+  .guide-heading .sub{margin-top:4px}
+  .scene-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+  .loadout-summary{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px 12px;margin:0 0 12px;
+    color:var(--ink2);font-size:12px}
+  .loadout-summary progress{width:96px;height:9px;accent-color:var(--pri)}
+  .loadout-summary [data-invalid="true"]{color:var(--caution-ink);font-weight:700}
+  .loadout-slots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+  .loadout-slot{display:grid;align-content:start;gap:6px;padding:10px;min-width:0;border:1px solid var(--line);
+    border-radius:11px;background:var(--surface)}
+  .loadout-slot.flex{border-style:dashed}
+  .loadout-slot.guest{border-color:var(--guest-line);background:linear-gradient(var(--guest-top),var(--guest-bottom))}
+  .loadout-slot .slot-label{color:var(--ink2);font-size:11px}
+  .slot-move{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:44px}
+  .slot-move strong{font-size:13px;overflow-wrap:anywhere}
+  .move-icon{position:relative;display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:9px;
+    overflow:hidden;background:var(--soft);color:var(--pri-d)}
+  .move-icon svg,.move-icon img{width:100%;height:100%;grid-area:1/1}
+  .move-icon img{object-fit:contain}
+  .slot-move small,.slot-type{display:block;font-size:11px;color:var(--ink3);overflow-wrap:anywhere}
+  .loadout-slot select{font-size:12px;padding:5px}
+  .loadout-meta{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px;margin-top:14px}
+  .loadout-meta ul{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .loadout-meta li{font-size:11.5px;padding:4px 8px;background:var(--soft);border-radius:6px}
+  .loadout-meta h3{font-size:12px;color:var(--ink2)}
+  .combo-head-tools{min-width:165px}
+  .combo-item{padding:12px 0;border-top:1px solid var(--line)}
+  .combo-item h3{font-size:14px;margin-bottom:4px}
+  .combo-item .note{margin-top:5px}
+  .combo-flow{list-style:none;display:flex;flex-wrap:wrap;gap:10px 18px;margin:10px 0}
+  .combo-flow li{position:relative;display:grid;gap:3px;padding:7px 9px;border-radius:8px;
+    border-left:3px solid var(--step-color,var(--line));background:var(--surface);font-size:12px}
+  .combo-flow li:not(:last-child)::after{content:"→";position:absolute;right:-15px;top:9px;color:var(--ink3)}
+  .combo-flow small{font-size:11px;color:var(--ink3)}
+  .combo-flow [data-step="cancel"]{--step-color:var(--cr)}
+  .combo-flow [data-step="sm"]{--step-color:var(--eb)}
+  .combo-flow [data-step="bb"]{--step-color:var(--cd)}
+  .combo-flow [data-step="bb3"]{--step-color:var(--pie)}
+  .combo-item a,.guide-view .action{text-decoration:none}
+  #iconDialog{width:min(460px,calc(100% - 24px));margin:auto;padding:18px;border:1px solid var(--line);
+    border-radius:var(--r);background:var(--card);color:var(--ink)}
+  #iconDialog::backdrop{background:#0b102988}
+  #iconDialog h2{font-size:16px;margin-bottom:12px}
+  @media(max-width:1000px){.loadout-slots{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(max-width:620px){
+    .shared-character{grid-template-columns:1fr;gap:10px}
+    .shared-character .row{grid-template-columns:1fr 1fr}
+    .loadout-slots{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
   .hidden{display:none !important}
 
   /* 防止 flex/grid 子项被内容撑破 */
@@ -235,20 +284,28 @@
     </div>
   </header>
 
-  <div class="grid">
-    <!-- 左列 -->
-    <div style="display:flex;flex-direction:column;gap:16px">
-      <section class="card">
-        <h2>角色 <span class="tag">钻石 60</span></h2>
+  <nav class="view-tabs" id="viewTabs" role="tablist" aria-label="页面视图">
+    <button type="button" class="action" role="tab" id="optimizerTab" aria-selected="true" aria-controls="optimizerView">配点优化器</button>
+    <button type="button" class="action" role="tab" id="guideTab" aria-selected="false" aria-controls="guideView" tabindex="-1">配招与连招指南</button>
+  </nav>
+  <section class="card shared-character" aria-label="角色与变体">
         <div class="var-search">
           <label class="f" for="varSearch">快捷搜索</label>
           <input type="text" id="varSearch" placeholder="角色或变体名，如嗜血、Fur、大丽花" autocomplete="off" aria-controls="varHits">
           <div class="var-hits hidden" id="varHits" role="group" aria-label="匹配变体"></div>
         </div>
-        <div class="row" style="margin-bottom:11px">
+        <div class="row">
           <div><label class="f" for="charSel">角色</label><select id="charSel"></select></div>
           <div><label class="f" for="varSel">变体</label><select id="varSel"></select></div>
         </div>
+  </section>
+
+  <main>
+  <div class="grid" id="optimizerView" role="tabpanel" aria-labelledby="optimizerTab">
+    <!-- 左列 -->
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <section class="card">
+        <h2>角色属性 <span class="tag">钻石 60</span></h2>
         <div class="basebox">
           <div class="lbl" id="baseLbl">基础属性（钻石 60 级 · 无技能树）</div>
           <div class="statline">
@@ -259,10 +316,6 @@
         </div>
         <label class="chk" id="treeChk"><input type="checkbox" id="tree" checked> 满技能树 <span id="treeDetails" style="color:var(--ink3);font-size:11.5px">（攻击 +50% · 暴击率 20% · 暴伤 35%）</span></label>
         <label class="chk" id="noCritChk"><input type="checkbox" id="noCrit"> 无爆分支 <span style="color:var(--ink3);font-size:11.5px">（攻击 +34% · 暴击率 5% · 暴伤 20%）</span></label>
-        <details class="guide-box">
-          <summary>推荐配招与连招参考</summary>
-          <div id="guideContent" aria-live="polite"></div>
-        </details>
       </section>
 
       <section class="card">
@@ -406,6 +459,46 @@
       </section>
     </div>
   </div>
+
+  <div class="guide-view" id="guideView" role="tabpanel" aria-labelledby="guideTab" hidden>
+    <section class="card" aria-labelledby="guideTitle">
+      <div class="guide-heading">
+        <div>
+          <h2 class="guide-title" id="guideTitle">推荐配招</h2>
+          <p class="sub" id="guideSubtitle"></p>
+        </div>
+        <button type="button" class="action" id="iconSettings">图标来源</button>
+      </div>
+      <p id="guideStatus" class="note" role="status"></p>
+      <div id="sceneTabs" class="scene-tabs" role="tablist" aria-label="配招场景" hidden></div>
+      <div id="loadout" role="tabpanel" tabindex="0" hidden></div>
+    </section>
+    <section class="card" aria-labelledby="comboTitle">
+      <div class="guide-heading">
+        <h2 class="guide-title" id="comboTitle">连招流程</h2>
+        <div class="combo-head-tools">
+          <label class="f" for="comboFilter">连招分类</label>
+          <select id="comboFilter"></select>
+        </div>
+      </div>
+      <div id="comboList"></div>
+      <p id="comboStatus" class="note" role="status"></p>
+    </section>
+  </div>
+  </main>
+
+  <dialog id="iconDialog" aria-labelledby="iconTitle">
+    <h2 id="iconTitle">图标来源</h2>
+    <label class="f" for="iconBaseInput">图标目录（HTTPS）</label>
+    <input type="text" inputmode="url" id="iconBaseInput" spellcheck="false">
+    <p class="note" id="iconStatus" role="status"></p>
+    <div class="actions">
+      <button type="button" class="action" id="testIcons">测试</button>
+      <button type="button" class="action" id="resetIcons">恢复默认</button>
+      <button type="button" class="action" id="saveIcons">应用</button>
+      <form method="dialog"><button class="action">关闭</button></form>
+    </div>
+  </dialog>
 </div>
 
 <script id="engine">
@@ -1251,7 +1344,7 @@ function invalidateResult() {
   const out = $('#out');
   if (!lastPlan || out.classList.contains('stale')) return;
   out.classList.add('stale');
-  $('#outTag').textContent = '结果已过期';
+  $('#outTag').textContent = '参数已更新，请重新计算';
   $('#resultNotice').textContent = '参数已更新，请重新计算。';
   $('#copyPlan').disabled = true;
   $('#adoptPlan').disabled = true;
@@ -1804,20 +1897,49 @@ document.addEventListener('click', event => {
   if (!searchBox.contains(event.target)) closeSearch();
 });
 
-/* --- 攻略数据与预设 --- */
+/* --- 攻略视图 --- */
+const ICON_BASE = 'https://raw.githubusercontent.com/Krazete/sgm/main/image/move/';
+const MOVE_TYPES = { SM: '特招', BB1: '一级必杀', BB2: '二级必杀', BB3: '三级必杀', GUEST: '支援嘉宾' };
+const STEP_TYPES = { normal: '基础攻击', cancel: '移动 / 取消', sm: '特招', bb: '必杀', bb3: '三级必杀' };
+const SCENE_NAMES = {
+  'Preferred Moveset': '通用推荐', 'Offensive Moveset': '进攻', 'Defensive Moveset': '防守',
+  'Rift Battles Offense Moveset': '裂隙进攻',
+};
+const SAMPLE_MOVES = {
+  bd_death_pendulum: { cn: '死亡钟摆', en: 'Death Pendulum', type: 'SM', pts: 2 },
+  bd_empower: { cn: '大号弹药', en: 'Empower', type: 'BB1', pts: 4 },
+  bd_stage_hazard: { cn: '墙角油桶', en: 'Stage Hazard', type: 'BB1', pts: 3 },
+  bd_medici_mousetrap: { cn: '梅迪希捕鼠器', en: 'Medici Mousetrap', type: 'SM', pts: 2 },
+  bd_last_call: { cn: '最后招待', en: 'Last Call', type: 'BB3', pts: 7 },
+};
 const SAMPLE_GUIDES = {
   combosByChar: {
-    bd: [{ tag: '基础射击衔接', seq: ['地面连', '上挑浮空', '射击', '冲刺攻击', '射击'] }],
+    bd: [{
+      tag: '基础射击衔接', category: '基础连段',
+      steps: [{ t: 'normal', label: '地面连' }, { t: 'cancel', label: '上挑浮空' },
+        { t: 'sm', label: '射击' }, { t: 'cancel', label: '冲刺攻击' }, { t: 'sm', label: '射击' }],
+    }],
   },
+  combosByVariant: {},
   movesetsByVariant: {
     unholy: [{
-      scene: '裂隙防守样例', moves: ['死亡钟摆', '大号弹药', '墙角油桶', '梅迪希捕鼠器', '最后招待'],
+      scene: '裂隙防守样例', source: '内置样例',
+      core: ['bd_death_pendulum', 'bd_empower', 'bd_stage_hazard'],
+      flex: ['bd_medici_mousetrap', 'bd_last_call'],
       preset: { objective: 'defense', defTarget: 50, resTarget: 50 },
     }],
   },
 };
+
 let guides = SAMPLE_GUIDES;
+let guideMoves = SAMPLE_MOVES;
 let guideStatus = location.protocol === 'file:' ? 'sample' : 'loading';
+let guideNeedsRender = true;
+let guideSets = [];
+let guideCombos = [];
+let activeScene = 0;
+let selectedMoves = [];
+let iconBase = ICON_BASE;
 
 function textElement(tag, text, className) {
   const el = document.createElement(tag);
@@ -1826,57 +1948,390 @@ function textElement(tag, text, className) {
   return el;
 }
 
-function renderGuideSection(title, entries, label, list, ordered) {
-  if (!Array.isArray(entries)) return null;
-  const section = document.createElement('section');
-  section.className = 'guide-sec';
-  section.append(textElement('h3', title));
-  for (const entry of entries) {
-    const steps = entry?.[list];
-    if (typeof entry?.[label] !== 'string' || !Array.isArray(steps) || !steps.length ||
-        !steps.every(step => typeof step === 'string' && step.trim())) continue;
-    const item = document.createElement('div');
-    item.className = 'guide-item';
-    item.append(textElement('strong', entry[label]));
-    const seq = document.createElement('div');
-    seq.className = 'guide-seq';
-    steps.forEach((step, i) => {
-      if (i && ordered) seq.append(textElement('b', '→'));
-      seq.append(textElement('span', step));
-    });
-    item.append(seq);
-    if (typeof entry.note === 'string' && entry.note) item.append(textElement('p', entry.note, 'note'));
-    const preset = entry.preset;
-    if (['attack', 'defense'].includes(preset?.objective)) {
-      const button = textElement('button', '按此定位设目标', 'action');
-      button.type = 'button';
-      button.setAttribute('aria-label', `按此定位设目标 · ${entry[label]}`);
-      button.addEventListener('click', () => applyGuidePreset(preset));
-      item.append(button);
-    }
-    section.append(item);
+function setActiveTab(list, active) {
+  for (const tab of list.querySelectorAll('[role="tab"]')) {
+    tab.setAttribute('aria-selected', tab === active);
+    tab.tabIndex = tab === active ? 0 : -1;
   }
-  return section.childElementCount > 1 ? section : null;
 }
 
-function renderGuide() {
-  const box = $('#guideContent');
-  if (guideStatus === 'loading') {
-    box.replaceChildren(textElement('p', '正在加载攻略数据…', 'note'));
+function bindTabs(list, activate) {
+  list.addEventListener('click', event => {
+    const tab = event.target.closest('[role="tab"]');
+    if (tab) activate(tab);
+  });
+  list.addEventListener('keydown', event => {
+    const tabs = [...list.querySelectorAll('[role="tab"]')];
+    const index = tabs.indexOf(event.target);
+    if (index < 0) return;
+    let next;
+    switch (event.key) {
+      case 'ArrowLeft': next = (index + tabs.length - 1) % tabs.length; break;
+      case 'ArrowRight': next = (index + 1) % tabs.length; break;
+      case 'Home': next = 0; break;
+      case 'End': next = tabs.length - 1; break;
+      default: return;
+    }
+    event.preventDefault();
+    activate(tabs[next]);
+    tabs[next].focus();
+  });
+}
+
+function showView(tab) {
+  const guide = tab.id === 'guideTab';
+  setActiveTab($('#viewTabs'), tab);
+  $('#optimizerView').hidden = guide;
+  $('#guideView').hidden = !guide;
+  if (guide && guideNeedsRender) renderGuide();
+}
+bindTabs($('#viewTabs'), showView);
+bindTabs($('#sceneTabs'), tab => {
+  const scene = +tab.dataset.scene;
+  if (activeScene !== scene) {
+    activeScene = scene;
+    renderLoadout();
+  }
+});
+
+function validatedIconBase(raw) {
+  const url = new URL(raw.trim());
+  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) throw new Error();
+  if (!url.pathname.endsWith('/')) url.pathname += '/';
+  return url.href;
+}
+try {
+  const saved = localStorage.getItem('sgm_icon_base');
+  if (saved) iconBase = validatedIconBase(saved);
+} catch {}
+
+function moveIcon(move) {
+  const box = document.createElement('span');
+  box.className = 'move-icon';
+  box.setAttribute('aria-hidden', 'true');
+  const ns = 'http://www.w3.org/2000/svg';
+  const badge = document.createElementNS(ns, 'svg');
+  badge.setAttribute('viewBox', '0 0 44 44');
+  const line = document.createElementNS(ns, 'path');
+  line.setAttribute('d', 'M22 3L39 13V31L22 41L5 31V13Z');
+  line.setAttribute('fill', 'none');
+  line.setAttribute('stroke', 'currentColor');
+  line.setAttribute('opacity', '.55');
+  const label = document.createElementNS(ns, 'text');
+  label.setAttribute('x', '22');
+  label.setAttribute('y', '26');
+  label.setAttribute('text-anchor', 'middle');
+  label.setAttribute('font-size', '10');
+  label.setAttribute('font-weight', '700');
+  label.setAttribute('fill', 'currentColor');
+  label.textContent = move?.type || '—';
+  badge.append(line, label);
+  box.append(badge);
+
+  if (/^[a-z0-9_.-]+\.png$/i.test(move?.icon || '')) {
+    const image = document.createElement('img');
+    image.width = 44;
+    image.height = 44;
+    image.alt = '';
+    image.hidden = true;
+    image.referrerPolicy = 'no-referrer';
+    image.addEventListener('load', () => {
+      image.hidden = false;
+      badge.setAttribute('hidden', '');
+    }, { once: true });
+    image.addEventListener('error', () => image.remove(), { once: true });
+    image.src = new URL(move.icon, iconBase);
+    box.append(image);
+  }
+  return box;
+}
+
+$('#iconSettings').addEventListener('click', () => {
+  $('#iconBaseInput').value = iconBase;
+  $('#iconStatus').textContent = '';
+  $('#iconDialog').showModal();
+});
+$('#resetIcons').addEventListener('click', () => {
+  $('#iconBaseInput').value = ICON_BASE;
+  $('#iconStatus').textContent = '';
+});
+$('#saveIcons').addEventListener('click', () => {
+  try {
+    iconBase = validatedIconBase($('#iconBaseInput').value);
+  } catch {
+    $('#iconStatus').textContent = '请输入有效的 HTTPS 图标目录。';
     return;
   }
-  const sets = renderGuideSection(`推荐配招 · ${curVariant.cn}`,
-    guides.movesetsByVariant[curVariant.id], 'scene', 'moves', false);
-  const combos = renderGuideSection(`通用连招 · ${curVariant.chCN}`,
-    guides.combosByChar[curVariant.ch], 'tag', 'seq', true);
-  box.replaceChildren();
-  if (guideStatus === 'sample') box.append(textElement('p', '完整攻略数据不可用，当前使用内置样例。', 'note'));
-  box.append(sets || textElement('p', `暂未收录${curVariant.cn}的推荐配招。`, 'note'));
-  if (combos) {
-    box.append(combos, textElement('p', '连招供练习参考，衔接效果请在训练模式中确认。', 'note'));
-  } else {
-    box.append(textElement('p', `暂未收录${curVariant.chCN}的通用连招。`, 'note'));
+  try { localStorage.setItem('sgm_icon_base', iconBase); } catch {}
+  $('#iconDialog').close();
+  if (guideSets.length) renderLoadout(selectedMoves);
+});
+$('#testIcons').addEventListener('click', async () => {
+  const status = $('#iconStatus');
+  let url;
+  const sample = selectedMoves.map(id => guideMoves[id]).find(move => move?.icon)?.icon ||
+    'blackdahlia_sm8_deathpendulum.png';
+  try {
+    url = new URL(sample, validatedIconBase($('#iconBaseInput').value));
+  } catch {
+    status.textContent = '请输入有效的 HTTPS 图标目录。';
+    return;
   }
+  const button = $('#testIcons');
+  button.disabled = true;
+  status.textContent = '正在测试图标…';
+  try {
+    await new Promise((resolve, reject) => {
+      const image = new Image();
+      const timeout = setTimeout(() => {
+        image.src = '';
+        reject(new Error());
+      }, 5000);
+      image.referrerPolicy = 'no-referrer';
+      image.onload = () => { clearTimeout(timeout); resolve(); };
+      image.onerror = () => { clearTimeout(timeout); reject(new Error()); };
+      image.src = url;
+    });
+    status.textContent = '测试图标加载成功。';
+  } catch {
+    status.textContent = '无法加载测试图标，页面会显示类别徽章。';
+  } finally {
+    button.disabled = false;
+  }
+});
+
+function slotCard({ role, id, choices, guest }, index, update) {
+  const card = document.createElement('div');
+  card.className = `loadout-slot ${role}`;
+  card.append(textElement('span', { core: '核心位', flex: '摇摆位', empty: '空槽', guest: '支援嘉宾' }[role], 'slot-label'));
+  const display = document.createElement('div');
+  display.className = 'slot-move';
+  card.append(display);
+  function show(moveId) {
+    const move = guideMoves[moveId];
+    const names = document.createElement('div');
+    names.append(textElement('strong', move?.cn || guest || '未指定'));
+    if (move?.en) names.append(textElement('small', move.en));
+    if (move?.type) names.append(textElement('span',
+      role === 'guest' ? MOVE_TYPES[move.type] : `${MOVE_TYPES[move.type]} · ${move.pts} 点`, 'slot-type'));
+    display.replaceChildren(moveIcon(move || (role === 'guest' ? { type: 'GUEST' } : null)), names);
+  }
+  show(id);
+  if (choices.length > 1) {
+    const select = document.createElement('select');
+    select.setAttribute('aria-label', `技能槽 ${index + 1} 备选招式`);
+    for (const choice of choices) select.add(new Option(guideMoves[choice].cn, choice));
+    select.value = id;
+    select.addEventListener('change', () => {
+      show(select.value);
+      update(index, select.value);
+    });
+    card.append(select);
+  }
+  return card;
+}
+
+function renderLoadout(previousSelections = []) {
+  const loadout = $('#loadout');
+  const set = guideSets[activeScene];
+  const tab = $('#sceneTabs').querySelector(`[data-scene="${activeScene}"]`);
+  if (!set || !tab) return;
+  setActiveTab($('#sceneTabs'), tab);
+  loadout.setAttribute('aria-labelledby', tab.id);
+  const hasOrder = Array.isArray(set.slotOrder);
+  const original = hasOrder ? set.slotOrder : [...set.core, ...set.flex];
+  const selected = [];
+  const slots = Array.from({ length: 5 }, (_, i) => {
+    const options = set.alternatives?.[i];
+    const id = original[i];
+    const choices = [...new Set([id, ...(Array.isArray(options) ? options : [])])]
+      .filter(moveId => guideMoves[moveId]);
+    selected[i] = choices.includes(previousSelections[i]) ? previousSelections[i] : choices[0];
+    const role = !id ? 'empty' : (hasOrder ? choices.length > 1 : i >= set.core.length) ? 'flex' : 'core';
+    return { role, id: selected[i], choices };
+  });
+  selectedMoves = selected;
+
+  const summary = document.createElement('div');
+  summary.className = 'loadout-summary';
+  summary.setAttribute('role', 'status');
+  const points = textElement('strong', '');
+  points.id = 'loadoutPoints';
+  const progress = document.createElement('progress');
+  progress.max = 50;
+  progress.setAttribute('aria-label', '装备点数');
+  const bb3 = textElement('span', '');
+  bb3.id = 'loadoutBb3';
+  summary.append(textElement('span', set.source || ''), points, progress, bb3);
+
+  function update(index, id) {
+    if (index !== undefined) selected[index] = id;
+    const moves = selected.map(moveId => guideMoves[moveId]).filter(Boolean);
+    const total = moves.reduce((sum, move) => sum + move.pts, 0);
+    const count = moves.filter(move => move.type === 'BB3').length;
+    points.textContent = `装备点数 ${total} / 50`;
+    points.dataset.invalid = total > 50;
+    progress.value = total;
+    bb3.textContent = `BB3 ${count} / 1${count > 1 ? ' · 超限' : ''}`;
+    bb3.dataset.invalid = count > 1;
+  }
+
+  const cards = document.createElement('div');
+  cards.className = 'loadout-slots';
+  slots.push({ role: 'guest', id: set.guestId, choices: [], guest: set.guest || '自由选择' });
+  cards.append(...slots.map((slot, i) => slotCard(slot, i, update)));
+  loadout.replaceChildren(summary, cards);
+  update();
+
+  if (set.note) loadout.append(textElement('p', set.note, 'note'));
+  if (Array.isArray(set.alts) && set.alts.length) loadout.append(textElement('p', set.alts.join(' · '), 'note'));
+  const meta = document.createElement('div');
+  meta.className = 'loadout-meta';
+  if (Array.isArray(set.statOrder) && set.statOrder.length) {
+    const stats = document.createElement('div');
+    const list = document.createElement('ul');
+    list.append(...set.statOrder.map(label => textElement('li', label)));
+    stats.append(textElement('h3', '词条优先级'), list);
+    meta.append(stats);
+  }
+  if (['attack', 'defense'].includes(set.preset?.objective)) {
+    const button = textElement('button', '一键套用至配点优化器', 'action');
+    button.type = 'button';
+    button.addEventListener('click', () => {
+      applyGuidePreset(set.preset);
+      showView($('#optimizerTab'));
+      $('#optimizerTab').focus();
+    });
+    meta.append(button);
+  }
+  if (meta.childElementCount) loadout.append(meta);
+}
+
+function comboLink(service, query) {
+  const [name, base, param] = service === 'bilibili'
+    ? ['B 站搜索', 'https://search.bilibili.com/all', 'keyword']
+    : ['YouTube 搜索', 'https://www.youtube.com/results', 'search_query'];
+  const url = new URL(base);
+  url.searchParams.set(param, query);
+  const link = textElement('a', name, 'action');
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  return link;
+}
+
+function renderCombos() {
+  const section = $('#comboList');
+  const filter = $('#comboFilter').value;
+  const entries = guideCombos.filter(({ combo }) => !filter || combo.category === filter);
+  section.replaceChildren();
+  $('#comboStatus').textContent = '';
+  if (!entries.length) {
+    section.append(textElement('p', '当前分类暂无连招参考。', 'note'));
+    return;
+  }
+  for (const { combo, scope } of entries) {
+    const article = document.createElement('article');
+    article.className = 'combo-item';
+    const traits = [scope, combo.scope, combo.starter,
+      Number.isInteger(combo.difficulty) ? `难度 ${combo.difficulty}` : ''].filter(Boolean);
+    article.append(textElement('h3', combo.tag), textElement('p', traits.join(' · '), 'note'));
+    const flow = document.createElement('ol');
+    flow.className = 'combo-flow';
+    for (const step of combo.steps) {
+      const item = textElement('li', step.label);
+      item.dataset.step = step.t;
+      if (STEP_TYPES[step.t]) item.append(textElement('small', STEP_TYPES[step.t]));
+      if (step.note) item.append(textElement('small', step.note));
+      flow.append(item);
+    }
+    article.append(flow);
+    if (Array.isArray(combo.highlights) && combo.highlights.length) {
+      article.append(textElement('p', combo.highlights.join(' · '), 'note'));
+    }
+
+    const links = document.createElement('div');
+    links.className = 'actions';
+    const copyButton = textElement('button', '复制连招', 'action');
+    copyButton.type = 'button';
+    copyButton.addEventListener('click', () => {
+      const route = combo.steps.map(step => step.note ? `${step.label}（${step.note}）` : step.label).join(' → ');
+      copy(`${curVariant.chCN} · ${combo.tag}\n${route}`, '连招文本', $('#comboStatus'));
+    });
+    links.append(copyButton,
+      comboLink('bilibili', combo.video?.bilibili || `${curVariant.chCN} 骷髅女孩手游 连招`),
+      comboLink('youtube', combo.video?.youtube || `${CHAR_EN[curVariant.ch]} SGM combo`));
+    article.append(links);
+    section.append(article);
+  }
+}
+$('#comboFilter').addEventListener('change', renderCombos);
+
+function renderGuide() {
+  guideNeedsRender = true;
+  if ($('#guideView').hidden || !curVariant) return;
+  guideNeedsRender = false;
+  $('#guideTitle').textContent = `${curVariant.cn}的推荐配招`;
+  $('#guideSubtitle').textContent = `${curVariant.chCN} · ${curVariant.en}`;
+  const scenes = $('#sceneTabs');
+  const loadout = $('#loadout');
+  scenes.replaceChildren();
+  scenes.hidden = true;
+  loadout.hidden = true;
+  guideSets = [];
+  guideCombos = [];
+  selectedMoves = [];
+  const status = $('#guideStatus');
+  if (guideStatus === 'loading') {
+    status.textContent = '正在加载攻略数据…';
+    $('#comboFilter').replaceChildren();
+    $('#comboFilter').disabled = true;
+    $('#comboList').replaceChildren();
+    return;
+  }
+  const entries = guides.movesetsByVariant[curVariant.id];
+  guideSets = Array.isArray(entries) ? entries.filter(set =>
+    typeof set?.scene === 'string' && Array.isArray(set.core) && Array.isArray(set.flex)) : [];
+  status.textContent = [
+    guideStatus === 'sample' ? '完整攻略暂不可用，已加载内置样例。' : '',
+    guideSets.length ? '' : '当前变体暂无推荐配招。',
+  ].filter(Boolean).join(' ');
+  status.hidden = !status.textContent;
+  if (guideSets.length) {
+    activeScene = 0;
+    const counts = new Map();
+    scenes.append(...guideSets.map((set, i) => {
+      const scene = SCENE_NAMES[set.scene] || set.scene;
+      const count = (counts.get(scene) || 0) + 1;
+      counts.set(scene, count);
+      const tab = textElement('button', count === 1 ? scene : `${scene} ${count}`, 'action');
+      tab.type = 'button';
+      tab.id = `sceneTab${i}`;
+      tab.dataset.scene = i;
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-controls', 'loadout');
+      return tab;
+    }));
+    scenes.hidden = false;
+    loadout.hidden = false;
+    renderLoadout();
+  }
+
+  for (const [rows, scope] of [
+    [guides.combosByChar[curVariant.ch], '角色通用'],
+    [guides.combosByVariant[curVariant.id], '变体专属'],
+  ]) {
+    if (!Array.isArray(rows)) continue;
+    for (const combo of rows) {
+      if (typeof combo?.tag === 'string' && Array.isArray(combo.steps) && combo.steps.length &&
+          combo.steps.every(step => typeof step?.label === 'string')) guideCombos.push({ combo, scope });
+    }
+  }
+  const categories = new Set(guideCombos.map(({ combo }) => combo.category).filter(Boolean));
+  const filter = $('#comboFilter');
+  filter.replaceChildren(new Option('全部连招', ''), ...[...categories].map(category => new Option(category)));
+  filter.disabled = !categories.size;
+  renderCombos();
 }
 
 function applyGuidePreset(preset) {
@@ -1905,12 +2360,18 @@ function applyGuidePreset(preset) {
 async function loadGuides() {
   if (guideStatus === 'sample') return;
   try {
-    const response = await fetch('./data/guides.json', { signal: AbortSignal.timeout(5000) });
-    if (!response.ok) throw new Error();
-    const data = await response.json();
+    const get = async path => {
+      const response = await fetch(path, { signal: AbortSignal.timeout(5000) });
+      if (!response.ok) throw new Error();
+      return response.json();
+    };
+    const [data, moves] = await Promise.all([get('./data/guides.json'), get('./data/moves.json')]);
     const isRecord = value => value && typeof value === 'object' && !Array.isArray(value);
-    if (data?.meta?.version !== 1 || !isRecord(data.combosByChar) || !isRecord(data.movesetsByVariant)) throw new Error();
+    if (data?.meta?.version !== 2 || ![data.combosByChar, data.combosByVariant, data.movesetsByVariant, moves].every(isRecord)) {
+      throw new Error();
+    }
     guides = data;
+    guideMoves = moves;
     guideStatus = 'loaded';
   } catch {
     guideStatus = 'sample';
@@ -1954,10 +2415,6 @@ $('#ladder').addEventListener('click', event => {
 function onSolverInput(event) {
   const input = event.target;
   if (!input.matches('select,input[type=number],input[type=checkbox]')) return;
-  if (input.id === 'retakeTolerance' && input.validity.valid) {
-    if (lastRetake && !$('#out').classList.contains('stale')) renderRetake();
-    return;
-  }
   invalidateResult();
 }
 document.querySelectorAll('.grid > div > section:not(#out)').forEach(card => {

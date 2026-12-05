@@ -1,0 +1,2450 @@
+{
+  "an_burst": {
+    "ch": "an",
+    "en": "Burst",
+    "cn": "爆发",
+    "type": "SM",
+    "pts": 1,
+    "icon": "annie_sm2_burst.png"
+  },
+  "an_crescent_cut": {
+    "ch": "an",
+    "en": "Crescent Cut",
+    "cn": "新月之斩",
+    "type": "SM",
+    "pts": 2,
+    "icon": "annie_sm5_crescentcut.png"
+  },
+  "an_destruction_pillar": {
+    "ch": "an",
+    "en": "Destruction Pillar",
+    "cn": "毁灭之柱",
+    "type": "SM",
+    "pts": 2,
+    "icon": "annie_sm4_destructionpillar.png"
+  },
+  "an_gravity_slingshot": {
+    "ch": "an",
+    "en": "Gravity Slingshot",
+    "cn": "重力弹弓",
+    "type": "BB2",
+    "pts": 6,
+    "icon": "annie_bb3_gravityslingshot.png"
+  },
+  "an_meteor_strike": {
+    "ch": "an",
+    "en": "Meteor Strike",
+    "cn": "陨石狂击",
+    "type": "BB1",
+    "pts": 3,
+    "icon": "annie_bb1_meteorstrike.png"
+  },
+  "an_north_knuckle": {
+    "ch": "an",
+    "en": "North Knuckle",
+    "cn": "北斗神拳",
+    "type": "SM",
+    "pts": 2,
+    "icon": "annie_sm6_northknuckle.png"
+  },
+  "an_photo_bop": {
+    "ch": "an",
+    "en": "Photo Bop",
+    "cn": "摄影一击",
+    "type": "BB3",
+    "pts": 7,
+    "icon": "annie_bb5_photobop.png"
+  },
+  "an_pillar_of_creation": {
+    "ch": "an",
+    "en": "Pillar of Creation",
+    "cn": "创生之柱",
+    "type": "BB2",
+    "pts": 5,
+    "icon": "annie_bb4_pillarofcreation.png"
+  },
+  "an_re_entry": {
+    "ch": "an",
+    "en": "Re-Entry",
+    "cn": "再次登场",
+    "type": "SM",
+    "pts": 2,
+    "icon": "annie_sm7_reentry.png"
+  },
+  "an_reflection_nebula": {
+    "ch": "an",
+    "en": "Reflection Nebula",
+    "cn": "反射星云",
+    "type": "SM",
+    "pts": 1,
+    "icon": "annie_sm3_taunt.png"
+  },
+  "an_sagan_beam": {
+    "ch": "an",
+    "en": "Sagan Beam",
+    "cn": "萨根光束",
+    "type": "BB1",
+    "pts": 4,
+    "icon": "annie_bb2_saganbeam.png"
+  },
+  "an_saturn_slash": {
+    "ch": "an",
+    "en": "Saturn Slash",
+    "cn": "土星猛砍",
+    "type": "SM",
+    "pts": 2,
+    "icon": "annie_sm1_outtake.png"
+  },
+  "bb_bagpipe_blues": {
+    "ch": "bb",
+    "en": "Bagpipe Blues",
+    "cn": "风笛蓝调",
+    "type": "SM",
+    "pts": 1,
+    "icon": "bigband_sm3_taunt.png"
+  },
+  "bb_beat_extend": {
+    "ch": "bb",
+    "en": "Beat Extend",
+    "cn": "节奏延长",
+    "type": "BB1",
+    "pts": 3,
+    "icon": "bigband_bb4_t1_beatextend.png"
+  },
+  "bb_brass_knuckles": {
+    "ch": "bb",
+    "en": "Brass Knuckles",
+    "cn": "黄铜指虎",
+    "type": "SM",
+    "pts": 2,
+    "icon": "bigband_sm1_brassknuckles.png"
+  },
+  "bb_burst": {
+    "ch": "bb",
+    "en": "Burst",
+    "cn": "爆发",
+    "type": "SM",
+    "pts": 1,
+    "icon": "bigband_sm4_burst.png"
+  },
+  "bb_cymbal_clash": {
+    "ch": "bb",
+    "en": "Cymbal Clash",
+    "cn": "铙钹碰撞",
+    "type": "SM",
+    "pts": 2,
+    "icon": "bigband_sm5_cymbalclash.png"
+  },
+  "bb_giant_step": {
+    "ch": "bb",
+    "en": "Giant Step",
+    "cn": "大跨步",
+    "type": "SM",
+    "pts": 2,
+    "icon": "bigband_sm2_giantstep.png"
+  },
+  "bb_noise_cancel": {
+    "ch": "bb",
+    "en": "Noise Cancel",
+    "cn": "降噪",
+    "type": "SM",
+    "pts": 2,
+    "icon": "bigband_sm8_noisecancel.png"
+  },
+  "bb_strike_up_the_band": {
+    "ch": "bb",
+    "en": "Strike Up the Band",
+    "cn": "笙歌喧腾",
+    "type": "BB3",
+    "pts": 7,
+    "icon": "bigband_bb2_t3_strikeuptheband.png"
+  },
+  "bb_super_sonic_jazz": {
+    "ch": "bb",
+    "en": "Super-Sonic Jazz",
+    "cn": "超音速爵士",
+    "type": "BB1",
+    "pts": 4,
+    "icon": "bigband_bb1_t1_supersonicjazz.png"
+  },
+  "bb_sweet_clarinet": {
+    "ch": "bb",
+    "en": "Sweet Clarinet",
+    "cn": "甜蜜单簧管",
+    "type": "SM",
+    "pts": 2,
+    "icon": "bigband_sm7_sweetclarinet.png"
+  },
+  "bb_take_five": {
+    "ch": "bb",
+    "en": "Take Five",
+    "cn": "小憩一下",
+    "type": "SM",
+    "pts": 2,
+    "icon": "bigband_sm6_takefive.png"
+  },
+  "bb_take_the_a_train": {
+    "ch": "bb",
+    "en": "Take the 'A' Train",
+    "cn": "搭乘A号列车",
+    "type": "BB2",
+    "pts": 6,
+    "icon": "bigband_bb6_t2_taketheatrain.png"
+  },
+  "bb_tuba_tuba": {
+    "ch": "bb",
+    "en": "Tuba Tuba",
+    "cn": "大号嘟嘟",
+    "type": "BB3",
+    "pts": 8,
+    "icon": "bigband_bb5_t3_tubatuba.png"
+  },
+  "bb_tympani_drive": {
+    "ch": "bb",
+    "en": "Tympani Drive",
+    "cn": "定音鼓猛击",
+    "type": "BB2",
+    "pts": 5,
+    "icon": "bigband_bb3_t2_tympanidrive.png"
+  },
+  "bd_burst": {
+    "ch": "bd",
+    "en": "Burst",
+    "cn": "爆发",
+    "type": "SM",
+    "pts": 1,
+    "icon": "blackdahlia_sm2_burst.png"
+  },
+  "bd_counter_strike": {
+    "ch": "bd",
+    "en": "Counter, Strike!",
+    "cn": "反击精英",
+    "type": "SM",
+    "pts": 2,
+    "icon": "blackdahlia_sm6_counterstrike.png"
+  },
+  "bd_death_pendulum": {
+    "ch": "bd",
+    "en": "Death Pendulum",
+    "cn": "死亡钟摆",
+    "type": "SM",
+    "pts": 2,
+    "icon": "blackdahlia_sm8_deathpendulum.png"
+  },
+  "bd_door_mat": {
+    "ch": "bd",
+    "en": "Door Mat",
+    "cn": "门垫",
+    "type": "BB1",
+    "pts": 4,
+    "icon": "blackdahlia_bb1_doormat.png"
+  },
+  "bd_empower": {
+    "ch": "bd",
+    "en": "Empower",
+    "cn": "大号弹药",
+    "type": "BB1",
+    "pts": 4,
+    "icon": "blackdahlia_bb3_empower.png"
+  },
+  "bd_girls_night": {
+    "ch": "bd",
+    "en": "Girls' Night",
+    "cn": "狂欢夜",
+    "type": "BB2",
+    "pts": 6,
+    "icon": "blackdahlia_bb5_girlsnight.png"
+  },
+  "bd_its_apple_juice": {
+    "ch": "bd",
+    "en": "It's Apple Juice",
+    "cn": "就是苹果汁",
+    "type": "SM",
+    "pts": 1,
+    "icon": "blackdahlia_sm3_taunt.png"
+  },
+  "bd_last_call": {
+    "ch": "bd",
+    "en": "Last Call",
+    "cn": "最后招待",
+    "type": "BB3",
+    "pts": 7,
+    "icon": "blackdahlia_bb6_lastcall.png"
+  },
+  "bd_medici_mousetrap": {
+    "ch": "bd",
+    "en": "Medici Mousetrap",
+    "cn": "梅迪希捕鼠器",
+    "type": "SM",
+    "pts": 2,
+    "icon": "blackdahlia_sm7_medicimousetrap.png"
+  },
+  "bd_onslaught": {
+    "ch": "bd",
+    "en": "Onslaught",
+    "cn": "猛袭",
+    "type": "SM",
+    "pts": 2,
+    "icon": "blackdahlia_sm4_onslaught.png"
+  },
+  "bd_parting_gift": {
+    "ch": "bd",
+    "en": "Parting Gift",
+    "cn": "临别礼",
+    "type": "BB2",
+    "pts": 5,
+    "icon": "blackdahlia_bb4_partinggift.png"
+  },
+  "bd_see_you_around": {
+    "ch": "bd",
+    "en": "See You Around",
+    "cn": "重逢",
+    "type": "SM",
+    "pts": 2,
+    "icon": "blackdahlia_sm1_outtake.png"
+  },
+  "bd_stage_hazard": {
+    "ch": "bd",
+    "en": "Stage Hazard",
+    "cn": "墙角油桶",
+    "type": "BB1",
+    "pts": 3,
+    "icon": "blackdahlia_bb2_stagehazard.png"
+  },
+  "bd_tea_slip": {
+    "ch": "bd",
+    "en": "Tea Slip",
+    "cn": "幻步",
+    "type": "SM",
+    "pts": 2,
+    "icon": "blackdahlia_sm5_teaslip.png"
+  },
+  "bdrain_gphantasm_a1": {
+    "ch": "bdrain",
+    "en": "Blastermind · Brainstorm",
+    "cn": "毁灭之手 · 头脑风暴",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "braindrain_am4_gendophantasmsmall.png"
+  },
+  "bdrain_gphantasm_d1": {
+    "ch": "bdrain",
+    "en": "Psy Ops · Brainstorm",
+    "cn": "心理战术 · 头脑风暴",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "braindrain_am4_gendophantasmsmall.png"
+  },
+  "bdrain_gphantasm_f1": {
+    "ch": "bdrain",
+    "en": "Claws of Death · Brainstorm",
+    "cn": "主刀杀手 · 头脑风暴",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "braindrain_am4_gendophantasmsmall.png"
+  },
+  "bdrain_gphantasm_l1": {
+    "ch": "bdrain",
+    "en": "Sensory Overlord · Brainstorm",
+    "cn": "感官主宰 · 头脑风暴",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "braindrain_am4_gendophantasmsmall.png"
+  },
+  "bdrain_gphantasm_w1": {
+    "ch": "bdrain",
+    "en": "Tinkering Terror · Brainstorm",
+    "cn": "噩梦匠人 · 头脑风暴",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "braindrain_am4_gendophantasmsmall.png"
+  },
+  "bdrain_hdetach_a1": {
+    "ch": "bdrain",
+    "en": "Blastermind · Head Trauma",
+    "cn": "毁灭之手 · 头部创伤",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "braindrain_am1_headdetachsmall.png"
+  },
+  "bdrain_hdetach_d1": {
+    "ch": "bdrain",
+    "en": "Psy Ops · Head Trauma",
+    "cn": "心理战术 · 头部创伤",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "braindrain_am1_headdetachsmall.png"
+  },
+  "bdrain_hdetach_f1": {
+    "ch": "bdrain",
+    "en": "Claws of Death · Head Trauma",
+    "cn": "主刀杀手 · 头部创伤",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "braindrain_am1_headdetachsmall.png"
+  },
+  "bdrain_hdetach_l1": {
+    "ch": "bdrain",
+    "en": "Sensory Overlord · Head Trauma",
+    "cn": "感官主宰 · 头部创伤",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "braindrain_am1_headdetachsmall.png"
+  },
+  "bdrain_hdetach_w1": {
+    "ch": "bdrain",
+    "en": "Tinkering Terror · Head Trauma",
+    "cn": "噩梦匠人 · 头部创伤",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "braindrain_am1_headdetachsmall.png"
+  },
+  "bdrain_msummon_a1": {
+    "ch": "bdrain",
+    "en": "Blastermind · Mech Support",
+    "cn": "毁灭之手 · 技术支持",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "braindrain_am3_minionsummonsmall.png"
+  },
+  "bdrain_msummon_d1": {
+    "ch": "bdrain",
+    "en": "Psy Ops · Mech Support",
+    "cn": "心理战术 · 技术支持",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "braindrain_am3_minionsummonsmall.png"
+  },
+  "bdrain_msummon_f1": {
+    "ch": "bdrain",
+    "en": "Claws of Death · Mech Support",
+    "cn": "主刀杀手 · 技术支持",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "braindrain_am3_minionsummonsmall.png"
+  },
+  "bdrain_msummon_l1": {
+    "ch": "bdrain",
+    "en": "Sensory Overlord · Mech Support",
+    "cn": "感官主宰 · 技术支持",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "braindrain_am3_minionsummonsmall.png"
+  },
+  "bdrain_msummon_w1": {
+    "ch": "bdrain",
+    "en": "Tinkering Terror · Mech Support",
+    "cn": "噩梦匠人 · 技术支持",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "braindrain_am3_minionsummonsmall.png"
+  },
+  "bdrain_psyjumble_a1": {
+    "ch": "bdrain",
+    "en": "Blastermind · Psychic Jumble",
+    "cn": "毁灭之手 · 精神杂烩",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "braindrain_am2_psychicjumblesmall.png"
+  },
+  "bdrain_psyjumble_d1": {
+    "ch": "bdrain",
+    "en": "Psy Ops · Psychic Jumble",
+    "cn": "心理战术 · 精神杂烩",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "braindrain_am2_psychicjumblesmall.png"
+  },
+  "bdrain_psyjumble_f1": {
+    "ch": "bdrain",
+    "en": "Claws of Death · Psychic Jumble",
+    "cn": "主刀杀手 · 精神杂烩",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "braindrain_am2_psychicjumblesmall.png"
+  },
+  "bdrain_psyjumble_l1": {
+    "ch": "bdrain",
+    "en": "Sensory Overlord · Psychic Jumble",
+    "cn": "感官主宰 · 精神杂烩",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "braindrain_am2_psychicjumblesmall.png"
+  },
+  "bdrain_psyjumble_w1": {
+    "ch": "bdrain",
+    "en": "Tinkering Terror · Psychic Jumble",
+    "cn": "噩梦匠人 · 精神杂烩",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "braindrain_am2_psychicjumblesmall.png"
+  },
+  "be_airwulf": {
+    "ch": "be",
+    "en": "Airwulf",
+    "cn": "飞狼",
+    "type": "BB2",
+    "pts": 5,
+    "icon": "beowulf_bb2_t2_airwulf.png"
+  },
+  "be_aroo_ready": {
+    "ch": "be",
+    "en": "Aroo Ready?",
+    "cn": "啊呜呜准备好没？",
+    "type": "SM",
+    "pts": 1,
+    "icon": "beowulf_sm3_taunt.png"
+  },
+  "be_burst": {
+    "ch": "be",
+    "en": "Burst",
+    "cn": "爆发",
+    "type": "SM",
+    "pts": 1,
+    "icon": "beowulf_sm2_burst.png"
+  },
+  "be_geatish_trepak": {
+    "ch": "be",
+    "en": "Geatish Trepak",
+    "cn": "耶阿特雷巴克舞曲",
+    "type": "BB1",
+    "pts": 3,
+    "icon": "beowulf_bb4_t1_geatishtrepak.png"
+  },
+  "be_gigan_arm_sweep": {
+    "ch": "be",
+    "en": "Gigan Arm Sweep",
+    "cn": "基冈铁臂",
+    "type": "SM",
+    "pts": 2,
+    "icon": "beowulf_sm6_giganarmsweep.png"
+  },
+  "be_gigantic_arm": {
+    "ch": "be",
+    "en": "Gigantic Arm",
+    "cn": "基冈巨臂",
+    "type": "BB1",
+    "pts": 4,
+    "icon": "beowulf_bb1_t1_giganticarm.png"
+  },
+  "be_hurting_hurdle": {
+    "ch": "be",
+    "en": "Hurting Hurdle",
+    "cn": "苦痛之障",
+    "type": "SM",
+    "pts": 2,
+    "icon": "beowulf_sm8_hurtinghurdle.png"
+  },
+  "be_lupine_pummel": {
+    "ch": "be",
+    "en": "Lupine Pummel",
+    "cn": "卢平抓击",
+    "type": "BB2",
+    "pts": 4,
+    "icon": "beowulf_bb5_t2_lupinepummel.png"
+  },
+  "be_striker_kick": {
+    "ch": "be",
+    "en": "Striker Kick",
+    "cn": "凶猛踢击",
+    "type": "SM",
+    "pts": 2,
+    "icon": "beowulf_sm1_outtake.png"
+  },
+  "be_three_wulf_moonsault": {
+    "ch": "be",
+    "en": "Three Wulf Moonsault",
+    "cn": "三狼月击",
+    "type": "BB3",
+    "pts": 8,
+    "icon": "beowulf_bb3_t3_threewulfmoonsault.png"
+  },
+  "be_wulf_blitzer": {
+    "ch": "be",
+    "en": "Wulf Blitzer",
+    "cn": "狼群闪击",
+    "type": "SM",
+    "pts": 2,
+    "icon": "beowulf_sm4_wulfblitzer.png"
+  },
+  "be_wulf_shoot": {
+    "ch": "be",
+    "en": "Wulf Shoot",
+    "cn": "狼群发射",
+    "type": "SM",
+    "pts": 2,
+    "icon": "beowulf_sm5_wulfshoot.png"
+  },
+  "be_wulfamania": {
+    "ch": "be",
+    "en": "Wulfamania!",
+    "cn": "狼群狂热！",
+    "type": "BB3",
+    "pts": 7,
+    "icon": "beowulf_bb6_t3_wulfamania.png"
+  },
+  "ce_battle_butt": {
+    "ch": "ce",
+    "en": "Battle Butt",
+    "cn": "战斗头锤",
+    "type": "SM",
+    "pts": 2,
+    "icon": "cerebella_sm6_battlebutt.png"
+  },
+  "ce_burst": {
+    "ch": "ce",
+    "en": "Burst",
+    "cn": "爆发",
+    "type": "SM",
+    "pts": 1,
+    "icon": "cerebella_sm9_burst.png"
+  },
+  "ce_butt_slam": {
+    "ch": "ce",
+    "en": "Butt Slam",
+    "cn": "屁屁猛撞",
+    "type": "SM",
+    "pts": 2,
+    "icon": "cerebella_sm2_buttslam.png"
+  },
+  "ce_cerecopter": {
+    "ch": "ce",
+    "en": "Cerecopter",
+    "cn": "赛蕾直升机",
+    "type": "SM",
+    "pts": 2,
+    "icon": "cerebella_sm3_cerecopter.png"
+  },
+  "ce_diamond_drop": {
+    "ch": "ce",
+    "en": "Diamond Drop",
+    "cn": "钻石之落",
+    "type": "BB1",
+    "pts": 3,
+    "icon": "cerebella_bb5_t1_diamonddrop.png"
+  },
+  "ce_diamond_dynamo": {
+    "ch": "ce",
+    "en": "Diamond Dynamo",
+    "cn": "钻石发电机",
+    "type": "BB1",
+    "pts": 4,
+    "icon": "cerebella_bb2_t1_diamonddynamo.png"
+  },
+  "ce_diamonds_are_forever": {
+    "ch": "ce",
+    "en": "Diamonds are Forever",
+    "cn": "永恒钻石",
+    "type": "BB2",
+    "pts": 5,
+    "icon": "cerebella_bb1_t2_diamondsareforever.png"
+  },
+  "ce_excellebella": {
+    "ch": "ce",
+    "en": "Excellebella",
+    "cn": "超群贝拉",
+    "type": "BB2",
+    "pts": 6,
+    "icon": "cerebella_bb4_t2_excellebella.png"
+  },
+  "ce_grab_bag": {
+    "ch": "ce",
+    "en": "Grab Bag",
+    "cn": "外卖袋",
+    "type": "BB3",
+    "pts": 7,
+    "icon": "cerebella_bb6_t3_grabbag.png"
+  },
+  "ce_hammer_toss": {
+    "ch": "ce",
+    "en": "Hammer Toss",
+    "cn": "大锤投掷",
+    "type": "SM",
+    "pts": 2,
+    "icon": "cerebella_sm8_snapback.png"
+  },
+  "ce_lock_n_load": {
+    "ch": "ce",
+    "en": "Lock n' Load",
+    "cn": "子弹上膛",
+    "type": "SM",
+    "pts": 2,
+    "icon": "cerebella_sm4_locknload.png"
+  },
+  "ce_medici_muscle": {
+    "ch": "ce",
+    "en": "Medici Muscle",
+    "cn": "梅迪希打手",
+    "type": "SM",
+    "pts": 1,
+    "icon": "cerebella_sm1_taunt.png"
+  },
+  "ce_merry_go_rilla": {
+    "ch": "ce",
+    "en": "Merry Go-rilla",
+    "cn": "旋转大猩猩",
+    "type": "SM",
+    "pts": 2,
+    "icon": "cerebella_sm7_merrygorilla.png"
+  },
+  "ce_pummel_horse": {
+    "ch": "ce",
+    "en": "Pummel Horse",
+    "cn": "猛击战马",
+    "type": "SM",
+    "pts": 2,
+    "icon": "cerebella_sm5_pummelhorse.png"
+  },
+  "ce_ultimate_showstopper": {
+    "ch": "ce",
+    "en": "Ultimate Showstopper",
+    "cn": "终极精彩表演",
+    "type": "BB3",
+    "pts": 8,
+    "icon": "cerebella_bb3_t3_ultimateshowstopper.png"
+  },
+  "do_bandwagon_rushdown": {
+    "ch": "do",
+    "en": "Bandwagon Rushdown",
+    "cn": "花车冲锋",
+    "type": "BB2",
+    "pts": 6,
+    "icon": "double_bb4_bandwagon.png"
+  },
+  "do_beast_of_gehenna": {
+    "ch": "do",
+    "en": "Beast Of Gehenna",
+    "cn": "杰希纳之野兽",
+    "type": "BB1",
+    "pts": 3,
+    "icon": "double_bb1_beastofgehenna.png"
+  },
+  "do_bogus_buzzard": {
+    "ch": "do",
+    "en": "Bogus Buzzard",
+    "cn": "假造秃鹰",
+    "type": "SM",
+    "pts": 2,
+    "icon": "double_sm8_bogusbuzzard.png"
+  },
+  "do_burst": {
+    "ch": "do",
+    "en": "Burst",
+    "cn": "爆发",
+    "type": "SM",
+    "pts": 1,
+    "icon": "double_sm2_burst.png"
+  },
+  "do_catellite_lives": {
+    "ch": "do",
+    "en": "Catellite Lives",
+    "cn": "卫星人生",
+    "type": "BB2",
+    "pts": 6,
+    "icon": "double_bb5_catellitelives.png"
+  },
+  "do_chimeram": {
+    "ch": "do",
+    "en": "Chimeram",
+    "cn": "奇美拉冲撞",
+    "type": "SM",
+    "pts": 2,
+    "icon": "double_sm1_outtake.png"
+  },
+  "do_cilia_slide": {
+    "ch": "do",
+    "en": "Cilia Slide",
+    "cn": "西莉亚滑行",
+    "type": "SM",
+    "pts": 2,
+    "icon": "double_sm6_ciliaslide.png"
+  },
+  "do_false_intentions": {
+    "ch": "do",
+    "en": "False Intentions",
+    "cn": "虚假意图",
+    "type": "SM",
+    "pts": 1,
+    "icon": "double_sm3_taunt.png"
+  },
+  "do_flesh_step": {
+    "ch": "do",
+    "en": "Flesh Step",
+    "cn": "血肉跨步",
+    "type": "SM",
+    "pts": 2,
+    "icon": "double_sm7_fleshstep.png"
+  },
+  "do_gun_blades": {
+    "ch": "do",
+    "en": "Gun Blades",
+    "cn": "枪刃",
+    "type": "BB1",
+    "pts": 4,
+    "icon": "double_bb2_gunblades.png"
+  },
+  "do_hornet_bomber": {
+    "ch": "do",
+    "en": "Hornet Bomber",
+    "cn": "黄蜂轰炸机",
+    "type": "SM",
+    "pts": 2,
+    "icon": "double_sm4_hornetbomber.png"
+  },
+  "do_luger_replica": {
+    "ch": "do",
+    "en": "Luger Replica",
+    "cn": "鲁格复制品",
+    "type": "SM",
+    "pts": 2,
+    "icon": "double_sm5_lugerreplica.png"
+  },
+  "do_megalith_array": {
+    "ch": "do",
+    "en": "Megalith Array",
+    "cn": "巨石阵",
+    "type": "BB3",
+    "pts": 8,
+    "icon": "double_bb6_megalitharray.png"
+  },
+  "do_nightmare_legion": {
+    "ch": "do",
+    "en": "Nightmare Legion",
+    "cn": "噩梦军团",
+    "type": "BB3",
+    "pts": 8,
+    "icon": "double_bb3_nightmarelegion.png"
+  },
+  "el_burst": {
+    "ch": "el",
+    "en": "Burst",
+    "cn": "爆发",
+    "type": "SM",
+    "pts": 1,
+    "icon": "eliza_sm3_burst.png"
+  },
+  "el_chaos_banish": {
+    "ch": "el",
+    "en": "Chaos Banish",
+    "cn": "消除大混乱",
+    "type": "SM",
+    "pts": 2,
+    "icon": "eliza_sm10_chaosbanish.png"
+  },
+  "el_dive_of_horus": {
+    "ch": "el",
+    "en": "Dive of Horus",
+    "cn": "荷鲁斯之俯冲",
+    "type": "SM",
+    "pts": 2,
+    "icon": "eliza_sm9_diveofhorus.png"
+  },
+  "el_exile_from_aaru": {
+    "ch": "el",
+    "en": "Exile from Aaru",
+    "cn": "雅卢放逐",
+    "type": "SM",
+    "pts": 2,
+    "icon": "eliza_sm2_snapback.png"
+  },
+  "el_khepri_sun": {
+    "ch": "el",
+    "en": "Khepri Sun",
+    "cn": "凯布里之日",
+    "type": "BB2",
+    "pts": 5,
+    "icon": "eliza_bb2_t2_kheprisun.png"
+  },
+  "el_lady_of_slaughter": {
+    "ch": "el",
+    "en": "Lady of Slaughter",
+    "cn": "屠戮夫人",
+    "type": "BB3",
+    "pts": 7,
+    "icon": "eliza_bb1_t3_ladyofslaughter.png"
+  },
+  "el_middle_of_the_sphynx": {
+    "ch": "el",
+    "en": "Middle of the Sphynx",
+    "cn": "斯芬克斯中谜",
+    "type": "SM",
+    "pts": 2,
+    "icon": "eliza_sm6_middleofthesphynx.png"
+  },
+  "el_nekhbet_breaker": {
+    "ch": "el",
+    "en": "Nekhbet Breaker",
+    "cn": "奈赫贝特打击",
+    "type": "BB2",
+    "pts": 6,
+    "icon": "eliza_bb3_t2_nekhbetbreaker.png"
+  },
+  "el_osiris_spiral": {
+    "ch": "el",
+    "en": "Osiris Spiral",
+    "cn": "奥西里斯螺旋",
+    "type": "SM",
+    "pts": 2,
+    "icon": "eliza_sm5_osirisspiral.png"
+  },
+  "el_scarlet_ladies": {
+    "ch": "el",
+    "en": "Scarlet Ladies",
+    "cn": "猩红女士",
+    "type": "SM",
+    "pts": 1,
+    "icon": "eliza_sm1_taunt.png"
+  },
+  "el_sekhmets_bite": {
+    "ch": "el",
+    "en": "Sekhmet's Bite",
+    "cn": "塞赫梅特之咬",
+    "type": "BB1",
+    "pts": 3,
+    "icon": "eliza_bb1_t1_sekhmetsbite.png"
+  },
+  "el_sekhmets_fury": {
+    "ch": "el",
+    "en": "Sekhmet's Fury",
+    "cn": "塞赫梅特之怒",
+    "type": "BB1",
+    "pts": 4,
+    "icon": "eliza_bb1_t1_sekhmetsfury.png"
+  },
+  "el_sekhmets_turn": {
+    "ch": "el",
+    "en": "Sekhmet's Turn",
+    "cn": "塞赫梅特上场",
+    "type": "BB1",
+    "pts": 3,
+    "icon": "eliza_bb1_t1_sekhmetsturn.png"
+  },
+  "el_throne_of_isis": {
+    "ch": "el",
+    "en": "Throne of Isis",
+    "cn": "艾西丝之王座",
+    "type": "SM",
+    "pts": 2,
+    "icon": "eliza_sm7_throneofisis.png"
+  },
+  "el_upper_khat": {
+    "ch": "el",
+    "en": "Upper Khat",
+    "cn": "埃及帽上勾拳",
+    "type": "SM",
+    "pts": 2,
+    "icon": "eliza_sm4_upperkhat.png"
+  },
+  "el_weight_of_anubis": {
+    "ch": "el",
+    "en": "Weight Of Anubis",
+    "cn": "阿努比斯之重",
+    "type": "SM",
+    "pts": 2,
+    "icon": "eliza_sm8_weightofanubis.png"
+  },
+  "fi_blowout": {
+    "ch": "fi",
+    "en": "Blowout",
+    "cn": "暴走",
+    "type": "BB3",
+    "pts": 8,
+    "icon": "filia_bb6_t3_blowout.png"
+  },
+  "fi_born_with_it": {
+    "ch": "fi",
+    "en": "Born With It",
+    "cn": "生而如此",
+    "type": "SM",
+    "pts": 1,
+    "icon": "filia_sm7_taunt.png"
+  },
+  "fi_burst": {
+    "ch": "fi",
+    "en": "Burst",
+    "cn": "爆发",
+    "type": "SM",
+    "pts": 1,
+    "icon": "filia_sm4_burst.png"
+  },
+  "fi_drill_tempered": {
+    "ch": "fi",
+    "en": "Drill Tempered",
+    "cn": "钻脾气",
+    "type": "BB1",
+    "pts": 4,
+    "icon": "filia_bb5_t1_drilltempered.png"
+  },
+  "fi_drillationship": {
+    "ch": "fi",
+    "en": "Drillationship",
+    "cn": "钻探",
+    "type": "SM",
+    "pts": 2,
+    "icon": "filia_sm6_drillationship.png"
+  },
+  "fi_fenrir_drive": {
+    "ch": "fi",
+    "en": "Fenrir Drive",
+    "cn": "芬里尔急驱",
+    "type": "BB3",
+    "pts": 7,
+    "icon": "filia_bb3_t3_fenrirdrive.png"
+  },
+  "fi_french_twist": {
+    "ch": "fi",
+    "en": "French Twist",
+    "cn": "法式特色",
+    "type": "SM",
+    "pts": 2,
+    "icon": "filia_sm1_frenchtwist.png"
+  },
+  "fi_gregor_samson": {
+    "ch": "fi",
+    "en": "Gregor Samson",
+    "cn": "格里高尔·参孙",
+    "type": "BB1",
+    "pts": 3,
+    "icon": "filia_bb1_t1_gregorsamson.png"
+  },
+  "fi_hairball": {
+    "ch": "fi",
+    "en": "Hairball",
+    "cn": "毛球",
+    "type": "SM",
+    "pts": 2,
+    "icon": "filia_sm2_hairball.png"
+  },
+  "fi_lash_out": {
+    "ch": "fi",
+    "en": "Lash Out",
+    "cn": "情绪爆发",
+    "type": "SM",
+    "pts": 2,
+    "icon": "filia_sm5_outtake.png"
+  },
+  "fi_ringlet_spike": {
+    "ch": "fi",
+    "en": "Ringlet Spike",
+    "cn": "小环尖刺",
+    "type": "SM",
+    "pts": 2,
+    "icon": "filia_sm3_ringletspike.png"
+  },
+  "fi_trichobezoar": {
+    "ch": "fi",
+    "en": "Trichobezoar",
+    "cn": "毛团症",
+    "type": "BB2",
+    "pts": 6,
+    "icon": "filia_bb2_t2_trichobezoar.png"
+  },
+  "fi_widows_peak": {
+    "ch": "fi",
+    "en": "Widow's Peak",
+    "cn": "寡妇之峰",
+    "type": "BB2",
+    "pts": 5,
+    "icon": "filia_bb4_t2_widowspeak.png"
+  },
+  "fu_best_friends_forever": {
+    "ch": "fu",
+    "en": "Best Friends Forever!",
+    "cn": "友谊万岁！",
+    "type": "BB2",
+    "pts": 6,
+    "icon": "fukua_bb3_bestfriendsforever.png"
+  },
+  "fu_breakdown": {
+    "ch": "fu",
+    "en": "Breakdown",
+    "cn": "全面突破",
+    "type": "SM",
+    "pts": 1,
+    "icon": "fukua_sm3_taunt.png"
+  },
+  "fu_burst": {
+    "ch": "fu",
+    "en": "Burst",
+    "cn": "爆发",
+    "type": "SM",
+    "pts": 1,
+    "icon": "filia_sm4_burst.png"
+  },
+  "fu_drill_of_my_dreams": {
+    "ch": "fu",
+    "en": "Drill of My Dreams",
+    "cn": "披荆斩棘",
+    "type": "BB1",
+    "pts": 4,
+    "icon": "filia_bb5_t1_drilltempered.png"
+  },
+  "fu_drillationship": {
+    "ch": "fu",
+    "en": "Drillationship",
+    "cn": "钻探",
+    "type": "SM",
+    "pts": 2,
+    "icon": "filia_sm6_drillationship.png"
+  },
+  "fu_forever_a_clone": {
+    "ch": "fu",
+    "en": "Forever a Clone",
+    "cn": "如影独行",
+    "type": "SM",
+    "pts": 2,
+    "icon": "fukua_sm6_foreveraclone.png"
+  },
+  "fu_goodnight_kiss": {
+    "ch": "fu",
+    "en": "Goodnight Kiss",
+    "cn": "晚安之吻",
+    "type": "BB1",
+    "pts": 3,
+    "icon": "fukua_bb1_goodnightkiss.png"
+  },
+  "fu_head_over_heels": {
+    "ch": "fu",
+    "en": "Head over Heels",
+    "cn": "神魂颠倒",
+    "type": "BB3",
+    "pts": 8,
+    "icon": "fukua_bb6_headoverheels.png"
+  },
+  "fu_inevitable_snuggle": {
+    "ch": "fu",
+    "en": "Inevitable Snuggle",
+    "cn": "命运之拥",
+    "type": "BB2",
+    "pts": 5,
+    "icon": "fukua_bb4_inevitablesnuggle.png"
+  },
+  "fu_lash_out": {
+    "ch": "fu",
+    "en": "Lash Out",
+    "cn": "情绪爆发",
+    "type": "SM",
+    "pts": 2,
+    "icon": "filia_sm5_outtake.png"
+  },
+  "fu_lobs_of_love": {
+    "ch": "fu",
+    "en": "Lobs of Love",
+    "cn": "爱心满溢",
+    "type": "SM",
+    "pts": 2,
+    "icon": "fukua_sm5_lobsoflove.png"
+  },
+  "fu_love_dart": {
+    "ch": "fu",
+    "en": "Love Dart",
+    "cn": "爱心飞镖",
+    "type": "SM",
+    "pts": 2,
+    "icon": "fukua_sm4_lovedart.png"
+  },
+  "fu_swarm_embrace": {
+    "ch": "fu",
+    "en": "Swarm Embrace",
+    "cn": "蜘发之拥",
+    "type": "SM",
+    "pts": 2,
+    "icon": "fukua_sm7_swarmembrace.png"
+  },
+  "fu_twice_shy": {
+    "ch": "fu",
+    "en": "Twice Shy",
+    "cn": "心有余悸",
+    "type": "BB3",
+    "pts": 7,
+    "icon": "filia_bb6_t3_blowout.png"
+  },
+  "ma_a_moments_time": {
+    "ch": "ma",
+    "en": "A Moment's Time",
+    "cn": "片刻时光",
+    "type": "SM",
+    "pts": 1,
+    "icon": "marie_sm3_taunt.png"
+  },
+  "ma_bellows_blast": {
+    "ch": "ma",
+    "en": "Bellows Blast",
+    "cn": "怒吼冲击",
+    "type": "SM",
+    "pts": 2,
+    "icon": "marie_sm7_bellowsblast.png"
+  },
+  "ma_burst": {
+    "ch": "ma",
+    "en": "Burst",
+    "cn": "爆发",
+    "type": "SM",
+    "pts": 1,
+    "icon": "marie_sm2_burst.png"
+  },
+  "ma_carpal_pummel": {
+    "ch": "ma",
+    "en": "Carpal Pummel",
+    "cn": "腕骨猛击",
+    "type": "BB1",
+    "pts": 4,
+    "icon": "marie_bb3_carpalpummel.png"
+  },
+  "ma_formal_challenge": {
+    "ch": "ma",
+    "en": "Formal Challenge",
+    "cn": "正式挑战",
+    "type": "SM",
+    "pts": 2,
+    "icon": "marie_sm1_outtake.png"
+  },
+  "ma_hilgards_haymaker": {
+    "ch": "ma",
+    "en": "Hilgard's Haymaker",
+    "cn": "希尔加德猛击",
+    "type": "SM",
+    "pts": 2,
+    "icon": "marie_sm8_hilgardshaymaker.png"
+  },
+  "ma_hilgards_howl": {
+    "ch": "ma",
+    "en": "Hilgard's Howl",
+    "cn": "希尔加德嚎叫",
+    "type": "BB1",
+    "pts": 4,
+    "icon": "marie_bb1_hilgardshowl.png"
+  },
+  "ma_hoover_maneuver": {
+    "ch": "ma",
+    "en": "Hoover Maneuver",
+    "cn": "吸尘器攻击",
+    "type": "BB2",
+    "pts": 5,
+    "icon": "marie_bb4_hoovermaneuver.png"
+  },
+  "ma_hop_to_it": {
+    "ch": "ma",
+    "en": "Hop To It",
+    "cn": "蹦蹦跳跳",
+    "type": "SM",
+    "pts": 2,
+    "icon": "marie_sm5_hoptoit.png"
+  },
+  "ma_marie_go_round": {
+    "ch": "ma",
+    "en": "Marie Go 'Round",
+    "cn": "旋转玛丽",
+    "type": "SM",
+    "pts": 2,
+    "icon": "marie_sm4_mariegoround.png"
+  },
+  "ma_repetitive_skeleton_impact": {
+    "ch": "ma",
+    "en": "Repetitive Skeleton Impact",
+    "cn": "反复骷髅冲击",
+    "type": "BB3",
+    "pts": 7,
+    "icon": "marie_bb6_repetitiveskeletonimpact.png"
+  },
+  "ma_scrub_n_smash": {
+    "ch": "ma",
+    "en": "Scrub 'n' Smash",
+    "cn": "擦洗与重敲",
+    "type": "BB1",
+    "pts": 3,
+    "icon": "marie_bb2_scrubnsmash.png"
+  },
+  "ma_suction_obstruction": {
+    "ch": "ma",
+    "en": "Suction Obstruction",
+    "cn": "吸力阻塞",
+    "type": "SM",
+    "pts": 2,
+    "icon": "marie_sm6_suctionobstruction.png"
+  },
+  "ma_weight_of_our_will": {
+    "ch": "ma",
+    "en": "Weight of our Will",
+    "cn": "意志之重",
+    "type": "BB2",
+    "pts": 6,
+    "icon": "marie_bb5_weightofourwill.png"
+  },
+  "mf_burst": {
+    "ch": "mf",
+    "en": "Burst",
+    "cn": "爆发",
+    "type": "SM",
+    "pts": 1,
+    "icon": "msfortune_sm2_burst.png"
+  },
+  "mf_cat_apult": {
+    "ch": "mf",
+    "en": "Cat-apult",
+    "cn": "猫咪投石机",
+    "type": "SM",
+    "pts": 2,
+    "icon": "msfortune_sm1_outtake.png"
+  },
+  "mf_cat_scratch": {
+    "ch": "mf",
+    "en": "Cat Scratch",
+    "cn": "猫挠",
+    "type": "SM",
+    "pts": 2,
+    "icon": "msfortune_sm7_catscratch.png"
+  },
+  "mf_cat_scratch_fever": {
+    "ch": "mf",
+    "en": "Cat Scratch Fever",
+    "cn": "猫抓热",
+    "type": "BB1",
+    "pts": 4,
+    "icon": "msfortune_bb2_catscratchfever.png"
+  },
+  "mf_cat_slide": {
+    "ch": "mf",
+    "en": "Cat Slide",
+    "cn": "猫咪滑行",
+    "type": "SM",
+    "pts": 2,
+    "icon": "msfortune_sm6_catslide.png"
+  },
+  "mf_el_gato": {
+    "ch": "mf",
+    "en": "El Gato",
+    "cn": "唯一之猫",
+    "type": "SM",
+    "pts": 2,
+    "icon": "msfortune_sm5_elgato.png"
+  },
+  "mf_feral_edge": {
+    "ch": "mf",
+    "en": "Feral Edge",
+    "cn": "妖刃",
+    "type": "BB2",
+    "pts": 6,
+    "icon": "msfortune_bb4_feraledge.png"
+  },
+  "mf_fiber_upper": {
+    "ch": "mf",
+    "en": "Fiber Upper",
+    "cn": "喵懒腰",
+    "type": "SM",
+    "pts": 2,
+    "icon": "msfortune_sm4_fiberupper.png"
+  },
+  "mf_fifth_of_dismember": {
+    "ch": "mf",
+    "en": "Fifth of Dismember",
+    "cn": "五分切",
+    "type": "BB3",
+    "pts": 7,
+    "icon": "msfortune_bb5_fifthofdismember.png"
+  },
+  "mf_hit_paws": {
+    "ch": "mf",
+    "en": "Hit Paws",
+    "cn": "击爪",
+    "type": "BB1",
+    "pts": 3,
+    "icon": "msfortune_bb1_hitpaws.png"
+  },
+  "mf_nyaaawn": {
+    "ch": "mf",
+    "en": "Nyaaawn",
+    "cn": "喵哈欠",
+    "type": "SM",
+    "pts": 1,
+    "icon": "msfortune_sm3_taunt.png"
+  },
+  "mf_omnomnom": {
+    "ch": "mf",
+    "en": "OMNOMNOM",
+    "cn": "啊呜啊呜",
+    "type": "BB2",
+    "pts": 5,
+    "icon": "msfortune_bb3_omnomnom.png"
+  },
+  "min_coolkids_d1": {
+    "ch": "min",
+    "en": "Knight Shift · Will It Blend?",
+    "cn": "夜班骑士 · 搅拌挑战！",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "minette_am2_coolkidsdrinktimesmall.png"
+  },
+  "min_coolkids_f1": {
+    "ch": "min",
+    "en": "Karpe Diem · Will It Blend?",
+    "cn": "鲤时行乐 · 搅拌挑战！",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "minette_am2_coolkidsdrinktimesmall.png"
+  },
+  "min_coolkids_l1": {
+    "ch": "min",
+    "en": "Small Fry · Will It Blend?",
+    "cn": "虾米宝宝 · 搅拌挑战！",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "minette_am2_coolkidsdrinktimesmall.png"
+  },
+  "min_coolkids_n1": {
+    "ch": "min",
+    "en": "Trident True · Will It Blend?",
+    "cn": "历戟弥坚 · 搅拌挑战！",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "minette_am2_coolkidsdrinktimesmall.png"
+  },
+  "min_coolkids_w1": {
+    "ch": "min",
+    "en": "Raw Talent · Will It Blend?",
+    "cn": "新鲜才干 · 搅拌挑战！",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "minette_am2_coolkidsdrinktimesmall.png"
+  },
+  "min_dimsum_d1": {
+    "ch": "min",
+    "en": "Knight Shift · Dim Sum Delivery",
+    "cn": "夜班骑士 · 点心派送",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "minette_am3_dimsumcartsmall.png"
+  },
+  "min_dimsum_f1": {
+    "ch": "min",
+    "en": "Karpe Diem · Dim Sum Delivery",
+    "cn": "鲤时行乐 · 点心派送",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "minette_am3_dimsumcartsmall.png"
+  },
+  "min_dimsum_l1": {
+    "ch": "min",
+    "en": "Small Fry · Dim Sum Delivery",
+    "cn": "虾米宝宝 · 点心派送",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "minette_am3_dimsumcartsmall.png"
+  },
+  "min_dimsum_n1": {
+    "ch": "min",
+    "en": "Trident True · Dim Sum Delivery",
+    "cn": "历戟弥坚 · 点心派送",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "minette_am3_dimsumcartsmall.png"
+  },
+  "min_dimsum_w1": {
+    "ch": "min",
+    "en": "Raw Talent · Dim Sum Delivery",
+    "cn": "新鲜才干 · 点心派送",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "minette_am3_dimsumcartsmall.png"
+  },
+  "min_jattack_d1": {
+    "ch": "min",
+    "en": "Knight Shift · CHOMP!",
+    "cn": "夜班骑士 · 无情鲨手！",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "minette_am4_jawsattacksmall.png"
+  },
+  "min_jattack_f1": {
+    "ch": "min",
+    "en": "Karpe Diem · CHOMP!",
+    "cn": "鲤时行乐 · 无情鲨手！",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "minette_am4_jawsattacksmall.png"
+  },
+  "min_jattack_l1": {
+    "ch": "min",
+    "en": "Small Fry · CHOMP!",
+    "cn": "虾米宝宝 · 无情鲨手！",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "minette_am4_jawsattacksmall.png"
+  },
+  "min_jattack_n1": {
+    "ch": "min",
+    "en": "Trident True · CHOMP!",
+    "cn": "历戟弥坚 · 无情鲨手！",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "minette_am4_jawsattacksmall.png"
+  },
+  "min_jattack_w1": {
+    "ch": "min",
+    "en": "Raw Talent · CHOMP!",
+    "cn": "新鲜才干 · 无情鲨手！",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "minette_am4_jawsattacksmall.png"
+  },
+  "min_tgrab_d1": {
+    "ch": "min",
+    "en": "Knight Shift · Get Kraken",
+    "cn": "夜班骑士 · 一触即发",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "minette_am1_tentaclegrabsmall.png"
+  },
+  "min_tgrab_f1": {
+    "ch": "min",
+    "en": "Karpe Diem · Get Kraken",
+    "cn": "鲤时行乐 · 一触即发",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "minette_am1_tentaclegrabsmall.png"
+  },
+  "min_tgrab_l1": {
+    "ch": "min",
+    "en": "Small Fry · Get Kraken",
+    "cn": "虾米宝宝 · 一触即发",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "minette_am1_tentaclegrabsmall.png"
+  },
+  "min_tgrab_n1": {
+    "ch": "min",
+    "en": "Trident True · Get Kraken",
+    "cn": "历戟弥坚 · 一触即发",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "minette_am1_tentaclegrabsmall.png"
+  },
+  "min_tgrab_w1": {
+    "ch": "min",
+    "en": "Raw Talent · Get Kraken",
+    "cn": "新鲜才干 · 一触即发",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "minette_am1_tentaclegrabsmall.png"
+  },
+  "pa_ba_illement": {
+    "ch": "pa",
+    "en": "Bâillement",
+    "cn": "哈欠",
+    "type": "SM",
+    "pts": 1,
+    "icon": "parasoul_sm1_taunt.png"
+  },
+  "pa_banishment": {
+    "ch": "pa",
+    "en": "Banishment",
+    "cn": "房主",
+    "type": "SM",
+    "pts": 2,
+    "icon": "parasoul_sm2_snapback.png"
+  },
+  "pa_burst": {
+    "ch": "pa",
+    "en": "Burst",
+    "cn": "爆发",
+    "type": "SM",
+    "pts": 1,
+    "icon": "parasoul_sm3_burst.png"
+  },
+  "pa_canopy_bounce": {
+    "ch": "pa",
+    "en": "Canopy Bounce",
+    "cn": "穹顶弹射",
+    "type": "BB1",
+    "pts": 4,
+    "icon": "parasoul_bb4_t1_forbearance.png"
+  },
+  "pa_egret_call": {
+    "ch": "pa",
+    "en": "Egret Call",
+    "cn": "黑鹭呼唤",
+    "type": "SM",
+    "pts": 2,
+    "icon": "parasoul_sm5_egretcall.png"
+  },
+  "pa_egret_dive": {
+    "ch": "pa",
+    "en": "Egret Dive",
+    "cn": "黑鹭俯冲",
+    "type": "SM",
+    "pts": 2,
+    "icon": "parasoul_sm6_egretdive.png"
+  },
+  "pa_egret_moto": {
+    "ch": "pa",
+    "en": "Egret Moto",
+    "cn": "黑鹭摩托",
+    "type": "SM",
+    "pts": 2,
+    "icon": "parasoul_sm7_egretmoto.png"
+  },
+  "pa_inferno_brigade": {
+    "ch": "pa",
+    "en": "Inferno Brigade",
+    "cn": "炼狱大队",
+    "type": "BB3",
+    "pts": 8,
+    "icon": "parasoul_bb3_t3_infernobrigade.png"
+  },
+  "pa_motor_brigade": {
+    "ch": "pa",
+    "en": "Motor Brigade",
+    "cn": "摩托大队",
+    "type": "BB2",
+    "pts": 5,
+    "icon": "parasoul_bb2_t2_motorbrigade.png"
+  },
+  "pa_napalm_shot": {
+    "ch": "pa",
+    "en": "Napalm Shot",
+    "cn": "汽油弹射击",
+    "type": "SM",
+    "pts": 2,
+    "icon": "parasoul_sm4_napalmshot.png"
+  },
+  "pa_napalm_shower": {
+    "ch": "pa",
+    "en": "Napalm Shower",
+    "cn": "汽油弹雨",
+    "type": "BB2",
+    "pts": 6,
+    "icon": "parasoul_bb5_t2_napalmshower.png"
+  },
+  "pa_napalm_toss": {
+    "ch": "pa",
+    "en": "Napalm Toss",
+    "cn": "投掷汽油弹",
+    "type": "SM",
+    "pts": 2,
+    "icon": "parasoul_sm8_napalmtoss.png"
+  },
+  "pa_napalm_trigger": {
+    "ch": "pa",
+    "en": "Napalm Trigger",
+    "cn": "汽油弹触击",
+    "type": "SM",
+    "pts": 2,
+    "icon": "parasoul_sm9_napalmtrigger.png"
+  },
+  "pa_silent_scope": {
+    "ch": "pa",
+    "en": "Silent Scope",
+    "cn": "寂静瞄具",
+    "type": "BB1",
+    "pts": 3,
+    "icon": "parasoul_bb1_t1_silentscope.png"
+  },
+  "pe_argus_agony": {
+    "ch": "pe",
+    "en": "Argus Agony",
+    "cn": "阿格斯之痛",
+    "type": "BB1",
+    "pts": 4,
+    "icon": "peacock_bb5_t1_argusagony.png"
+  },
+  "pe_bandwagon_rushdown": {
+    "ch": "pe",
+    "en": "Bandwagon Rushdown",
+    "cn": "花车冲锋",
+    "type": "BB2",
+    "pts": 6,
+    "icon": "peacock_bb4_t2_bandwagon.png"
+  },
+  "pe_bang_bang_bang": {
+    "ch": "pe",
+    "en": "BANG, BANG, BANG!",
+    "cn": "砰砰砰！",
+    "type": "SM",
+    "pts": 2,
+    "icon": "peacock_sm2_bang.png"
+  },
+  "pe_boxcar_george": {
+    "ch": "pe",
+    "en": "Boxcar George",
+    "cn": "厢式车乔治",
+    "type": "SM",
+    "pts": 2,
+    "icon": "peacock_sm5_george_boxcar.png"
+  },
+  "pe_burst": {
+    "ch": "pe",
+    "en": "Burst",
+    "cn": "爆发",
+    "type": "SM",
+    "pts": 1,
+    "icon": "peacock_sm9_burst.png"
+  },
+  "pe_deadly_airport": {
+    "ch": "pe",
+    "en": "Deadly Airport",
+    "cn": "夺命飞机场",
+    "type": "BB3",
+    "pts": 7,
+    "icon": "peacock_bb7_t3_deadlyairport.png"
+  },
+  "pe_george_at_the_air_show": {
+    "ch": "pe",
+    "en": "George at the Air Show",
+    "cn": "乔治参加航空展",
+    "type": "SM",
+    "pts": 2,
+    "icon": "peacock_sm6_george_airshow.png"
+  },
+  "pe_georges_day_out": {
+    "ch": "pe",
+    "en": "George's Day Out",
+    "cn": "乔治出游",
+    "type": "SM",
+    "pts": 2,
+    "icon": "peacock_sm4_george_walk.png"
+  },
+  "pe_good_fellows": {
+    "ch": "pe",
+    "en": "Good Fellows",
+    "cn": "好伙计",
+    "type": "BB3",
+    "pts": 8,
+    "icon": "peacock_bb2_t3_goodfellows.png"
+  },
+  "pe_hi_hi_birdie": {
+    "ch": "pe",
+    "en": "Hi Hi Birdie",
+    "cn": "你好小鸟",
+    "type": "SM",
+    "pts": 1,
+    "icon": "peacock_sm1_taunt.png"
+  },
+  "pe_impending_doom": {
+    "ch": "pe",
+    "en": "Impending Doom",
+    "cn": "末日将近",
+    "type": "BB1",
+    "pts": 3,
+    "icon": "peacock_bb6_t1_impendingdoom.png"
+  },
+  "pe_lonesome_lenny": {
+    "ch": "pe",
+    "en": "Lonesome Lenny",
+    "cn": "孤独莱尼",
+    "type": "BB2",
+    "pts": 5,
+    "icon": "peacock_bb1_t2_lonesomelenny.png"
+  },
+  "pe_whos_on_second": {
+    "ch": "pe",
+    "en": "Who's On Second?",
+    "cn": "第二个谁上？",
+    "type": "SM",
+    "pts": 2,
+    "icon": "peacock_sm8_snapback.png"
+  },
+  "pw_buer_overdrive": {
+    "ch": "pw",
+    "en": "Buer Overdrive",
+    "cn": "布尔超驱",
+    "type": "BB3",
+    "pts": 8,
+    "icon": "painwheel_bb3_t3_bueroverdrive.png"
+  },
+  "pw_buer_thresher": {
+    "ch": "pw",
+    "en": "Buer Thresher",
+    "cn": "布尔连打",
+    "type": "BB2",
+    "pts": 6,
+    "icon": "painwheel_bb2_t2_buerthresher.png"
+  },
+  "pw_burst": {
+    "ch": "pw",
+    "en": "Burst",
+    "cn": "爆发",
+    "type": "SM",
+    "pts": 1,
+    "icon": "painwheel_sm7_burst.png"
+  },
+  "pw_cruel_lily": {
+    "ch": "pw",
+    "en": "Cruel Lily",
+    "cn": "残酷百合",
+    "type": "SM",
+    "pts": 2,
+    "icon": "painwheel_sm5_cruellily.png"
+  },
+  "pw_death_crawl": {
+    "ch": "pw",
+    "en": "Death Crawl",
+    "cn": "夺命爬行",
+    "type": "BB1",
+    "pts": 4,
+    "icon": "painwheel_bb1_t1_deathcrawl.png"
+  },
+  "pw_fracture_reaper": {
+    "ch": "pw",
+    "en": "Fracture Reaper",
+    "cn": "破碎死神",
+    "type": "BB2",
+    "pts": 5,
+    "icon": "painwheel_bb5_t2_fracturereaper.png"
+  },
+  "pw_gae_bolga_stinger": {
+    "ch": "pw",
+    "en": "Gae Bolga Stinger",
+    "cn": "迦叶波加毒刺",
+    "type": "SM",
+    "pts": 2,
+    "icon": "painwheel_sm1_gaebolgastinger.png"
+  },
+  "pw_hatred_install": {
+    "ch": "pw",
+    "en": "Hatred Install",
+    "cn": "仇恨设置",
+    "type": "BB1",
+    "pts": 3,
+    "icon": "painwheel_bb4_t1_hatredinstall.png"
+  },
+  "pw_pinion_dash": {
+    "ch": "pw",
+    "en": "Pinion Dash",
+    "cn": "齿轮疾冲",
+    "type": "SM",
+    "pts": 2,
+    "icon": "painwheel_sm6_piniondash.png"
+  },
+  "pw_smile": {
+    "ch": "pw",
+    "en": "Smile!",
+    "cn": "笑一笑！",
+    "type": "SM",
+    "pts": 1,
+    "icon": "painwheel_sm3_taunt.png"
+  },
+  "pw_snapdragon": {
+    "ch": "pw",
+    "en": "Snapdragon",
+    "cn": "金鱼草",
+    "type": "SM",
+    "pts": 2,
+    "icon": "painwheel_sm2_snapdragon.png"
+  },
+  "pw_violet_grudge": {
+    "ch": "pw",
+    "en": "Violet Grudge",
+    "cn": "紫罗兰仇怨",
+    "type": "SM",
+    "pts": 2,
+    "icon": "painwheel_sm4_violetgrudge.png"
+  },
+  "rf_assault_battery": {
+    "ch": "rf",
+    "en": "ASSAULT BATTERY",
+    "cn": "暴行电池",
+    "type": "BB1",
+    "pts": 4,
+    "icon": "robofortune_bb2_assaultbattery.png"
+  },
+  "rf_burst": {
+    "ch": "rf",
+    "en": "Burst",
+    "cn": "爆发",
+    "type": "SM",
+    "pts": 1,
+    "icon": "robofortune_sm2_burst.png"
+  },
+  "rf_catastrophe_cannon_alpha": {
+    "ch": "rf",
+    "en": "CATASTROPHE CANNON ALPHA",
+    "cn": "喵世大炮阿尔法",
+    "type": "BB1",
+    "pts": 3,
+    "icon": "robofortune_bb1_catastrophecannonalpha.png"
+  },
+  "rf_catastrophe_cannon_omega": {
+    "ch": "rf",
+    "en": "CATASTROPHE CANNON OMEGA",
+    "cn": "喵世大炮欧米伽",
+    "type": "BB3",
+    "pts": 7,
+    "icon": "robofortune_bb5_catastrophecannonomega.png"
+  },
+  "rf_circuit_breaker": {
+    "ch": "rf",
+    "en": "CIRCUIT BREAKER",
+    "cn": "自爆装置",
+    "type": "BB2",
+    "pts": 6,
+    "icon": "robofortune_bb3_circuitbreaker.png"
+  },
+  "rf_connection_sever": {
+    "ch": "rf",
+    "en": "Connection Sever",
+    "cn": "切断连接",
+    "type": "SM",
+    "pts": 2,
+    "icon": "robofortune_sm1_outtake.png"
+  },
+  "rf_fidget_spin": {
+    "ch": "rf",
+    "en": "Fidget Spin",
+    "cn": "指尖陀螺",
+    "type": "SM",
+    "pts": 2,
+    "icon": "robofortune_sm8_fidgetspin.png"
+  },
+  "rf_magnetic_trap": {
+    "ch": "rf",
+    "en": "MAGNETIC TRAP",
+    "cn": "磁性陷阱",
+    "type": "BB2",
+    "pts": 5,
+    "icon": "robofortune_bb4_magnetictrap.png"
+  },
+  "rf_phaser_burn": {
+    "ch": "rf",
+    "en": "Phaser Burn",
+    "cn": "移相器光束",
+    "type": "SM",
+    "pts": 2,
+    "icon": "robofortune_sm5_phaserburn.png"
+  },
+  "rf_really_talks": {
+    "ch": "rf",
+    "en": "Really Talks!",
+    "cn": "真的会说话！",
+    "type": "SM",
+    "pts": 1,
+    "icon": "robofortune_sm3_taunt.png"
+  },
+  "rf_rotation_hazard": {
+    "ch": "rf",
+    "en": "Rotation Hazard!",
+    "cn": "旋转危害！",
+    "type": "SM",
+    "pts": 2,
+    "icon": "robofortune_sm6_rotationhazard.png"
+  },
+  "rf_theonite_beam": {
+    "ch": "rf",
+    "en": "Theonite Beam",
+    "cn": "紫晶矿光束",
+    "type": "SM",
+    "pts": 2,
+    "icon": "robofortune_sm4_theonitebeam.png"
+  },
+  "rf_variable_cutter": {
+    "ch": "rf",
+    "en": "Variable Cutter",
+    "cn": "拦截光束",
+    "type": "SM",
+    "pts": 2,
+    "icon": "robofortune_sm7_variablecutter.png"
+  },
+  "rox_assemblyline_a1": {
+    "ch": "rox",
+    "en": "Crafty · Crash Course",
+    "cn": "足智多谋 · 速成训练",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "roxie_am4_assemblylinesmall.png"
+  },
+  "rox_assemblyline_f1": {
+    "ch": "rox",
+    "en": "Stronger Together · Crash Course",
+    "cn": "团结就是力量 · 速成训练",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "roxie_am4_assemblylinesmall.png"
+  },
+  "rox_assemblyline_l1": {
+    "ch": "rox",
+    "en": "Moxie · Crash Course",
+    "cn": "无畏魄力 · 速成训练",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "roxie_am4_assemblylinesmall.png"
+  },
+  "rox_assemblyline_n1": {
+    "ch": "rox",
+    "en": "Ready To Roxie · Crash Course",
+    "cn": "罗克茜准备就绪 · 速成训练",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "roxie_am4_assemblylinesmall.png"
+  },
+  "rox_assemblyline_w1": {
+    "ch": "rox",
+    "en": "Blast Off · Crash Course",
+    "cn": "一飞冲天 · 速成训练",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "roxie_am4_assemblylinesmall.png"
+  },
+  "rox_lunchbreak_a1": {
+    "ch": "rox",
+    "en": "Crafty · Lunch Crunch",
+    "cn": "足智多谋 · 午餐危机",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "roxie_am2_lunchbreaksmall.png"
+  },
+  "rox_lunchbreak_f1": {
+    "ch": "rox",
+    "en": "Stronger Together · Lunch Crunch",
+    "cn": "团结就是力量 · 午餐危机",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "roxie_am2_lunchbreaksmall.png"
+  },
+  "rox_lunchbreak_l1": {
+    "ch": "rox",
+    "en": "Moxie · Lunch Crunch",
+    "cn": "无畏魄力 · 午餐危机",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "roxie_am2_lunchbreaksmall.png"
+  },
+  "rox_lunchbreak_n1": {
+    "ch": "rox",
+    "en": "Ready To Roxie · Lunch Crunch",
+    "cn": "罗克茜准备就绪 · 午餐危机",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "roxie_am2_lunchbreaksmall.png"
+  },
+  "rox_lunchbreak_w1": {
+    "ch": "rox",
+    "en": "Blast Off · Lunch Crunch",
+    "cn": "一飞冲天 · 午餐危机",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "roxie_am2_lunchbreaksmall.png"
+  },
+  "rox_rivetgun_a1": {
+    "ch": "rox",
+    "en": "Crafty · Rivets All Around",
+    "cn": "足智多谋 · 铆钉环绕",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "roxie_am1_rivetgunsmall.png"
+  },
+  "rox_rivetgun_f1": {
+    "ch": "rox",
+    "en": "Stronger Together · Rivets All Around",
+    "cn": "团结就是力量 · 铆钉环绕",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "roxie_am1_rivetgunsmall.png"
+  },
+  "rox_rivetgun_l1": {
+    "ch": "rox",
+    "en": "Moxie · Rivets All Around",
+    "cn": "无畏魄力 · 铆钉环绕",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "roxie_am1_rivetgunsmall.png"
+  },
+  "rox_rivetgun_n1": {
+    "ch": "rox",
+    "en": "Ready To Roxie · Rivets All Around",
+    "cn": "罗克茜准备就绪 · 铆钉环绕",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "roxie_am1_rivetgunsmall.png"
+  },
+  "rox_rivetgun_w1": {
+    "ch": "rox",
+    "en": "Blast Off · Rivets All Around",
+    "cn": "一飞冲天 · 铆钉环绕",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "roxie_am1_rivetgunsmall.png"
+  },
+  "rox_wreckingball_a1": {
+    "ch": "rox",
+    "en": "Crafty · Wrecking Ball",
+    "cn": "足智多谋 · 破坏球",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "roxie_am3_wreckingballsmall.png"
+  },
+  "rox_wreckingball_f1": {
+    "ch": "rox",
+    "en": "Stronger Together · Wrecking Ball",
+    "cn": "团结就是力量 · 破坏球",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "roxie_am3_wreckingballsmall.png"
+  },
+  "rox_wreckingball_l1": {
+    "ch": "rox",
+    "en": "Moxie · Wrecking Ball",
+    "cn": "无畏魄力 · 破坏球",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "roxie_am3_wreckingballsmall.png"
+  },
+  "rox_wreckingball_n1": {
+    "ch": "rox",
+    "en": "Ready To Roxie · Wrecking Ball",
+    "cn": "罗克茜准备就绪 · 破坏球",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "roxie_am3_wreckingballsmall.png"
+  },
+  "rox_wreckingball_w1": {
+    "ch": "rox",
+    "en": "Blast Off · Wrecking Ball",
+    "cn": "一飞冲天 · 破坏球",
+    "type": "GUEST",
+    "pts": 0,
+    "icon": "roxie_am3_wreckingballsmall.png"
+  },
+  "sq_ashes_to_ashes": {
+    "ch": "sq",
+    "en": "Ashes to Ashes",
+    "cn": "尘归尘",
+    "type": "SM",
+    "pts": 2,
+    "icon": "squigly_sm8_ashestoashes.png"
+  },
+  "sq_basso_buffo": {
+    "ch": "sq",
+    "en": "Basso Buffo",
+    "cn": "男低音",
+    "type": "SM",
+    "pts": 2,
+    "icon": "squigly_sm1_outtake.png"
+  },
+  "sq_battle_opera": {
+    "ch": "sq",
+    "en": "Battle Opera",
+    "cn": "战斗歌剧",
+    "type": "BB1",
+    "pts": 3,
+    "icon": "squigly_bb2_battleopera.png"
+  },
+  "sq_burst": {
+    "ch": "sq",
+    "en": "Burst",
+    "cn": "爆发",
+    "type": "SM",
+    "pts": 1,
+    "icon": "squigly_sm2_burst.png"
+  },
+  "sq_center_stage": {
+    "ch": "sq",
+    "en": "Center Stage",
+    "cn": "中央舞台",
+    "type": "SM",
+    "pts": 2,
+    "icon": "squigly_sm7_centerstage.png"
+  },
+  "sq_daisy_pusher": {
+    "ch": "sq",
+    "en": "Daisy Pusher",
+    "cn": "雏菊花匠",
+    "type": "BB1",
+    "pts": 4,
+    "icon": "squigly_bb1_daisypusher.png"
+  },
+  "sq_drag_n_bite": {
+    "ch": "sq",
+    "en": "Drag 'n' Bite",
+    "cn": "拖拽撕咬",
+    "type": "SM",
+    "pts": 2,
+    "icon": "squigly_sm4_dragnbite.png"
+  },
+  "sq_drag_n_drop": {
+    "ch": "sq",
+    "en": "Drag 'n' Drop",
+    "cn": "拖拽放置",
+    "type": "BB2",
+    "pts": 5,
+    "icon": "squigly_bb4_dragndrop.png"
+  },
+  "sq_draugen_punch": {
+    "ch": "sq",
+    "en": "Draugen Punch",
+    "cn": "巨龙冲拳",
+    "type": "SM",
+    "pts": 2,
+    "icon": "squigly_sm6_draugenpunch.png"
+  },
+  "sq_inferno_of_leviathan": {
+    "ch": "sq",
+    "en": "Inferno of Leviathan",
+    "cn": "利维坦炼狱",
+    "type": "BB2",
+    "pts": 6,
+    "icon": "squigly_bb3_infernoofleviathan.png"
+  },
+  "sq_rage_of_the_dragon": {
+    "ch": "sq",
+    "en": "Rage of the Dragon",
+    "cn": "巨龙之怒",
+    "type": "BB3",
+    "pts": 7,
+    "icon": "squigly_bb5_rageofthedragon.png"
+  },
+  "sq_snake_charmer": {
+    "ch": "sq",
+    "en": "Snake Charmer",
+    "cn": "耍蛇者",
+    "type": "SM",
+    "pts": 1,
+    "icon": "squigly_sm3_taunt.png"
+  },
+  "sq_the_silver_chord": {
+    "ch": "sq",
+    "en": "The Silver Chord",
+    "cn": "白银和弦",
+    "type": "SM",
+    "pts": 2,
+    "icon": "squigly_sm5_thesilverchord.png"
+  },
+  "um_acid_reflux": {
+    "ch": "um",
+    "en": "Acid Reflux",
+    "cn": "胃酸反流",
+    "type": "BB1",
+    "pts": 3,
+    "icon": "umbrella_bb2_acidreflux.png"
+  },
+  "um_bobblin_bubble": {
+    "ch": "um",
+    "en": "Bobblin' Bubble",
+    "cn": "波布林泡泡",
+    "type": "SM",
+    "pts": 2,
+    "icon": "umbrella_sm4_bobblinbubble.png"
+  },
+  "um_burst": {
+    "ch": "um",
+    "en": "Burst",
+    "cn": "爆发",
+    "type": "SM",
+    "pts": 1,
+    "icon": "umbrella_sm2_burst.png"
+  },
+  "um_carousel_kick": {
+    "ch": "um",
+    "en": "Carousel Kick",
+    "cn": "回旋踢击",
+    "type": "SM",
+    "pts": 2,
+    "icon": "umbrella_sm8_carouselkick.png"
+  },
+  "um_feeding_time": {
+    "ch": "um",
+    "en": "Feeding Time",
+    "cn": "喂食时间",
+    "type": "BB3",
+    "pts": 7,
+    "icon": "umbrella_bb6_feedingtime.png"
+  },
+  "um_gesundheit": {
+    "ch": "um",
+    "en": "Gesundheit",
+    "cn": "祝您健康",
+    "type": "SM",
+    "pts": 2,
+    "icon": "umbrella_sm1_outtake.png"
+  },
+  "um_hug_it_out": {
+    "ch": "um",
+    "en": "Hug It Out",
+    "cn": "释嫌拥抱",
+    "type": "SM",
+    "pts": 1,
+    "icon": "umbrella_sm3_taunt.png"
+  },
+  "um_hungern_rush": {
+    "ch": "um",
+    "en": "Hungern Rush",
+    "cn": "饿鬼冲击",
+    "type": "BB1",
+    "pts": 4,
+    "icon": "umbrella_bb1_hungernrush.png"
+  },
+  "um_projection_lens": {
+    "ch": "um",
+    "en": "Projection Lens",
+    "cn": "聚光透镜",
+    "type": "BB2",
+    "pts": 5,
+    "icon": "umbrella_bb4_projectionlens.png"
+  },
+  "um_salt_grinder": {
+    "ch": "um",
+    "en": "Salt Grinder",
+    "cn": "食盐粉碎机",
+    "type": "SM",
+    "pts": 2,
+    "icon": "umbrella_sm6_saltgrinder.png"
+  },
+  "um_slurp_n_slide": {
+    "ch": "um",
+    "en": "Slurp 'n' Slide",
+    "cn": "啜食滑行",
+    "type": "SM",
+    "pts": 2,
+    "icon": "umbrella_sm7_slurpnslide.png"
+  },
+  "um_tongue_twister": {
+    "ch": "um",
+    "en": "Tongue Twister",
+    "cn": "绕口令",
+    "type": "BB2",
+    "pts": 6,
+    "icon": "umbrella_bb5_tonguetwister.png"
+  },
+  "um_under_the_weather": {
+    "ch": "um",
+    "en": "Under The Weather",
+    "cn": "风吹雨打",
+    "type": "BB1",
+    "pts": 4,
+    "icon": "umbrella_bb3_undertheweather.png"
+  },
+  "um_wish_maker": {
+    "ch": "um",
+    "en": "Wish Maker",
+    "cn": "许愿者",
+    "type": "SM",
+    "pts": 2,
+    "icon": "umbrella_sm5_wishmaker.png"
+  },
+  "va_burst": {
+    "ch": "va",
+    "en": "Burst",
+    "cn": "爆发",
+    "type": "SM",
+    "pts": 1,
+    "icon": "valentine_sm4_burst.png"
+  },
+  "va_checkmate_incision": {
+    "ch": "va",
+    "en": "Checkmate Incision",
+    "cn": "终局切口",
+    "type": "BB1",
+    "pts": 4,
+    "icon": "valentine_bb1_t1_checkmateincision.png"
+  },
+  "va_chocoglycemia": {
+    "ch": "va",
+    "en": "Chocoglycemia",
+    "cn": "巧克力高血糖",
+    "type": "SM",
+    "pts": 1,
+    "icon": "valentine_sm1_taunt.png"
+  },
+  "va_countervenom_detox": {
+    "ch": "va",
+    "en": "Countervenom: Detox",
+    "cn": "抗毒剂：解毒剂",
+    "type": "BB1",
+    "pts": 3,
+    "icon": "valentine_bb6_t1_countervenomdetox.png"
+  },
+  "va_countervenom_paralysis": {
+    "ch": "va",
+    "en": "Countervenom: Paralysis",
+    "cn": "抗毒剂：麻痹",
+    "type": "BB1",
+    "pts": 3,
+    "icon": "valentine_bb7_t1_countervenomparalysis.png"
+  },
+  "va_countervenom_sedative": {
+    "ch": "va",
+    "en": "Countervenom: Sedative",
+    "cn": "抗毒剂：镇静剂",
+    "type": "BB1",
+    "pts": 3,
+    "icon": "valentine_bb5_t1_countervenomsedative.png"
+  },
+  "va_dead_cross": {
+    "ch": "va",
+    "en": "Dead Cross",
+    "cn": "死亡十字",
+    "type": "SM",
+    "pts": 2,
+    "icon": "valentine_sm3_shuriken.png"
+  },
+  "va_dead_on_arrival": {
+    "ch": "va",
+    "en": "Dead On Arrival",
+    "cn": "宣告死亡",
+    "type": "BB3",
+    "pts": 8,
+    "icon": "valentine_bb3_t3_deadonarrival.png"
+  },
+  "va_ekg_flatliner": {
+    "ch": "va",
+    "en": "EKG Flatliner",
+    "cn": "EKG平线击",
+    "type": "BB3",
+    "pts": 7,
+    "icon": "valentine_bb2_t3_ekgflatliner.png"
+  },
+  "va_forbidden_procedure": {
+    "ch": "va",
+    "en": "Forbidden Procedure",
+    "cn": "禁忌之术",
+    "type": "BB2",
+    "pts": 6,
+    "icon": "valentine_bb4_t2_forbiddenprocedure.png"
+  },
+  "va_laryngectomy": {
+    "ch": "va",
+    "en": "Laryngectomy",
+    "cn": "喉头切除术",
+    "type": "BB2",
+    "pts": 5,
+    "icon": "valentine_bb8_t2_laryngectomy.png"
+  },
+  "va_mortuary_drop": {
+    "ch": "va",
+    "en": "Mortuary Drop",
+    "cn": "尸袋重落",
+    "type": "SM",
+    "pts": 2,
+    "icon": "valentine_sm9_mortuarydrop.png"
+  },
+  "va_triage": {
+    "ch": "va",
+    "en": "Triage!",
+    "cn": "创伤分级！",
+    "type": "SM",
+    "pts": 2,
+    "icon": "valentine_sm2_snapback.png"
+  },
+  "va_vial_hazard_type_a": {
+    "ch": "va",
+    "en": "Vial Hazard: Type A",
+    "cn": "瓶装危险品：A型",
+    "type": "SM",
+    "pts": 2,
+    "icon": "valentine_sm5_vialhazarda.png"
+  },
+  "va_vial_hazard_type_b": {
+    "ch": "va",
+    "en": "Vial Hazard: Type B",
+    "cn": "瓶装危险品：B型",
+    "type": "SM",
+    "pts": 2,
+    "icon": "valentine_sm6_vialhazardb.png"
+  },
+  "va_vial_hazard_type_c": {
+    "ch": "va",
+    "en": "Vial Hazard: Type C",
+    "cn": "瓶装危险品：C型",
+    "type": "SM",
+    "pts": 2,
+    "icon": "valentine_sm7_vialhazardc.png"
+  }
+}
