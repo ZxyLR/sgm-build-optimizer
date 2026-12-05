@@ -873,7 +873,7 @@ function drawBand(ctx) {
 
   async function renderUnholyCard({ variant, c, r, group, iconUrl }) {
     await loadKit();
-    const base = await loadImage(V2_BASE + 'base.png', 20000);
+    const base = await loadImage(V2_BASE + 'base.png?v=5', 20000);
     if (!base) throw new Error('缺少 v4 底板 data/art/card-v2/base.png');
 
     const moves = { slots: [], guest: null };
@@ -1146,7 +1146,7 @@ function drawBand(ctx) {
   async function renderV4GenericCard({ variant, c, r, group, iconUrl }) {
     await loadKit();
     const [base, portrait] = await Promise.all([
-      loadImage(V2_BASE + 'base.png', 20000),
+      loadImage(V2_BASE + 'base.png?v=5', 20000),
       loadImage(`${PORTRAIT_BASE}${variant.ch}/${variant.id}.png`),
     ]);
     if (!base) throw new Error('缺少 v4 底板 data/art/card-v2/base.png');
