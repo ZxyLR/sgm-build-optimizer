@@ -1049,12 +1049,12 @@ function drawBand(ctx) {
   function drawV4Level(ctx) {
     ctx.save();
     ctx.beginPath();
-    ctx.moveTo(650, 838);
-    ctx.lineTo(1008, 838);
-    ctx.lineTo(1022, 859);
-    ctx.lineTo(1008, 880);
-    ctx.lineTo(650, 880);
-    ctx.lineTo(636, 859);
+    ctx.moveTo(650, 890);
+    ctx.lineTo(1008, 890);
+    ctx.lineTo(1022, 911);
+    ctx.lineTo(1008, 932);
+    ctx.lineTo(650, 932);
+    ctx.lineTo(636, 911);
     ctx.closePath();
     ctx.fillStyle = '#1a2534';
     ctx.fill();
@@ -1062,27 +1062,8 @@ function drawBand(ctx) {
     ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    text(ctx, '等级', 668, 859, 24, '#cbbfa9', 'left', 700);
-    text(ctx, '60 / 60', 820, 859, 29, '#f4efe4', 'left', 900, 3, '#0a1424');
-
-    ctx.fillStyle = '#0a1424';
-    roundRect(ctx, 700, 900, 480, 16, 8);
-    ctx.fill();
-    const g = ctx.createLinearGradient(700, 0, 1180, 0);
-    g.addColorStop(0, '#2c74b8');
-    g.addColorStop(0.55, '#49a8dd');
-    g.addColorStop(1, '#8fe4ff');
-    ctx.fillStyle = g;
-    roundRect(ctx, 703, 903, 456, 10, 5);
-    ctx.fill();
-    ctx.fillStyle = '#d6a94f';
-    ctx.beginPath();
-    ctx.moveTo(1184, 908);
-    ctx.lineTo(1196, 897);
-    ctx.lineTo(1208, 908);
-    ctx.lineTo(1196, 919);
-    ctx.closePath();
-    ctx.fill();
+    text(ctx, '等级', 668, 911, 24, '#cbbfa9', 'left', 700);
+    text(ctx, '60 / 60', 820, 911, 29, '#f4efe4', 'left', 900, 3, '#0a1424');
     ctx.restore();
   }
 
@@ -1232,7 +1213,6 @@ function drawBand(ctx) {
     drawV4Ring(ctx, portrait, 205, 860, 132);
     drawV4Name(ctx, variant);
     drawV4Level(ctx);
-    drawV4PowerBadge(ctx, power, used);
 
     drawSlot(ctx, 120, 1228, moves.guest, true, 165);
     const centers = [330, 525, 720, 915, 1110];
