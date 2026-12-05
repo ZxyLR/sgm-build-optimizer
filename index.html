@@ -571,15 +571,16 @@
 
   <dialog id="exportDialog" aria-labelledby="exportTitle">
     <h2 id="exportTitle">导出配装图表</h2>
-    <p class="note" id="exportHint">把当前最优分配、选中的技能搭配与连招合成一张 PNG。</p>
+    <p class="note" id="exportHint">将角色属性和技能搭配导出为 PNG。</p>
     <div class="exp-sec">
       <h3>技能搭配</h3>
       <div class="exp-list" id="exportGroups"></div>
     </div>
     <div class="exp-sec">
-      <h3>连招（可多选，含自定义）</h3>
+      <h3>连招（选填）</h3>
       <div class="exp-list" id="exportCombos"></div>
     </div>
+    <label class="chk"><input type="checkbox" id="exportLines">附上每槽词条分配</label>
     <div class="exp-actions">
       <form method="dialog"><button class="action">取消</button></form>
       <button type="button" class="action" id="exportGo">生成 PNG</button>
@@ -588,6 +589,7 @@
 </div>
 
 <script src="./src/solver.js"></script>
+<script src="./src/export-card.js"></script>
 <script src="./data/variants.js"></script>
 <script>
 const { linePercent, critBase, retakeChanges, GUARD, STAT_IDS } = createSolverEngine();
@@ -1054,7 +1056,7 @@ function render(r, c) {
   $('#copyPlan').disabled = false;
   $('#adoptPlan').disabled = false;
   $('#exportPng').disabled = false;
-  lastChart = { r, c };
+  lastChart = { r, c, variant: curVariant };
   $('#ladder').inert = false;
   const retake = c.mode === 'retake';
   const defense = c.objective === 'defense';
@@ -1475,6 +1477,7 @@ const SAMPLE_GUIDES = {
 let guides = SAMPLE_GUIDES;
 let guideMoves = SAMPLE_MOVES;
 let guideStatus = location.protocol === 'file:' ? 'sample' : 'idle';
+let guideLoad;
 let guideNeedsRender = true;
 let guideSets = [];
 let guideCombos = [];
@@ -2199,7 +2202,12 @@ function applyGuidePreset(preset) {
   $('#status').textContent = '已应用推荐目标，点击「计算最优分配」即可求解。';
 }
 
-async function loadGuides() {
+function loadGuides() {
+  if (guideStatus === 'idle') guideLoad = fetchGuides();
+  return guideLoad;
+}
+
+async function fetchGuides() {
   guideStatus = 'loading';
   try {
     const get = async path => {
@@ -2250,285 +2258,137 @@ $('#copyPlan').addEventListener('click', () => {
   if (lastPlan && !$('#out').classList.contains('stale')) copy(lastPlan, '配装文本', $('#planStatus'));
 });
 
-/* --- 导出 PNG 图表 --- */
-const CHART_FONT = '"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif';
-const CHART_INK = '#1b2437';
-const CHART_MUTED = '#6b7688';
-const CHART_LINE = '#dfe6f3';
-const CHART_SOFT = '#f4f7fd';
-const CHART_ACCENT = '#3b6cf0';
+/* --- 导出 PNG 卡片 --- */
+const PORTRAIT_BASE = 'https://raw.githubusercontent.com/Krazete/sgm/main/image/portrait/';
 
-function chartFont(size, weight = '400') {
-  return `${weight} ${size}px ${CHART_FONT}`;
-}
-
-function chartWrap(ctx, text, maxW, font) {
-  ctx.font = font;
-  const chars = Array.from(String(text));
-  const lines = [];
-  let line = '';
-  for (const ch of chars) {
-    if (ctx.measureText(line + ch).width > maxW && line) {
-      const breakAt = line.lastIndexOf(' ');
-      if (breakAt > 0 && /[A-Za-z0-9]/.test(ch)) {
-        lines.push(line.slice(0, breakAt));
-        line = line.slice(breakAt + 1) + ch;
-      } else {
-        lines.push(line);
-        line = ch;
-      }
-    } else {
-      line += ch;
+function readExportImage(url) {
+  return new Promise(resolve => {
+    const image = new Image();
+    image.crossOrigin = 'anonymous';
+    const timer = setTimeout(() => finish(null), 2000);
+    function finish(result) {
+      clearTimeout(timer);
+      image.onload = image.onerror = null;
+      resolve(result);
     }
-  }
-  if (line) lines.push(line);
-  return lines.length ? lines : [''];
-}
-
-function chartRound(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-
-function chartDraw(ctx, data, measure) {
-  const W = 1240;
-  const pad = 48;
-  const cw = W - pad * 2;
-  let y = 42;
-  const paint = !measure;
-  const text = (str, x, yy, font, color, align = 'left') => {
-    ctx.font = font;
-    if (!paint) return;
-    ctx.fillStyle = color;
-    ctx.textAlign = align;
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillText(str, x, yy);
-    ctx.textAlign = 'left';
-  };
-
-  text('SGM · 配装方案', pad, y, chartFont(12, '600'), CHART_ACCENT);
-  y += 34;
-  text(data.title, pad, y, chartFont(30, '700'), CHART_INK);
-  y += 24;
-  text(data.subtitle, pad, y, chartFont(13), CHART_MUTED);
-  text(data.date, W - pad, y - 36, chartFont(12), CHART_MUTED, 'right');
-  text(data.mode, W - pad, y - 14, chartFont(12, '600'), CHART_ACCENT, 'right');
-  y += 14;
-  if (paint) {
-    ctx.strokeStyle = CHART_LINE;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(pad, y);
-    ctx.lineTo(W - pad, y);
-    ctx.stroke();
-  }
-  y += 26;
-
-  /* 概览数值 */
-  const tiles = data.stats;
-  const gap = 12;
-  const tileW = (cw - gap * (tiles.length - 1)) / tiles.length;
-  const tileH = 66;
-  tiles.forEach((tile, i) => {
-    const x = pad + i * (tileW + gap);
-    if (paint) {
-      ctx.fillStyle = CHART_SOFT;
-      chartRound(ctx, x, y, tileW, tileH, 10);
-      ctx.fill();
-    }
-    text(tile.k, x + 14, y + 22, chartFont(11), CHART_MUTED);
-    text(tile.v, x + 14, y + 50, chartFont(21, '700'), CHART_INK);
+    image.onload = () => finish(image);
+    image.onerror = () => finish(null);
+    image.src = url;
   });
-  y += tileH + 30;
-
-  /* 最优分配 */
-  text('最优分配', pad, y, chartFont(16, '700'), CHART_INK);
-  text(data.cost, W - pad, y, chartFont(12), CHART_MUTED, 'right');
-  y += 16;
-  const rowFont = chartFont(12);
-  for (const row of data.rows) {
-    const lines = chartWrap(ctx, row.chips, cw - 210, rowFont);
-    const h = Math.max(30, lines.length * 17 + 12);
-    if (paint) {
-      ctx.fillStyle = CHART_SOFT;
-      chartRound(ctx, pad, y, cw, h - 6, 8);
-      ctx.fill();
-    }
-    text(row.label, pad + 12, y + 20, chartFont(12.5, '700'), CHART_INK);
-    lines.forEach((line, i) => text(line, pad + 206, y + 20 + i * 17, rowFont, CHART_MUTED));
-    y += h;
-  }
-  y += 30;
-
-  /* 技能搭配 */
-  if (data.groups.length) {
-    text('技能搭配', pad, y + 2, chartFont(16, '700'), CHART_INK);
-    y += 24;
-    const tileGap = 10;
-    const sw = (cw - tileGap * 5) / 6;
-    for (const group of data.groups) {
-      text(`${group.name} · 装备 ${group.points} / 50 · BB3 ${group.bb3} / 1`, pad, y + 14, chartFont(12, '600'), CHART_ACCENT);
-      y += 26;
-      group.slots.forEach((slot, i) => {
-        const x = pad + i * (sw + tileGap);
-        if (paint) {
-          ctx.fillStyle = slot.guest ? '#fff8e8' : '#ffffff';
-          ctx.strokeStyle = slot.guest ? '#f0dcae' : CHART_LINE;
-          chartRound(ctx, x, y, sw, 70, 9);
-          ctx.fill();
-          ctx.stroke();
-        }
-        const img = slot.icon;
-        if (img && paint) ctx.drawImage(img, x + 9, y + 9, 26, 26);
-        text(slot.type, x + (img ? 41 : 10), y + 21, chartFont(10), CHART_MUTED);
-        const nameLines = chartWrap(ctx, slot.name, sw - 12, chartFont(11.5, '600'));
-        nameLines.slice(0, 2).forEach((line, li) => text(line, x + 9, y + 42 + li * 14, chartFont(11.5, '600'), CHART_INK));
-        y += 0;
-      });
-      y += 80;
-    }
-    y += 6;
-  }
-
-  /* 连招 */
-  if (data.combos.length) {
-    text('连招', pad, y + 14, chartFont(16, '700'), CHART_INK);
-    y += 34;
-    for (const combo of data.combos) {
-      text(combo.tag, pad, y + 14, chartFont(13, '700'), CHART_INK);
-      text(combo.meta, W - pad, y + 14, chartFont(11), CHART_MUTED, 'right');
-      y += 24;
-      const lines = chartWrap(ctx, combo.route, cw - 8, chartFont(12));
-      lines.forEach((line, i) => text(line, pad, y + 12 + i * 17, chartFont(12), CHART_MUTED));
-      y += lines.length * 17 + 12;
-    }
-  }
-
-  y += 8;
-  if (paint) {
-    ctx.strokeStyle = CHART_LINE;
-    ctx.beginPath();
-    ctx.moveTo(pad, y);
-    ctx.lineTo(W - pad, y);
-    ctx.stroke();
-  }
-  y += 22;
-  text('zxylr.github.io/sgm-build-optimizer', pad, y, chartFont(11), CHART_MUTED);
-  text(data.footer, W - pad, y, chartFont(11), CHART_MUTED, 'right');
-  y += 36;
-  return y;
 }
 
-function loadChartIcons(ids) {
-  const unique = [...new Set(ids.filter(id => guideMoves[id]?.icon))];
-  return Promise.all(unique.map(id => new Promise(resolve => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    const timer = setTimeout(() => resolve(null), 2500);
-    img.onload = () => { clearTimeout(timer); resolve(img); };
-    img.onerror = () => { clearTimeout(timer); resolve(null); };
-    img.src = resolveIconUrl(guideMoves[id].icon, iconBase).href;
-  }).then(img => [id, img]))).then(pairs => new Map(pairs));
+function loadExportIcon(id) {
+  const file = guideMoves[id]?.icon;
+  if (!/^[a-z0-9_.-]+\.png$/i.test(file || '')) return null;
+  return readExportImage(resolveIconUrl(file, iconBase).href).then(image =>
+    image || (iconBase === ICON_BASE ? readExportImage(new URL(file, REMOTE_ICON_BASE).href) : null));
 }
 
-async function buildChartCanvas({ r, c, groups, combos }) {
-  const defense = c.objective === 'defense';
-  const stats = defense ? [
-    { k: '最终生命 HP', v: fmt(r.finalHp) },
-    { k: '有效生命 EHP', v: fmt(r.ehp) },
-    { k: '面板防御', v: `${fmt1(r.defPct)}%` },
-    { k: '暴击抗性', v: `${fmt1(r.critResPct)}%` },
-    { k: 'Debuff 抗性', v: `${fmt1(r.resPct)}%` },
-  ] : [
-    { k: '局内攻击 ATK', v: fmt(r.finalAtk) },
-    { k: '期望伤害 / 次', v: fmt(r.damage) },
-    { k: '攻击加成', v: `${fmt1(r.atkPct)}%` },
-    { k: '穿透', v: `${fmt1(r.piercePct)}%` },
-    { k: '暴击率', v: `${fmt1(r.crPct)}%` },
-    { k: '暴击伤害', v: `${fmt1(r.cdPct)}%` },
-  ];
-  const rows = r.plan.map((arr, i) => ({
-    label: c.moves[i].label,
-    chips: arr.map(([stat, pts]) => `${STAT_NAME[stat]} ${pts} 点${stat === 8 ? '' : ` · ${fmt1(linePercent(stat, pts, false))}%`}`).join('  /  '),
-  }));
-  if (r.guest) {
-    rows.push({
-      label: '支援嘉宾',
-      chips: r.guest.arr.map(([stat, pts]) => `${STAT_NAME[stat]} ${pts} 点 · ${fmt1(linePercent(stat, pts, true))}%`).join('  /  '),
-    });
+function cardPanel(r, c) {
+  const totals = STAT_IDS.map(() => 0);
+  function add(arr, guest) {
+    for (const [stat, points] of arr) totals[stat] += linePercent(stat, points, guest);
   }
-  const groupRows = groups.map(group => {
-    const moves = group.slots.map(id => guideMoves[id]).filter(Boolean);
-    if (group.guest && guideMoves[group.guest]) moves.push(guideMoves[group.guest]);
+  r.plan.forEach(arr => add(arr, false));
+  if (r.guest) add(r.guest.arr, true);
+  const [atk, pierce, cd, cr, element, cooldown, meter, accuracy, , hp, def, critRes, resist] = totals;
+  const [baseCR, baseCD] = critBase(c.tree, c.noCritTree);
+  const baseDef = c.tree ? 15 : 0;
+  const withBonus = (label, base, boost) => ({
+    label, value: fmt(base), gain: boost ? `+ ${fmt(base * boost / 100)}` : '',
+  });
+  const percent = (label, value, bonus = value !== 0) => ({
+    label, value: value == null ? '—' : `${value < 0 ? '−' : '+'}${fmt1(Math.abs(value))}%`,
+    bonus: value != null && bonus,
+  });
+  return {
+    headline: [withBonus('攻击', c.baseAtk, atk), withBonus('血量', c.baseHp, hp)],
+    statPairs: [
+      [percent('穿透', pierce), percent('防御', Math.min(50, baseDef + def), def > 0)],
+      [percent('准度', Math.min(50, accuracy)), percent('抗性', Math.min(50, resist))],
+      [percent('元素增效值', element), percent('元素减效值', null)],
+      [percent('换人冷却时间', null), percent('特别招式冷却时间', -cooldown)],
+      [percent('格挡效率+', null), percent('充条率', meter)],
+      [percent('暴击率', baseCR + cr, cr > 0), percent('暴击抗性', critRes)],
+      [percent('暴击伤害', baseCD + cd, cd > 0)],
+    ],
+  };
+}
+
+async function buildChartCanvas({ r, c, variant, groups, combos, showLines }) {
+  function makeSlot(id, arr, label, guest = false) {
+    const move = guideMoves[id];
     return {
-      name: group.name,
-      points: moves.reduce((sum, move) => sum + (move.pts || 0), 0),
-      bb3: group.slots.filter(id => guideMoves[id]?.type === 'BB3').length,
-      slots: [
-        ...group.slots.map((id, i) => {
-          const move = guideMoves[id];
-          return {
-            guest: false,
-            icon: move?.icon || null,
-            type: `技能${i + 1}${move ? ` · ${MOVE_TYPES[move.type] || move.type}` : ''}`,
-            name: move?.cn || '未选择',
-            id,
-          };
-        }),
-        {
-          guest: true,
-          icon: guideMoves[group.guest]?.icon || null,
-          type: '支援嘉宾',
-          name: guideMoves[group.guest]?.cn || '未选择',
-          id: group.guest,
-        },
-      ],
+      id, name: move?.cn, label, guest,
+      category: move?.type === 'GUEST' ? '嘉宾' : move?.type,
+      cost: move && !guest ? move.pts : null,
+      reinforcement: arr?.reduce((sum, [, pts]) => sum + pts, 0),
+      lines: (arr || []).map(([stat, pts]) =>
+        `${STAT_NAME[stat]} ${stat === 8 ? '' : `${fmt1(linePercent(stat, pts, guest))}% · `}${pts} 点`),
+    };
+  }
+
+  const groupRows = (groups.length ? groups : [null]).map(group => {
+    const slots = [
+      makeSlot(group?.guest, r.guest?.arr, '支援嘉宾', true),
+      ...Array.from({ length: 5 }, (_, i) => makeSlot(group?.slots?.[i], r.plan[i], `技能 ${i + 1}`)),
+    ];
+    return {
+      name: groups.length > 1 || group?.name !== '搭配 1' ? group?.name || '' : '',
+      points: group ? slots.reduce((sum, slot) => sum + (slot.cost ?? 0), 0) : null,
+      bb3: slots.filter(slot => slot.category === 'BB3').length,
+      slots,
     };
   });
-  const comboRows = combos.map(({ combo, scope }) => ({
-    tag: combo.tag,
-    meta: [scope, combo.category && combo.category !== scope ? combo.category : '', `${combo.steps.length} 步`].filter(Boolean).join(' · '),
-    route: combo.steps.map(step => step.note ? `${step.label}（${step.note}）` : step.label).join(' → '),
-  }));
-  const ids = groupRows.flatMap(group => group.slots.map(slot => slot.id));
-  const icons = await loadChartIcons(ids);
-  for (const group of groupRows) for (const slot of group.slots) slot.icon = icons.get(slot.id) || null;
+  const ids = [...new Set(groupRows.flatMap(group => group.slots.map(slot => slot.id)).filter(Boolean))];
+  const portraitURL = new URL(`${encodeURIComponent(variant.ch)}/${encodeURIComponent(variant.id)}.png`, PORTRAIT_BASE);
+  const [portrait, icons] = await Promise.all([
+    readExportImage(portraitURL.href),
+    Promise.all(ids.map(async id => [id, await loadExportIcon(id)])).then(pairs => new Map(pairs)),
+  ]);
+  for (const group of groupRows) {
+    for (const slot of group.slots) slot.icon = icons.get(slot.id);
+  }
 
-  const now = new Date();
+  const defense = c.objective === 'defense';
   const data = {
-    title: `${c.variant} · ${curVariant?.chCN || ''}`,
-    subtitle: `${PLAN_NAMES[c.mode]}${c.objective === 'defense' ? ' · 防御向' : ' · 输出向'} · ${curVariant?.en || ''}`,
-    date: now.toLocaleDateString('zh-CN'),
-    mode: defense ? '最佳防御' : '最佳输出',
-    stats,
-    cost: c.mode === 'retake' ? `变动 ${r.cost} 处` : '',
-    rows,
+    ...cardPanel(r, c),
+    portrait,
+    character: variant.chCN,
+    characterCode: variant.ch.toUpperCase(),
+    variant: variant.cn,
+    scoreLabel: defense ? '有效生命' : '期望伤害 / 次',
+    score: fmt(defense ? r.ehp : r.damage),
+    mode: [
+      defense ? '最佳防御' : '最佳输出',
+      PLAN_NAMES[c.mode],
+      c.mode === 'retake' ? `${r.cost} ${c.costMetric === 'steps' ? '步重洗' : '处变动'}` : '',
+    ].filter(Boolean).join(' · '),
     groups: groupRows,
-    combos: comboRows,
-    footer: `生成于 ${now.toLocaleString('zh-CN', { hour12: false })}`,
+    showLines,
+    combos: combos.map(({ combo, scope }) => ({
+      tag: combo.tag,
+      meta: [scope, combo.category && combo.category !== scope ? combo.category : '', `${combo.steps.length} 步`].filter(Boolean).join(' · '),
+      route: combo.steps.map(step => step.note ? `${step.label}（${step.note}）` : step.label).join(' → '),
+    })),
   };
-  const measureCtx = document.createElement('canvas').getContext('2d');
-  const height = chartDraw(measureCtx, data, true);
-  const scale = 2;
+  await document.fonts?.ready;
   const canvas = document.createElement('canvas');
-  canvas.width = 1240 * scale;
+  const height = drawExportCard(canvas.getContext('2d'), data, true);
+  const scale = 2;
+  canvas.width = EXPORT_CARD_WIDTH * scale;
   canvas.height = Math.ceil(height * scale);
   const ctx = canvas.getContext('2d');
   ctx.scale(scale, scale);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, 1240, height);
-  chartDraw(ctx, data, false);
+  drawExportCard(ctx, data);
   return canvas;
 }
 
 async function openExportDialog() {
   if (!lastChart || !curVariant || $('#out').classList.contains('stale')) return;
-  if (guideStatus === 'idle') await loadGuides();
+  const chart = lastChart;
+  await loadGuides();
+  if (chart !== lastChart || $('#exportDialog').open) return;
   collectGuideCombos();
   const groups = ensureLoadout(curVariant).groups;
   const groupBox = $('#exportGroups');
@@ -2556,7 +2416,6 @@ async function openExportDialog() {
     const input = document.createElement('input');
     input.type = 'checkbox';
     input.value = String(i);
-    input.checked = i < Math.min(2, all.length);
     const span = document.createElement('span');
     span.textContent = combo.tag;
     span.append(textElement('small', ` · ${scope} · ${combo.category || '未分类'} · ${combo.steps.length} 步`));
@@ -2564,13 +2423,14 @@ async function openExportDialog() {
     comboBox.append(label);
   });
   $('#exportHint').textContent = lastChart.c.objective === 'defense'
-    ? '把当前最佳防御分配、选中的技能搭配与连招合成一张 PNG。'
-    : '把当前最优输出分配、选中的技能搭配与连招合成一张 PNG。';
+    ? '用当前最佳防御方案生成角色属性与技能卡。'
+    : '用当前最佳输出方案生成角色属性与技能卡。';
   $('#exportDialog').showModal();
 }
 
 async function exportChart() {
   if (!lastChart || !curVariant) return;
+  const chart = lastChart;
   const groups = [...document.querySelectorAll('#exportGroups input:checked')]
     .map(input => loadoutStore[curVariant.ch]?.groups?.[+input.value]).filter(Boolean);
   const all = [...currentCustomCombos().map(combo => ({ combo, scope: '自定义' })), ...guideCombos];
@@ -2580,17 +2440,16 @@ async function exportChart() {
   button.disabled = true;
   button.textContent = '生成中…';
   try {
-    const canvas = await buildChartCanvas({ ...lastChart, groups, combos });
-    const name = `SGM_${curVariant.cn}_${new Date().toISOString().slice(0, 10)}.png`;
-    canvas.toBlob(blob => {
-      if (!blob) return;
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = name;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-    }, 'image/png');
+    const canvas = await buildChartCanvas({ ...chart, groups, combos, showLines: $('#exportLines').checked });
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('浏览器无法生成 PNG。');
+    const name = `SGM_${chart.variant.cn}_${new Date().toISOString().slice(0, 10)}.png`;
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
     $('#planStatus').textContent = `已导出 ${name}`;
     $('#exportDialog').close();
   } catch (error) {
