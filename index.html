@@ -229,13 +229,27 @@
   .loadout-meta ul{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
   .loadout-meta li{font-size:11.5px;padding:4px 8px;background:var(--soft);border-radius:6px}
   .loadout-meta h3{font-size:12px;color:var(--ink2)}
-  .combo-head-tools{min-width:165px}
-  .combo-item{padding:12px 0;border-top:1px solid var(--line)}
+  .combo-head-tools{display:flex;align-items:center;gap:10px;flex:none}
+  .combo-head-tools .action{font-size:12px;padding:5px 10px}
+  .combo-group{border-top:1px solid var(--line)}
+  .combo-group>summary{display:flex;align-items:center;gap:8px;padding:10px 0;cursor:pointer;list-style:none;
+    font-size:13px;font-weight:600}
+  .combo-group>summary::-webkit-details-marker{display:none}
+  .combo-group>summary::before{content:"";width:6px;height:6px;flex:none;margin-left:2px;
+    border-right:1.5px solid var(--ink3);border-bottom:1.5px solid var(--ink3);transform:rotate(-45deg);transition:transform .15s}
+  .combo-group[open]>summary::before{transform:rotate(45deg)}
+  .combo-group:not([open])>:not(summary){display:none}
+  .combo-group .cnt{font-size:11px;font-weight:400;color:var(--ink3);background:var(--soft);border-radius:20px;padding:1px 7px}
+  .combo-item{padding:10px 0;border-top:1px solid var(--line)}
+  .combo-item:first-of-type{border-top:0}
+  .combo-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+  .combo-top>div{min-width:0}
   .combo-item h3{font-size:14px;margin-bottom:4px}
-  .combo-item .note{margin-top:5px}
-  .combo-flow{list-style:none;display:flex;flex-wrap:wrap;gap:10px 18px;margin:10px 0}
-  .combo-flow li{position:relative;display:grid;gap:3px;padding:7px 9px;border-radius:8px;
-    border-left:3px solid var(--step-color,var(--line));background:var(--surface);font-size:12px}
+  .combo-item .note{margin-top:4px;font-size:11.5px}
+  .combo-copy{flex:none;font-size:11px;padding:4px 9px}
+  .combo-flow{list-style:none;display:flex;flex-wrap:wrap;gap:7px 14px;margin:8px 0 2px}
+  .combo-flow li{position:relative;display:grid;gap:3px;padding:5px 8px;border-radius:8px;
+    border-left:3px solid var(--step-color,var(--line));background:var(--surface);font-size:11.5px}
   .combo-flow li:not(:last-child)::after{content:"→";position:absolute;right:-15px;top:9px;color:var(--ink3)}
   .combo-flow small{font-size:11px;color:var(--ink3)}
   .combo-flow [data-step="cancel"]{--step-color:var(--cr)}
@@ -491,8 +505,8 @@
       <div class="guide-heading">
         <h2 class="guide-title" id="comboTitle">连招流程</h2>
         <div class="combo-head-tools">
-          <label class="f" for="comboFilter">连招分类</label>
-          <select id="comboFilter"></select>
+          <span id="comboCount" class="note"></span>
+          <button type="button" class="action" id="comboToggle">全部展开</button>
         </div>
       </div>
       <div id="comboList"></div>
@@ -1703,65 +1717,89 @@ function renderLoadout(previousSelections = []) {
   if (meta.childElementCount) loadout.append(meta);
 }
 
-function comboLink(service, query) {
-  const [name, base, param] = service === 'bilibili'
-    ? ['B 站搜索', 'https://search.bilibili.com/all', 'keyword']
-    : ['YouTube 搜索', 'https://www.youtube.com/results', 'search_query'];
-  const url = new URL(base);
-  url.searchParams.set(param, query);
-  const link = textElement('a', name, 'action');
-  link.href = url;
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer';
-  return link;
+function comboGroups() {
+  return [...document.querySelectorAll('#comboList details.combo-group')];
+}
+
+function syncComboToggle() {
+  const groups = comboGroups();
+  const allOpen = groups.length > 0 && groups.every(group => group.open);
+  $('#comboToggle').textContent = allOpen ? '全部收起' : '全部展开';
 }
 
 function renderCombos() {
   const section = $('#comboList');
-  const filter = $('#comboFilter').value;
-  const entries = guideCombos.filter(({ combo }) => !filter || combo.category === filter);
   section.replaceChildren();
   $('#comboStatus').textContent = '';
-  if (!entries.length) {
-    section.append(textElement('p', '当前分类暂无连招参考。', 'note'));
+  if (!guideCombos.length) {
+    $('#comboCount').textContent = '';
+    section.append(textElement('p', '当前角色暂无连招参考。', 'note'));
     return;
   }
-  for (const { combo, scope } of entries) {
-    const article = document.createElement('article');
-    article.className = 'combo-item';
-    const traits = [scope, combo.scope, combo.starter,
-      Number.isInteger(combo.difficulty) ? `难度 ${combo.difficulty}` : ''].filter(Boolean);
-    article.append(textElement('h3', combo.tag), textElement('p', traits.join(' · '), 'note'));
-    const flow = document.createElement('ol');
-    flow.className = 'combo-flow';
-    for (const step of combo.steps) {
-      const item = textElement('li', step.label);
-      item.dataset.step = step.t;
-      if (STEP_TYPES[step.t]) item.append(textElement('small', STEP_TYPES[step.t]));
-      if (step.note) item.append(textElement('small', step.note));
-      flow.append(item);
-    }
-    article.append(flow);
-    if (Array.isArray(combo.highlights) && combo.highlights.length) {
-      article.append(textElement('p', combo.highlights.join(' · '), 'note'));
-    }
-
-    const links = document.createElement('div');
-    links.className = 'actions';
-    const copyButton = textElement('button', '复制连招', 'action');
-    copyButton.type = 'button';
-    copyButton.addEventListener('click', () => {
-      const route = combo.steps.map(step => step.note ? `${step.label}（${step.note}）` : step.label).join(' → ');
-      copy(`${curVariant.chCN} · ${combo.tag}\n${route}`, '连招文本', $('#comboStatus'));
-    });
-    links.append(copyButton,
-      comboLink('bilibili', combo.video?.bilibili || `${curVariant.chCN} 骷髅女孩手游 连招`),
-      comboLink('youtube', combo.video?.youtube || `${CHAR_EN[curVariant.ch]} SGM combo`));
-    article.append(links);
-    section.append(article);
+  const byCategory = new Map();
+  for (const entry of guideCombos) {
+    const category = entry.combo.category || '其他';
+    if (!byCategory.has(category)) byCategory.set(category, []);
+    byCategory.get(category).push(entry);
   }
+  let largest = null;
+  let largestCount = 0;
+  for (const [category, rows] of byCategory) {
+    const group = document.createElement('details');
+    group.className = 'combo-group';
+    if (rows.length > largestCount) {
+      if (largest) largest.open = false;
+      group.open = true;
+      largest = group;
+      largestCount = rows.length;
+    }
+    const summary = document.createElement('summary');
+    summary.append(textElement('span', category), textElement('span', String(rows.length), 'cnt'));
+    group.append(summary);
+    for (const { combo, scope } of rows) {
+      const article = document.createElement('article');
+      article.className = 'combo-item';
+      const top = document.createElement('div');
+      top.className = 'combo-top';
+      const head = document.createElement('div');
+      const traits = [scope, combo.scope, combo.starter,
+        Number.isInteger(combo.difficulty) ? `难度 ${combo.difficulty}` : ''].filter(Boolean);
+      head.append(textElement('h3', combo.tag), textElement('p', traits.join(' · '), 'note'));
+      const copyButton = textElement('button', '复制连招', 'action combo-copy');
+      copyButton.type = 'button';
+      copyButton.addEventListener('click', () => {
+        const route = combo.steps.map(step => step.note ? `${step.label}（${step.note}）` : step.label).join(' → ');
+        copy(`${curVariant.chCN} · ${combo.tag}\n${route}`, '连招文本', $('#comboStatus'));
+      });
+      top.append(head, copyButton);
+      article.append(top);
+      const flow = document.createElement('ol');
+      flow.className = 'combo-flow';
+      for (const step of combo.steps) {
+        const item = textElement('li', step.label);
+        item.dataset.step = step.t;
+        if (STEP_TYPES[step.t]) item.append(textElement('small', STEP_TYPES[step.t]));
+        if (step.note) item.append(textElement('small', step.note));
+        flow.append(item);
+      }
+      article.append(flow);
+      if (Array.isArray(combo.highlights) && combo.highlights.length) {
+        article.append(textElement('p', combo.highlights.join(' · '), 'note'));
+      }
+      group.append(article);
+    }
+    section.append(group);
+  }
+  $('#comboCount').textContent = `${guideCombos.length} 条 / ${byCategory.size} 类`;
+  syncComboToggle();
 }
-$('#comboFilter').addEventListener('change', renderCombos);
+$('#comboToggle').addEventListener('click', () => {
+  const groups = comboGroups();
+  const allOpen = groups.length > 0 && groups.every(group => group.open);
+  for (const group of groups) group.open = !allOpen;
+  syncComboToggle();
+});
+$('#comboList').addEventListener('toggle', syncComboToggle, true);
 
 function renderGuide() {
   guideNeedsRender = true;
@@ -1780,8 +1818,8 @@ function renderGuide() {
   const status = $('#guideStatus');
   if (guideStatus === 'loading') {
     status.textContent = '正在加载攻略数据…';
-    $('#comboFilter').replaceChildren();
-    $('#comboFilter').disabled = true;
+    $('#comboCount').textContent = '';
+    $('#comboToggle').disabled = true;
     $('#comboList').replaceChildren();
     return;
   }
@@ -1823,10 +1861,7 @@ function renderGuide() {
           combo.steps.every(step => typeof step?.label === 'string')) guideCombos.push({ combo, scope });
     }
   }
-  const categories = new Set(guideCombos.map(({ combo }) => combo.category).filter(Boolean));
-  const filter = $('#comboFilter');
-  filter.replaceChildren(new Option('全部连招', ''), ...[...categories].map(category => new Option(category)));
-  filter.disabled = !categories.size;
+  $('#comboToggle').disabled = !guideCombos.length;
   renderCombos();
 }
 
