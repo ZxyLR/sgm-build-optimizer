@@ -25,7 +25,7 @@
   let kitPromise = null;
   let kit = null;
 
-  function loadImage(src, timeout = 10000) {
+  function loadImage(src, timeout = 20000) {
     if (imageCache.has(src)) return imageCache.get(src);
     const promise = new Promise(resolve => {
       const img = new Image();
