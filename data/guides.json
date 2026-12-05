@@ -11731,11 +11731,11 @@
         "core": [
           "an_sagan_beam",
           "an_destruction_pillar",
-          "an_destruction_pillar",
           "an_destruction_pillar"
         ],
         "flex": [
-          "an_pillar_of_creation"
+          "an_pillar_of_creation",
+          "an_destruction_pillar"
         ],
         "slotOrder": [
           "an_sagan_beam",
@@ -11747,6 +11747,9 @@
         "alternatives": {
           "1": [
             "an_gravity_slingshot"
+          ],
+          "4": [
+            null
           ]
         }
       }

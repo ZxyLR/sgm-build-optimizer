@@ -1,13 +1,14 @@
 import { mkdir, mkdtemp, readFile, rename, rm, rmdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
+import variants from '../data/variants.js';
 
 const CONFIG = {
   krazete: 'https://raw.githubusercontent.com/Krazete/sgm/main/data/',
   krazeteIcons: 'https://raw.githubusercontent.com/Krazete/sgm/main/image/move/',
   tracker: 'https://raw.githubusercontent.com/Mattex111/sgm-roster-tracker/main/sgm_database.json',
-  wiki: 'https://skullgirlsmobile.miraheze.org/w/api.php',
+  wiki: 'https://skullgirlsmobile.fandom.com/api.php',
   wikiDelay: 350,
   iconConcurrency: 8,
 };
@@ -16,6 +17,8 @@ const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const PNG_END = Buffer.from('0000000049454e44ae426082', 'hex');
 const TRACKER = 'Mattex111/sgm-roster-tracker';
 const WIKI = 'Skullgirls Mobile Wiki';
+const WIKI_PROGRESS = 'scripts/wiki-progress.json';
+const DAY = 24 * 60 * 60 * 1000;
 const ROOT = new URL('../', import.meta.url);
 const isRecord = value => value && typeof value === 'object' && !Array.isArray(value);
 const normal = text => text.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -191,38 +194,41 @@ function moveLookup(moves, aliases) {
   };
 }
 
-const fingerprint = set => [...set.core, ...set.flex].sort(compare).join('|');
+const fingerprint = slots => slots.map(id => id ?? '').sort(compare).join('|');
+const setFingerprint = set => fingerprint([...set.core, ...set.flex]);
 
 function appendUnique(target, incoming) {
-  const seen = new Set(target.map(fingerprint));
+  const seen = new Set(target.map(setFingerprint));
   for (const set of incoming) {
-    const key = fingerprint(set);
+    const key = setFingerprint(set);
     if (seen.has(key)) continue;
     seen.add(key);
     target.push(set);
   }
 }
 
-function translateSet(variant, source, scene, row, lookup, unmatched) {
+export function translateSet(variant, source, scene, row, lookup, unmatched) {
   if (!Array.isArray(row) || row.length !== 5 || row.some(slot => typeof slot !== 'string')) return null;
   const alternatives = {};
   const slots = row.map((slot, i) => {
     const ids = new Set();
     for (const name of slot.trim().split(/\s+(?:\/|or)\s+/i)) {
       if (!name) continue;
-      const id = lookup(variant.ch, name);
-      if (id) ids.add(id);
+      const id = /^any(?: move)?$/i.test(name) ? null : lookup(variant.ch, name);
+      if (id !== undefined) ids.add(id);
       else unmatched.push({ source, variant: variant.id, scene, slot: i + 1, name });
     }
-    const [preferred, ...other] = ids;
+    const options = [...ids];
+    const preferred = options.find(id => id !== null) ?? options[0];
+    const other = options.filter(id => id !== preferred);
     if (other.length) alternatives[i] = other;
     return preferred;
   });
-  if (slots.some(id => !id)) return null;
+  if (slots.includes(undefined) || slots.every(id => id === null)) return null;
   return {
     scene, source,
-    core: slots.filter((_, i) => !alternatives[i]),
-    flex: slots.filter((_, i) => alternatives[i]),
+    core: slots.filter((id, i) => id !== null && !alternatives[i]),
+    flex: slots.filter((id, i) => id === null || alternatives[i]),
     // Automatic sources keep their original slot order even when core and flex slots alternate.
     slotOrder: slots,
     ...(Object.keys(alternatives).length ? { alternatives } : {}),
@@ -298,11 +304,28 @@ async function readWiki(variant) {
   return normal(body.parse.title) === normal(variant.en) ? wikiRows(body.parse.wikitext) : [];
 }
 
-function validCached(set, ch, moves) {
-  return Array.isArray(set?.core) && Array.isArray(set?.flex) &&
-    set.core.length + set.flex.length === 5 &&
-    [...set.core, ...set.flex, ...Object.values(set.alternatives || {}).flat()]
-      .every(id => moves[id]?.ch === ch && moves[id].type !== 'GUEST');
+export function validCached(set, ch, moves) {
+  if (!Array.isArray(set?.core) || !Array.isArray(set?.flex)) return false;
+  const slots = [...set.core, ...set.flex];
+  if (slots.length !== 5 || slots.every(id => id === null)) return false;
+  const belongsToChar = id => typeof id === 'string' && moves[id]?.ch === ch && moves[id].type !== 'GUEST';
+  const ordered = set.slotOrder;
+  return set.core.every(belongsToChar) && set.flex.every(id => id === null || belongsToChar(id)) &&
+    Object.values(set.alternatives || {}).flat().every(id => id === null || belongsToChar(id)) &&
+    (ordered === undefined || (Array.isArray(ordered) && ordered.length === 5 &&
+      ordered.every(id => id === null || belongsToChar(id)) && fingerprint(ordered) === fingerprint(slots)));
+}
+
+export function selectWikiBatch(pending, progress, limit, now = Date.now()) {
+  return pending.map(variant => {
+    const entry = progress[variant.id];
+    const checkedAt = Date.parse(entry?.checkedAt);
+    const retryAfter = (entry?.result === 'error' ? 1 : 7) * DAY;
+    return { variant, checkedAt: Number.isFinite(checkedAt) ? checkedAt : -Infinity, retryAfter };
+  }).filter(({ checkedAt, retryAfter }) => checkedAt + retryAfter <= now)
+    .sort((a, b) => compare(a.checkedAt, b.checkedAt))
+    .slice(0, limit)
+    .map(({ variant }) => variant);
 }
 
 function validateManual(combos, overrides, variants, moves) {
@@ -376,18 +399,16 @@ async function main(args) {
       args.some(arg => !limits.includes(arg) && !['--skip-wiki', '--skip-icons', '--dry-run'].includes(arg))) {
     throw new Error(usage);
   }
-  const [html, cachedMoves, cachedGuides, combos, overrides, aliases, cachedReport] = await Promise.all([
-    readFile(new URL('index.html', ROOT), 'utf8'),
+  const [cachedMoves, cachedGuides, combos, overrides, aliases, cachedReport, cachedWikiProgress] = await Promise.all([
     readJson('data/moves.json', {}),
     readJson('data/guides.json', {}),
     readJson('data/manual/combos.json'),
     readJson('data/manual/overrides.json'),
     readJson('data/manual/aliases.json'),
     readJson('scripts/unmatched-report.json', {}),
+    readJson(WIKI_PROGRESS, {}),
   ]);
-  const variantsLine = html.match(/^const VARIANTS = (\[.*\]);$/m);
-  if (!variantsLine) throw new Error('未找到 VARIANTS');
-  const variants = JSON.parse(variantsLine[1]);
+  const wikiProgress = { ...cachedWikiProgress };
 
   const [moveResult, trackerResult] = await Promise.allSettled([buildMoves(), fetchJson(CONFIG.tracker)]);
   let moves = cachedMoves;
@@ -403,7 +424,7 @@ async function main(args) {
   }
 
   const lookup = moveLookup(moves, aliases);
-  const unmatched = (cachedReport.items || []).filter(item => item.source === WIKI || (!tracker && item.source === TRACKER));
+  let unmatched = (cachedReport.items || []).filter(item => item.source === WIKI || (!tracker && item.source === TRACKER));
   const previous = cachedGuides.meta?.version === 2 ? cachedGuides.movesetsByVariant : {};
   const trackerNames = new Map(Object.entries(tracker || {}).map(([name, record]) => [normal(name), record]));
   const movesetsByVariant = {};
@@ -437,22 +458,24 @@ async function main(args) {
 
   let attempted = 0;
   if (!args.includes('--skip-wiki')) {
-    for (const variant of pending.slice(0, limit)) {
+    for (const variant of selectWikiBatch(pending, wikiProgress, limit)) {
       if (attempted) await sleep(CONFIG.wikiDelay);
       attempted++;
       let rows;
       try {
         rows = await readWiki(variant);
       } catch (error) {
+        wikiProgress[variant.id] = { checkedAt: new Date().toISOString(), result: 'error' };
         console.warn(`[WARN] ${WIKI}（${variant.en}）：${error.message}；停止本批 Wiki 请求，保留已有攻略。`);
         break;
       }
-      if (!rows?.length) continue;
+      unmatched = unmatched.filter(item => item.source !== WIKI || item.variant !== variant.id);
       const sets = [];
-      for (const [scene, row] of rows) {
+      for (const [scene, row] of rows ?? []) {
         const translated = translateSet(variant, WIKI, scene, row, lookup, unmatched);
         if (translated) appendUnique(sets, [translated]);
       }
+      wikiProgress[variant.id] = { checkedAt: new Date().toISOString(), result: sets.length ? 'found' : 'empty' };
       if (sets.length) movesetsByVariant[variant.id] = sets;
     }
   }
@@ -481,7 +504,8 @@ async function main(args) {
       ['data/moves.json', moves],
       ['data/guides.json', guides],
       ['scripts/unmatched-report.json', { count: items.length, items }],
-    ], [cachedMoves, cachedGuides, cachedReport]);
+      [WIKI_PROGRESS, wikiProgress],
+    ], [cachedMoves, cachedGuides, cachedReport, cachedWikiProgress]);
   }
   const iconSummary = iconStats
     ? (dryRun
@@ -491,7 +515,9 @@ async function main(args) {
   console.log(`${dryRun ? '预览' : '生成'}：${Object.keys(moves).length} 条招式，${guides.meta.variantsCovered} 个变体有配招，尝试 ${attempted} 个 Wiki 页面${iconSummary}，${items.length} 条未匹配记录。`);
 }
 
-main(process.argv.slice(2)).catch(error => {
-  console.error(error.message);
-  process.exitCode = 1;
-});
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main(process.argv.slice(2)).catch(error => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
+}
