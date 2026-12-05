@@ -1,0 +1,92 @@
+function createExportCardModel({ STAT_IDS, GUARD, linePercent, critBase }) {
+  const MOVE_SLOTS = 5;
+  const EQUIPMENT_LIMIT = 50;
+  const BB3_LIMIT = 1;
+  const STAT_ROWS = [
+    [['穿透', 1], ['防御', GUARD.DEF]],
+    [['准度', GUARD.ACC], ['抗性', GUARD.RES]],
+    [['元素增效值', 4], ['元素减效值', null]],
+    [['换人冷却时间', null], ['特别招式冷却时间', 5]],
+    [['格挡效率+', null], ['充条率', 6]],
+    [['暴击率', 3], ['暴击抗性', GUARD.CR_RES]],
+    [['暴击伤害', 2]],
+  ];
+
+  function panelStats(result, options) {
+    const gear = STAT_IDS.map(() => 0);
+    const add = (arr, guest) => {
+      for (const [stat, points] of arr) gear[stat] += linePercent(stat, points, guest);
+    };
+    result.plan.forEach(arr => add(arr, false));
+    if (result.guest) add(result.guest.arr, true);
+
+    const values = gear.slice();
+    const [cr, cd] = critBase(options.tree, options.noCritTree);
+    values[1] = result.piercePct ?? gear[1];
+    values[2] = result.cdPct ?? cd + gear[2];
+    values[3] = result.crPct ?? cr + gear[3];
+    if (options.objective === 'attack' && options.useEB) values[4] = result.ebPct ?? 20 + gear[4];
+    values[GUARD.DEF] = result.defPct ?? Math.min(50, (options.tree ? 15 : 0) + gear[GUARD.DEF]);
+    values[GUARD.RES] = result.resPct ?? Math.min(50, gear[GUARD.RES]);
+    values[GUARD.ACC] = result.accPct ?? Math.min(50, gear[GUARD.ACC]);
+    values[5] = gear[5] ? -gear[5] : 0;
+
+    const baseHeadline = (label, base, units, value = base * (1 + units / 100)) => ({
+      label, value: Math.round(value), gear: Math.round(base * (1 + units / 100)) - Math.round(base),
+    });
+    return {
+      headline: [
+        baseHeadline('攻击', options.baseAtk, gear[0]),
+        baseHeadline('血量', options.baseHp, gear[GUARD.HP], result.finalHp),
+      ],
+      rows: STAT_ROWS.map(pair => pair.map(([label, stat]) => ({
+        label, value: stat == null ? null : values[stat], gear: stat === 5 ? values[5] : (gear[stat] ?? 0),
+      }))),
+    };
+  }
+
+  function exportLoadout(variant, group, moves, movesetsByVariant, fillRecommended = false) {
+    const owns = id => typeof id === 'string' && Object.hasOwn(moves, id) && moves[id].type !== 'GUEST' &&
+      (moves[id].ch ? moves[id].ch === variant.ch : id.startsWith(variant.ch + '_'));
+    const slots = Array.from({ length: MOVE_SLOTS }, (_, i) => {
+      const id = group?.slots?.[i];
+      return owns(id) ? id : null;
+    });
+    const guestId = group?.guest;
+    const guest = Object.hasOwn(moves, guestId) && moves[guestId].type === 'GUEST' ? guestId : null;
+    let points = slots.reduce((sum, id) => sum + (moves[id]?.pts ?? 0), 0);
+    let bb3 = slots.filter(id => moves[id]?.type === 'BB3').length;
+    let filled = 0;
+
+    if (fillRecommended && slots.includes(null)) {
+      const ordered = set => set.slotOrder || [...(set.core || []), ...(set.flex || [])];
+      const ownSets = movesetsByVariant[variant.id] || [];
+      const sameCharacter = Object.entries(movesetsByVariant)
+        .filter(([id]) => id !== variant.id)
+        .flatMap(([, sets]) => sets.filter(set => ordered(set).some(owns)));
+      const sources = [...ownSets, ...sameCharacter];
+      const candidates = [...new Set(sources.flatMap(set => [
+        ...ordered(set), ...Object.values(set.alternatives || {}).flat(),
+      ]).filter(owns))];
+
+      for (const [i, id] of slots.entries()) {
+        if (id !== null) continue;
+        const preferred = sources.flatMap(set => [ordered(set)[i], ...(set.alternatives?.[i] || [])]);
+        const selected = [...preferred, ...candidates].find(candidate =>
+          owns(candidate) && !slots.includes(candidate) && points + moves[candidate].pts <= EQUIPMENT_LIMIT &&
+          (moves[candidate].type !== 'BB3' || bb3 < BB3_LIMIT));
+        if (!selected) continue;
+        slots[i] = selected;
+        points += moves[selected].pts;
+        if (moves[selected].type === 'BB3') bb3++;
+        filled++;
+      }
+    }
+
+    return { slots, guest, points, bb3, filled, equipmentLimit: EQUIPMENT_LIMIT, bb3Limit: BB3_LIMIT };
+  }
+
+  return { panelStats, exportLoadout };
+}
+
+if (typeof module !== 'undefined') module.exports = createExportCardModel;

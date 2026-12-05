@@ -40,4 +40,4 @@
 | `card-v2/portrait_unholy.png` | Unholy Host 半身立绘裁切（555×358） | 同上 |
 | `card-v2/moves/*.png` | 5 张彩色招式卡（336×330，已去掉 wiki 自带的费用/心形角标） | wikiwiki.jp/mobarugawiki 必杀技页 |
 
-当前 `src/card.js` 的 `renderUnholyCard` 只在 `bd/unholy` 上启用：以 `base.png` 为固定底板，重绘属性面板，底卡按当前技能搭配动态渲染。其他角色仍走通用 `renderBuildCard`，后续再逐角色补 `_Card` 立绘与彩色招式卡。
+导出器为所有角色绘制同一套卡面。`card-v2/` 提供部分招式的彩色卡面，头像和技能位按当前角色及搭配渲染。
