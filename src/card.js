@@ -1,4 +1,4 @@
-/* 斗士详情页风格的配装 PNG（对齐内环、嘉宾放大、招式名下置、UI 阴影 + 胶片颗粒 + 适度色相差）。 */
+/* 斗士详情页风格的配装卡（对齐内环、嘉宾放大、招式名下置、阴影与胶片质感）。 */
 (function () {
   const CARD_W = 1277;
   const CARD_H = 1368;
@@ -21,6 +21,14 @@
       grainSoftLight: 0.12,
       grainOverlay: 0,
       vignette: 0.22,
+    },
+    sd: {
+      key: 'sd',
+      scale: 1.25,         // 1596×1710：适合分享的高画质 JPG
+      caShift: 0,
+      grainSoftLight: 0,
+      grainOverlay: 0,
+      vignette: 0.20,
     },
     hd: {
       key: 'hd',
@@ -1502,22 +1510,22 @@
       }
     }
 
-    // 2. 分级银盐胶片颗粒感（缓存平铺纹理：高清版轻柔省体积，超清版更鲜明）
-    const grain = getGrainTile(preset);
+    // 2. 分级银盐胶片颗粒感。标清跳过纹理处理，保留文字锐度。
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    const pat = ctx.createPattern(grain, 'repeat');
-    if (preset.grainSoftLight > 0) {
-      ctx.globalCompositeOperation = 'soft-light';
-      ctx.globalAlpha = preset.grainSoftLight;
+    if (preset.grainSoftLight > 0 || preset.grainOverlay > 0) {
+      const pat = ctx.createPattern(getGrainTile(preset), 'repeat');
       ctx.fillStyle = pat;
-      ctx.fillRect(0, 0, w, h);
-    }
-    if (preset.grainOverlay > 0) {
-      ctx.globalCompositeOperation = 'overlay';
-      ctx.globalAlpha = preset.grainOverlay;
-      ctx.fillStyle = pat;
-      ctx.fillRect(0, 0, w, h);
+      if (preset.grainSoftLight > 0) {
+        ctx.globalCompositeOperation = 'soft-light';
+        ctx.globalAlpha = preset.grainSoftLight;
+        ctx.fillRect(0, 0, w, h);
+      }
+      if (preset.grainOverlay > 0) {
+        ctx.globalCompositeOperation = 'overlay';
+        ctx.globalAlpha = preset.grainOverlay;
+        ctx.fillRect(0, 0, w, h);
+      }
     }
 
     // 柔和暗角增强电影质感
@@ -1577,7 +1585,7 @@
     const scale = preset.scale;
     canvas.width = Math.round(CARD_W * scale);
     canvas.height = Math.round(CARD_H * scale);
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: preset.caShift > 0 });
     ctx.scale(scale, scale);
 
     drawBackground(ctx, theme, charTotem);

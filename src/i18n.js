@@ -60,9 +60,22 @@
     '（每层 +20%）': '(+20% each)',
     '最低抗性填 0 表示不限，分配仍以有效生命值为目标。': 'Set minimum Resistance to 0 for no threshold. The solver still optimizes EHP.',
     '缩略预览': 'Preview',
-    '高清版（约 3~5MB）': 'HD (~3–5 MB)',
-    '最高 1916×2052 · 目标 3～5 MB，可自动缩小。': 'Up to 1916×2052 · 3–5 MB target, scales down if needed.',
-    '2554×2736 · 极致清晰，胶片质感更强。': '2554×2736 · sharpest detail, richer film look.',
+    '导出画质': 'Export Quality',
+    '留空使用站点水印': 'Blank uses site watermark',
+    '标清 JPG': 'SD JPG',
+    '高清 PNG': 'HD PNG',
+    '超清 PNG': 'UHD PNG',
+    '标清版': 'SD',
+    '最高 1596×1710 · JPG 不超过 1.5 MB。': 'Up to 1596×1710 · JPG up to 1.5 MB.',
+    '最高 1916×2052 · PNG 超过 5 MB 自动缩小。': 'Up to 1916×2052 · PNG scales down above 5 MB.',
+    '2554×2736 · PNG，保留完整分辨率和胶片质感。': '2554×2736 · Full-resolution PNG with film grain.',
+    '生成 JPG': 'Generate JPG',
+    '复制 PNG': 'Copy PNG',
+    '浏览器无法生成 JPG。': 'The browser could not generate a JPG.',
+    '浏览器无法生成 PNG。': 'The browser could not generate a PNG.',
+    '图片超过大小上限，请选择更低画质后重试。': 'The image exceeds the size limit. Choose a lower quality and try again.',
+    '当前浏览器不支持复制图片，请直接保存。': 'Image copying is unavailable in this browser. Save the file instead.',
+    '预览暂不可用，仍可保存图片。': 'Preview unavailable. You can still save the image.',
     '面板已实时更新，可直接导出配装卡。': 'Stats updated live. Ready to export card.',
     '钻石 60 级 ·': 'Diamond Lv. 60 ·',
     '5 技能槽 + 支援嘉宾': '5 Move Slots + Guest',
@@ -611,9 +624,9 @@
     if ((m = core.match(/^已保存方案「(.+)」。$/))) return `Saved build "${m[1]}".`;
     if ((m = core.match(/^已删除方案「(.+)」。$/))) return `Deleted build "${m[1]}".`;
     if ((m = core.match(/^已导出\s+(.+?)（([\d.]+) MB · ([\d.]+)s）$/))) return `Exported ${m[1]} (${m[2]} MB · ${m[3]}s)`;
-    if ((m = core.match(/^已复制(.+?)配装卡到剪贴板（([\d.]+) MB · ([\d.]+)s）$/))) return `Copied ${m[1]} build card to clipboard (${m[2]} MB · ${m[3]}s)`;
-    if ((m = core.match(/^导出失败：(.+)$/))) return `Export failed: ${m[1]}`;
-    if ((m = core.match(/^复制失败（可改用生成 PNG）：(.+)$/))) return `Copy failed (use Generate PNG): ${m[1]}`;
+    if ((m = core.match(/^已复制\s*PNG 配装卡到剪贴板（([\d.]+) MB · ([\d.]+)s）$/))) return `Copied PNG to clipboard (${m[1]} MB · ${m[2]}s)`;
+    if ((m = core.match(/^导出失败：(.+)$/))) return `Export failed: ${UI_EN[m[1]] || m[1]}`;
+    if ((m = core.match(/^复制失败（可直接保存图片）：(.+)$/))) return `Copy failed. You can still save the image. ${UI_EN[m[1]] || m[1]}`;
     if ((m = core.match(/^(.+?)的点数须为可精确表示的非负整数。$/))) return `${m[1]} points must be exactly representable non-negative integers.`;
     if ((m = core.match(/^(.+?)的点数须为非负整数。$/))) return `${m[1]} points must be non-negative integers.`;
     if ((m = core.match(/^(.+?)的词条有重复。$/))) return `${m[1]} has duplicate stats.`;

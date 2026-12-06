@@ -1926,6 +1926,7 @@ $('#copyPlan').addEventListener('click', () => {
 
 /* --- 导出 PNG 卡片 --- */
 let exportSelection;
+let exportAction = null;
 
 async function ensureGuidesReady() {
   if (guideStatus === 'idle') await loadGuides();
@@ -2051,7 +2052,7 @@ function buildCustomChart() {
 
 async function openExportDialog(useCustom = false) {
   const dialog = $('#exportDialog');
-  if (stopRun || dialog.open) return;
+  if (stopRun || dialog.open || exportAction) return;
   let chart;
   if (useCustom || planMode === 'custom') {
     if (mobileLayout.matches) $('#status').textContent = '';
@@ -2068,7 +2069,7 @@ async function openExportDialog(useCustom = false) {
     if (!chart || $('#out').classList.contains('stale')) return;
   }
   await ensureGuidesReady();
-  if ((!chart.custom && lastChart !== chart) || stopRun || dialog.open) return;
+  if ((!chart.custom && lastChart !== chart) || stopRun || dialog.open || exportAction) return;
 
   const state = ensureLoadout(chart.variant);
   const group = state.groups[state.active ?? 0] || null;
@@ -2089,135 +2090,184 @@ async function openExportDialog(useCustom = false) {
       movesById: guideMoves,
     });
   }
+  const preview = $('#exportPreviewCanvas');
+  preview.getContext('2d').clearRect(0, 0, preview.width, preview.height);
+  $('#exportPreviewNote').textContent = '预览生成中…';
   dialog.showModal();
   scheduleExportPreview(0);
 }
 
 const QUALITY_STORAGE_KEY = 'sgm_export_quality';
 const QUALITY_META = {
+  sd: {
+    label: '标清版',
+    suffix: '标清',
+    enLabel: 'SD',
+    format: 'JPG',
+    mime: 'image/jpeg',
+    maxBytes: 1_500_000,
+    desc: '最高 1596×1710 · JPG 不超过 1.5 MB。',
+  },
   hd: {
     label: '高清版',
     suffix: '高清',
-    desc: '最高 1916×2052 · 目标 3～5 MB，可自动缩小。',
+    enLabel: 'HD',
+    format: 'PNG',
+    mime: 'image/png',
+    maxBytes: 5_000_000,
+    desc: '最高 1916×2052 · PNG 超过 5 MB 自动缩小。',
   },
   uhd: {
     label: '超清版',
     suffix: '超清',
-    desc: '2554×2736 · 极致清晰，胶片质感更强。',
+    enLabel: 'UHD',
+    format: 'PNG',
+    mime: 'image/png',
+    maxBytes: Infinity,
+    desc: '2554×2736 · PNG，保留完整分辨率和胶片质感。',
   },
 };
 let exportQuality = 'hd';
 try {
-  const savedQ = localStorage.getItem(QUALITY_STORAGE_KEY);
-  if (savedQ === 'hd' || savedQ === 'uhd') exportQuality = savedQ;
+  const saved = localStorage.getItem(QUALITY_STORAGE_KEY);
+  if (Object.hasOwn(QUALITY_META, saved)) exportQuality = saved;
 } catch {}
 
-function setExportQuality(q) {
-  exportQuality = q === 'uhd' ? 'uhd' : 'hd';
-  document.querySelectorAll('#exportQualitySeg button').forEach(btn => {
-    btn.classList.toggle('on', btn.dataset.q === exportQuality);
-  });
-  const desc = $('#exportQualityDesc');
-  if (desc) desc.textContent = QUALITY_META[exportQuality].desc;
+const qualityButtons = [...document.querySelectorAll('#exportQualitySeg button')];
+function updateExportControls() {
+  const busy = exportAction !== null;
+  const { format } = QUALITY_META[exportQuality];
+  $('#exportGo').disabled = busy;
+  $('#exportGo').textContent = exportAction === 'download' ? '生成中…' : `生成 ${format}`;
+  $('#exportCopy').disabled = busy;
+  $('#exportCopy').textContent = exportAction === 'copy' ? '复制中…' : '复制 PNG';
+  $('#exportFillRecommended').disabled = busy;
+  $('#dialogWatermark').disabled = busy;
+  for (const button of qualityButtons) button.disabled = busy;
+}
+
+function setExportQuality(quality) {
+  if (exportAction || !Object.hasOwn(QUALITY_META, quality)) return;
+  exportQuality = quality;
+  for (const button of qualityButtons) {
+    const selected = button.dataset.q === exportQuality;
+    button.classList.toggle('on', selected);
+    button.setAttribute('aria-pressed', selected);
+  }
+  $('#exportQualityDesc').textContent = QUALITY_META[quality].desc;
+  updateExportControls();
   updateExportHint();
-  try { localStorage.setItem(QUALITY_STORAGE_KEY, exportQuality); } catch {}
+  try { localStorage.setItem(QUALITY_STORAGE_KEY, quality); } catch {}
 }
 
 function updateExportHint() {
-  const v = exportSelection?.chart?.variant;
-  if (!v) return;
-  if (SGM_I18N?.lang === 'en') {
-    const quality = exportQuality === 'uhd' ? 'UHD' : 'HD';
-    $('#exportHint').textContent = `${SGM_I18N.charName(v.ch)} · ${v.en || v.cn} · ${quality} PNG`;
-  } else {
-    $('#exportHint').textContent = `${v.chCN} · ${v.cn} · ${QUALITY_META[exportQuality].label} PNG`;
-  }
+  const variant = exportSelection?.chart?.variant;
+  if (!variant) return;
+  const meta = QUALITY_META[exportQuality];
+  const fighter = SGM_I18N.charName(variant.ch);
+  const name = SGM_I18N.variantName(variant);
+  const label = SGM_I18N.lang === 'en' ? meta.enLabel : meta.label;
+  $('#exportHint').textContent = `${fighter} · ${name} · ${label} ${meta.format}`;
 }
 
-document.querySelectorAll('#exportQualitySeg button').forEach(btn => {
-  btn.addEventListener('click', () => setExportQuality(btn.dataset.q));
-});
+for (const button of qualityButtons) {
+  button.addEventListener('click', () => setExportQuality(button.dataset.q));
+}
 setExportQuality(exportQuality);
 
-async function encodePngWithCap(canvas, quality) {
-  let blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-  if (!blob) throw new Error('浏览器无法生成 PNG。');
-  // 高清版硬上限保护：若极端细节场景超过 5MB，逐步平滑微缩，直到真正落入目标区间
-  if (quality === 'hd' && blob.size > 5 * 1024 * 1024) {
-    let ratio = 1;
-    for (let i = 0; i < 6 && blob.size > 5 * 1024 * 1024; i++) {
-      ratio *= 0.92;
-      const shrink = document.createElement('canvas');
-      shrink.width = Math.round(canvas.width * ratio);
-      shrink.height = Math.round(canvas.height * ratio);
-      const sctx = shrink.getContext('2d');
-      sctx.imageSmoothingEnabled = true;
-      sctx.imageSmoothingQuality = 'high';
-      sctx.drawImage(canvas, 0, 0, shrink.width, shrink.height);
-      const smaller = await new Promise(resolve => shrink.toBlob(resolve, 'image/png'));
-      if (smaller && smaller.size < blob.size) blob = smaller;
-    }
-  }
-  return blob;
+function downloadBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.hidden = true;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-async function exportChart() {
-  const chart = exportSelection?.chart;
+async function renderExportImage(options, encoding) {
+  // Paint the progress state first. Clipboard writes can start immediately with this promise.
+  await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+  const canvas = await renderBuildCard(options);
+  return encodeBuildCard(canvas, encoding);
+}
+
+async function exportChart(action) {
+  const selection = exportSelection;
+  const chart = selection?.chart;
+  if (exportAction) return;
   if (!chart || (!chart.custom && chart !== lastChart)) {
     $('#exportHint').textContent = '结果已更新，请重新打开导出。';
     return;
   }
-  const button = $('#exportGo');
-  button.disabled = true;
-  button.textContent = '生成中…';
-  const t0 = performance.now();
+  const copyImage = action === 'copy';
+  if (copyImage && (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined')) {
+    $('#exportHint').textContent = '当前浏览器不支持复制图片，请直接保存。';
+    return;
+  }
+  const quality = exportQuality;
+  const meta = QUALITY_META[quality];
+  const options = {
+    variant: chart.variant,
+    panel: cardModel.panelStats(chart.r, chart.c),
+    allocation: cardModel.skillAllocation(chart.r, STAT_NAME),
+    loadout: selectedExportLoadout(),
+    movesById: guideMoves,
+    watermark: readCustomWatermark(),
+    quality,
+  };
+  const mime = copyImage ? 'image/png' : meta.mime;
+  const maxBytes = copyImage && mime !== meta.mime ? Infinity : meta.maxBytes;
+
+  exportAction = action;
+  clearTimeout(previewTimer);
+  previewSeq++;
+  updateExportControls();
+  updateExportHint();
+  const start = performance.now();
+  const image = renderExportImage(options, { mime, maxBytes });
   try {
-    // 让按钮状态先完成一帧绘制再进入 Canvas 渲染
-    await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
-    const canvas = await renderBuildCard({
-      variant: chart.variant,
-      panel: cardModel.panelStats(chart.r, chart.c),
-      allocation: cardModel.skillAllocation(chart.r, STAT_NAME),
-      loadout: selectedExportLoadout(),
-      movesById: guideMoves,
-      watermark: readCustomWatermark(),
-      quality: exportQuality,
-    });
-    const blob = await encodePngWithCap(canvas, exportQuality);
-    const mb = (blob.size / (1024 * 1024)).toFixed(2);
-    const sec = ((performance.now() - t0) / 1000).toFixed(2);
-    const tag = SGM_I18N?.lang === 'en' ? (exportQuality === 'uhd' ? 'UHD' : 'HD') : QUALITY_META[exportQuality].suffix;
-    const variantLabel = SGM_I18N?.lang === 'en'
-      ? (chart.variant.en || chart.variant.cn)
-      : chart.variant.cn;
-    const name = `SGM_${variantLabel}_${tag}_${new Date().toISOString().slice(0, 10)}.png`;
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = name;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
-    const msg = `已导出 ${name}（${mb} MB · ${sec}s）`;
-    if (chart.custom && $('#customStatus')) {
-      $('#customStatus').style.color = 'var(--ok)';
-      $('#customStatus').textContent = msg;
+    let name;
+    if (copyImage) {
+      // Start the write inside the click handler so Safari retains user activation.
+      await Promise.all([navigator.clipboard.write([new ClipboardItem({ [mime]: image })]), image]);
     } else {
-      $('#planStatus').textContent = msg;
+      const variantName = SGM_I18N.variantName(chart.variant);
+      const tag = SGM_I18N.lang === 'en' ? meta.enLabel : meta.suffix;
+      const date = new Date().toISOString().slice(0, 10);
+      name = `SGM_${variantName}_${tag}_${date}.${meta.format.toLowerCase()}`;
+      downloadBlob(await image, name);
+    }
+    const size = ((await image).size / 1_000_000).toFixed(2);
+    const elapsed = ((performance.now() - start) / 1000).toFixed(2);
+    const message = copyImage ? '已复制 PNG 配装卡到剪贴板' : `已导出 ${name}`;
+    const status = chart.custom ? $(mobileLayout.matches ? '#status' : '#customStatus') : $('#planStatus');
+    if (status) {
+      if (status.id === 'customStatus') status.style.color = 'var(--ok)';
+      status.textContent = `${message}（${size} MB · ${elapsed}s）`;
     }
     $('#exportDialog').close();
   } catch (error) {
-    $('#exportHint').textContent = `导出失败：${error.message}`;
+    // If the clipboard rejected synchronously, still consume the encoder's result.
+    await image.catch(() => {});
+    $('#exportHint').textContent = copyImage
+      ? `复制失败（可直接保存图片）：${error.message}`
+      : `导出失败：${error.message}`;
   } finally {
-    button.disabled = false;
-    button.textContent = '生成 PNG';
+    exportAction = null;
+    updateExportControls();
+    if ($('#exportDialog').open) scheduleExportPreview();
   }
 }
 
-$('#exportPng').addEventListener('click', () => openExportDialog(false));
+$('#exportPng').addEventListener('click', () => openExportDialog());
 $('#exportFillRecommended').addEventListener('change', () => {
   updateExportSummary();
-  if ($('#exportDialog')?.open) scheduleExportPreview(40);
+  if ($('#exportDialog').open) scheduleExportPreview(40);
 });
+
 const WATERMARK_STORAGE_KEY = 'sgm_export_watermark';
 function syncWatermarks(val, source) {
   const clean = Array.from(String(val || '').replace(/[\r\n\t]+/g, ' ')).slice(0, 28).join('');
@@ -2252,7 +2302,8 @@ $('#customClearBtn')?.addEventListener('click', () => {
   });
   if ($('#customStatus')) $('#customStatus').textContent = '已清空所有自定义词条。';
 });
-$('#exportGo').addEventListener('click', exportChart);
+$('#exportGo').addEventListener('click', () => exportChart('download'));
+$('#exportCopy').addEventListener('click', () => exportChart('copy'));
 
 $('#adoptPlan').addEventListener('click', adoptRetake);
 $('#ladder').addEventListener('click', event => {
@@ -2292,15 +2343,16 @@ let previewTimer = null;
 let previewSeq = 0;
 function scheduleExportPreview(delay = 160) {
   clearTimeout(previewTimer);
-  previewTimer = setTimeout(renderExportPreview, delay);
+  const seq = ++previewSeq;
+  previewTimer = setTimeout(() => renderExportPreview(seq), delay);
 }
 
-async function renderExportPreview() {
-  const chart = exportSelection?.chart;
+async function renderExportPreview(seq) {
+  const selection = exportSelection;
+  const chart = selection?.chart;
   const target = $('#exportPreviewCanvas');
   const note = $('#exportPreviewNote');
-  if (!chart || !target || !$('#exportDialog')?.open) return;
-  const seq = ++previewSeq;
+  if (!chart || !target || !$('#exportDialog').open || exportAction) return;
   if (note) note.textContent = '预览生成中…';
   try {
     const src = await renderBuildCard({
@@ -2312,64 +2364,15 @@ async function renderExportPreview() {
       watermark: readCustomWatermark(),
       quality: 'preview',
     });
-    if (seq !== previewSeq || !$('#exportDialog')?.open) return;
+    if (seq !== previewSeq || selection !== exportSelection || !$('#exportDialog').open) return;
     target.width = src.width;
     target.height = src.height;
     target.getContext('2d').drawImage(src, 0, 0);
-    if (note) note.textContent = `缩略预览 · ${QUALITY_META[exportQuality].label}`;
+    if (note) note.textContent = '缩略预览';
   } catch {
-    if (seq === previewSeq && note) note.textContent = '预览暂不可用，仍可直接生成 PNG。';
+    if (seq === previewSeq && note) note.textContent = '预览暂不可用，仍可保存图片。';
   }
 }
-
-async function copyChartToClipboard() {
-  const chart = exportSelection?.chart;
-  if (!chart || (!chart.custom && chart !== lastChart)) {
-    $('#exportHint').textContent = '结果已更新，请重新打开导出。';
-    return;
-  }
-  if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
-    $('#exportHint').textContent = '当前浏览器不支持直接复制图片，请点击「生成 PNG」保存。';
-    return;
-  }
-  const btn = $('#exportCopy');
-  const goBtn = $('#exportGo');
-  btn.disabled = true;
-  goBtn.disabled = true;
-  btn.textContent = '复制中…';
-  const t0 = performance.now();
-  try {
-    await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
-    const canvas = await renderBuildCard({
-      variant: chart.variant,
-      panel: cardModel.panelStats(chart.r, chart.c),
-      allocation: cardModel.skillAllocation(chart.r, STAT_NAME),
-      loadout: selectedExportLoadout(),
-      movesById: guideMoves,
-      watermark: readCustomWatermark(),
-      quality: exportQuality,
-    });
-    const blob = await encodePngWithCap(canvas, exportQuality);
-    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-    const mb = (blob.size / (1024 * 1024)).toFixed(2);
-    const sec = ((performance.now() - t0) / 1000).toFixed(2);
-    const msg = `已复制${QUALITY_META[exportQuality].label}配装卡到剪贴板（${mb} MB · ${sec}s）`;
-    if (chart.custom && $('#customStatus')) {
-      $('#customStatus').style.color = 'var(--ok)';
-      $('#customStatus').textContent = msg;
-    } else {
-      $('#planStatus').textContent = msg;
-    }
-    $('#exportDialog').close();
-  } catch (error) {
-    $('#exportHint').textContent = `复制失败（可改用生成 PNG）：${error.message}`;
-  } finally {
-    btn.disabled = false;
-    goBtn.disabled = false;
-    btn.textContent = '复制图片';
-  }
-}
-$('#exportCopy')?.addEventListener('click', copyChartToClipboard);
 
 /* --- 完全自定义模式：实时面板汇总 & 按变体自动保存 --- */
 function saveCustomAutoForVariant() {
@@ -2579,14 +2582,9 @@ $('#presetDel')?.addEventListener('click', () => {
 $('#presetExport')?.addEventListener('click', () => {
   const payload = { version: 1, exportedAt: new Date().toISOString(), savedBuilds, customAutoStore };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = SGM_I18N?.lang === 'en'
-    ? `SGM_builds_backup_${new Date().toISOString().slice(0, 10)}.json`
-    : `SGM_配装备份_${new Date().toISOString().slice(0, 10)}.json`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  const date = new Date().toISOString().slice(0, 10);
+  const label = SGM_I18N?.lang === 'en' ? 'builds_backup' : '配装备份';
+  downloadBlob(blob, `SGM_${label}_${date}.json`);
   $('#presetStatus').textContent = '已导出本地配装 JSON 备份。';
 });
 
