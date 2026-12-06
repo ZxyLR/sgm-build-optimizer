@@ -1,4 +1,4 @@
-/* 斗士详情页风格的配装 PNG（对齐内环、嘉宾放大、招式名下置、UI 阴影 + 胶片颗粒 + 适度色相差）。 */
+/* 斗士详情页风格的配装卡（对齐内环、嘉宾放大、招式名下置、阴影与胶片质感）。 */
 (function () {
   const CARD_W = 1277;
   const CARD_H = 1368;
@@ -22,6 +22,14 @@
       grainOverlay: 0,
       vignette: 0.22,
     },
+    sd: {
+      key: 'sd',
+      scale: 1.25,         // 1596×1710：适合分享的高画质 JPG
+      caShift: 0,
+      grainSoftLight: 0,
+      grainOverlay: 0,
+      vignette: 0.20,
+    },
     hd: {
       key: 'hd',
       scale: 1.5,          // 1916×2052：高清锐利，PNG 体积稳定控制在 3~5MB 内
@@ -43,6 +51,9 @@
   };
   const grainTileCache = new Map();
   const portraitCrispCache = new WeakMap();
+  const tintedFrameCache = new Map();
+  const outerFrameCache = new Map();
+  const caScratchCache = { canvas: null };
   const CARD_BASE = 'data/art/card/';
   const PORTRAIT_BASE = 'data/art/portraits/';
   const ICON_BASE = 'data/icons/';
@@ -454,7 +465,7 @@
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const ctx = canvas.getContext('2d', { alpha: false });
     ctx.drawImage(icon, 0, 0);
     const pixels = ctx.getImageData(0, 0, width, height).data;
     let left = width, top = height, right = -1, bottom = -1;
@@ -1459,65 +1470,50 @@
     const w = canvas.width, h = canvas.height;
     const ctx = canvas.getContext('2d');
 
-    // 1. 高速径向色相差（零 Math.hypot/Math.sqrt + memcpy 跳过中心无偏移区，提速 5x+）
+    // 1. 纯 GPU 边缘径向色相差（零 getImageData/putImageData，彻底杜绝手机端主线程卡死）
     if (preset.caShift > 0) {
-      try {
-        const src = ctx.getImageData(0, 0, w, h);
-        const s = src.data;
-        const dst = ctx.createImageData(w, h);
-        const d = dst.data;
-        d.set(s);
-        const cx = w * 0.5, cy = h * 0.5;
-        const invMaxDist = 1 / Math.hypot(cx, cy);
-        const invMaxDistSq = invMaxDist * invMaxDist;
-        const maxShift = Math.max(1.0, w * preset.caShift);
-        const shiftK = invMaxDist * maxShift;
-        const wMinus1 = w - 1, hMinus1 = h - 1;
+      const hw = Math.max(1, w >> 1), hh = Math.max(1, h >> 1);
+      if (!caScratchCache.canvas) caScratchCache.canvas = document.createElement('canvas');
+      const sc = caScratchCache.canvas;
+      if (sc.width !== hw || sc.height !== hh) { sc.width = hw; sc.height = hh; }
+      const sctx = sc.getContext('2d');
+      sctx.globalCompositeOperation = 'copy';
+      sctx.drawImage(canvas, 0, 0, hw, hh);
+      sctx.globalCompositeOperation = 'destination-out';
+      const mask = sctx.createRadialGradient(hw * 0.5, hh * 0.5, hw * 0.22, hw * 0.5, hh * 0.5, hw * 0.68);
+      mask.addColorStop(0, 'rgba(0,0,0,1)');
+      mask.addColorStop(0.65, 'rgba(0,0,0,0.88)');
+      mask.addColorStop(1, 'rgba(0,0,0,0)');
+      sctx.fillStyle = mask;
+      sctx.fillRect(0, 0, hw, hh);
 
-        for (let y = 0; y < h; y++) {
-          const dy = y - cy;
-          const dySq = dy * dy;
-          const dyK = dy * shiftK * 0.45;
-          const rowBase = y * w;
-          for (let x = 0; x < w; x++) {
-            const dx = x - cx;
-            const strength = (dx * dx + dySq) * invMaxDistSq;
-            const sx = dx * shiftK * (1.2 + strength * 1.4);
-            const sy = dyK * strength;
-            const isx = sx >= 0 ? (sx + 0.5) | 0 : (sx - 0.5) | 0;
-            const isy = sy >= 0 ? (sy + 0.5) | 0 : (sy - 0.5) | 0;
-            if (isx === 0 && isy === 0) continue;
-            let rx = x + isx; if (rx < 0) rx = 0; else if (rx > wMinus1) rx = wMinus1;
-            let ry = y + isy; if (ry < 0) ry = 0; else if (ry > hMinus1) ry = hMinus1;
-            let bx = x - isx; if (bx < 0) bx = 0; else if (bx > wMinus1) bx = wMinus1;
-            let by = y - isy; if (by < 0) by = 0; else if (by > hMinus1) by = hMinus1;
-            const idx = (rowBase + x) << 2;
-            d[idx] = s[(ry * w + rx) << 2];
-            d[idx + 2] = s[((by * w + bx) << 2) + 2];
-          }
-        }
-        ctx.putImageData(dst, 0, 0);
-      } catch {
-        // 跨域污染画布时安全跳过像素级色相差
-      }
+      const shift = Math.max(1.5, w * preset.caShift * 1.45);
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = preset.key === 'uhd' ? 0.11 : 0.07;
+      ctx.drawImage(sc, -shift, 0, w + shift * 2, h);
+      ctx.globalAlpha = preset.key === 'uhd' ? 0.08 : 0.05;
+      ctx.drawImage(sc, shift, 0, w - shift * 2, h);
+      ctx.restore();
     }
 
-    // 2. 分级银盐胶片颗粒感（缓存平铺纹理：高清版轻柔省体积，超清版更鲜明）
-    const grain = getGrainTile(preset);
+    // 2. 分级银盐胶片颗粒感。标清跳过纹理处理，保留文字锐度。
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    const pat = ctx.createPattern(grain, 'repeat');
-    if (preset.grainSoftLight > 0) {
-      ctx.globalCompositeOperation = 'soft-light';
-      ctx.globalAlpha = preset.grainSoftLight;
+    if (preset.grainSoftLight > 0 || preset.grainOverlay > 0) {
+      const pat = ctx.createPattern(getGrainTile(preset), 'repeat');
       ctx.fillStyle = pat;
-      ctx.fillRect(0, 0, w, h);
-    }
-    if (preset.grainOverlay > 0) {
-      ctx.globalCompositeOperation = 'overlay';
-      ctx.globalAlpha = preset.grainOverlay;
-      ctx.fillStyle = pat;
-      ctx.fillRect(0, 0, w, h);
+      if (preset.grainSoftLight > 0) {
+        ctx.globalCompositeOperation = 'soft-light';
+        ctx.globalAlpha = preset.grainSoftLight;
+        ctx.fillRect(0, 0, w, h);
+      }
+      if (preset.grainOverlay > 0) {
+        ctx.globalCompositeOperation = 'overlay';
+        ctx.globalAlpha = preset.grainOverlay;
+        ctx.fillRect(0, 0, w, h);
+      }
     }
 
     // 柔和暗角增强电影质感
@@ -1577,7 +1573,7 @@
     const scale = preset.scale;
     canvas.width = Math.round(CARD_W * scale);
     canvas.height = Math.round(CARD_H * scale);
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const ctx = canvas.getContext('2d', { alpha: false });
     ctx.scale(scale, scale);
 
     drawBackground(ctx, theme, charTotem);

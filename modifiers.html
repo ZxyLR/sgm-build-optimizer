@@ -164,7 +164,7 @@
     .modifiers-page .fx-head{min-width:0;overflow-wrap:break-word}
   }
 </style>
-<link rel="stylesheet" href="./navigation.css?v=20261206-v23">
+<link rel="stylesheet" href="./navigation.css?v=20261206-v27">
 </head>
 <body class="mobile-screen modifiers-page">
 <div class="wrap">
@@ -174,6 +174,11 @@
       <div class="sub" id="pageSub">SGM <b>全部 39 种</b>增益 / 减益 · 数值、叠加上限、替换与克制、常见拥有者</div>
     </div>
     <div class="head-tools">
+      <a class="action repo-link" href="https://github.com/ZxyLR/sgm-build-optimizer" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 上查看并 Star 项目">
+        <svg class="repo-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        <span class="repo-label">GitHub</span>
+        <span class="repo-star">Star</span>
+      </a>
       <button class="action lang-btn" id="langBtn" type="button" aria-pressed="false">
         <svg class="lang-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 12h17M12 3.2c2.5 2.4 3.8 5.4 3.8 8.8s-1.3 6.4-3.8 8.8c-2.5-2.4-3.8-5.4-3.8-8.8S9.5 5.6 12 3.2z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
         <span id="langLabel">EN</span>
@@ -276,6 +281,7 @@ function applyLanguageChrome() {
     'SGM <b>all 39</b> BUFF / DEBUFF effects · values, stack limits, replacements & counters, common owners'
   );
   $('#langLabel').textContent = L('EN', '中文');
+  document.querySelector('.repo-link')?.setAttribute('aria-label', L('在 GitHub 上查看并 Star 项目', 'View and Star the project on GitHub'));
   $('#langBtn').setAttribute('aria-pressed', String(EN));
   $('#langBtn').setAttribute('aria-label', L('切换到英文', 'Switch to Chinese'));
   $('#langBtn').setAttribute('title', L('切换到英文', 'Switch to Chinese'));
@@ -315,7 +321,7 @@ function applyLanguageChrome() {
   });
 }
 applyLanguageChrome();
-if (matchMedia('(max-width: 768px)').matches) $('.rules').open = false;
+if (matchMedia('(max-width: 768px), (max-width: 950px) and (max-height: 540px) and (pointer: coarse)').matches) $('.rules').open = false;
 $('#langBtn').addEventListener('click', () => setLanguage(EN ? 'zh' : 'en'));
 
 let DATA = null;

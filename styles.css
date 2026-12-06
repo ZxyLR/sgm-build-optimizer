@@ -400,7 +400,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
   box-shadow:0 20px 60px rgba(17,17,19,0.22);
   max-height:calc(100dvh - 32px);overflow:auto;
 }
-#exportDialog::backdrop,#iconDialog::backdrop{background:rgba(11,11,13,0.42);backdrop-filter:blur(6px)}
+#exportDialog::backdrop,#iconDialog::backdrop{background:rgba(11,11,13,0.46)}
 #exportDialog h2,#iconDialog h2{font-size:18px;font-weight:700;margin-bottom:6px;color:var(--n-ink)}
 #exportDialog .exp-current{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;padding:12px 14px;border:0;border-radius:16px;background:var(--n-well)}
 #exportDialog .exp-current small{font-size:12.5px;color:var(--n-ink-2)}
@@ -426,7 +426,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
 
 @media(max-width:1000px){.loadout-slots{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
-@media(max-width:768px){
+@media (max-width: 768px), (max-width: 950px) and (max-height: 540px) and (pointer: coarse) {
   body{
     padding:calc(14px + env(safe-area-inset-top)) var(--n-page-list) calc(40px + env(safe-area-inset-bottom));
   }
