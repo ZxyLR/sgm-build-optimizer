@@ -1,67 +1,44 @@
-/* Build-card encoder.
- * Keeps the render loop off the main thread as much as `canvas.toBlob` allows,
- * and shrinks the bitmap only when the requested byte budget cannot be met.
- */
-(function (global) {
-  'use strict';
+async function encodeBuildCard(canvas, { mime, maxBytes = Infinity }) {
+  const jpeg = mime === 'image/jpeg';
+  const format = jpeg ? 'JPG' : 'PNG';
+  const quality = jpeg ? 0.92 : undefined;
 
-  const MAX_SHRINK_STEPS = 10;
-  const MIN_SCALE = 0.35;
-
-  function toBlob(canvas, mime, quality) {
-    return new Promise((resolve, reject) => {
-      try {
-        canvas.toBlob(blob => {
-          if (blob) resolve(blob);
-          else reject(new Error('浏览器无法生成图片数据。'));
-        }, mime, quality);
-      } catch (error) {
-        reject(error);
-      }
-    });
-  }
-
-  function scaledCanvas(source, scale) {
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(source.width * scale));
-    canvas.height = Math.max(1, Math.round(source.height * scale));
-    const ctx = canvas.getContext('2d', { alpha: false });
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
-    return canvas;
-  }
-
-  async function encodeBuildCard(source, options = {}) {
-    if (!source || typeof source.toBlob !== 'function') {
-      throw new Error('没有可编码的配装卡画布。');
-    }
-    const mime = options.mime === 'image/jpeg' ? 'image/jpeg' : 'image/png';
-    const limit = Number.isFinite(options.maxBytes) && options.maxBytes > 0
-      ? options.maxBytes
-      : Infinity;
-    let canvas = source;
-    let blob;
-
-    if (mime === 'image/jpeg') {
-      for (const quality of [0.92, 0.86, 0.8, 0.74, 0.68, 0.62]) {
-        blob = await toBlob(canvas, mime, quality);
-        if (blob.size <= limit) return blob;
-      }
-    } else {
-      blob = await toBlob(canvas, mime);
-      if (blob.size <= limit) return blob;
-    }
-
-    // Last resort: keep the composition but lower the pixel budget.
-    let scale = 0.9;
-    for (let step = 0; step < MAX_SHRINK_STEPS && scale >= MIN_SCALE; step++, scale -= 0.1) {
-      canvas = scaledCanvas(source, scale);
-      blob = await toBlob(canvas, mime, mime === 'image/jpeg' ? 0.72 : undefined);
-      if (blob.size <= limit) return blob;
-    }
+  async function encode(source, compression) {
+    const blob = await new Promise(resolve => source.toBlob(resolve, mime, compression));
+    if (!blob?.size || blob.type !== mime) throw new Error(`浏览器无法生成 ${format}。`);
     return blob;
   }
 
-  global.encodeBuildCard = encodeBuildCard;
-})(window);
+  let blob = await encode(canvas, quality);
+  if (blob.size <= maxBytes) return blob;
+
+  // Keep the original dimensions when a mild quality adjustment is enough.
+  const smallerQuality = jpeg ? 0.84 : undefined;
+  if (jpeg) {
+    blob = await encode(canvas, smallerQuality);
+    if (blob.size <= maxBytes) return blob;
+  }
+
+  // Estimate the next size from the encoded area and resample from the original.
+  const resized = canvas.ownerDocument.createElement('canvas');
+  let scale = 1;
+  let previousWidth = canvas.width;
+  let previousHeight = canvas.height;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    scale *= Math.min(0.94, 0.97 * Math.sqrt(maxBytes / blob.size));
+    const width = Math.max(1, Math.round(canvas.width * scale));
+    const height = Math.max(1, Math.round(canvas.height * scale));
+    if (width === previousWidth && height === previousHeight) break;
+    previousWidth = resized.width = width;
+    previousHeight = resized.height = height;
+    const ctx = resized.getContext('2d', { alpha: false });
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(canvas, 0, 0, width, height);
+    blob = await encode(resized, smallerQuality);
+    if (blob.size <= maxBytes) return blob;
+  }
+
+  throw new Error('图片超过大小上限，请选择更低画质后重试。');
+}
+
+if (typeof module !== 'undefined') module.exports = encodeBuildCard;
