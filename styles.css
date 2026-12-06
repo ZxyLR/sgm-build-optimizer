@@ -414,8 +414,17 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
   max-height:calc(100dvh - 32px);overflow:auto;
 }
 .intro-dialog::backdrop{background:rgba(11,11,13,.52);backdrop-filter:blur(4px)}
+.intro-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.intro-head-copy{min-width:0}
 .intro-kicker{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--n-tint)}
 .intro-dialog h2{font-size:21px;line-height:1.2;letter-spacing:-.02em;margin:4px 0 0;color:var(--n-ink)}
+.intro-lang{
+  flex:none;min-height:30px;padding:5px 11px;border:1px solid var(--n-hairline);
+  border-radius:999px;background:transparent;color:var(--n-ink-2);
+  font:inherit;font-size:11px;font-weight:600;line-height:1;cursor:pointer;
+}
+.intro-lang:hover{background:var(--n-well);color:var(--n-ink)}
+.intro-lang:focus-visible{outline:2px solid var(--n-tint);outline-offset:2px}
 .intro-lead{font-size:13.5px;line-height:1.55;color:var(--n-ink-2);margin:8px 0 0}
 .intro-list{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px;counter-reset:intro}
 .intro-list li{

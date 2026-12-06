@@ -1230,12 +1230,31 @@ function setupIntroGuide() {
   if (!dialog || !trigger || typeof dialog.showModal !== 'function') return;
 
   const seenKey = 'sgm_intro_seen_v1';
+  const reopenKey = 'sgm_intro_reopen_v1';
   const hasSeen = () => {
     try { return localStorage.getItem(seenKey) === '1'; } catch { return false; }
   };
   const markSeen = () => {
     try { localStorage.setItem(seenKey, '1'); } catch {}
   };
+  const shouldReopen = () => {
+    try { return sessionStorage.getItem(reopenKey) === '1'; } catch { return false; }
+  };
+  const clearReopen = () => {
+    try { sessionStorage.removeItem(reopenKey); } catch {}
+  };
+
+  const langButton = $('#introLangBtn');
+  if (langButton) {
+    const isEn = SGM_I18N?.lang === 'en';
+    langButton.textContent = isEn ? '中文' : 'EN';
+    langButton.setAttribute('aria-label', isEn ? '切换到中文' : 'Switch to English');
+    langButton.title = isEn ? '切换到中文' : 'Switch to English';
+    langButton.addEventListener('click', () => {
+      try { sessionStorage.setItem(reopenKey, '1'); } catch {}
+      SGM_I18N?.setLanguage(isEn ? 'zh' : 'en');
+    });
+  }
 
   const open = () => {
     blurActiveField();
@@ -1250,8 +1269,11 @@ function setupIntroGuide() {
   dialog.addEventListener('close', () => trigger.focus({ preventScroll: true }));
   // Show once per browser. The ! button can reopen it at any time.
   window.setTimeout(() => {
-    if (hasSeen() || dialog.open || document.querySelector('dialog[open]')) return;
+    const reopen = shouldReopen();
+    if (!reopen && hasSeen()) return;
+    if (dialog.open || document.querySelector('dialog[open]')) return;
     open();
+    if (reopen) clearReopen();
   }, 320);
 }
 
