@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'sgm-optimizer-';
-const CACHE_NAME = CACHE_PREFIX + 'v22c';
+const CACHE_NAME = CACHE_PREFIX + 'v23';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,8 @@ const CORE_ASSETS = [
   './raid.html',
   './tokens.css',
   './styles.css',
+  './navigation.css',
+  './mobile-workspace.css',
   './manifest.json',
   './data/art/app-icon-192.png',
   './data/art/app-icon-512.png',
@@ -15,6 +17,7 @@ const CORE_ASSETS = [
   './src/card-model.js',
   './src/card.js',
   './src/app.js',
+  './src/site-nav.js',
   './data/variants.js',
   './data/guides.json',
   './data/moves.json',

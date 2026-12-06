@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#F6F6F4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0B0B0D" media="(prefers-color-scheme: dark)">
 <title>状态图鉴 · SGM 全部 BUFF / DEBUFF</title>
@@ -67,7 +67,8 @@
   @media(max-width:640px){.stats{grid-template-columns:repeat(2,1fr);gap:10px}}
 
   .rules{margin-bottom:14px}
-  .rules h2{font-size:15px;font-weight:600;color:var(--n-ink-2);margin-bottom:12px}
+  .rules summary{font-size:15px;font-weight:600;color:var(--n-ink-2);cursor:pointer}
+  .rules[open] summary{margin-bottom:12px}
   .rules-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
   @media(max-width:900px){.rules-grid{grid-template-columns:repeat(2,1fr)}}
   @media(max-width:520px){.rules-grid{grid-template-columns:1fr}}
@@ -147,24 +148,32 @@
   @media(max-width:768px){
     body{padding:calc(16px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
     h1{font-size:26px}
-    .toolbar{flex-direction:column;align-items:stretch}
-    .seg{width:100%}
-    .seg button{flex:1;min-height:40px;font-size:14px}
-    .search input{font-size:16px}
-    .stat .v{font-size:26px}
+    .toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;margin:0;align-items:center}
+    .toolbar .seg,.toolbar .search{grid-column:1 / -1;width:100%}
+    .toolbar .seg button{flex:1;min-height:34px;font-size:13px}
+    .toolbar .chk{min-height:34px;font-size:12px}
+    .search input{min-height:38px;font-size:16px}
+    .count{font-size:12px;white-space:normal;text-align:end}
+    .stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0 0 6px}
+    .stats .stat{min-width:0;padding:6px 4px;text-align:center;border-radius:10px}
+    .stats .stat .k{font-size:10px;line-height:1.3;letter-spacing:0;overflow-wrap:break-word}
+    .stats .stat .v{font-size:18px}
+    .stats .stat .v small{display:none}
+    .rules{padding:7px 10px;margin:0 0 6px;border-radius:10px}
+    .modifiers-page .fx{padding:10px;border-radius:12px;min-width:0}
+    .modifiers-page .fx-head{min-width:0;overflow-wrap:break-word}
   }
 </style>
+<link rel="stylesheet" href="./navigation.css?v=20261206-v23">
 </head>
-<body>
+<body class="mobile-screen modifiers-page">
 <div class="wrap">
-  <header>
+  <header class="compact-head">
     <div>
       <h1><span class="dot"></span><span id="pageTitle">状态图鉴</span></h1>
       <div class="sub" id="pageSub">SGM <b>全部 39 种</b>增益 / 减益 · 数值、叠加上限、替换与克制、常见拥有者</div>
     </div>
     <div class="head-tools">
-      <a class="action" href="index.html" id="backLink">← 配点优化器</a>
-      <a class="action" href="raid.html" id="raidLink">Raid Boss 图鉴</a>
       <button class="action lang-btn" id="langBtn" type="button" aria-pressed="false">
         <svg class="lang-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 12h17M12 3.2c2.5 2.4 3.8 5.4 3.8 8.8s-1.3 6.4-3.8 8.8c-2.5-2.4-3.8-5.4-3.8-8.8S9.5 5.6 12 3.2z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
         <span id="langLabel">EN</span>
@@ -172,7 +181,22 @@
       <button class="action" id="themeBtn" type="button" aria-pressed="false">深色模式</button>
     </div>
   </header>
+  <nav class="site-nav" id="siteNav" data-page="modifiers"></nav>
 
+  <section class="toolbar" aria-label="筛选">
+    <div class="seg" id="typeSeg" role="group" aria-label="类型">
+      <button type="button" data-v="all" class="on" aria-pressed="true">全部</button>
+      <button type="button" data-v="buff" aria-pressed="false">增益</button>
+      <button type="button" data-v="debuff" aria-pressed="false">减益</button>
+    </div>
+    <div class="search">
+      <input type="text" id="q" placeholder="搜索名称、效果或变体" autocomplete="off" aria-label="搜索">
+    </div>
+    <label class="chk"><input type="checkbox" id="onlyStack"> <span id="stackLabel">只看可叠加</span></label>
+    <div class="count" id="count">加载中…</div>
+  </section>
+
+  <div class="content-scroll">
   <section class="stats" aria-label="条目统计">
     <div class="stat"><div class="k">总计</div><div class="v" id="statTotal">—<small>条</small></div></div>
     <div class="stat"><div class="k">增益 BUFF</div><div class="v" id="statBuff">—<small>条</small></div></div>
@@ -180,8 +204,8 @@
     <div class="stat"><div class="k">可叠加</div><div class="v" id="statStack">—<small>条</small></div></div>
   </section>
 
-  <section class="card rules" aria-label="机制说明">
-    <h2>先看四条规则</h2>
+  <details class="card rules" aria-label="机制说明" open>
+    <summary>机制说明</summary>
     <div class="rules-grid">
       <div class="rule">
         <div class="n">01</div>
@@ -204,20 +228,7 @@
         <p>护甲↔破甲、狂怒↔削弱这类<em>双向顶掉</em>叫替换；死亡之眼压自动格挡／霸体／闪避／荆棘、寂灭压薄葬／天赐祝福，是<em>单向压制</em>。</p>
       </div>
     </div>
-  </section>
-
-  <section class="toolbar" aria-label="筛选">
-    <div class="seg" id="typeSeg" role="group" aria-label="类型">
-      <button type="button" data-v="all" class="on" aria-pressed="true">全部</button>
-      <button type="button" data-v="buff" aria-pressed="false">增益</button>
-      <button type="button" data-v="debuff" aria-pressed="false">减益</button>
-    </div>
-    <div class="search">
-      <input type="text" id="q" placeholder="搜索名称、效果或变体，如 护甲 / deadeye / 出血" autocomplete="off" aria-label="搜索">
-    </div>
-    <label class="chk"><input type="checkbox" id="onlyStack"> <span id="stackLabel">只看可叠加</span></label>
-    <div class="count" id="count">加载中…</div>
-  </section>
+  </details>
 
   <main id="board"></main>
 
@@ -230,8 +241,10 @@
     <div>收录范围：Fandom 表中的 39 条通用效果；突袭／活动专属的规则效果（如「无法格挡」）不在此列。</div>
     <div id="updated"></div>
   </footer>
+  </div>
 </div>
 
+<script src="./src/site-nav.js?v=20261206-v23"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const L = (zh, en) => EN ? en : zh;
@@ -262,10 +275,6 @@ function applyLanguageChrome() {
     'SGM <b>全部 39 种</b>增益 / 减益 · 数值、叠加上限、替换与克制、常见拥有者',
     'SGM <b>all 39</b> BUFF / DEBUFF effects · values, stack limits, replacements & counters, common owners'
   );
-  $('#backLink').textContent = L('← 配点优化器', '← Optimizer');
-  $('#backLink').href = L('index.html', 'index.html?lang=en');
-  $('#raidLink').textContent = L('Raid Boss 图鉴', 'Raid Boss Codex');
-  $('#raidLink').href = L('raid.html', 'raid.html?lang=en');
   $('#langLabel').textContent = L('EN', '中文');
   $('#langBtn').setAttribute('aria-pressed', String(EN));
   $('#langBtn').setAttribute('aria-label', L('切换到英文', 'Switch to Chinese'));
@@ -275,7 +284,7 @@ function applyLanguageChrome() {
     ['Total', 'BUFFS', 'DEBUFFS', 'Stackable']
   );
   document.querySelectorAll('.stats .stat .k').forEach((el, i) => { el.textContent = statLabels[i]; });
-  document.querySelector('.rules h2').textContent = L('先看四条规则', 'FOUR RULES FIRST');
+  document.querySelector('.rules summary').textContent = L('机制说明', 'Status mechanics');
   document.querySelectorAll('.rule').forEach((el, i) => {
     const [title, body] = EN ? RULES_EN[i] : RULES_ZH[i];
     el.querySelector('.t').textContent = title;
@@ -285,7 +294,7 @@ function applyLanguageChrome() {
   document.querySelectorAll('#typeSeg button').forEach((el, i) => { el.textContent = typeLabels[i]; });
   $('#typeSeg').setAttribute('aria-label', L('类型', 'Type'));
   const q = $('#q');
-  q.placeholder = L('搜索名称、效果或变体，如 护甲 / deadeye / 出血', 'Search name, effect, or variant, e.g. Armor / deadeye / Bleed');
+  q.placeholder = L('搜索名称、效果或变体', 'Search a status or variant');
   q.setAttribute('aria-label', L('搜索', 'Search'));
   $('#stackLabel').textContent = L('只看可叠加', 'Stackable only');
   $('#onlyStack').setAttribute('aria-label', L('只看可叠加', 'Stackable only'));
@@ -306,6 +315,7 @@ function applyLanguageChrome() {
   });
 }
 applyLanguageChrome();
+if (matchMedia('(max-width: 768px)').matches) $('.rules').open = false;
 $('#langBtn').addEventListener('click', () => setLanguage(EN ? 'zh' : 'en'));
 
 let DATA = null;

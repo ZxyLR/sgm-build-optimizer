@@ -57,26 +57,6 @@ h1 .dot{display:none}
 .lang-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 13px;font-weight:600}
 .lang-icon{width:16px;height:16px;flex:none;color:var(--n-ink-2)}
 
-/* Navigation Tabs (Desktop inline capsule, Mobile floating bottom tab bar) */
-.view-tabs{
-  display:inline-flex;gap:4px;padding:4px;margin-bottom:16px;
-  border-radius:var(--n-r-full);
-  background:var(--n-glass-blur);
-  border:1px solid var(--n-rim);
-  box-shadow:var(--n-shadow);
-  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
-}
-.view-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;min-width:0}
-.view-tabs .action{
-  display:inline-flex;align-items:center;justify-content:center;gap:6px;
-  border:0;background:transparent;color:var(--n-ink);
-  border-radius:var(--n-r-full);padding:8px 16px;font-size:13.5px;font-weight:600;
-  transition:opacity .15s,transform .15s;
-}
-.view-tabs .tab-ico{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.view-tabs [aria-selected="true"]{
-  background:var(--n-well);color:var(--n-tint);font-weight:600;
-}
 .scene-tabs [aria-selected="true"]{
   background:var(--n-seg-active);border-color:transparent;color:var(--n-ink);
   box-shadow:var(--n-seg-shadow);font-weight:600;
@@ -148,6 +128,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
 }
 .chk input{width:18px;height:18px;flex:none;accent-color:var(--n-tint);cursor:pointer}
 .chk.on{color:var(--n-ink);font-weight:600}
+.chk.allow-overflow{margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line);align-items:flex-start}
 
 /* Native Segmented Control — Capsule well track + white raised capsule */
 .seg{
@@ -340,6 +321,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
 .attack-effects{display:flex;flex-wrap:wrap;gap:0 16px;margin:0 0 12px;padding:0;border:0}
 .attack-effects legend{margin-bottom:4px;color:var(--n-ink-2);font-size:13px;font-weight:600}
 .attack-effects .chk{margin:0}
+.chk.combat-advantage{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;align-items:flex-start}
 .scene-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
 .loadout-summary{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px 12px;margin:0 0 12px;color:var(--n-ink-2);font-size:13px}
 .loadout-summary progress{width:96px;height:8px;accent-color:var(--n-tint)}
@@ -448,7 +430,6 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
   body{
     padding:calc(14px + env(safe-area-inset-top)) var(--n-page-list) calc(40px + env(safe-area-inset-bottom));
   }
-  body:has(.view-tabs){padding-bottom:calc(108px + env(safe-area-inset-bottom))}
 
   /* Transparent Native Top Bar: Large Title + Floating 44px Glass Circles */
   header{flex-direction:column;align-items:stretch;gap:12px;margin-bottom:14px}
@@ -460,24 +441,6 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
   .repo-link,.lang-btn,#themeBtn{min-height:42px;font-size:13px}
   .repo-link .repo-label{display:none}
   .repo-link{padding:0 14px}
-
-  /* Leave room for device insets and for focused controls above the bar. */
-  html:has(.view-tabs){scroll-padding-bottom:calc(92px + env(safe-area-inset-bottom))}
-  .view-tabs{
-    position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));
-    bottom:calc(12px + env(safe-area-inset-bottom));
-    z-index:50;margin:0;padding:4px;height:62px;
-    display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:2px;
-    background:var(--n-glass-blur);
-    border:1px solid var(--n-rim);
-    box-shadow:0 12px 34px rgba(17,17,19,0.14);
-  }
-  .view-switch{gap:2px}
-  .view-tabs .action{
-    flex-direction:column;gap:2px;padding:4px 2px;min-height:44px;min-width:0;height:100%;
-    font-size:11px;font-weight:600;line-height:1.1;text-align:center;
-  }
-  .view-tabs .tab-ico{width:20px;height:20px}
 
   /* Prevent iOS Safari input auto-zoom & give generous tap targets */
   select,input[type=number],input[type=text]{
@@ -492,15 +455,6 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
   .row{grid-template-columns:1fr;gap:10px}
   .row3{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
   .row3 label.f{font-size:12px}
-
-  /* 4-option Mode Switcher -> Spacious 2x2 Grid on Mobile */
-  #modeSeg{
-    display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:5px;
-    border-radius:20px;
-  }
-  #modeSeg button{
-    min-height:42px;font-size:14px;padding:8px 6px;border-radius:16px;
-  }
 
   .mv{padding:14px;gap:10px;border-radius:var(--n-r-tile)}
   .mv .nm{font-size:15px}

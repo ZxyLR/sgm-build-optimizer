@@ -1,0 +1,60 @@
+.site-nav{
+  display:inline-flex;gap:4px;padding:4px;margin-bottom:16px;
+  border:1px solid var(--n-rim);border-radius:var(--n-r-full);
+  background:var(--n-glass-blur);box-shadow:var(--n-shadow);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+}
+.site-nav a{
+  display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;
+  border-radius:var(--n-r-full);text-decoration:none;color:var(--n-ink);
+  font-size:13.5px;font-weight:600;
+}
+.site-nav svg{
+  width:18px;height:18px;flex:none;stroke:currentColor;fill:none;
+  stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;
+}
+.site-nav a:hover,.site-nav a[aria-current="page"]{background:var(--n-well);color:var(--n-tint)}
+.nav-short{display:none}
+
+@media(max-width:768px){
+  .site-nav{
+    position:fixed;z-index:50;inset-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right));
+    bottom:calc(6px + env(safe-area-inset-bottom));margin:0;padding:3px;min-height:52px;
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;
+    box-shadow:0 8px 26px rgba(17,17,19,.14);
+  }
+  .site-nav a{
+    flex-direction:column;gap:2px;padding:3px 2px;min-height:44px;min-width:0;
+    font-size:11px;line-height:1.2;text-align:center;white-space:nowrap;
+  }
+  .site-nav svg{width:19px;height:19px}
+  .nav-short{display:block}
+  .nav-full{display:none}
+  .mobile-screen{
+    box-sizing:border-box;min-height:0;height:100vh;height:100dvh;overflow:hidden;
+    padding:calc(6px + env(safe-area-inset-top)) max(8px,env(safe-area-inset-right))
+      calc(64px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+  }
+  .mobile-screen > .wrap{
+    display:flex;flex-direction:column;gap:6px;height:100%;min-height:0;
+  }
+  .mobile-screen .compact-head{
+    display:flex;flex-direction:row;align-items:center;justify-content:space-between;
+    flex-wrap:nowrap;gap:6px;margin:0;min-height:40px;
+  }
+  .compact-head > div:first-child{min-width:0}
+  .mobile-screen .compact-head h1{font-size:clamp(16px,4.6vw,21px);line-height:1.15}
+  .compact-head .sub{display:none}
+  .mobile-screen .compact-head .head-tools{width:auto;flex:none;gap:4px;flex-wrap:nowrap}
+  .mobile-screen .compact-head :is(.lang-btn,#themeBtn,.repo-link){
+    display:inline-flex;align-items:center;justify-content:center;
+    min-height:38px;min-width:38px;padding:0 7px;font-size:12px;
+  }
+  .compact-head .lang-icon,.compact-head .repo-label,.compact-head .repo-star{display:none}
+  .mobile-screen .compact-head #themeBtn{font-size:0}
+  .compact-head #themeBtn::before{content:"☾";font-size:18px}
+  .compact-head #themeBtn[aria-pressed="true"]::before{content:"☀"}
+  .content-scroll{
+    flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scroll-padding-block:6px;
+  }
+}

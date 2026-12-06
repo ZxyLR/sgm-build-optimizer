@@ -46,6 +46,7 @@ function buildVars(ch, prefer) {
     o.textContent = `${v.cn}（${tier}·${v.en}）`;
     sel.appendChild(o);
   }
+  updateVariantLabels();
   if (prefer) sel.value = prefer;
   if (!sel.value) sel.selectedIndex = 0;
   onVariantChange();
@@ -105,6 +106,7 @@ function buildMoves() {
   for (const m of MOVE_DEFS) {
     const el = document.createElement('div');
     el.className = 'mv' + (m.guest ? ' guest' : '');
+    el.id = 'move-' + m.k;
     const max = m.guest ? 19 : null;
     el.innerHTML = `
       <label class="nm">${m.guest ? '<input type="checkbox" id="guestOn" checked style="width:14px;height:14px;accent-color:#e8890c;vertical-align:-2px;margin-right:3px">' : ''}${m.label}</label>
@@ -164,6 +166,8 @@ function setHardLock(button, locked) {
 
 function selectPlanMode(mode) {
   planMode = mode;
+  document.body.dataset.planMode = mode;
+  $('#mobileModePicker').value = mode;
   const retake = mode === 'retake';
   const custom = mode === 'custom';
   $('#movesBox').classList.toggle('retake-mode', retake);
@@ -200,7 +204,9 @@ function syncAttackEffects() {
 
 function selectObjective(value) {
   objective = value;
+  document.body.dataset.objective = value;
   const defense = value === 'defense';
+  if (defense && $('#conditionPanel').dataset.condition === 'combat') selectCondition('opponent');
   $('#attackFields').classList.toggle('hidden', defense);
   $('#attackRules').classList.toggle('hidden', defense);
   $('#defenseFields').classList.toggle('hidden', !defense);
@@ -359,6 +365,10 @@ function run() {
       $('#adoptPlan').classList.add('hidden');
       render(result, c);
     } else status.textContent = error || '没有符合槽位约束的配装。';
+    if (result && mobileLayout.matches && !$('#optimizerView').hidden) {
+      showWorkspacePanel('out', true);
+      activateMobileTab($('#resultTabs'), result.baseline ? 'resultAllocation' : 'resultSummary');
+    }
   }
 
   // A Blob worker also works when the page is opened directly from disk.
@@ -654,8 +664,7 @@ function configLink() {
   return url.href;
 }
 
-function restoreConfig() {
-  const raw = new URLSearchParams(location.hash.slice(1)).get('cfg');
+function restoreConfig(raw = new URLSearchParams(location.hash.slice(1)).get('cfg')) {
   if (!raw) return false;
   try {
     const cfg = JSON.parse(raw);
@@ -966,15 +975,126 @@ function bindTabs(list, activate) {
   });
 }
 
-function showView(tab) {
+const mobileLayout = matchMedia('(max-width: 768px)');
+const NAV_DRAFT_KEY = 'sgm_nav_draft';
+
+function updateVariantLabels() {
+  for (const option of $('#varSel').options) {
+    if (mobileLayout.matches) {
+      const variant = VARIANTS.find(v => v.id === option.value);
+      option.label = SGM_I18N.variantName(variant);
+    } else option.removeAttribute('label');
+  }
+}
+
+function showView(tab, updateHistory = true) {
   const guide = tab.id === 'guideTab';
-  setActiveTab($('#viewTabs'), tab);
+  const page = guide ? 'guide' : 'optimizer';
+  if (updateHistory && location.protocol !== 'file:' && document.body.dataset.page !== page) {
+    const url = new URL(location.href);
+    if (guide) url.searchParams.set('view', 'guide');
+    else url.searchParams.delete('view');
+    history.pushState(null, '', url);
+  }
+  document.body.dataset.page = page;
+  $('#siteNav').dataset.page = page;
   $('#optimizerView').hidden = guide;
   $('#guideView').hidden = !guide;
   if (guide && guideStatus === 'idle') loadGuides();
   if (guide && guideNeedsRender) renderGuide();
 }
-bindTabs($('#viewTabs'), showView);
+
+function showLocationView() {
+  const guide = new URLSearchParams(location.search).get('view') === 'guide';
+  showView(guide ? $('#guideTab') : $('#optimizerTab'), false);
+}
+
+$('#siteNav').addEventListener('click', event => {
+  const link = event.target.closest('a');
+  if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (link.id === 'optimizerTab' || link.id === 'guideTab') {
+    event.preventDefault();
+    showView(link);
+  } else {
+    try { sessionStorage.setItem(NAV_DRAFT_KEY, new URL(configLink()).hash); } catch {}
+  }
+});
+window.addEventListener('popstate', showLocationView);
+
+function activateMobileTab(list, panelId) {
+  for (const tab of list.querySelectorAll('[role="tab"]')) {
+    const id = tab.getAttribute('aria-controls');
+    const active = id === panelId;
+    document.getElementById(id).classList.toggle('mobile-inactive', !active);
+    tab.setAttribute('aria-selected', active);
+    tab.tabIndex = active ? 0 : -1;
+  }
+}
+
+function showWorkspacePanel(panelId, moveFocus = false) {
+  const list = $('#workspaceTabs');
+  document.body.dataset.workspace = panelId;
+  activateMobileTab(list, panelId);
+  if (moveFocus) list.querySelector('[aria-selected="true"]').focus({ preventScroll: true });
+}
+
+function selectCondition(name) {
+  const panel = $('#conditionPanel');
+  panel.dataset.condition = name;
+  panel.scrollTop = 0;
+  for (const button of $('#conditionTabs').children) {
+    button.setAttribute('aria-pressed', button.dataset.condition === name);
+  }
+}
+
+function setupMobileWorkspace() {
+  const tabs = $('#workspaceTabs');
+  bindTabs(tabs, tab => showWorkspacePanel(tab.getAttribute('aria-controls')));
+  showWorkspacePanel('fighterPanel');
+  const detailTabs = ['fighterTabs', 'moveTabs', 'resultTabs', 'guideTabs'].map(id => document.getElementById(id));
+  for (const list of detailTabs) {
+    const activate = tab => activateMobileTab(list, tab.getAttribute('aria-controls'));
+    bindTabs(list, activate);
+    activate(list.querySelector('[aria-selected="true"]'));
+  }
+  $('#conditionTabs').addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (button) selectCondition(button.dataset.condition);
+  });
+
+  const objectiveControl = $('#objectiveSeg');
+  const rules = $('#optimizerView .rules');
+  const adapt = () => {
+    if (mobileLayout.matches) {
+      $('#mobileObjective').append(objectiveControl);
+      $('#moveOptions').append(rules);
+    } else {
+      $('#homeTools').prepend(objectiveControl);
+      $('#movesPanel').after(rules);
+    }
+    document.body.classList.toggle('mobile-screen', mobileLayout.matches);
+    updateVariantLabels();
+    for (const list of [tabs, ...detailTabs]) {
+      for (const tab of list.querySelectorAll('[aria-controls]')) {
+        const panel = document.getElementById(tab.getAttribute('aria-controls'));
+        if (mobileLayout.matches) {
+          panel.setAttribute('role', 'tabpanel');
+          if (!tab.id) tab.id = panel.id + '-tab';
+          if (!panel.hasAttribute('aria-labelledby')) panel.setAttribute('aria-labelledby', tab.id);
+        } else {
+          panel.removeAttribute('role');
+          if (panel.getAttribute('aria-labelledby') === tab.id) panel.removeAttribute('aria-labelledby');
+        }
+      }
+    }
+  };
+  mobileLayout.addEventListener('change', adapt);
+  adapt();
+  $('#mobileCustomExport').addEventListener('click', () => openExportDialog(true));
+  $('#mobileModePicker').addEventListener('change', event => {
+    $('#modeSeg').querySelector(`button[data-v="${event.target.value}"]`)?.click();
+  });
+}
 
 function validatedIconBase(raw) {
   const text = raw.trim();
@@ -1735,6 +1855,8 @@ buildChars();
 $('#charSel').value = initialVariant.ch;
 buildVars(initialVariant.ch, initialVariant.id);
 buildMoves();
+setupMobileWorkspace();
+showLocationView();
 SGM_I18N?.registerMoves(SAMPLE_MOVES);
 $('#charSel').addEventListener('change', e => buildVars(e.target.value));
 $('#varSel').addEventListener('change', onVariantChange);
@@ -1895,7 +2017,7 @@ async function openExportDialog(useCustom = false) {
       if ($('#customStatus')) $('#customStatus').textContent = '';
     } catch (error) {
       if ($('#customStatus')) { $('#customStatus').style.color = 'var(--warn)'; $('#customStatus').textContent = error.message; }
-      else $('#status').textContent = error.message;
+      if (!$('#customStatus') || mobileLayout.matches) $('#status').textContent = error.message;
       return;
     }
   } else {
@@ -2112,7 +2234,13 @@ function applyHash() {
   }
 }
 window.addEventListener('hashchange', applyHash);
-applyHash();
+let navDraft;
+try {
+  navDraft = sessionStorage.getItem(NAV_DRAFT_KEY);
+  sessionStorage.removeItem(NAV_DRAFT_KEY);
+} catch {}
+if (!location.hash && navDraft) restoreConfig(new URLSearchParams(navDraft.slice(1)).get('cfg'));
+else applyHash();
 
 /* --- 导出弹窗实时缩略预览 & 一键复制图片 --- */
 let previewTimer = null;
