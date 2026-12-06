@@ -1,9 +1,11 @@
-const CACHE_NAME = 'sgm-optimizer-v19d';
+const CACHE_NAME = 'sgm-optimizer-v20a';
 const CORE_ASSETS = [
   './',
   './index.html',
+  './modifiers.html',
   './styles.css',
   './manifest.json',
+  './src/i18n.js',
   './src/solver.js',
   './src/card-model.js',
   './src/card.js',

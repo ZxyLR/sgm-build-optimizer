@@ -40,6 +40,8 @@
   .action{border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--pri-d);
           font:inherit;font-size:12.5px;padding:7px 11px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
   .action:hover{border-color:var(--pri)}
+  .lang-btn{font-weight:700}
+  .lang-icon{width:14px;height:14px;flex:none;opacity:.9}
 
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
         padding:18px;box-shadow:0 1px 2px #10182808,0 8px 24px -18px #10182830}
@@ -143,11 +145,15 @@
 <div class="wrap">
   <header>
     <div>
-      <h1><span class="dot"></span>状态图鉴</h1>
-      <div class="sub">SGM <b>全部 39 种</b>增益 / 减益 · 数值、叠加上限、替换与克制、常见拥有者</div>
+      <h1><span class="dot"></span><span id="pageTitle">状态图鉴</span></h1>
+      <div class="sub" id="pageSub">SGM <b>全部 39 种</b>增益 / 减益 · 数值、叠加上限、替换与克制、常见拥有者</div>
     </div>
     <div class="head-tools">
-      <a class="action" href="index.html">← 配点优化器</a>
+      <a class="action" href="index.html" id="backLink">← 配点优化器</a>
+      <button class="action lang-btn" id="langBtn" type="button" aria-pressed="false">
+        <svg class="lang-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 12h17M12 3.2c2.5 2.4 3.8 5.4 3.8 8.8s-1.3 6.4-3.8 8.8c-2.5-2.4-3.8-5.4-3.8-8.8S9.5 5.6 12 3.2z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        <span id="langLabel">EN</span>
+      </button>
       <button class="action" id="themeBtn" type="button" aria-pressed="false">深色模式</button>
     </div>
   </header>
@@ -194,7 +200,7 @@
     <div class="search">
       <input type="text" id="q" placeholder="搜索名称、效果或变体，如 护甲 / deadeye / 出血" autocomplete="off" aria-label="搜索">
     </div>
-    <label class="chk"><input type="checkbox" id="onlyStack"> 只看可叠加</label>
+    <label class="chk"><input type="checkbox" id="onlyStack"> <span id="stackLabel">只看可叠加</span></label>
     <div class="count" id="count">加载中…</div>
   </section>
 
@@ -213,6 +219,78 @@
 
 <script>
 const $ = (s) => document.querySelector(s);
+const L = (zh, en) => EN ? en : zh;
+const langParams = new URLSearchParams(location.search);
+const EN = (langParams.get('lang') || (() => { try { return localStorage.getItem('sgm_lang'); } catch { return null; } })()) === 'en';
+try { if (langParams.get('lang')) localStorage.setItem('sgm_lang', langParams.get('lang')); } catch {}
+document.documentElement.lang = EN ? 'en' : 'zh-CN';
+document.title = EN ? 'Modifier Codex · SGM BUFF / DEBUFF' : '状态图鉴 · SGM 全部 BUFF / DEBUFF';
+
+function setLanguage(next) {
+  try { localStorage.setItem('sgm_lang', next); } catch {}
+  const url = new URL(location.href);
+  url.searchParams.set('lang', next);
+  location.href = url.href;
+}
+
+const RULES_EN = [
+  ['Icon ring = remaining time', 'Every active effect sits under the health bar; <em>the ring around its icon is the countdown</em>. Pause to inspect all active effects and innate abilities.'],
+  ['5 stacks maximum', 'The stack count is shown at the lower-right of the icon. <em>Stacks add value but do not refresh duration</em>; stacks that expire together disappear together.'],
+  ['Permanent effects never expire', 'Effects with a bolted border are permanent: tagging, dispels, and mutual exclusion do not remove them, <em>only death clears them</em>. They count separately from a normal effect of the same name and can coexist (Permanent Bleed 5 + Bleed 5 = 10% per second).'],
+  ['Replacement vs. suppression', 'Armor ↔ Armor Break and Enrage ↔ Enfeeble are two-way <em>replacements</em>. Deadeye suppressing Auto Block / Unflinching / Evasion / Thorns, and Dispel suppressing Resurrection / Blessing, are one-way <em>suppression</em>.'],
+];
+const RULES_ZH = [...document.querySelectorAll('.rule')].map(el => [el.querySelector('.t').textContent, el.querySelector('p').innerHTML]);
+
+function applyLanguageChrome() {
+  $('#pageTitle').textContent = L('状态图鉴', 'Modifier Codex');
+  $('#pageSub').innerHTML = L(
+    'SGM <b>全部 39 种</b>增益 / 减益 · 数值、叠加上限、替换与克制、常见拥有者',
+    'SGM <b>all 39</b> BUFF / DEBUFF effects · values, stack limits, replacements & counters, common owners'
+  );
+  $('#backLink').textContent = L('← 配点优化器', '← Optimizer');
+  $('#backLink').href = L('index.html', 'index.html?lang=en');
+  $('#langLabel').textContent = L('EN', '中文');
+  $('#langBtn').setAttribute('aria-pressed', String(EN));
+  $('#langBtn').setAttribute('aria-label', L('切换到英文', 'Switch to Chinese'));
+  $('#langBtn').setAttribute('title', L('切换到英文', 'Switch to Chinese'));
+  const statLabels = L(
+    ['总计', '增益 BUFF', '减益 DEBUFF', '可叠加'],
+    ['Total', 'BUFFS', 'DEBUFFS', 'Stackable']
+  );
+  document.querySelectorAll('.stats .stat .k').forEach((el, i) => { el.textContent = statLabels[i]; });
+  document.querySelector('.rules h2').textContent = L('先看四条规则', 'FOUR RULES FIRST');
+  document.querySelectorAll('.rule').forEach((el, i) => {
+    const [title, body] = EN ? RULES_EN[i] : RULES_ZH[i];
+    el.querySelector('.t').textContent = title;
+    el.querySelector('p').innerHTML = body;
+  });
+  const typeLabels = L(['全部', '增益', '减益'], ['All', 'Buffs', 'Debuffs']);
+  document.querySelectorAll('#typeSeg button').forEach((el, i) => { el.textContent = typeLabels[i]; });
+  $('#typeSeg').setAttribute('aria-label', L('类型', 'Type'));
+  const q = $('#q');
+  q.placeholder = L('搜索名称、效果或变体，如 护甲 / deadeye / 出血', 'Search name, effect, or variant, e.g. Armor / deadeye / Bleed');
+  q.setAttribute('aria-label', L('搜索', 'Search'));
+  $('#stackLabel').textContent = L('只看可叠加', 'Stackable only');
+  $('#onlyStack').setAttribute('aria-label', L('只看可叠加', 'Stackable only'));
+  $('#count').textContent = L('加载中…', 'Loading…');
+  document.querySelectorAll('footer > div').forEach((el, i) => {
+    if (i === 0) el.innerHTML = L(
+      '数据来源：<a href="https://skullgirlsmobile.fandom.com/wiki/Modifiers" target="_blank" rel="noopener">Fandom · Modifiers</a>（数值 / 替换克制 / 叠加 / 拥有者）、 <a href="https://wikiwiki.jp/mobarugawiki/%E7%89%B9%E6%AE%8A%E5%8A%B9%E6%9E%9C" target="_blank" rel="noopener">wikiwiki · 特殊効果</a>（日文名 / 计时与永久规则 / 细则）、 <a href="https://github.com/Krazete/sgm" target="_blank" rel="noopener">Krazete/sgm · en.json / zh-cn.json</a>（官方名称）。',
+      'Sources: <a href="https://skullgirlsmobile.fandom.com/wiki/Modifiers" target="_blank" rel="noopener">Fandom · Modifiers</a> (values / counters / stacking / owners), <a href="https://wikiwiki.jp/mobarugawiki/%E7%89%B9%E6%AE%8A%E5%8A%B9%E6%9E%9C" target="_blank" rel="noopener">wikiwiki · Special Effects</a> (Japanese names / timing & permanent rules / details), <a href="https://github.com/Krazete/sgm" target="_blank" rel="noopener">Krazete/sgm · en.json / zh-cn.json</a> (official names).'
+    );
+    if (i === 1) el.textContent = L(
+      '数值以 Fandom 表为准；两站冲突时以更新时间更近的日文 wiki 细则为补充说明。官方译名取自游戏本地化文本，个别条目在不同文本里有变体（如眩晕／晕眩）。',
+      'Values follow the Fandom table. Where the two wikis differ, the more recently updated Japanese wiki is used as a supplementary reference. Official names come from the game localization files.'
+    );
+    if (i === 2) el.textContent = L(
+      '收录范围：Fandom 表中的 39 条通用效果；突袭／活动专属的规则效果（如「无法格挡」）不在此列。',
+      'Scope: the 39 universal effects in the Fandom table. Raid / event-only rules (e.g. Unblockable) are excluded.'
+    );
+  });
+}
+applyLanguageChrome();
+$('#langBtn').addEventListener('click', () => setLanguage(EN ? 'zh' : 'en'));
+
 let DATA = null;
 let filter = { type: 'all', q: '', stack: false };
 
@@ -222,7 +300,7 @@ try { theme = localStorage.getItem('sgm_theme') || 'light'; } catch {}
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
   const dark = t === 'dark';
-  $('#themeBtn').textContent = dark ? '浅色模式' : '深色模式';
+  $('#themeBtn').textContent = dark ? L('浅色模式', 'Light Mode') : L('深色模式', 'Dark Mode');
   $('#themeBtn').setAttribute('aria-pressed', String(dark));
 }
 applyTheme(theme);
@@ -236,39 +314,52 @@ function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 const byId = (id) => DATA.effects.find((e) => e.id === id);
-const stackText = (e) => (e.stack ? `最多 ${e.stack} 层` : '不叠加');
+const stackText = (e) => e.stack
+  ? L(`最多 ${e.stack} 层`, `Up to ${e.stack} stacks`)
+  : L('不叠加', 'No stacking');
 
 function relationTags(e) {
   const out = [];
-  for (const r of e.replacedBy) out.push(`<button type="button" class="tag rel" data-goto="${r.id}" title="与「${esc(r.zh)}」互斥">替换 <b>${esc(r.zh)}</b></button>`);
-  for (const r of e.counteredBy) out.push(`<button type="button" class="tag rel" data-goto="${r.id}" title="被「${esc(r.zh)}」压制">被 <b>${esc(r.zh)}</b> 克制</button>`);
+  for (const r of e.replacedBy) {
+    const name = EN ? r.en : r.zh;
+    out.push(`<button type="button" class="tag rel" data-goto="${r.id}" title="${EN ? `Replaced by ${esc(name)}` : `与「${esc(name)}」互斥`}">${EN ? 'Replaces' : '替换'} <b>${esc(name)}</b></button>`);
+  }
+  for (const r of e.counteredBy) {
+    const name = EN ? r.en : r.zh;
+    out.push(`<button type="button" class="tag rel" data-goto="${r.id}" title="${EN ? `Countered by ${esc(name)}` : `被「${esc(name)}」压制`}">${EN ? 'Countered by' : '被'} <b>${esc(name)}</b>${EN ? '' : ' 克制'}</button>`);
+  }
   return out.join('');
 }
 
 function card(e) {
+  const primary = EN ? e.en : e.zh;
+  const secondary = EN ? '' : e.en;
+  const desc = EN ? e.descEn : e.desc;
+  const typeLabel = EN ? (e.type === 'buff' ? 'Buff' : 'Debuff') : (e.type === 'buff' ? '增益' : '减益');
+  const users = e.users.map((u) => EN ? u.en : u.zh);
   return `<article class="fx ${e.type}" id="fx-${e.id}">
     <div class="fx-head">
-      <img class="fx-icon" src="${esc(e.icon)}" alt="${esc(e.zh)}图标" loading="lazy" width="50" height="50">
+      <img class="fx-icon" src="${esc(e.icon)}" alt="${esc(EN ? `${e.en} icon` : `${e.zh}图标`)}" loading="lazy" width="50" height="50">
       <div class="fx-title">
-        <div class="fx-zh">${esc(e.zh)}<span class="fx-en">${esc(e.en)}</span></div>
-        <div class="fx-jp">${esc(e.jp)}</div>
+        <div class="fx-zh">${esc(primary)}${secondary ? `<span class="fx-en">${esc(secondary)}</span>` : ''}</div>
+        ${EN ? '' : `<div class="fx-jp">${esc(e.jp)}</div>`}
       </div>
-      <span class="fx-type">${e.type === 'buff' ? '增益' : '减益'}</span>
+      <span class="fx-type">${typeLabel}</span>
     </div>
-    <p class="fx-desc">${esc(e.desc)}</p>
+    <p class="fx-desc">${esc(desc)}</p>
     <div class="fx-meta">
       <span class="tag">${stackText(e)}</span>
       ${relationTags(e)}
     </div>
     <details class="fx-more">
-      <summary>细则与常见拥有者（${e.users.length}）</summary>
+      <summary>${L(`细则与常见拥有者（${e.users.length}）`, `Details & common owners (${e.users.length})`)}</summary>
       <div class="fx-body">
-        <ul class="fx-notes">${e.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
+        ${EN ? '' : `<ul class="fx-notes">${e.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>`}
         <div class="fx-users">
-          <div class="fx-users-h">常见拥有者</div>
-          <div class="fx-user-list">${e.users.map((u) => `<span class="fx-user" title="${esc(u.en)}">${esc(u.zh)}</span>`).join('')}</div>
+          <div class="fx-users-h">${L('常见拥有者', 'Common owners')}</div>
+          <div class="fx-user-list">${users.map((u, i) => `<span class="fx-user" title="${esc(EN ? e.users[i].en : e.users[i].zh)}">${esc(u)}</span>`).join('')}</div>
         </div>
-        <div class="fx-en-desc">${esc(e.descEn)}</div>
+        ${EN ? '' : `<div class="fx-en-desc">${esc(e.descEn)}</div>`}
       </div>
     </details>
   </article>`;
@@ -286,16 +377,16 @@ function match(e) {
 function render() {
   const list = DATA.effects.filter(match);
   const groups = [
-    { key: 'buff', label: '增益 BUFFS', items: list.filter((e) => e.type === 'buff') },
-    { key: 'debuff', label: '减益 DEBUFFS', items: list.filter((e) => e.type === 'debuff') }
+    { key: 'buff', label: L('增益 BUFFS', 'BUFFS'), items: list.filter((e) => e.type === 'buff') },
+    { key: 'debuff', label: L('减益 DEBUFFS', 'DEBUFFS'), items: list.filter((e) => e.type === 'debuff') }
   ].filter((g) => g.items.length);
 
   $('#board').innerHTML = groups.length
-    ? groups.map((g) => `<div class="group ${g.key}"><h2>${g.label}</h2><span class="num">${g.items.length} 条</span></div>
+    ? groups.map((g) => `<div class="group ${g.key}"><h2>${g.label}</h2><span class="num">${g.items.length} ${L('条', 'entries')}</span></div>
         <div class="fx-grid">${g.items.map(card).join('')}</div>`).join('')
-    : `<div class="empty">没有匹配的效果，换个关键词试试。</div>`;
+    : `<div class="empty">${L('没有匹配的效果，换个关键词试试。', 'No matching effects. Try another keyword.')}</div>`;
 
-  $('#count').textContent = `显示 ${list.length} / ${DATA.effects.length} 条`;
+  $('#count').textContent = L(`显示 ${list.length} / ${DATA.effects.length} 条`, `Showing ${list.length} / ${DATA.effects.length}`);
 }
 
 $('#typeSeg').addEventListener('click', (ev) => {
@@ -327,16 +418,17 @@ fetch('data/modifiers.json')
   .then((d) => {
     DATA = d;
     const c = d.meta.counts;
-    $('#statTotal').innerHTML = `${c.total}<small>条</small>`;
-    $('#statBuff').innerHTML = `${c.buff}<small>条</small>`;
-    $('#statDebuff').innerHTML = `${c.debuff}<small>条</small>`;
-    $('#statStack').innerHTML = `${c.stackable}<small>条</small>`;
-    $('#updated').textContent = `本地数据更新：${d.meta.updatedAt}`;
+    const unit = L('条', 'entries');
+    $('#statTotal').innerHTML = `${c.total}<small>${unit}</small>`;
+    $('#statBuff').innerHTML = `${c.buff}<small>${unit}</small>`;
+    $('#statDebuff').innerHTML = `${c.debuff}<small>${unit}</small>`;
+    $('#statStack').innerHTML = `${c.stackable}<small>${unit}</small>`;
+    $('#updated').textContent = L(`本地数据更新：${d.meta.updatedAt}`, `Local data updated: ${d.meta.updatedAt}`);
     render();
   })
   .catch(() => {
-    $('#count').textContent = '加载失败';
-    $('#board').innerHTML = '<div class="empty">数据读取失败：请通过站点地址访问（本地需起 http 服务），不要直接双击打开 HTML。</div>';
+    $('#count').textContent = L('加载失败', 'Load failed');
+    $('#board').innerHTML = `<div class="empty">${L('数据读取失败：请通过站点地址访问（本地需起 http 服务），不要直接双击打开 HTML。', 'Failed to load data. Open the site over HTTP (or run a local server); do not open the HTML file directly.')}</div>`;
   });
 </script>
 </body>

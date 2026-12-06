@@ -1,0 +1,776 @@
+/* Official-name localization layer.
+ * English game names are taken from the game's own localization data
+ * (Krazete/sgm en.json + zh-cn.json), not translated by hand.
+ */
+(function (global) {
+  'use strict';
+
+  const STORAGE_KEY = 'sgm_lang';
+  const params = new URLSearchParams(location.search);
+  const requested = params.get('lang');
+  let lang = 'zh';
+  try {
+    const saved = requested === 'en' || requested === 'zh' ? requested : localStorage.getItem(STORAGE_KEY);
+    if (saved === 'en') lang = 'en';
+    if (requested === 'en' || requested === 'zh') localStorage.setItem(STORAGE_KEY, requested);
+  } catch {}
+
+  const CHAR_EN = {
+    an: 'Annie', bb: 'Big Band', bd: 'Black Dahlia', be: 'Beowulf', ce: 'Cerebella', do: 'Double',
+    el: 'Eliza', fi: 'Filia', fu: 'Fukua', ma: 'Marie', mf: 'Ms. Fortune', pa: 'Parasoul',
+    pe: 'Peacock', pw: 'Painwheel', rf: 'Robo-Fortune', sq: 'Squigly', um: 'Umbrella', va: 'Valentine',
+  };
+  const ELEMENT_EN = {
+    a: 'Wind', d: 'Dark', f: 'Fire', l: 'Light', n: 'Neutral', w: 'Water',
+    air: 'Wind', water: 'Water', wind: 'Wind', fire: 'Fire', light: 'Light', dark: 'Dark', neutral: 'Neutral',
+    风: 'Wind', 暗: 'Dark', 火: 'Fire', 光: 'Light', 无: 'Neutral', 水: 'Water',
+  };
+  const TIER_EN = ['Bronze', 'Silver', 'Gold', 'Diamond'];
+  const TIER_ZH = ['铜', '银', '金', '钻'];
+
+  /* Interface copy. Game names are deliberately not listed here: they come from
+     the official localization registry below. */
+  const UI_EN = {
+    'SGM 招式配点优化器': 'SGM Build Optimizer',
+    '钻石 60 级 ·': 'Diamond Lv. 60 ·',
+    '5 技能槽 + 支援嘉宾': '5 Move Slots + Guest',
+    '· 支持固定点数、自由分配和配装微调': '· Fixed points, free allocation, and retake tuning',
+    '最佳输出': 'Best Offense',
+    '最佳防御': 'Best Defense',
+    '深色模式': 'Dark Mode',
+    '浅色模式': 'Light Mode',
+    '配点优化器': 'Optimizer',
+    '配招与连招指南': 'Moves & Combos',
+    '状态图鉴': 'Modifiers',
+    '优化目标': 'Optimization Objective',
+    '在 GitHub 上查看并 Star 项目': 'View and Star the project on GitHub',
+    '页面视图': 'Page Views',
+    '角色与变体': 'Fighter & Variant',
+    '匹配变体': 'Matching variants',
+    '已保存配装方案': 'Saved builds',
+    '导出全部本地配装备份 JSON': 'Export all local builds as JSON',
+    '从 JSON 恢复本地配装备份': 'Restore local builds from JSON',
+    '配装模式': 'Build Mode',
+    '自定义导出水印': 'Custom export watermark',
+    '弹窗自定义导出水印': 'Export dialog custom watermark',
+    '改动预算阶梯': 'Change budget ladder',
+    '配装卡缩略预览': 'Build card thumbnail',
+    '快捷搜索': 'Quick Search',
+    '角色或变体名，如嗜血、Fur、大丽花': 'Fighter or variant, e.g. Unholy, Fur, Dahlia',
+    '角色': 'Fighter',
+    '变体': 'Variant',
+    '角色属性': 'Fighter Stats',
+    '钻石 60': 'Diamond 60',
+    '基础属性（钻石 60 级 · 满技能树 +50%）': 'Base Stats (Diamond Lv. 60 · Full Skill Tree +50%)',
+    '基础属性（钻石 60 级 · 无技能树）': 'Base Stats (Diamond Lv. 60 · No Skill Tree)',
+    '基础属性（钻石 60 级 · 满技能树 · 无爆分支，攻击 +34%）': 'Base Stats (Diamond Lv. 60 · Full Skill Tree · No Crit Branch, +34% ATK)',
+    'ATK 攻击': 'ATK',
+    'HP 生命': 'HP',
+    'DEF 防御': 'DEF',
+    '满技能树': 'Full Skill Tree',
+    '无技能树': 'No Skill Tree',
+    '（攻击 +50% · 暴击率 20% · 暴伤 35%）': '(+50% ATK · 20% Crit Rate · 35% Crit Damage)',
+    '（基础生命 +50% · 防御 +15%）': '(Base HP +50% · Defense +15%)',
+    '（攻击 +34% · 暴击率 5% · 暴伤 20%）': '(+34% ATK · 5% Crit Rate · 20% Crit Damage)',
+    '无爆分支': 'No Crit Branch',
+    '本地配装方案（0）': 'Local Builds (0)',
+    '保存方案': 'Save Build',
+    '删除': 'Delete',
+    '备份': 'Backup',
+    '导入': 'Import',
+    '招式点数分布': 'Move Stat Distribution',
+    '固定点数': 'Fixed',
+    '自由分配': 'Free',
+    '现有配装微调': 'Retake',
+    '完全自定义': 'Custom',
+    '手动设置每个技能槽的词条与点数，无需运行系统计算即可直接导出配装卡。': 'Set each move slot\'s stats and points manually. Export the build card without running the solver.',
+    '直接导出配装卡': 'Export Build Card',
+    '自定义水印（留空默认站点）': 'Custom watermark (blank = site default)',
+    '清空词条': 'Clear Stats',
+    '改动成本': 'Change Cost',
+    '最少重洗步数（含中转）': 'Min. Retake Steps (incl. transfers)',
+    '变动槽位数': 'Changed Slots',
+    '距极限的容差（%）': 'Tolerance from Ceiling (%)',
+    '不动支援嘉宾': 'Keep Guest',
+    '阶梯仅比较达到配装目标的方案': 'Only compare plans that meet targets',
+    '每档保留点数和硬锁，按右侧防御目标筛选。现状始终可对照。': 'Each tier keeps points and hard locks, filtered by the defense targets on the right. The current build is always shown for comparison.',
+    '锁定的词条会随点数一起保留。勾选达标筛选时，右侧的严格暴击率条件也会生效。': 'Locked stats are kept with their points. When target filtering is on, the strict Crit Rate condition on the right also applies.',
+    '每格对应一个词条槽。展开「锁定词条」可固定该格的属性和点数，也可用功能词条占位。普通招式可填写超过 14 点的自定义分布，支援嘉宾最多 19 点。': 'Each cell is one stat slot. Expand "Lock Stats" to fix that slot\'s stat and points, or use a utility stat as a placeholder. Regular moves can exceed 14 points in custom mode; guests are capped at 19.',
+    '计算口径': 'Calculation Notes',
+    '基础属性': 'Base Stats',
+    '按钻石 60 级计算。未点技能树时，暴击率为 5%，暴伤为 20%。': 'Calculated at Diamond Lv. 60. Without the skill tree, Crit Rate is 5% and Crit Damage is 20%.',
+    '招式词条': 'Move Stats',
+    '采用「初始值 + 强化点数 × 每点数值」。普通招式的攻击、生命%和暴击抗性起始 6%，其余百分比词条起始 3%，每点 +3%。支援嘉宾起始 2%，每点 +2%。': 'Each stat uses "base value + points × per-point value". For regular moves, ATK, HP%, and Crit Resistance start at 6%; other percentage stats start at 3% and gain +3% per point. Guest stats start at 2% and gain +2% per point.',
+    '伤害模型': 'Damage Model',
+    '以 100% 招式倍率为基准。局内 ATK% 与招式 ATK% 相加，激怒按输出乘区计算。克制时计入 20% 基础元素增益及招式加成。穿透按比例削减对手防御，不是 1:1 抵扣：50% 穿透只能把 50% 防御压到 25%。': 'Uses a 100% move scaling baseline. In-battle ATK% adds to move ATK%. Enrage is a separate damage multiplier. Elemental advantage adds 20% base Element Bonus plus move bonuses. Piercing reduces enemy Defense proportionally, not 1:1: 50% Piercing turns 50% Defense into 25%.',
+    '槽位约束': 'Slot Rules',
+    '每个招式使用三种不同词条。自由分配可将未锁槽位降到 0 点，保留词条初始值。': 'Each move uses three different stats. Free allocation can set unlocked slots to 0 points while keeping their base values.',
+    '数据来源': 'Data Source',
+    '为': 'from',
+    '的 311 个可选变体。': '311 selectable variants.',
+    '有效生命值 EHP': 'Effective HP (EHP)',
+    '= 最终生命值 ÷（1 − 有效防御）÷（1 + 对手有效暴击率 × 对手暴伤）。': '= Final HP ÷ (1 − Effective Defense) ÷ (1 + Enemy Effective Crit Rate × Enemy Crit Damage).',
+    '面板防御先封顶 50%，再按对手穿透的百分比削减：50% 防御遇到 50% 穿透只剩 25%，不是 1:1 抵消。暴击抗性从对手暴击率中扣除，两项最低为 0%。': 'Panel Defense is capped at 50%, then reduced by the enemy\'s Piercing percentage: 50% Defense against 50% Piercing becomes 25%, not a 1:1 trade. Crit Resistance is subtracted from the enemy\'s Crit Rate; both bottom out at 0%.',
+    '默认对手': 'Default Opponent',
+    '按 50% 穿透、100% 暴击率、110% 暴伤的高压进攻方估算；穿透按比例打折防御，防御仍有收益但被腰斩。': 'Assumes a high-pressure attacker with 50% Piercing, 100% Crit Rate, and 110% Crit Damage. Piercing scales Defense down proportionally, so Defense still helps but is cut in half.',
+    '满技能树给基础生命 ×1.5、15% 防御。未点技能树时使用原基础生命和 0% 防御。暴击抗性、Debuff 抗性和准度的基础值均为 0%。': 'The full skill tree gives ×1.5 base HP and 15% Defense. Without it, base HP and 0% Defense are used. Crit Resistance, Debuff Resistance, and Accuracy all start at 0%.',
+    '普通招式生命%和暴击抗性初始 6%，防御、Debuff 抗性与准度初始 3%，每点 +3%。支援嘉宾初始 2%，每点 +2%。': 'Regular moves start with 6% HP% and Crit Resistance; Defense, Debuff Resistance, and Accuracy start at 3% and gain +3% per point. Guest stats start at 2% and gain +2% per point.',
+    '目标参数': 'Targets',
+    '允许属性溢出': 'Allow Stat Overflow',
+    '勾选时优先以达到满值为目标（如 100% 暴击率、50% 穿透、50% 防御、100% 暴击抗性）；取消勾选则严格不溢出属性上限。': 'When checked, the solver prioritizes reaching caps (e.g. 100% Crit Rate, 50% Piercing, 50% Defense, 100% Crit Resistance). Uncheck to strictly avoid exceeding caps.',
+    '局内效果': 'In-Battle Effects',
+    '精准（必定暴击）': 'Precision (guaranteed crit)',
+    '死亡之眼（无视防御）': 'Deadeye (ignore Defense)',
+    '死亡标记（暴击伤害 +50%）': 'Death Mark (Crit Damage +50%)',
+    '暴击率目标': 'Crit Rate Target',
+    '满 100%': '100%',
+    '不要': 'None',
+    '自定义': 'Custom',
+    '%（配装目标可超过 100%，伤害按最高 100% 暴击率计算）': '% (targets may exceed 100%; damage uses at most 100% Crit Rate)',
+    '严格达成暴击率': 'Enforce Crit Rate',
+    '（有效方案的面板暴击率必须达到目标）': '(valid builds must reach the target panel Crit Rate)',
+    '穿透目标': 'Piercing Target',
+    '满 50%': '50%',
+    '% （按比例削减对方防御）': '% (reduces enemy Defense proportionally)',
+    '对手防御 DEF（决定每点穿透的减伤收益）': 'Enemy Defense (determines value per point of Piercing)',
+    '不堆穿透 ⇒ 对手防御按全额生效，伤害照扣。': 'No Piercing ⇒ enemy Defense applies in full and damage is reduced accordingly.',
+    '属性克制 · 计入元素增益': 'Elemental Advantage · Include Element Bonus',
+    '克制时获得 20% 基础元素增益。': 'Gain 20% base Element Bonus when at an elemental advantage.',
+    '局内 ATK% 加成': 'In-Battle ATK%',
+    '激怒层数（每层 +20% 伤害）': 'Enrage Stacks (+20% damage each)',
+    '对手穿透 %': 'Enemy Piercing %',
+    '对手暴击率 %': 'Enemy Crit Rate %',
+    '对手暴伤 %': 'Enemy Crit Damage %',
+    '最低 Debuff 抗性 %': 'Min. Debuff Resistance %',
+    '加入准度目标': 'Add Accuracy Target',
+    '最低准度 %': 'Min. Accuracy %',
+    '最低目标填 0 时由求解器按 EHP 分配。Debuff 抗性和准度用于达标筛选。': 'A minimum of 0 lets the solver allocate by EHP. Debuff Resistance and Accuracy are used for target filtering.',
+    '计算最优分配': 'Calculate Best Build',
+    '复制配置链接': 'Copy Config Link',
+    '取消计算': 'Cancel',
+    '最优分配': 'Best Allocation',
+    '局内攻击 ATK': 'In-Battle ATK',
+    '期望伤害 / 次': 'Expected Damage / Hit',
+    '复制配装文本': 'Copy Build Text',
+    '采纳为当前配装': 'Apply as Current Build',
+    '导出配装卡': 'Export Build Card',
+    '技能搭配': 'Move Loadout',
+    '图标来源': 'Icon Source',
+    '连招流程': 'Combos',
+    '＋ 新搭配': '+ New Loadout',
+    '重命名': 'Rename',
+    '＋ 自定义连招': '+ Custom Combo',
+    '全部展开': 'Expand All',
+    '全部收起': 'Collapse All',
+    '图标目录（相对路径或 HTTPS）': 'Icon Directory (relative path or HTTPS)',
+    '测试': 'Test',
+    '恢复默认': 'Reset',
+    '应用': 'Apply',
+    '关闭': 'Close',
+    '实时缩略预览（导出时按所选画质渲染）': 'Live thumbnail (export renders at the selected quality)',
+    '实时缩略预览（导出将按高清版渲染）': 'Live thumbnail (export renders in HD)',
+    '实时缩略预览（导出将按超清版渲染）': 'Live thumbnail (export renders in UHD)',
+    '已满足配装目标': 'All targets met',
+    '补齐推荐技能': 'Fill Recommended Moves',
+    '自定义水印': 'Custom Watermark',
+    '画质与胶片感': 'Quality & Film Grain',
+    '高清版（3~5MB 目标）': 'HD (3–5 MB target)',
+    '超清版（极致清晰）': 'UHD (maximum clarity)',
+    '最高 1916×2052 · 超过 5 MB 自动微缩，目标 3～5 MB。': 'Up to 1916×2052 · auto-scales above 5 MB, targeting 3–5 MB.',
+    '2554×2736 · 极致清晰细节，银盐胶片质感与色相差更鲜明。': '2554×2736 · Maximum detail, stronger silver-halide grain and chromatic aberration.',
+    '取消': 'Cancel',
+    '复制图片': 'Copy Image',
+    '生成 PNG': 'Generate PNG',
+    '实时缩略预览': 'Live thumbnail',
+    '高清版': 'HD',
+    '高清': 'HD',
+    '超清版': 'UHD',
+    '超清': 'UHD',
+    '当前搭配': 'Current Loadout',
+    '被': 'by',
+    '替换': 'Replaced by',
+    '克制': 'Countered by',
+    '没有符合槽位约束的配装。': 'No build satisfies the slot constraints.',
+    '后台计算失败，请检查参数后重试。': 'Solver failed. Check the inputs and try again.',
+    '无法启动后台计算，请使用支持 Web Worker 的浏览器。': 'Could not start the background solver. Use a browser that supports Web Worker.',
+    '请检查优化目标和局内加成的数值范围。': 'Check the objective and in-battle modifier ranges.',
+    '招式总点数超出了可精确计算的数值范围。': 'Total move points exceed the exactly representable range.',
+    '参数已更新，请重新计算': 'Inputs changed. Recalculate.',
+    '参数已更新，请重新计算。': 'Inputs changed. Recalculate.',
+    '计算中…': 'Calculating…',
+    '已取消计算。': 'Calculation cancelled.',
+    '配置链接无效，当前使用默认设置。': 'Invalid config link. Using default settings.',
+    '请手动复制以下内容。': 'Please copy the following manually.',
+    '未找到匹配的角色或变体。': 'No matching fighter or variant.',
+    '正在加载攻略数据…': 'Loading guide data…',
+    '完整攻略暂不可用，已加载内置样例。': 'Full guide unavailable. Built-in sample loaded.',
+    '当前角色暂无连招参考，可用上方「自定义连招」自行编排。': 'No combo reference for this fighter yet. Use "Custom Combo" above to build one.',
+    '我的连招': 'My Combos',
+    '其他': 'Other',
+    '角色通用': 'Fighter',
+    '变体专属': 'Variant',
+    '套用推荐配点目标': 'Apply Recommended Targets',
+    '连招名称，例如 版边起手一套': 'Combo name, e.g. corner starter',
+    '连招分类': 'Combo Category',
+    '连招顺序': 'Combo Sequence',
+    '保存连招': 'Save Combo',
+    '清空': 'Clear',
+    '至少加入一个动作。': 'Add at least one action.',
+    '已保存到「我的连招」。': 'Saved to My Combos.',
+    '编辑': 'Edit',
+    '复制连招': 'Copy Combo',
+    '连招文本': 'Combo Text',
+    '全部展开': 'Expand All',
+    '全部收起': 'Collapse All',
+    '前移': 'Move left',
+    '后移': 'Move right',
+    '移除': 'Remove',
+    '点上面的卡片加入动作，按 ◀ ▶ 调整顺序': 'Click a card above to add an action; use ◀ ▶ to reorder',
+    '全角色通用动作': 'Universal Actions',
+    '连招流程': 'Combos',
+    '装备点数': 'Gear Points',
+    '改动自动保存在本机': 'Changes are saved locally',
+    '未选择': 'Not selected',
+    '不选择': 'None',
+    '未分配': 'Unallocated',
+    '空槽': 'Empty slot',
+    '未选嘉宾': 'No Guest',
+    '原铜': 'Bronze',
+    '原银': 'Silver',
+    '原金': 'Gold',
+    '自然钻': 'Diamond',
+    '等级': 'Level',
+    '未录入': 'Empty',
+    '自动': 'Auto',
+    '当前': 'current',
+    '锁定词条': 'Lock Stats',
+    '锁定': 'Lock',
+    '点数': 'Points',
+    '点': 'pts',
+    '生命%': 'HP%',
+    '攻击%': 'ATK%',
+    '攻击': 'Attack',
+    '生命': 'HP',
+    '血量': 'HP',
+    '穿透': 'Piercing',
+    '防御': 'Defense',
+    '暴伤': 'Crit Damage',
+    '暴击伤害': 'Crit Damage',
+    '暴击率': 'Crit Rate',
+    '暴击抗性': 'Crit Resistance',
+    '抗性': 'Resistance',
+    '准度': 'Accuracy',
+    '元素增益': 'Element Bonus',
+    '元素增益值': 'Element Bonus',
+    '元素减益值': 'Element Penalty',
+    '元素增效值': 'Element Bonus',
+    '元素减效值': 'Element Penalty',
+    '特招冷却': 'Special Cooldown',
+    '特别招式冷却时间': 'Special Cooldown',
+    '充条率': 'Meter Gain',
+    '换人冷却': 'Tag Cooldown',
+    '换人冷却时间': 'Tag Cooldown',
+    '格挡效率': 'Block Proficiency',
+    '格挡效率+': 'Block Proficiency',
+    'Debuff 抗性': 'Debuff Resistance',
+    '其他功能': 'Utility',
+    '特招': 'Special Move',
+    '一级必杀': 'Blockbuster 1',
+    '二级必杀': 'Blockbuster 2',
+    '三级必杀': 'Blockbuster 3',
+    '必杀': 'Blockbuster',
+    '支援嘉宾': 'Guest',
+    '基础攻击': 'Basic Attack',
+    '移动 / 取消': 'Move / Cancel',
+    '地面连': 'Ground String',
+    '上挑浮空': 'Launcher',
+    '射击': 'Shot',
+    '冲刺攻击': 'Dash Attack',
+    '普通射击': 'Normal Shot',
+    '任意射击': 'Any Shot',
+    '任意连招': 'Any Combo',
+    '任意一级必杀': 'Any Blockbuster 1',
+    '等待对手落地': 'Wait for landing',
+    '等待对手起身': 'Wait for wakeup',
+    '若对手距离过远需微调站位': 'Adjust spacing if the opponent is too far',
+    '冲刺': 'Dash',
+    '二段冲刺': 'Double Dash',
+    '向后冲刺': 'Back Dash',
+    '浮空': 'Launch',
+    '蓄力': 'Charge',
+    '蓄力攻击': 'Charged Attack',
+    '投技': 'Throw',
+    '待机': 'Idle',
+    '装弹': 'Reload',
+    '头槌': 'Headbutt',
+    '飞头突进': 'Head Rush',
+    '飞脑冲撞': 'Brain Ram',
+    '飞脑导弹弹幕': 'Brain Missile Barrage',
+    '切回伊莉莎形态': 'Switch back to Eliza',
+    '换入攻击': 'Tag-in Attack',
+    '霸气模式': 'Hype Mode',
+    '巨龙充能': 'Dragon Charge',
+    '标准连招': 'Standard Combo',
+    '常规连招': 'Standard Route',
+    '版边连招': 'Corner Combo',
+    '情境 / 版边连招': 'Situational / Corner Combo',
+    '基础衔接': 'Basic Route',
+    '基础连段': 'Basic Combo',
+    '基础射击衔接': 'Basic Shot Route',
+    '闪电弹': 'Lightning Bolt',
+    '冰弹': 'Ice Shot',
+    '火焰弹': 'Flame Shot',
+    '霰弹': 'Shotgun',
+    '扫堂腿': 'Sweep',
+    '贴身前冲': 'Close Rush',
+    '强化状态': 'Empowered State',
+    '延迟': 'delay',
+    '小体型Fighter打 2 段，大体型打 3 段': '2 hits on small fighters, 3 on big fighters',
+    '小体型Fighter打 2 段, 大体型打 3 段': '2 hits on small fighters, 3 on big fighters',
+    '明星魅力强化连招': 'Star Power Combo',
+    '伪连（起身压制）': 'Reset (Oki Pressure)',
+    '半屏连招': 'Midscreen Combo',
+    '1/3 屏弹墙连招': '1/3 Screen Wall Bounce',
+    '待验证连招': 'Unverified Combo',
+    '有头形态连招': 'Head-On Combo',
+    '无头形态连招': 'Headless Combo',
+    '近战压制流': 'Melee Pressure',
+    '远程弹幕流': 'Zoning / Projectile',
+    '仅限竞技模式': 'Competitive Only',
+    '当前搭配': 'Current Loadout',
+    '高清版': 'HD',
+    '超清版': 'UHD',
+    '生成中…': 'Generating…',
+    '复制中…': 'Copying…',
+    '预览生成中…': 'Generating preview…',
+    '预览暂不可用，仍可直接生成 PNG。': 'Preview unavailable; you can still generate the PNG.',
+    '当前浏览器不支持直接复制图片，请点击「生成 PNG」保存。': 'This browser cannot copy images directly. Use "Generate PNG" instead.',
+    '结果已更新，请重新打开导出。': 'Results changed. Reopen the export dialog.',
+    '浏览器无法生成 PNG。': 'The browser could not generate a PNG.',
+    '导入失败：请选择有效的 JSON 备份文件。': 'Import failed: choose a valid JSON backup.',
+    '已导出本地配装 JSON 备份。': 'Local build JSON backup exported.',
+    '已成功导入配装备份。': 'Build backup imported.',
+    '已清空所有自定义词条。': 'All custom stats cleared.',
+    '自定义面板预览': 'Custom Panel Preview',
+    '实时汇总': 'Live Summary',
+    '已应用推荐目标，点击「计算最优分配」即可求解。': 'Recommended targets applied. Click "Calculate Best Build" to solve.',
+    '请先选择角色与变体。': 'Select a fighter and variant first.',
+    '当前角色暂无连招参考，可用上方「自定义连招」自行编排。': 'No combo reference for this fighter yet. Use "Custom Combo" above to build one.',
+    '已载入方案': 'Loaded build',
+    '已保存方案': 'Saved build',
+    '已删除方案': 'Deleted build',
+    '请输入配装方案名称：': 'Enter a build name:',
+    '本地配装方案': 'Local Builds',
+    '导入': 'Import',
+    '状态图鉴': 'Modifiers',
+    '全部 BUFF / DEBUFF 的数值、叠加与克制': 'All BUFF / DEBUFF values, stacking, and counters',
+    '全部展开': 'Expand All',
+    '收起': 'Collapse',
+    '展开': 'Expand',
+    '关闭': 'Close',
+    '已复制': 'Copied',
+    '已复制。': 'Copied.',
+    '配置链接': 'Config Link',
+    '配装文本': 'Build Text',
+    '已导出': 'Exported',
+    '已保存': 'Saved',
+    '已删除': 'Deleted',
+    '请输入有效的相对路径或 HTTPS 图标目录。': 'Enter a valid relative path or HTTPS icon directory.',
+    '正在测试图标…': 'Testing icons…',
+    '测试图标加载成功。': 'Icon test succeeded.',
+    '无法加载测试图标，页面会显示类别徽章。': 'Could not load the test icon; category badges will be shown.',
+    '已实时更新右侧面板汇总，点击「直接导出配装卡」即可出图。': 'Live summary updated on the right. Click "Export Build Card" to render.',
+    '锁定当前词条': 'Lock current stats',
+    '解除锁定': 'Unlock',
+    '不要（0%）': 'None (0%)',
+    '0 改估算（含补齐）': '0-change estimate (with fill)',
+    '当前 EHP': 'Current EHP',
+    '当前期望伤害': 'Current Expected Damage',
+    '达标 EHP 极限': 'Target EHP ceiling',
+    '达标伤害极限': 'Target damage ceiling',
+    '理论极限': 'Theoretical ceiling',
+    '选中档位': 'Selected tier',
+    '无达标方案': 'No qualifying build',
+    '现状 · 0 改': 'Current · 0 changes',
+    '极限 · ': 'Ceiling · ',
+    ' · ★ 推荐': ' · ★ Recommended',
+    ' · ≥90% 理论涨幅': ' · ≥90% of theoretical gain',
+    ' · 未达标': ' · Below target',
+    '当前锁定和点数下，防御目标无法同时达到。': 'With the current locks and points, the defense targets cannot all be met.',
+    '当前锁定和点数下，暴击率与穿透目标无法同时达到。': 'With the current locks and points, the Crit Rate and Piercing targets cannot both be met.',
+    '最终生命 HP': 'Final HP',
+    '改动性价比阶梯': 'Change Value Ladder',
+    '最佳防御分配': 'Best Defense Allocation',
+    '配装目标未同时达成': 'Build targets not all met',
+    '未录入 → ': 'Empty → ',
+    '（锁）': ' (locked)',
+    '中性属性': 'Neutral',
+    '精准 · ': 'Precision · ',
+    '死亡标记 · 暴击伤害 ×1.5': 'Death Mark · Crit Damage ×1.5',
+    '满技能树（无爆分支）': 'Full Skill Tree (No Crit Branch)',
+    '生命 HP%': 'HP%',
+    '面板防御 DEF': 'Panel Defense',
+    '招式暴击抗性': 'Move Crit Resistance',
+    '通用推荐': 'Universal Recommendation',
+    '防守': 'Defense',
+    '裂隙进攻': 'Rift Offense',
+    '裂隙防守样例': 'Rift Defense Sample',
+    '搭配名称': 'Loadout Name',
+    '删除本组': 'Delete Group',
+    '技能 1': 'Move 1',
+    '技能 2': 'Move 2',
+    '技能 3': 'Move 3',
+    '技能 4': 'Move 4',
+    '技能 5': 'Move 5',
+  };
+
+  /* Longer keys first: several labels are substrings of others. */
+  const TERM_PAIRS = Object.entries(UI_EN)
+    .filter(([zh]) => zh.length > 1)
+    .sort((a, b) => b[0].length - a[0].length);
+
+  const namePairs = new Map();
+  let sortedNames = [];
+
+  function addName(zh, en) {
+    if (typeof zh !== 'string' || typeof en !== 'string') return;
+    const key = zh.trim();
+    const value = en.trim();
+    if (!key || !value || key === value) return;
+    namePairs.set(key, value);
+  }
+  function rebuildNames() {
+    sortedNames = [...namePairs.entries()].sort((a, b) => b[0].length - a[0].length);
+  }
+  function registerVariants(variants) {
+    if (!Array.isArray(variants)) return;
+    for (const v of variants) {
+      addName(v.chCN, CHAR_EN[v.ch]);
+      addName(v.cn, v.en);
+    }
+    rebuildNames();
+  }
+  function registerMoves(moves) {
+    if (!moves || typeof moves !== 'object') return;
+    for (const move of Object.values(moves)) {
+      if (!move || typeof move !== 'object') continue;
+      addName(move.cn, move.en);
+      if (move.type === 'GUEST' && typeof move.cn === 'string') {
+        for (const part of move.cn.split('·')) addName(part, null);
+      }
+    }
+    // Guest parts need their official English components, which are not
+    // separately present in moves.json. They are already in the full `en`.
+    for (const move of Object.values(moves)) {
+      if (!move || move.type !== 'GUEST') continue;
+      const zhParts = String(move.cn || '').split('·');
+      const enParts = String(move.en || '').split(' · ');
+      if (zhParts.length === 2 && enParts.length === 2) {
+        addName(zhParts[0], enParts[0]);
+        addName(zhParts[1], enParts[1]);
+      }
+    }
+    rebuildNames();
+  }
+
+  function variantsList() {
+    try { return typeof VARIANTS !== 'undefined' ? VARIANTS : global.VARIANTS; } catch { return global.VARIANTS; }
+  }
+  function charName(ch) {
+    return lang === 'en' ? (CHAR_EN[ch] || ch) : (variantsList()?.find(v => v.ch === ch)?.chCN || ch);
+  }
+  function variantName(variant) {
+    if (!variant) return '';
+    return lang === 'en' ? (variant.en || variant.cn) : variant.cn;
+  }
+  function moveName(move) {
+    if (!move) return '';
+    return lang === 'en' ? (move.en || move.cn) : move.cn;
+  }
+  function elementName(value) {
+    if (lang !== 'en') return value;
+    return ELEMENT_EN[value] || ELEMENT_EN[String(value || '').toLowerCase()] || value || '';
+  }
+  function tierName(tier) {
+    return lang === 'en' ? (TIER_EN[tier] || '') : (TIER_ZH[tier] || '');
+  }
+  function statName(zh) {
+    return lang === 'en' ? (UI_EN[zh] || zh) : zh;
+  }
+  function t(zh, en) {
+    return lang === 'en' ? en : zh;
+  }
+
+  function translateVariantLabel(core) {
+    const m = core.match(/^(.+?)（([铜银金钻])·(.+?)）$/);
+    if (!m) return '';
+    const found = variantsList()?.find(v => v.cn === m[1] || v.en === m[3]);
+    if (!found) return '';
+    if (lang === 'zh') return core;
+    return `${found.en || m[3]} (${TIER_EN[TIER_ZH.indexOf(m[2])] || 'Diamond'})`;
+  }
+
+  function translateGuidePattern(core) {
+    let m;
+    if ((m = core.match(/^标准连招\s*(\d+)$/))) return `Standard Combo ${m[1]}`;
+    if ((m = core.match(/^情境\s*\/\s*版边连招\s*(\d+)$/))) return `Situational / Corner Combo ${m[1]}`;
+    if ((m = core.match(/^版边连招\s*(\d+)$/))) return `Corner Combo ${m[1]}`;
+    if ((m = core.match(/^基础衔接\s*(\d+)$/))) return `Basic Route ${m[1]}`;
+    if ((m = core.match(/^常规连招\s*(\d+)$/))) return `Standard Route ${m[1]}`;
+    if ((m = core.match(/^明星魅力强化连招\s*(\d+)$/))) return `Star Power Combo ${m[1]}`;
+    if ((m = core.match(/^伪连（起身压制）\s*(\d+)$/))) return `Reset (Oki Pressure) ${m[1]}`;
+    if ((m = core.match(/^半屏连招\s*(\d+)$/))) return `Midscreen Combo ${m[1]}`;
+    if ((m = core.match(/^1\/3\s*屏弹墙连招\s*(\d+)$/))) return `1/3 Screen Wall Bounce ${m[1]}`;
+    if ((m = core.match(/^待验证连招\s*(\d+)$/))) return `Unverified Combo ${m[1]}`;
+    if ((m = core.match(/^有头形态连招\s*(\d+)$/))) return `Head-On Combo ${m[1]}`;
+    if ((m = core.match(/^无头形态连招\s*(\d+)$/))) return `Headless Combo ${m[1]}`;
+    if ((m = core.match(/^搭配\s*(\d+)$/))) return `Loadout ${m[1]}`;
+    if ((m = core.match(/^技能\s*(\d+)$/))) return `Move ${m[1]}`;
+    if ((m = core.match(/^角色通用\s*·\s*(.+)$/))) return `Fighter · ${m[1]}`;
+    if ((m = core.match(/^难度\s*(\d+)$/))) return `Difficulty ${m[1]}`;
+    if ((m = core.match(/^(\d+)\s*条\s*\/\s*(\d+)\s*类$/))) return `${m[1]} combos / ${m[2]} categories`;
+    if ((m = core.match(/^(\d+)\s*\/\s*5\s*技能$/))) return `${m[1]} / 5 Moves`;
+    if ((m = core.match(/^(\d+)\s*\/\s*5\s*技能\s*·\s*([\d,]+)\s*\/\s*50\s*装备点(?:\s*·\s*BB3\s*(\d+)\s*\/\s*1)?(.*)$/))) {
+      return `${m[1]} / 5 Moves · ${m[2]} / 50 Gear Points${m[3] != null ? ` · BB3 ${m[3]} / 1` : ''}${m[4] || ''}`;
+    }
+    if ((m = core.match(/^有效穿透\s*([\d.]+)%\s*·\s*有效暴击率\s*([\d.]+)%\s*·\s*(允许溢出（优先满值）|严格不溢出)$/))) {
+      return `Effective Piercing ${m[1]}% · Effective Crit Rate ${m[2]}% · ${m[3] === '严格不溢出' ? 'Strict no overflow' : 'Allow overflow'}`;
+    }
+    if ((m = core.match(/^装备点数\s*([\d,]+)\s*\/\s*50(.*)$/))) return `Gear Points ${m[1]} / 50${m[2] ? m[2].replace('· 有未选技能', ' · Missing moves') : ''}`;
+    if ((m = core.match(/^BB3\s*(\d+)\s*\/\s*1(.*)$/))) return `BB3 ${m[1]} / 1${m[2] ? m[2].replace('· 超限', ' · Over limit') : ''}`;
+    if ((m = core.match(/^补入\s*(\d+)\s*招$/))) return `+${m[1]} moves`;
+    if ((m = core.match(/^改动\s*(\d+)\s*处$/))) return `${m[1]} changes`;
+    if ((m = core.match(/^最少重洗\s*(\d+)\s*步（含中转）$/))) return `Min. ${m[1]} retake steps (incl. transfers)`;
+    if ((m = core.match(/^含互换 · 需中转 \+(\d+) 步$/))) return `with swaps · +${m[1]} transfer steps`;
+    if ((m = core.match(/^角色技能\s*·\s*(.+)$/))) return `Fighter Moves · ${m[1]}`;
+    return '';
+  }
+
+  function translateDynamicPattern(core) {
+    let m;
+    if ((m = core.match(/^(.+?)已复制。$/))) return `${m[1]} copied.`;
+    if ((m = core.match(/^已载入方案「(.+)」。$/))) return `Loaded build "${m[1]}".`;
+    if ((m = core.match(/^已保存方案「(.+)」。$/))) return `Saved build "${m[1]}".`;
+    if ((m = core.match(/^已删除方案「(.+)」。$/))) return `Deleted build "${m[1]}".`;
+    if ((m = core.match(/^已导出\s+(.+?)（([\d.]+) MB · ([\d.]+)s）$/))) return `Exported ${m[1]} (${m[2]} MB · ${m[3]}s)`;
+    if ((m = core.match(/^已复制(.+?)配装卡到剪贴板（([\d.]+) MB · ([\d.]+)s）$/))) return `Copied ${m[1]} build card to clipboard (${m[2]} MB · ${m[3]}s)`;
+    if ((m = core.match(/^导出失败：(.+)$/))) return `Export failed: ${m[1]}`;
+    if ((m = core.match(/^复制失败（可改用生成 PNG）：(.+)$/))) return `Copy failed (use Generate PNG): ${m[1]}`;
+    if ((m = core.match(/^(.+?)的点数须为可精确表示的非负整数。$/))) return `${m[1]} points must be exactly representable non-negative integers.`;
+    if ((m = core.match(/^(.+?)的点数须为非负整数。$/))) return `${m[1]} points must be non-negative integers.`;
+    if ((m = core.match(/^(.+?)的词条有重复。$/))) return `${m[1]} has duplicate stats.`;
+    if ((m = core.match(/^(.+?)的词条有重复，请检查。$/))) return `${m[1]} has duplicate stats. Check it.`;
+    if ((m = core.match(/^(.+?)有锁定的槽位尚未录入词条。$/))) return `${m[1]} has a locked slot with no stat selected.`;
+    if ((m = core.match(/^支援嘉宾的点数合计最多 19 点。$/))) return 'Guest points are capped at 19.';
+    if ((m = core.match(/^(.+?) ([\d.]+)%，低于目标 ([\d.]+)%。$/))) return `${m[1]} ${m[2]}%, below the ${m[3]}% target.`;
+    if ((m = core.match(/^推荐 (\d+) (步|处)，距极限 ([\d.]+)%(?:，拿到 ([\d.]+)% 的理论涨幅)?。$/))) {
+      const unit = m[2] === '步' ? 'steps' : 'changes';
+      return `Recommended ${m[1]} ${unit}, ${m[3]}% from the ceiling${m[4] ? `, capturing ${m[4]}% of the theoretical gain` : ''}.`;
+    }
+    if ((m = core.match(/^所选档位实际只需 (\d+) (步|处)。$/))) return `This tier only needs ${m[1]} ${m[2] === '步' ? 'steps' : 'changes'}.`;
+    if ((m = core.match(/^未录入的词条按 0 改动补齐，当前( EHP|伤害)为估算值。$/))) return `Unfilled stats are treated as 0 changes; current ${m[1].trim() === 'EHP' ? 'EHP' : 'damage'} is an estimate.`;
+    if ((m = core.match(/^目标暴击率 ([\d.]+)%(（严格）)?$/))) return `Crit Rate target ${m[1]}%${m[2] ? ' (strict)' : ''}`;
+    if ((m = core.match(/^目标穿透 ([\d.]+)% · 对手 DEF ([\d.]+)%$/))) return `Piercing target ${m[1]}% · Enemy DEF ${m[2]}%`;
+    if ((m = core.match(/^有效穿透 ([\d.]+)%$/))) return `Effective Piercing ${m[1]}%`;
+    if ((m = core.match(/^有效暴击率 ([\d.]+)%$/))) return `Effective Crit Rate ${m[1]}%`;
+    if ((m = core.match(/^元素增益 ([\d.]+)%（含基础 20%）$/))) return `Element Bonus ${m[1]}% (includes base 20%)`;
+    if ((m = core.match(/^激怒伤害 ×([\d.]+)$/))) return `Enrage damage ×${m[1]}`;
+    if ((m = core.match(/^当前锁定词条已超过属性上限，无法在严格不溢出条件下求解，已自动放宽上限限制。$/))) return 'Locked stats exceed the caps; the solver relaxed the no-overflow limit to find a build.';
+    if ((m = core.match(/^面板穿透 ([\d.]+)%，低于 ([\d.]+)% 的目标。$/))) return `Panel Piercing ${m[1]}%, below the ${m[2]}% target.`;
+    if ((m = core.match(/^面板暴击率 ([\d.]+)%，低于 ([\d.]+)% 的目标。$/))) return `Panel Crit Rate ${m[1]}%, below the ${m[2]}% target.`;
+    if ((m = core.match(/^放开配装目标后，模型期望伤害可提升 ([\d.]+)%。$/))) return `Relaxing the build targets could raise expected damage by ${m[1]}%.`;
+    if ((m = core.match(/^放开最低词条目标后，EHP 可再提升 ([\d.]+)%。$/))) return `Relaxing the minimum stat targets could raise EHP by ${m[1]}%.`;
+    if ((m = core.match(/^对手穿透 ([\d.]+)% · 暴击率 ([\d.]+)% · 暴伤 ([\d.]+)%$/))) return `Enemy Piercing ${m[1]}% · Crit Rate ${m[2]}% · Crit Damage ${m[3]}%`;
+    if ((m = core.match(/^最低 Debuff 抗性 ([\d.]+)%(?: · 准度 ([\d.]+)%)?$/))) return `Min. Debuff Resistance ${m[1]}%${m[2] ? ` · Accuracy ${m[2]}%` : ''}`;
+    if ((m = core.match(/^最终生命 ([\d,]+) · EHP ([\d,]+)$/))) return `Final HP ${m[1]} · EHP ${m[2]}`;
+    if ((m = core.match(/^局内 ATK ([\d,]+) · 期望伤害 ([\d,]+) \/ 次$/))) return `In-Battle ATK ${m[1]} · Expected Damage ${m[2]} / hit`;
+    if ((m = core.match(/^有效防御 ([\d.]+)% · 对手有效暴击率 ([\d.]+)% · 技能树防御 ([\d.]+)% · (严格不溢出|允许溢出（优先满值）)$/))) return `Effective Defense ${m[1]}% · Enemy Effective Crit Rate ${m[2]}% · Skill Tree Defense ${m[3]}% · ${m[4] === '严格不溢出' ? 'Strict no overflow' : 'Allow overflow'}`;
+    if ((m = core.match(/^锁定词条（(\d+)）$/))) return `Lock Stats (${m[1]})`;
+    if ((m = core.match(/^槽\s*(\d+)\s*·\s*(未录入|自动)$/))) return `Slot ${m[1]} · ${m[2] === '自动' ? 'Auto' : 'Empty'}`;
+    if ((m = core.match(/^技能\s*(\d+)\s*·\s*空槽$/))) return `Move ${m[1]} · Empty slot`;
+    if ((m = core.match(/^(.+?)槽位\s*(\d+)\s*当前词条$/))) return `${m[1]} slot ${m[2]} current stat`;
+    if ((m = core.match(/^(.+?)槽位\s*(\d+)\s*点数$/))) return `${m[1]} slot ${m[2]} points`;
+    if ((m = core.match(/^(.+?)槽位\s*(\d+)\s*锁定词条$/))) return `${m[1]} slot ${m[2]} locked stats`;
+    if ((m = core.match(/^(.+?)槽位\s*(\d+)\s*锁定$/))) return `${m[1]} slot ${m[2]} lock`;
+    if ((m = core.match(/^技能\s*(\d+)$/))) return `Move ${m[1]}`;
+    if ((m = core.match(/^(\d+)\s*点$/))) return `${m[1]} pts`;
+    if ((m = core.match(/^(\d+)\s*步$/))) return `${m[1]} steps`;
+    if ((m = core.match(/^(\d+)\s*层$/))) return `${m[1]} stacks`;
+    if ((m = core.match(/^(.+?)\s*[x×]\s*(\d+)$/))) return `${m[1]} ×${m[2]}`;
+    return '';
+  }
+
+  function translateCore(core) {
+    if (!core) return core;
+    if (lang !== 'en') return core;
+    if (Object.prototype.hasOwnProperty.call(UI_EN, core)) return UI_EN[core];
+
+    const variant = translateVariantLabel(core);
+    if (variant) return variant;
+
+    const guide = translateGuidePattern(core);
+    const dynamic = translateDynamicPattern(core);
+    let out = guide || dynamic || core;
+    out = out.replace(/^([风暗火光水无])\s*·\s*/u, (_, e) => `${ELEMENT_EN[e] || e} · `);
+    for (const [zh, en] of sortedNames) {
+      if (out.includes(zh)) out = out.split(zh).join(en);
+    }
+    for (const [zh, en] of TERM_PAIRS) {
+      if (out.includes(zh)) out = out.split(zh).join(en);
+    }
+    out = out
+      .replace(/(\d+)\s*点/g, '$1 pts')
+      .replace(/(\d+)\s*步/g, '$1 steps')
+      .replace(/(\d+)\s*处/g, '$1 changes')
+      .replace(/(\d+)\s*层/g, '$1 stacks')
+      .replace(/(\d+)\s*条/g, '$1 entries')
+      .replace(/\s*·\s*/g, ' · ')
+      .replace(/（/g, ' (')
+      .replace(/）/g, ')')
+      .replace(/：/g, ': ')
+      .replace(/，/g, ', ')
+      .replace(/、/g, ', ')
+      .replace(/\s{2,}/g, ' ');
+    return out;
+  }
+
+  function translateText(value) {
+    if (lang !== 'en' || typeof value !== 'string' || !value) return value;
+    const leading = value.match(/^\s*/)[0];
+    const trailing = value.match(/\s*$/)[0];
+    const core = value.trim();
+    if (!core) return value;
+    const translated = translateCore(core);
+    if (translated === core) return value;
+    return leading + translated + trailing;
+  }
+
+  function translateAttr(value) {
+    if (lang !== 'en' || !value) return value;
+    const m = value.match(/^(技能|支援嘉宾)(?:\s*(\d+))?\s*槽位\s*(\d+)\s*(当前词条|点数|锁定词条|锁定)$/);
+    if (m) {
+      const move = m[1] === '技能' ? `Move${m[2] ? ` ${m[2]}` : ''}` : 'Guest';
+      const kind = m[4] === '当前词条' ? 'current stat' : m[4] === '点数' ? 'points' : m[4] === '锁定' ? 'lock' : 'lock stats';
+      return `${move} slot ${m[3]} ${kind}`;
+    }
+    return translateText(value);
+  }
+
+  const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'CODE', 'PRE']);
+  function shouldSkip(el) {
+    return !el || SKIP_TAGS.has(el.tagName) || el.closest?.('[data-i18n-skip]');
+  }
+
+  function localizeTextNode(node) {
+    if (!node || !node.nodeValue || !node.nodeValue.trim()) return;
+    if (shouldSkip(node.parentElement)) return;
+    const next = translateText(node.nodeValue);
+    if (next !== node.nodeValue) node.nodeValue = next;
+  }
+
+  const ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
+  function localizeElement(el) {
+    if (!el || el.nodeType !== 1 || shouldSkip(el)) return;
+    for (const attr of ATTRS) {
+      if (!el.hasAttribute(attr)) continue;
+      const old = el.getAttribute(attr);
+      const next = translateAttr(old);
+      if (next !== old) el.setAttribute(attr, next);
+    }
+  }
+
+  function localizeTree(root = document.body) {
+    if (!root || lang !== 'en') return;
+    if (root.nodeType === 3) { localizeTextNode(root); return; }
+    if (root.nodeType === 1) localizeElement(root);
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+      acceptNode(node) {
+        if (node.nodeType === 1) return shouldSkip(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+        return shouldSkip(node.parentElement) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+      },
+    });
+    let node;
+    while ((node = walker.nextNode())) {
+      if (node.nodeType === 3) localizeTextNode(node);
+      else localizeElement(node);
+    }
+  }
+
+  let scheduled = false;
+  function scheduleLocalize(root) {
+    if (lang !== 'en' || scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(() => {
+      scheduled = false;
+      localizeTree(root || document.body);
+    });
+  }
+
+  function applyChrome() {
+    document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+    document.documentElement.dataset.lang = lang;
+    document.title = lang === 'en' ? 'SGM Build Optimizer' : 'SGM 招式配点优化器';
+    const btn = document.getElementById('langBtn');
+    if (btn) {
+      const label = btn.querySelector('#langLabel');
+      if (label) label.textContent = lang === 'en' ? '中文' : 'EN';
+      btn.setAttribute('aria-pressed', String(lang === 'en'));
+      btn.setAttribute('aria-label', lang === 'en' ? 'Switch to Chinese' : '切换到英文');
+      btn.setAttribute('title', lang === 'en' ? 'Switch to Chinese' : '切换到英文');
+    }
+    document.querySelectorAll('meta[name="description"]').forEach(meta => {
+      if (lang === 'en') meta.setAttribute('content', 'SGM build optimizer for move stats, guest support, optimization and export cards.');
+    });
+  }
+
+  function setLanguage(next) {
+    const value = next === 'en' ? 'en' : 'zh';
+    try { localStorage.setItem(STORAGE_KEY, value); } catch {}
+    const url = new URL(location.href);
+    url.searchParams.set('lang', value);
+    location.href = url.href;
+  }
+
+  function startObserver() {
+    if (lang !== 'en' || !document.body || typeof MutationObserver === 'undefined') return;
+    const observer = new MutationObserver(mutations => {
+      for (const mutation of mutations) {
+        if (mutation.type === 'characterData') localizeTextNode(mutation.target);
+        else if (mutation.type === 'attributes') localizeElement(mutation.target);
+        else for (const node of mutation.addedNodes) {
+          if (node.nodeType === 1) {
+            localizeTree(node);
+          } else if (node.nodeType === 3) localizeTextNode(node);
+        }
+      }
+    });
+    observer.observe(document.body, {
+      subtree: true, childList: true, characterData: true,
+      attributes: true, attributeFilter: ['placeholder', 'aria-label', 'title', 'alt'],
+    });
+  }
+
+  function boot() {
+    registerVariants(variantsList());
+    applyChrome();
+    if (lang === 'en') {
+      // The app has already rendered its first Chinese pass by DOMContentLoaded.
+      localizeTree(document.body);
+      startObserver();
+    }
+  }
+
+  global.SGM_I18N = {
+    get lang() { return lang; },
+    CHAR_EN, ELEMENT_EN, TIER_EN, UI_EN,
+    charName, variantName, moveName, elementName, tierName, statName, t,
+    translateText, translateCore, translateAttr,
+    registerVariants, registerMoves,
+    localize: () => scheduleLocalize(document.body),
+    apply: () => localizeTree(document.body),
+    setLanguage, boot,
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
+  else boot();
+})(window);

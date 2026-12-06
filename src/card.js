@@ -159,7 +159,9 @@
   };
   const imageCache = new Map();
   const iconBoundsCache = new WeakMap();
-  const fmt = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 1 });
+  const isEN = () => window.SGM_I18N?.lang === 'en';
+  const tr = (zh, en) => isEN() ? en : zh;
+  const fmt = new Intl.NumberFormat(isEN() ? 'en-US' : 'zh-CN', { maximumFractionDigits: 1 });
   const percent = value => value == null ? '—' : `${fmt.format(value)}%`;
   const signedPercent = value => {
     if (value == null) return '—';
@@ -168,6 +170,54 @@
     if (n < 0) return `-${body}`;
     return `+${body}`;
   };
+  const CARD_STAT_EN = {
+    '攻击': 'Attack', '生命': 'HP', '血量': 'HP', '穿透': 'Piercing', '防御': 'Defense',
+    '准度': 'Accuracy', '抗性': 'Resistance', '元素增益值': 'Element Bonus', '元素减益值': 'Element Penalty',
+    '元素增效值': 'Element Bonus', '元素减效值': 'Element Penalty',
+    '换人冷却时间': 'Tag Cooldown', '特别招式冷却时间': 'Special Cooldown',
+    '格挡效率+': 'Block Proficiency', '充条率': 'Meter Gain', '暴击率': 'Crit Rate',
+    '暴击抗性': 'Crit Resistance', '暴击伤害': 'Crit Damage', '生命%': 'HP%',
+    '攻击%': 'ATK%', 'Debuff 抗性': 'Debuff Resistance', '暴伤': 'Crit Damage',
+  };
+  const HUD_EN = {
+    '攻击': { full: 'Attack', short: 'ATK' },
+    '生命': { full: 'Health', short: 'HP' },
+    '血量': { full: 'Health', short: 'HP' },
+    '穿透': { full: 'Piercing', short: 'Pierce' },
+    '暴击伤害': { full: 'Crit Damage', short: 'Crit DMG' },
+    '暴击率': { full: 'Crit Rate', short: 'Crit Rate' },
+    '防御': { full: 'Defense', short: 'Defense' },
+    '暴击抗性': { full: 'Crit Resistance', short: 'Crit Res' },
+    '抗性': { full: 'Resistance', short: 'Resistance' },
+    '准度': { full: 'Accuracy', short: 'Accuracy' },
+    '元素增益值': { full: 'Element Bonus', short: 'Elem Bonus' },
+    '元素增效值': { full: 'Element Bonus', short: 'Elem Bonus' },
+    '特别招式冷却时间': { full: 'Special Cooldown', short: 'Sp. CD' },
+    '充条率': { full: 'Meter Gain', short: 'Meter' },
+    '换人冷却时间': { full: 'Tag Cooldown', short: 'Tag CD' },
+    '格挡效率+': { full: 'Block Proficiency', short: 'Block Prof.' },
+  };
+  const ALLOC_EN = {
+    '生命%': 'HP%', '生命': 'HP', 'Debuff 抗性': 'Debuff Res', '暴击抗性': 'Crit Res',
+    '暴伤': 'Crit DMG', '攻击%': 'ATK%', '元素增益值': 'Elem Bonus', '特别招式冷却时间': 'Sp. CD',
+  };
+  const statLabel = label => isEN() ? (CARD_STAT_EN[label] || label) : label;
+  const hudMeta = label => {
+    const base = HUD_META[label] || { full: label, short: label, color: '#60a5fa' };
+    const en = HUD_EN[label];
+    return isEN() && en ? { ...base, ...en } : base;
+  };
+  function fitTextSize(ctx, value, size, maxWidth, weight = 650, minSize = 28) {
+    ctx.save();
+    let next = size;
+    while (next > minSize) {
+      ctx.font = `${weight} ${next}px ${FONT}`;
+      if (ctx.measureText(value).width <= maxWidth) break;
+      next -= 1;
+    }
+    ctx.restore();
+    return next;
+  }
   const DEFAULT_STAT_BASE = {
     '元素增益值': 20, '元素增效值': 20,
     '元素减益值': -20, '元素减效值': -20,
@@ -202,12 +252,12 @@
   }
   function guestLabel(move, fallback) {
     if (!move) return fallback;
-    const raw = move.cn || move.en || fallback;
+    const raw = isEN() ? (move.en || move.cn || fallback) : (move.cn || move.en || fallback);
     const parts = raw.split(/\s*·\s*/);
     const title = parts.length > 1 ? parts[parts.length - 1] : raw;
     const m = typeof move.id === 'string' ? move.id.match(/_([adflnw])\d*$/i) : null;
-    const elem = m ? GUEST_ELEMENT[m[1].toLowerCase()] : '';
-    return elem ? `${elem}·${title}` : title;
+    const elem = m ? (isEN() ? (window.SGM_I18N?.elementName(m[1].toLowerCase()) || '') : GUEST_ELEMENT[m[1].toLowerCase()]) : '';
+    return elem ? `${elem} · ${title}` : title;
   }
 
   function loadImage(src, timeout = 7000) {
@@ -243,7 +293,7 @@
   }
 
   function text(ctx, value, x, y, size, color, {
-    align = 'left', weight = 650, maxWidth, shadow = false,
+    align = 'left', weight = 650, maxWidth, shadow = false, strokeColor, strokeWidth = 4,
   } = {}) {
     ctx.save();
     ctx.font = `${weight} ${size}px ${FONT}`;
@@ -254,6 +304,13 @@
       ctx.shadowColor = 'rgba(3,9,20,.88)';
       ctx.shadowBlur = 10;
       ctx.shadowOffsetY = 3;
+    }
+    if (strokeColor) {
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = strokeWidth;
+      ctx.lineJoin = 'round';
+      if (maxWidth) ctx.strokeText(value, x, y, maxWidth);
+      else ctx.strokeText(value, x, y);
     }
     if (maxWidth) ctx.fillText(value, x, y, maxWidth);
     else ctx.fillText(value, x, y);
@@ -700,7 +757,7 @@
         ctx.drawImage(icon, x + 26, 59, 62, 62);
         ctx.restore();
       }
-      text(ctx, stat.label, x + (icon ? 108 : 28), 90, 36, COLORS.ink, { shadow: true });
+      text(ctx, statLabel(stat.label), x + (icon ? 108 : 28), 90, 36, COLORS.ink, { shadow: true });
 
       const baseVal = stat.base ?? fallbackBases[i];
       const bonus = baseVal != null ? Math.round(stat.value - baseVal) : 0;
@@ -732,7 +789,7 @@
         const end = (j === 0 ? center : right) - 27;
         const mid = y + rowHeight / 2;
         const changed = statChanged(stat, meta);
-        text(ctx, stat.label, x + 28, mid, 31, COLORS.soft);
+        text(ctx, statLabel(stat.label), x + 28, mid, 31, COLORS.soft, { maxWidth: 300 });
         text(ctx, signedPercent(stat.value), end, mid, 35, changed ? COLORS.accent : COLORS.ink,
           { align: 'right', weight: 750, maxWidth: 168, shadow: true });
       });
@@ -804,7 +861,7 @@
   function drawPortraitTop(ctx, portrait, elemIcon, cx, cy, radius) {
     const { holeX, holeY, holeR } = portraitGeometry(cx, cy, radius);
     if (!portrait.image) {
-      text(ctx, '暂无头像', holeX, holeY, 28, COLORS.soft, { align: 'center' });
+      text(ctx, tr('暂无头像', 'No portrait'), holeX, holeY, 28, COLORS.soft, { align: 'center' });
     } else if (portrait.emblem) {
       const size = holeR * 1.45 * PORTRAIT_ZOOM;
       ctx.save();
@@ -843,31 +900,55 @@
     }
   }
 
+  function drawPanelTail(ctx, panel) {
+    // The portrait art overlaps the panel's lower-left corner. Repaint the
+    // final row's labels above it so long English stat names stay readable.
+    const rows = panel?.rows || [];
+    const pair = rows[rows.length - 1];
+    if (!pair) return;
+    const left = 42, center = CARD_W / 2;
+    const y = 138 + (rows.length - 1) * 70 + 35;
+    pair.forEach((stat, j) => {
+      if (isEN()) {
+        text(ctx, statLabel(stat.label), (j === 0 ? left : center) + 28, y, 31, 'rgba(235,242,252,.96)',
+          { weight: 650, maxWidth: 300, shadow: true, strokeColor: 'rgba(2,7,18,.9)', strokeWidth: 4 });
+      }
+    });
+  }
+
   function drawProfile(ctx, variant, theme) {
     const left = 408;
+    const charLabel = isEN() ? (window.SGM_I18N?.charName(variant.ch) || variant.chCN) : variant.chCN;
+    const title = isEN() ? (variant.en || variant.cn) : variant.cn;
     const idGrad = ctx.createLinearGradient(0, 708, 0, 750);
     idGrad.addColorStop(0, theme.nameGrad[0]);
     idGrad.addColorStop(1, theme.border);
-    text(ctx, variant.chCN, left, 732, 42, idGrad, { maxWidth: 396, shadow: true });
+    const idSize = fitTextSize(ctx, charLabel, 42, 396, 650, 30);
+    text(ctx, charLabel, left, 732, idSize, idGrad, { maxWidth: 396, shadow: true });
     const titleGrad = ctx.createLinearGradient(0, 766, 0, 834);
     titleGrad.addColorStop(0, theme.nameGrad[0]);
     titleGrad.addColorStop(1, theme.nameGrad[1]);
-    text(ctx, variant.cn, left - 2, 798, 60, titleGrad, { weight: 800, maxWidth: 400, shadow: true });
+    const titleSize = fitTextSize(ctx, title, 60, 400, 800, 36);
+    text(ctx, title, left - 2, 798, titleSize, titleGrad, { weight: 800, maxWidth: 400, shadow: true });
 
-    const tiers = [
+    const tiers = isEN() ? [
+      { label: 'Bronze', ink: '#e7b07c', edge: 'rgba(214,148,92,.58)', bg: '#261a14' },
+      { label: 'Silver', ink: '#d8e3f2', edge: 'rgba(186,204,228,.56)', bg: '#1b2433' },
+      { label: 'Gold', ink: '#f8d77a', edge: 'rgba(232,190,94,.62)', bg: '#272012' },
+      { label: 'Diamond', ink: '#e4c7ff', edge: 'rgba(196,148,248,.62)', bg: '#221836' },
+    ] : [
       { label: '原铜', ink: '#e7b07c', edge: 'rgba(214,148,92,.58)', bg: '#261a14' },
       { label: '原银', ink: '#d8e3f2', edge: 'rgba(186,204,228,.56)', bg: '#1b2433' },
       { label: '原金', ink: '#f8d77a', edge: 'rgba(232,190,94,.62)', bg: '#272012' },
       { label: '自然钻', ink: '#e4c7ff', edge: 'rgba(196,148,248,.62)', bg: '#221836' },
     ];
     const tInfo = tiers[variant?.tier] || tiers[3];
+    const pillW = isEN() ? (tInfo.label === 'Diamond' ? 112 : 96) : (tInfo.label.length > 2 ? 104 : 84);
     tile(ctx, left, 862, 212, 49, 8, '#14243a', 'rgba(221,186,127,.48)', true);
-    text(ctx, '等级', left + 16, 886, 25, COLORS.gold);
+    text(ctx, tr('等级', 'Level'), left + 16, 886, 25, COLORS.gold);
     text(ctx, '60 / 60', left + 196, 886, 27, COLORS.ink, { align: 'right', weight: 750 });
-
-    const pillW = tInfo.label.length > 2 ? 104 : 84;
     tile(ctx, left + 224, 862, pillW, 49, 8, tInfo.bg, tInfo.edge, true);
-    text(ctx, tInfo.label, left + 224 + pillW / 2, 886, 23, tInfo.ink, { align: 'center', weight: 750, shadow: true });
+    text(ctx, tInfo.label, left + 224 + pillW / 2, 886, isEN() ? 20 : 23, tInfo.ink, { align: 'center', weight: 750, shadow: true });
   }
 
   const HUD_META = {
@@ -907,11 +988,11 @@
     const hpPct = baseHp > 0 ? Math.max(0, Math.round(((panel.headline[1].value - baseHp) / baseHp) * 100)) : 0;
 
     const bars = [];
-    if (atkPct > 0) bars.push({ ...HUD_META['攻击'], value: atkPct });
-    if (hpPct > 0) bars.push({ ...HUD_META['生命'], value: hpPct });
+    if (atkPct > 0) bars.push({ ...hudMeta('攻击'), value: atkPct });
+    if (hpPct > 0) bars.push({ ...hudMeta('生命'), value: hpPct });
     for (const stat of (panel.rows || []).flat()) {
       if (!statChanged(stat, panel.meta)) continue;
-      const meta = HUD_META[stat.label] || { full: stat.label, short: stat.label, color: '#60a5fa' };
+      const meta = hudMeta(stat.label);
       bars.push({ ...meta, value: Math.abs(Math.round(stat.value || 0)), signed: stat.value < 0 });
     }
     return bars;
@@ -1036,17 +1117,60 @@
   }
 
   function drawMoveName(ctx, name, center, baseY) {
+    const maxWidth = 182;
+    if (isEN()) {
+      const buildLines = (value, size) => {
+        ctx.save();
+        ctx.font = `650 ${size}px ${FONT}`;
+        const words = String(value).split(/\s+/).filter(Boolean);
+        const lines = [];
+        let line = '';
+        for (const word of words) {
+          const candidate = line ? `${line} ${word}` : word;
+          if (line && ctx.measureText(candidate).width > maxWidth) {
+            lines.push(line);
+            line = word;
+          } else {
+            line = candidate;
+          }
+        }
+        if (line) lines.push(line);
+        ctx.restore();
+        return lines;
+      };
+      let size = 21;
+      let lines = buildLines(name, size);
+      if (lines.length > 2) {
+        size = 18;
+        lines = buildLines(name, size);
+      }
+      if (lines.length > 2) {
+        // Very long guest names: keep two readable lines and trim the tail.
+        lines = [lines[0], lines.slice(1).join(' ')];
+        ctx.save();
+        ctx.font = `650 ${size}px ${FONT}`;
+        while (lines[1].length && ctx.measureText(`${lines[1]}…`).width > maxWidth) lines[1] = lines[1].slice(0, -1);
+        ctx.restore();
+        lines[1] = `${lines[1].trim()}…`;
+      }
+      lines.forEach((label, i) => {
+        const y = (lines.length === 1 ? baseY + 11 : baseY) + i * 23;
+        text(ctx, label, center, y, size, COLORS.ink, { align: 'center', shadow: true });
+      });
+      return;
+    }
+
     const lines = [''];
     ctx.save();
     ctx.font = `650 23px ${FONT}`;
     for (const char of name) {
       const i = lines.length - 1;
-      if (ctx.measureText(lines[i] + char).width <= 182) {
+      if (ctx.measureText(lines[i] + char).width <= maxWidth) {
         lines[i] += char;
       } else if (i === 0) {
         lines.push(char);
       } else {
-        while (lines[i].length && ctx.measureText(lines[i] + '…').width > 182) lines[i] = lines[i].slice(0, -1);
+        while (lines[i].length && ctx.measureText(lines[i] + '…').width > maxWidth) lines[i] = lines[i].slice(0, -1);
         lines[i] += '…';
         break;
       }
@@ -1062,20 +1186,21 @@
     const left = center - 92, right = center + 92;
     tile(ctx, left, 1012, right - left, 92, 8, '#15263c', COLORS.divider, true);
     if (!rows.length) {
-      text(ctx, '未分配', center, 1058, 22, COLORS.quiet, { align: 'center' });
+      text(ctx, tr('未分配', 'Unallocated'), center, 1058, isEN() ? 18 : 22, COLORS.quiet, { align: 'center' });
       return;
     }
     rows.forEach(({ label, value, points }, i) => {
       const y = 1031 + i * 26;
-      text(ctx, ALLOC_LABEL[label] || label, left + 8, y, 21, COLORS.soft, { maxWidth: 74 });
-      text(ctx, percent(value), center + 36, y, 21, COLORS.accent, { align: 'right', maxWidth: 44 });
-      text(ctx, `${fmt.format(points)} 点`, right - 8, y, 20, COLORS.quiet, { align: 'right', maxWidth: 46 });
+      const shown = isEN() ? (ALLOC_EN[label] || CARD_STAT_EN[label] || label) : (ALLOC_LABEL[label] || label);
+      text(ctx, shown, left + 8, y, isEN() ? 16 : 21, COLORS.soft, { maxWidth: isEN() ? 78 : 74 });
+      text(ctx, percent(value), center + (isEN() ? 38 : 36), y, isEN() ? 18 : 21, COLORS.accent, { align: 'right', maxWidth: 40 });
+      text(ctx, `${fmt.format(points)} ${tr('点', 'pts')}`, right - 8, y, isEN() ? 16 : 20, COLORS.quiet, { align: 'right', maxWidth: 46 });
     });
   }
 
   function drawSlot(ctx, kit, move, center, guest, index) {
     const centerY = 1206;
-    const emptyName = index === 0 ? '未选嘉宾' : `技能 ${index} · 空槽`;
+    const emptyName = index === 0 ? tr('未选嘉宾', 'No Guest') : tr(`技能 ${index} · 空槽`, `Move ${index} · Empty slot`);
     if (!move) {
       tile(ctx, center - 56, centerY - 54, 112, 108, 12, 'rgba(54,76,108,.12)', COLORS.divider, true);
       text(ctx, '—', center, centerY, 35, COLORS.quiet, { align: 'center' });
@@ -1116,7 +1241,7 @@
     drawMoveIcon(ctx, move.icon, holeCx, holeCy, bw, kind);
 
     // 4. 技能名字放在技能下方
-    const displayName = guest ? guestLabel(move, emptyName) : (move.cn || move.en || emptyName);
+    const displayName = guest ? guestLabel(move, emptyName) : (isEN() ? (move.en || move.cn || emptyName) : (move.cn || move.en || emptyName));
     drawMoveName(ctx, displayName, center, 1312);
   }
 
@@ -1469,6 +1594,7 @@
     // 头像本体与底部元素图腾置于最上层，完全不受胶片颗粒与色相差影响
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     drawPortraitTop(ctx, portrait, elemIcon, 200, 814, 137);
+    drawPanelTail(ctx, panel);
     text(ctx, normalizeWatermark(watermark), CARD_W - 28, CARD_H - 27, 15, 'rgba(235,208,152,0.30)', { align: 'right', weight: 600, maxWidth: 460 });
     return canvas;
   }

@@ -54,6 +54,7 @@ function onVariantChange() {
   const id = $('#varSel').value;
   const changed = curVariant?.id !== id;
   curVariant = VARIANTS.find(v => v.id === id);
+  try { sessionStorage.setItem('sgm_last_variant', id); } catch {}
   updateBase();
   if (changed) {
     invalidateResult();
@@ -713,14 +714,16 @@ function restoreConfig() {
 }
 
 async function copy(text, label, status = $('#status')) {
+  const output = SGM_I18N?.lang === 'en' ? SGM_I18N.translateText(text) : text;
+  const shownLabel = SGM_I18N?.lang === 'en' ? SGM_I18N.translateText(label) : label;
   try {
     if (!navigator.clipboard?.writeText) throw new Error();
-    await navigator.clipboard.writeText(text);
-    status.textContent = `${label}已复制。`;
+    await navigator.clipboard.writeText(output);
+    status.textContent = SGM_I18N?.lang === 'en' ? `${shownLabel} copied.` : `${label}已复制。`;
   } catch {
     const field = document.createElement('textarea');
-    field.value = text;
-    field.setAttribute('aria-label', label);
+    field.value = output;
+    field.setAttribute('aria-label', shownLabel);
     field.style.cssText = 'position:fixed;left:12px;top:12px;width:20px;height:20px;opacity:0;';
     document.body.append(field);
     field.select();
@@ -728,10 +731,10 @@ async function copy(text, label, status = $('#status')) {
     try { copied = document.execCommand('copy'); } catch {}
     if (copied) {
       field.remove();
-      status.textContent = `${label}已复制。`;
+      status.textContent = SGM_I18N?.lang === 'en' ? `${shownLabel} copied.` : `${label}已复制。`;
     } else {
       field.style.cssText = 'width:100%;min-height:7em;';
-      status.replaceChildren('请手动复制以下内容。', field);
+      status.replaceChildren(SGM_I18N?.lang === 'en' ? 'Please copy the following manually.' : '请手动复制以下内容。', field);
       field.select();
     }
   }
@@ -798,6 +801,10 @@ $('#themeBtn').addEventListener('click', () => {
 });
 systemTheme.addEventListener('change', applyTheme);
 applyTheme();
+$('#langBtn')?.addEventListener('click', () => {
+  const next = SGM_I18N?.lang === 'en' ? 'zh' : 'en';
+  SGM_I18N?.setLanguage(next);
+});
 
 /* --- 快捷搜索 --- */
 const CHAR_EN = {
@@ -1711,6 +1718,7 @@ async function fetchGuides() {
     }
     guides = data;
     guideMoves = moves;
+    SGM_I18N?.registerMoves(moves);
     guideStatus = 'loaded';
   } catch {
     guideStatus = 'sample';
@@ -1719,10 +1727,15 @@ async function fetchGuides() {
 }
 
 /* --- 初始化 --- */
+const lastVariantId = (() => {
+  try { return sessionStorage.getItem('sgm_last_variant'); } catch { return null; }
+})();
+const initialVariant = VARIANTS.find(v => v.id === lastVariantId) || VARIANTS.find(v => v.id === 'unholy') || VARIANTS[0];
 buildChars();
-$('#charSel').value = 'bd';
-buildVars('bd', 'unholy');
+$('#charSel').value = initialVariant.ch;
+buildVars(initialVariant.ch, initialVariant.id);
 buildMoves();
+SGM_I18N?.registerMoves(SAMPLE_MOVES);
 $('#charSel').addEventListener('change', e => buildVars(e.target.value));
 $('#varSel').addEventListener('change', onVariantChange);
 $('#tree').addEventListener('change', updateBase);
@@ -1920,7 +1933,7 @@ const QUALITY_META = {
   hd: {
     label: '高清版',
     suffix: '高清',
-    desc: '1916×2052 · 胶片颗粒较轻，文件控制在 3～5 MB 内，导出更快。',
+    desc: '最高 1916×2052 · 超过 5 MB 自动微缩，目标 3～5 MB。',
   },
   uhd: {
     label: '超清版',
@@ -1948,7 +1961,12 @@ function setExportQuality(q) {
 function updateExportHint() {
   const v = exportSelection?.chart?.variant;
   if (!v) return;
-  $('#exportHint').textContent = `${v.chCN} · ${v.cn} · ${QUALITY_META[exportQuality].label} PNG`;
+  if (SGM_I18N?.lang === 'en') {
+    const quality = exportQuality === 'uhd' ? 'UHD' : 'HD';
+    $('#exportHint').textContent = `${SGM_I18N.charName(v.ch)} · ${v.en || v.cn} · ${quality} PNG`;
+  } else {
+    $('#exportHint').textContent = `${v.chCN} · ${v.cn} · ${QUALITY_META[exportQuality].label} PNG`;
+  }
 }
 
 document.querySelectorAll('#exportQualitySeg button').forEach(btn => {
@@ -1959,17 +1977,21 @@ setExportQuality(exportQuality);
 async function encodePngWithCap(canvas, quality) {
   let blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
   if (!blob) throw new Error('浏览器无法生成 PNG。');
-  // 高清版硬上限保护：若极端细节场景超过 5MB，平滑微缩一次确保控制在 5MB 以内
+  // 高清版硬上限保护：若极端细节场景超过 5MB，逐步平滑微缩，直到真正落入目标区间
   if (quality === 'hd' && blob.size > 5 * 1024 * 1024) {
-    const shrink = document.createElement('canvas');
-    shrink.width = Math.round(canvas.width * 0.86);
-    shrink.height = Math.round(canvas.height * 0.86);
-    const sctx = shrink.getContext('2d');
-    sctx.imageSmoothingEnabled = true;
-    sctx.imageSmoothingQuality = 'high';
-    sctx.drawImage(canvas, 0, 0, shrink.width, shrink.height);
-    const smaller = await new Promise(resolve => shrink.toBlob(resolve, 'image/png'));
-    if (smaller && smaller.size < blob.size) blob = smaller;
+    let ratio = 1;
+    for (let i = 0; i < 6 && blob.size > 5 * 1024 * 1024; i++) {
+      ratio *= 0.92;
+      const shrink = document.createElement('canvas');
+      shrink.width = Math.round(canvas.width * ratio);
+      shrink.height = Math.round(canvas.height * ratio);
+      const sctx = shrink.getContext('2d');
+      sctx.imageSmoothingEnabled = true;
+      sctx.imageSmoothingQuality = 'high';
+      sctx.drawImage(canvas, 0, 0, shrink.width, shrink.height);
+      const smaller = await new Promise(resolve => shrink.toBlob(resolve, 'image/png'));
+      if (smaller && smaller.size < blob.size) blob = smaller;
+    }
   }
   return blob;
 }
@@ -1999,8 +2021,11 @@ async function exportChart() {
     const blob = await encodePngWithCap(canvas, exportQuality);
     const mb = (blob.size / (1024 * 1024)).toFixed(2);
     const sec = ((performance.now() - t0) / 1000).toFixed(2);
-    const tag = QUALITY_META[exportQuality].suffix;
-    const name = `SGM_${chart.variant.cn}_${tag}_${new Date().toISOString().slice(0, 10)}.png`;
+    const tag = SGM_I18N?.lang === 'en' ? (exportQuality === 'uhd' ? 'UHD' : 'HD') : QUALITY_META[exportQuality].suffix;
+    const variantLabel = SGM_I18N?.lang === 'en'
+      ? (chart.variant.en || chart.variant.cn)
+      : chart.variant.cn;
+    const name = `SGM_${variantLabel}_${tag}_${new Date().toISOString().slice(0, 10)}.png`;
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -2342,8 +2367,13 @@ $('#presetSel')?.addEventListener('change', () => {
 
 $('#presetSave')?.addEventListener('click', () => {
   if (!curVariant) return;
-  const defName = `${curVariant.cn} ${objective === 'defense' ? '防御' : '进攻'}方案`;
-  const name = (prompt('请输入配装方案名称：', defName) || '').trim();
+  const en = SGM_I18N?.lang === 'en';
+  const variant = en ? (curVariant.en || curVariant.cn) : curVariant.cn;
+  const modeName = en
+    ? (objective === 'defense' ? 'Defense Build' : 'Offense Build')
+    : (objective === 'defense' ? '防御方案' : '进攻方案');
+  const defName = `${variant} ${modeName}`;
+  const name = (prompt(en ? 'Enter a build name:' : '请输入配装方案名称：', defName) || '').trim();
   if (!name) return;
   const list = savedBuilds[curVariant.id] || [];
   const existIdx = list.findIndex(x => x.name === name);
@@ -2375,7 +2405,9 @@ $('#presetExport')?.addEventListener('click', () => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `SGM_配装备份_${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = SGM_I18N?.lang === 'en'
+    ? `SGM_builds_backup_${new Date().toISOString().slice(0, 10)}.json`
+    : `SGM_配装备份_${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
   $('#presetStatus').textContent = '已导出本地配装 JSON 备份。';
