@@ -802,6 +802,12 @@
       btn.setAttribute('aria-label', lang === 'en' ? 'Switch to Chinese' : '切换到英文');
       btn.setAttribute('title', lang === 'en' ? 'Switch to Chinese' : '切换到英文');
     }
+    const introLang = document.getElementById('introLangBtn');
+    if (introLang) {
+      introLang.textContent = lang === 'en' ? '中文' : 'EN';
+      introLang.setAttribute('aria-label', lang === 'en' ? '切换到中文' : 'Switch to English');
+      introLang.title = lang === 'en' ? '切换到中文' : 'Switch to English';
+    }
     document.querySelectorAll('meta[name="description"]').forEach(meta => {
       if (lang === 'en') meta.setAttribute('content', 'SGM build optimizer for move stats, guest support, optimization and export cards.');
     });
@@ -812,6 +818,16 @@
     try { localStorage.setItem(STORAGE_KEY, value); } catch {}
     const url = new URL(location.href);
     url.searchParams.set('lang', value);
+    // Chinese -> English can be applied in place: it avoids a reload and
+    // keeps a modal / open sheet from closing under the user.
+    if (value === 'en' && lang === 'zh') {
+      lang = 'en';
+      try { history.replaceState(null, '', url.href); } catch {}
+      applyChrome();
+      localizeTree(document.body);
+      startObserver();
+      return;
+    }
     location.href = url.href;
   }
 

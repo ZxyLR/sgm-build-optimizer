@@ -1251,8 +1251,11 @@ function setupIntroGuide() {
     langButton.setAttribute('aria-label', isEn ? '切换到中文' : 'Switch to English');
     langButton.title = isEn ? '切换到中文' : 'Switch to English';
     langButton.addEventListener('click', () => {
-      try { sessionStorage.setItem(reopenKey, '1'); } catch {}
-      SGM_I18N?.setLanguage(isEn ? 'zh' : 'en');
+      const next = SGM_I18N?.lang === 'en' ? 'zh' : 'en';
+      if (next === 'zh') {
+        try { sessionStorage.setItem(reopenKey, '1'); } catch {}
+      }
+      SGM_I18N?.setLanguage(next);
     });
   }
 

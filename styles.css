@@ -413,7 +413,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
   box-shadow:0 24px 70px rgba(17,17,19,.28);
   max-height:calc(100dvh - 32px);overflow:auto;
 }
-.intro-dialog::backdrop{background:rgba(11,11,13,.52);backdrop-filter:blur(4px)}
+.intro-dialog::backdrop{background:rgba(11,11,13,.52)}
 .intro-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .intro-head-copy{min-width:0}
 .intro-kicker{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--n-tint)}
