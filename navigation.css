@@ -44,6 +44,8 @@
   }
   .compact-head > div:first-child{min-width:0}
   .mobile-screen .compact-head h1{font-size:clamp(16px,4.6vw,21px);line-height:1.15}
+  .title-row{gap:6px}
+  .help-btn{width:19px;height:19px;font-size:11px}
   .compact-head .sub{display:none}
   .mobile-screen .compact-head .head-tools{width:auto;flex:none;gap:4px;flex-wrap:nowrap}
   .mobile-screen .compact-head :is(.lang-btn,#themeBtn,.repo-link){

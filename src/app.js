@@ -1224,6 +1224,37 @@ function setupMobileWorkspace() {
   $('#mobileCustomExport').addEventListener('click', () => openExportDialog(true));
 }
 
+function setupIntroGuide() {
+  const dialog = $('#introDialog');
+  const trigger = $('#helpBtn');
+  if (!dialog || !trigger || typeof dialog.showModal !== 'function') return;
+
+  const seenKey = 'sgm_intro_seen_v1';
+  const hasSeen = () => {
+    try { return localStorage.getItem(seenKey) === '1'; } catch { return false; }
+  };
+  const markSeen = () => {
+    try { localStorage.setItem(seenKey, '1'); } catch {}
+  };
+
+  const open = () => {
+    blurActiveField();
+    document.querySelectorAll('dialog[open]').forEach(other => {
+      if (other !== dialog) other.close();
+    });
+    if (!dialog.open) dialog.showModal();
+    markSeen();
+  };
+
+  trigger.addEventListener('click', open);
+  dialog.addEventListener('close', () => trigger.focus({ preventScroll: true }));
+  // Show once per browser. The ! button can reopen it at any time.
+  window.setTimeout(() => {
+    if (hasSeen() || dialog.open || document.querySelector('dialog[open]')) return;
+    open();
+  }, 320);
+}
+
 function validatedIconBase(raw) {
   const text = raw.trim();
   if (!text || /[?#\\\x00-\x1f\x7f]/.test(text) || text.startsWith('//')) throw new Error();
@@ -2012,6 +2043,7 @@ $('#charSel').value = initialVariant.ch;
 buildVars(initialVariant.ch, initialVariant.id);
 buildMoves();
 setupMobileWorkspace();
+setupIntroGuide();
 showLocationView();
 SGM_I18N?.registerMoves(SAMPLE_MOVES);
 $('#charSel').addEventListener('change', e => buildVars(e.target.value));

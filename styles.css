@@ -34,6 +34,17 @@ h1{
   display:flex;align-items:center;gap:10px;color:var(--n-ink);
 }
 h1 .dot{display:none}
+.title-row{display:flex;align-items:center;gap:8px;min-width:0}
+.title-row h1{min-width:0}
+.help-btn{
+  flex:none;width:21px;height:21px;padding:0;border-radius:50%;
+  border:1px solid var(--n-tint);background:transparent;color:var(--n-tint);
+  font-weight:700;font-size:12px;line-height:1;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:background .15s,color .15s,transform .15s;
+}
+.help-btn:hover{background:var(--n-glow);color:#111113}
+.help-btn:active{transform:scale(.92)}
+.help-btn:focus-visible{outline:2px solid var(--n-tint);outline-offset:2px}
 .sub{color:var(--n-ink-2);font-size:14px;margin-top:5px;line-height:1.5}
 .sub b{color:var(--n-ink);font-weight:600}
 
@@ -394,6 +405,40 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
 .combo-flow [data-step="bb3"]{--step-color:var(--n-error)}
 .combo-item a,.guide-view .action{text-decoration:none}
 
+/* First-visit guide */
+.intro-dialog{
+  width:min(430px,calc(100% - 28px));margin:auto;padding:22px 22px 18px;
+  border:1px solid var(--n-rim);border-radius:24px;
+  background:var(--n-seg-active);color:var(--n-ink);
+  box-shadow:0 24px 70px rgba(17,17,19,.28);
+  max-height:calc(100dvh - 32px);overflow:auto;
+}
+.intro-dialog::backdrop{background:rgba(11,11,13,.52);backdrop-filter:blur(4px)}
+.intro-kicker{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--n-tint)}
+.intro-dialog h2{font-size:21px;line-height:1.2;letter-spacing:-.02em;margin:4px 0 0;color:var(--n-ink)}
+.intro-lead{font-size:13.5px;line-height:1.55;color:var(--n-ink-2);margin:8px 0 0}
+.intro-list{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px;counter-reset:intro}
+.intro-list li{
+  counter-increment:intro;display:grid;grid-template-columns:22px minmax(0,1fr);gap:3px 10px;
+  padding:10px 11px;border:1px solid var(--n-rim-subtle);border-radius:14px;background:var(--n-well);
+}
+.intro-list li::before{
+  content:counter(intro);grid-row:1 / span 2;width:20px;height:20px;border-radius:50%;
+  background:var(--n-glow);color:#151515;font-size:11px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;margin-top:1px;
+}
+.intro-list strong{grid-column:2;font-size:13.5px;line-height:1.35;color:var(--n-ink)}
+.intro-list span{grid-column:2;font-size:12.5px;line-height:1.55;color:var(--n-ink-2)}
+.intro-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px}
+.intro-foot .note{flex:1 1 180px;margin:0;font-size:11.5px;line-height:1.45}
+.intro-start{
+  flex:none;min-height:38px;padding:8px 18px;border:0;border-radius:var(--n-r-full);
+  background:var(--n-glow);color:#111113;font:inherit;font-size:13px;font-weight:600;cursor:pointer;
+}
+.intro-start:hover{filter:brightness(1.03)}
+.intro-start:active{transform:scale(.97)}
+.intro-start:focus-visible{outline:2px solid var(--n-tint);outline-offset:2px}
+
 /* Dialogs — Native Glass Sheets (28px corners) */
 #exportDialog,#iconDialog{
   width:min(540px,calc(100% - 24px));margin:auto;padding:20px;
@@ -482,6 +527,22 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
 
   /* Loadout Grid */
   .loadout-slots{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+
+  /* Intro guide on mobile */
+  .intro-dialog{
+    width:calc(100% - 24px);padding:18px 16px 16px;border-radius:20px;
+    max-height:calc(100dvh - 24px);
+  }
+  .intro-dialog h2{font-size:19px}
+  .intro-list{margin-top:13px;gap:7px}
+  .intro-list li{padding:9px 10px;grid-template-columns:20px minmax(0,1fr);gap:2px 8px}
+  .intro-list li::before{width:18px;height:18px;font-size:10px}
+  .intro-list strong{font-size:13px}
+  .intro-list span{font-size:12px;line-height:1.5}
+  .intro-foot{margin-top:13px;gap:9px}
+  .intro-foot .note{flex:1 1 100%;font-size:11px}
+  .intro-foot form{width:100%}
+  .intro-start{width:100%;min-height:44px;font-size:14px}
 
   /* Native Bottom Sheets for Dialogs on Mobile */
   #exportDialog,#iconDialog{
