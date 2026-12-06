@@ -8,10 +8,11 @@
 | --- | --- | --- | --- |
 | `official/` | 官方 UI 原件：BB1/2/3 招式框、嘉宾六边形框、嘉宾星级、必杀金/银/铜环、攻击/血量/齿轮/信息图标、等级牌、元素图标、Buff 图标、卡面底板等 | 122 | `Krazete/sgm` → `image/official/` |
 | `portraits/<角色>/<变体>.png` | 全角色头像章（192×300，带紫色圆环） | 315（覆盖 309/311 变体） | `Krazete/sgm` → `image/portrait/` |
+| `portraits/raid/` | Raid Boss 图鉴头像（已裁掉透明边距，仍为 192×300） | 3 | 本项目从 `portraits/` 裁切归一 |
 | `cardkit/` | 斗士卡（Collection Card）拆件：金/银/铜/钻卡上下框、等级环、元素徽章、能量图标、骷髅、元素底纹 | 34 | `Krazete/sgmcard` → `fragment/`、`bg_reference/` |
 | `card/PortraitFrame.webp` | 紫晶花瓣头像框，640×640，透明背景 | 本项目为导出卡生成 |
 
-招式图标不在此目录：站点已有 `data/icons/`（253 个 PNG，覆盖 `data/moves.json` 全部 306 条配招）。
+招式图标不在此目录：站点已有 `data/icons/`（292 个 PNG，覆盖 `data/moves.json` 全部 306 条配招）。
 
 ## 覆盖情况
 

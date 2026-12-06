@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1020">
+<meta name="description" content="SGM Raid Boss 图鉴：暴击喵、末日陈述者、不朽者战士的敌方数值、元素与固有能力。">
+<title>Raid Boss 图鉴 · SGM 团队副本首领</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23c2410c'/%3E%3Cpath d='M16 6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L16 20.8l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./styles.css?v=20261206-v21">
+<style>
+  :root{
+    --raid:#b45309; --raid-strong:#92400e; --raid-soft:#fff7ed; --raid-line:#f1d5b5;
+    --hero-grid:#b4530912;
+  }
+  :root[data-theme="dark"]{
+    --raid:#f5b954; --raid-strong:#ffd38a; --raid-soft:#2b2111; --raid-line:#594724;
+    --hero-grid:#f5b95412;
+  }
+
+  .raid-head .sub{max-width:720px}
+  .raid-head .head-tools{align-items:center}
+  .raid-head .repo-link{padding:7px 10px}
+
+  .raid-hero{
+    position:relative; overflow:hidden; display:grid; grid-template-columns:minmax(0,1.45fr) minmax(270px,.55fr);
+    gap:28px; align-items:stretch; margin-top:6px; padding:30px 30px 28px;
+    border:1px solid var(--line); border-radius:18px;
+    background:
+      radial-gradient(720px 300px at 10% -20%,var(--raid-soft),transparent 68%),
+      linear-gradient(135deg,var(--card),var(--surface));
+    box-shadow:0 1px 2px #10182808,0 16px 44px -34px #10182880;
+  }
+  .raid-hero::before{
+    content:""; position:absolute; inset:0; pointer-events:none; opacity:.52;
+    background-image:
+      linear-gradient(var(--hero-grid) 1px,transparent 1px),
+      linear-gradient(90deg,var(--hero-grid) 1px,transparent 1px);
+    background-size:46px 46px;
+    mask-image:linear-gradient(90deg,#000 0%,transparent 72%);
+  }
+  .raid-hero::after{
+    content:""; position:absolute; width:260px; height:260px; right:0; top:-100px;
+    border:1px solid var(--raid-line); border-radius:50%; opacity:.45; pointer-events:none;
+    box-shadow:0 0 0 34px #b4530908,0 0 0 68px #b4530905;
+  }
+  .hero-copy{position:relative; z-index:1; display:flex; flex-direction:column; justify-content:center; min-width:0}
+  .hero-kicker{
+    display:inline-flex; align-items:center; gap:8px; align-self:flex-start;
+    font-size:11px; font-weight:700; letter-spacing:.14em; color:var(--raid-strong);
+    padding:5px 9px; border:1px solid var(--raid-line); border-radius:6px; background:var(--raid-soft);
+  }
+  .hero-kicker .pulse{width:6px; height:6px; border-radius:50%; background:var(--raid); box-shadow:0 0 0 4px #b4530918}
+  .raid-hero h2{
+    margin:18px 0 0; max-width:650px; color:var(--ink);
+    font-size:clamp(34px,4.4vw,58px); line-height:1.02; letter-spacing:-.045em; font-weight:800;
+  }
+  .raid-hero h2 em{font-style:normal; color:var(--raid-strong); white-space:nowrap}
+  .hero-lead{margin:16px 0 0; max-width:590px; color:var(--ink2); font-size:14px; line-height:1.8}
+  .hero-lead b{color:var(--ink); font-weight:650}
+  .hero-note{margin:12px 0 0; color:var(--ink3); font-size:11.5px; line-height:1.65}
+
+  .hero-metrics{
+    position:relative; z-index:1; display:grid; grid-template-columns:1fr; gap:0;
+    border-left:1px solid var(--line); padding-left:26px; align-content:center;
+  }
+  .hero-metric{padding:13px 0; border-bottom:1px solid var(--line)}
+  .hero-metric:last-child{border-bottom:0}
+  .hero-metric b{display:block; color:var(--ink); font-size:29px; line-height:1; letter-spacing:-.04em}
+  .hero-metric span{display:block; margin-top:6px; color:var(--ink3); font-size:11px; line-height:1.45; letter-spacing:.02em}
+
+  .jump-bar{
+    display:flex; align-items:center; gap:14px; margin:16px 0 0; padding:10px 12px;
+    border:1px solid var(--line); border-radius:12px; background:var(--card);
+  }
+  .jump-label{flex:none; color:var(--ink3); font-size:11.5px; letter-spacing:.04em}
+  .jump-list{display:flex; gap:7px; min-width:0; overflow-x:auto; scrollbar-width:thin; padding:2px}
+  .jump-btn{
+    flex:none; display:inline-flex; align-items:center; gap:7px; padding:6px 9px;
+    border:1px solid var(--line); border-radius:7px; background:var(--surface);
+    color:var(--ink2); font:inherit; font-size:12px; cursor:pointer; white-space:nowrap;
+  }
+  .jump-btn:hover{border-color:var(--raid); color:var(--raid-strong)}
+  .jump-btn .n{font-size:10.5px; font-weight:700; color:var(--raid-strong); letter-spacing:.06em}
+  .jump-btn .e{width:12px; height:12px; object-fit:contain; flex:none}
+  .jump-btn:focus-visible{outline:2px solid var(--raid); outline-offset:2px}
+
+  .boss-list{display:grid; gap:18px; margin-top:18px}
+
+  .boss.flash{box-shadow:0 0 0 3px var(--elem-glow),0 16px 40px -34px #10182880}
+  .boss{
+    display:grid; grid-template-columns:286px minmax(0,1fr); overflow:hidden;
+    border:1px solid var(--line); border-radius:18px; background:var(--card);
+    box-shadow:0 1px 2px #10182808,0 16px 40px -34px #10182880;
+    scroll-margin-top:18px;
+  }
+  .boss.elem-fire{--elem:#e5484d; --elem-strong:#a61b1b; --elem-soft:#fff1f1; --elem-glow:#ef444426}
+  .boss.elem-wind{--elem:#0f9f8f; --elem-strong:#0b6b62; --elem-soft:#effbf8; --elem-glow:#14b8a626}
+  .boss.elem-light{--elem:#c28a16; --elem-strong:#8a5a08; --elem-soft:#fffaeb; --elem-glow:#eab30826}
+  :root[data-theme="dark"] .boss.elem-fire{--elem:#ff8b8e; --elem-strong:#ffb4b6; --elem-soft:#2b1719; --elem-glow:#ef444438}
+  :root[data-theme="dark"] .boss.elem-wind{--elem:#72e0d0; --elem-strong:#a1f0e5; --elem-soft:#132824; --elem-glow:#14b8a638}
+  :root[data-theme="dark"] .boss.elem-light{--elem:#f3c75b; --elem-strong:#ffe09a; --elem-soft:#2a2415; --elem-glow:#eab30838}
+
+  .boss-visual{
+    position:relative; display:flex; align-items:flex-end; justify-content:center;
+    min-height:388px; padding:28px 18px 20px; overflow:hidden;
+    background:
+      radial-gradient(220px 230px at 50% 36%,var(--elem-glow),transparent 72%),
+      linear-gradient(180deg,var(--elem-soft),var(--surface) 84%);
+    border-right:1px solid var(--line);
+  }
+  .boss-visual::before{
+    content:attr(data-no); position:absolute; left:16px; top:4px; z-index:0; width:120px;
+    color:var(--elem); opacity:.10; font-size:92px; line-height:1; font-weight:800; letter-spacing:-.08em;
+  }
+  .boss-visual::after{
+    content:""; position:absolute; width:230px; height:230px; left:50%; top:42%; transform:translate(-50%,-50%);
+    border:1px solid var(--elem); border-radius:50%; opacity:.18;
+    box-shadow:0 0 0 30px var(--elem-glow),0 0 0 62px #b4530905;
+  }
+  .boss-portrait{
+    position:relative; z-index:1; display:block; width:min(208px,84%); height:auto;
+    max-height:340px; object-fit:contain;
+    filter:drop-shadow(0 20px 20px #00000022) drop-shadow(0 0 16px var(--elem-glow));
+  }
+  .element-badge{
+    position:absolute; z-index:2; top:16px; right:16px; display:inline-flex; align-items:center; gap:6px;
+    padding:5px 8px; border:1px solid var(--elem); border-radius:6px;
+    background:color-mix(in srgb,var(--card) 78%,transparent); color:var(--elem-strong);
+    font-size:11px; font-weight:650; letter-spacing:.02em; backdrop-filter:blur(4px);
+  }
+  .element-badge img{width:15px; height:15px; object-fit:contain; flex:none}
+  .boss-visual-meta{
+    position:absolute; z-index:2; left:18px; right:18px; bottom:14px;
+    display:flex; justify-content:space-between; gap:8px; color:var(--ink3); font-size:10px; letter-spacing:.04em;
+  }
+  .boss-visual-meta span:first-child{color:var(--elem-strong); font-weight:700}
+
+  .boss-body{padding:25px 28px 22px; min-width:0; display:flex; flex-direction:column}
+  .boss-topline{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap}
+  .boss-type{
+    display:inline-flex; align-items:center; gap:7px; color:var(--raid-strong);
+    font-size:11px; font-weight:750; letter-spacing:.11em; text-transform:uppercase;
+  }
+  .boss-type::before{content:""; width:7px; height:7px; border:1px solid currentColor; transform:rotate(45deg); display:inline-block}
+  .boss-tier{color:var(--ink3); font-size:11px; white-space:nowrap}
+  .boss-name{
+    margin:11px 0 0; color:var(--ink); font-size:32px; line-height:1.1; letter-spacing:-.035em; font-weight:800;
+    display:flex; align-items:baseline; gap:11px; flex-wrap:wrap;
+  }
+  .boss-name .latin{font-size:14px; line-height:1.2; letter-spacing:.01em; font-weight:600; color:var(--ink3)}
+  .boss-base{margin:7px 0 0; color:var(--ink2); font-size:13px}
+  .boss-base .latin{color:var(--ink3); font-size:11.5px; margin-left:7px}
+  .boss-summary{margin:15px 0 0; max-width:68ch; color:var(--ink2); font-size:13.5px; line-height:1.8}
+  .boss-stats{display:flex; gap:8px; flex-wrap:wrap; margin-top:16px}
+  .boss-stat{
+    min-width:118px; padding:9px 12px; border:1px solid var(--line); border-radius:9px;
+    background:var(--surface); display:flex; align-items:baseline; gap:9px;
+  }
+  .boss-stat span{font-size:10.5px; letter-spacing:.08em; color:var(--ink3); font-weight:650}
+  .boss-stat b{font-size:19px; line-height:1; letter-spacing:-.02em; color:var(--ink)}
+  .boss-stat small{font-size:10px; color:var(--ink3); margin-left:auto}
+
+  .ability-panel{margin-top:20px; padding-top:17px; border-top:1px dashed var(--line)}
+  .ability-kicker{font-size:10.5px; font-weight:750; letter-spacing:.11em; color:var(--raid-strong); text-transform:uppercase}
+  .ability-title{
+    margin:5px 0 0; color:var(--ink); font-size:18px; line-height:1.35; font-weight:700;
+    display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;
+  }
+  .ability-title .latin{font-size:11.5px; font-weight:500; color:var(--ink3); letter-spacing:.01em}
+  .abilities{list-style:none; margin:13px 0 0; display:grid; gap:0}
+  .abilities li{
+    display:grid; grid-template-columns:27px minmax(0,1fr); gap:9px; align-items:start;
+    padding:9px 0; border-top:1px solid var(--line);
+  }
+  .abilities li:first-child{border-top:0; padding-top:4px}
+  .abilities .num{
+    color:var(--elem-strong); font-size:10.5px; font-weight:750; letter-spacing:.06em;
+    padding-top:3px; font-variant-numeric:tabular-nums;
+  }
+  .abilities p{margin:0; color:var(--ink2); font-size:13px; line-height:1.75}
+  .abilities p b{color:var(--ink); font-weight:700}
+  .boss-foot{
+    margin-top:auto; padding-top:15px; display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    color:var(--ink3); font-size:10.5px; line-height:1.6;
+  }
+  .boss-foot .enemy{color:var(--elem-strong); font-weight:650}
+  .boss-foot .dot-sep{opacity:.55; margin:0 5px}
+
+  .raid-footer{
+    margin:24px 0 0; padding:16px 2px 0; border-top:1px solid var(--line);
+    color:var(--ink3); font-size:11.5px; line-height:1.75;
+  }
+  .raid-footer p{margin:0 0 4px}
+  .raid-footer a{color:var(--pri-d); text-decoration:none}
+  .raid-footer a:hover{text-decoration:underline}
+  .footer-top{display:inline-flex; align-items:center; gap:5px; color:var(--pri-d); text-decoration:none; font-size:11.5px}
+  .footer-top:hover{text-decoration:underline}
+
+  .empty{
+    padding:34px 20px; border:1px dashed var(--line); border-radius:14px;
+    color:var(--ink2); background:var(--surface); text-align:center; line-height:1.8; font-size:13px;
+  }
+  .empty a{color:var(--pri-d)}
+
+  @media(max-width:900px){
+    .raid-hero{grid-template-columns:1fr; gap:20px; padding:24px 22px}
+    .hero-metrics{grid-template-columns:repeat(3,1fr); border-left:0; border-top:1px solid var(--line); padding:4px 0 0}
+    .hero-metric{padding:12px 12px 4px 0; border-bottom:0; border-right:1px solid var(--line)}
+    .hero-metric:last-child{border-right:0; padding-right:0}
+    .boss{grid-template-columns:220px minmax(0,1fr)}
+    .boss-visual{min-height:350px; padding-left:14px; padding-right:14px}
+    .boss-portrait{width:min(176px,92%)}
+    .boss-body{padding:22px 20px 20px}
+    .boss-name{font-size:27px}
+  }
+  @media(max-width:680px){
+    .raid-head .head-tools .action{min-height:44px; padding:10px 12px; display:inline-flex; align-items:center}
+    .raid-hero h2{font-size:clamp(31px,9vw,44px)}
+    .hero-lead{font-size:14px}
+    .hero-note{font-size:12px}
+    .jump-bar{align-items:flex-start; flex-direction:column; gap:8px}
+    .jump-list{width:100%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; overflow:visible}
+    .jump-btn{min-height:44px; padding:8px 6px; font-size:13px; justify-content:center; min-width:0}
+    .boss{grid-template-columns:1fr}
+    .boss-visual{min-height:286px; border-right:0; border-bottom:1px solid var(--line); padding:22px 18px 18px}
+    .boss-portrait{width:min(150px,62%); max-height:255px}
+    .boss-visual::before{font-size:72px; top:8px}
+    .boss-visual::after{width:190px; height:190px; top:42%}
+    .boss-body{padding:20px 18px 18px}
+    .boss-base{font-size:14px}
+    .boss-name{font-size:26px}
+    .boss-summary{font-size:14px}
+    .boss-stat{flex:1 1 105px; min-width:0}
+    .abilities p{font-size:14px}
+    .boss-foot{font-size:11px}
+  }
+  @media(max-width:430px){
+    .hero-metrics{grid-template-columns:1fr 1fr 1fr}
+    .hero-metric b{font-size:24px}
+    .hero-metric span{font-size:10px}
+    .boss-stats{gap:6px}
+    .boss-stat{padding:8px 9px}
+    .boss-stat b{font-size:17px}
+  }
+  @media(prefers-reduced-motion:reduce){
+    *{scroll-behavior:auto!important; transition:none!important; animation:none!important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="top">
+  <header class="raid-head">
+    <div>
+      <h1><span class="dot"></span><span id="pageTitle">Raid Boss 图鉴</span></h1>
+      <div class="sub" id="pageSub">3 名团队副本首领 · 敌方数值 · 固有能力与元素档案</div>
+    </div>
+    <div class="head-tools">
+      <a class="action" href="index.html" id="backLink">← 配点优化器</a>
+      <a class="action" href="modifiers.html" id="modLink">状态图鉴</a>
+      <a class="action repo-link" href="https://github.com/ZxyLR/sgm-build-optimizer" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 上查看并 Star 项目" id="repoLink">
+        <svg class="repo-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        <span class="repo-label">GitHub</span>
+        <span class="repo-star">Star</span>
+      </a>
+      <button class="action lang-btn" id="langBtn" type="button" aria-pressed="false" aria-label="Switch to English" title="Switch to English">
+        <svg class="lang-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 12h17M12 3.2c2.5 2.4 3.8 5.4 3.8 8.8s-1.3 6.4-3.8 8.8c-2.5-2.4-3.8-5.4-3.8-8.8S9.5 5.6 12 3.2z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        <span id="langLabel">EN</span>
+      </button>
+      <button class="action" id="themeBtn" type="button" aria-pressed="false">深色模式</button>
+    </div>
+  </header>
+
+  <section class="raid-hero" aria-labelledby="heroTitle">
+    <div class="hero-copy">
+      <div class="hero-kicker" id="heroKicker"><span class="pulse"></span>RAID BOSS ARCHIVE · 游戏 9.0</div>
+      <h2 id="heroTitle">三名团队副本首领</h2>
+      <p class="hero-lead" id="heroLead">这里是敌方首领档案：<b>600 ATK / 13,021 HP</b>，不进入普通 60 级配点列表。元素、固有能力与战斗机制分开列出。</p>
+      <p class="hero-note" id="heroNote">固有能力按数据表内各效果的最高档数值展示；实际战斗请以游戏内版本为准。</p>
+    </div>
+    <div class="hero-metrics" aria-label="Raid Boss 统计">
+      <div class="hero-metric"><b>03</b><span id="metricBosses">收录首领</span></div>
+      <div class="hero-metric"><b>600</b><span id="metricAtk">敌方 ATK</span></div>
+      <div class="hero-metric"><b>13,021</b><span id="metricHp">敌方 HP</span></div>
+    </div>
+  </section>
+
+  <div class="jump-bar" aria-label="快速定位">
+    <span class="jump-label" id="jumpLabel">快速定位</span>
+    <div class="jump-list" id="jumpList"></div>
+  </div>
+
+  <main class="boss-list" id="board" aria-live="polite">
+    <div class="empty" id="loading">正在读取首领档案…</div>
+  </main>
+
+  <footer class="raid-footer">
+    <p id="sourceLine">数据来源：<a href="https://github.com/Krazete/sgm" target="_blank" rel="noopener">Krazete/sgm</a> · 官方简中 / 英文本地化文本。Raid Boss 数值为敌方面板，不用于玩家配点计算。</p>
+    <p id="updateLine">资料核对：2026-12-06 · 游戏 9.0</p>
+    <p><a class="footer-top" href="#top" id="topLink">↑ 返回顶部</a></p>
+  </footer>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+
+const params = new URLSearchParams(location.search);
+const savedLang = (() => { try { return localStorage.getItem('sgm_lang'); } catch { return null; } })();
+let EN = (params.get('lang') || savedLang) === 'en';
+try { if (params.get('lang')) localStorage.setItem('sgm_lang', params.get('lang')); } catch {}
+
+const STR = {
+  zh: {
+    title: 'Raid Boss 图鉴 · SGM 团队副本首领',
+    pageTitle: 'Raid Boss 图鉴',
+    pageSub: '3 名团队副本首领 · 敌方数值 · 固有能力与元素档案',
+    back: '← 配点优化器',
+    mod: '状态图鉴',
+    repoAria: '在 GitHub 上查看并 Star 项目',
+    langAria: 'Switch to English',
+    theme: '深色模式',
+    themeLight: '浅色模式',
+    kicker: 'RAID BOSS ARCHIVE · 游戏 9.0',
+    heroTitle: '三名团队副本首领',
+    heroLead: '这里是敌方首领档案：<b>600 ATK / 13,021 HP</b>，不进入普通 60 级配点列表。元素、固有能力与战斗机制分开列出。',
+    heroNote: '固有能力按数据表内各效果的最高档数值展示；实际战斗请以游戏内版本为准。',
+    metricBosses: '收录首领',
+    metricAtk: '敌方 ATK',
+    metricHp: '敌方 HP',
+    jump: '快速定位',
+    loading: '正在读取首领档案…',
+    loadFail: '档案读取失败：请通过站点地址访问（本地需启动 HTTP 服务），不要直接双击打开 HTML。',
+    source: '数据来源：<a href="https://github.com/Krazete/sgm" target="_blank" rel="noopener">Krazete/sgm</a> · 官方简中 / 英文本地化文本。Raid Boss 数值为敌方面板，不用于玩家配点计算。',
+    update: (v, d) => `资料核对：${d} · 游戏 ${v}`,
+    top: '↑ 返回顶部',
+    raid: 'Raid Boss',
+    tier: '钻石',
+    atk: 'ATK',
+    hp: 'HP',
+    signature: '固有能力',
+    enemy: '敌方数值 · 不参与 60 级配点',
+    checked: '资料核对',
+    element: '元素',
+    abilityLabel: '固有能力 / SIGNATURE',
+    statLabel: '敌方数值',
+    order: (n) => `第 ${n} 位`,
+  },
+  en: {
+    title: 'Raid Boss Codex · SGM Raid Bosses',
+    pageTitle: 'Raid Boss Codex',
+    pageSub: '3 raid bosses · enemy stats · signature abilities and element profiles',
+    back: '← Build Optimizer',
+    mod: 'Modifier Codex',
+    repoAria: 'View and star the project on GitHub',
+    langAria: '切换到中文',
+    theme: 'Dark Mode',
+    themeLight: 'Light Mode',
+    kicker: 'RAID BOSS ARCHIVE · GAME 9.0',
+    heroTitle: 'Three raid bosses',
+    heroLead: 'Enemy profiles only: <b>600 ATK / 13,021 HP</b>. They are not part of the level-60 build pool. Element, signature ability and combat mechanics are listed separately.',
+    heroNote: 'Signature values show the highest tier in the data table; in-game values may vary by version.',
+    metricBosses: 'bosses',
+    metricAtk: 'enemy ATK',
+    metricHp: 'enemy HP',
+    jump: 'Jump to',
+    loading: 'Loading boss files…',
+    loadFail: 'Could not load the boss data. Open the site over HTTP (or run a local server); do not open the HTML file directly.',
+    source: 'Source: <a href="https://github.com/Krazete/sgm" target="_blank" rel="noopener">Krazete/sgm</a> · official Chinese / English localization. Raid Boss stats are enemy values, not player build values.',
+    update: (v, d) => `Checked: ${d} · Game ${v}`,
+    top: '↑ Back to top',
+    raid: 'Raid Boss',
+    tier: 'Diamond',
+    atk: 'ATK',
+    hp: 'HP',
+    signature: 'Signature',
+    enemy: 'Enemy stats · not buildable at level 60',
+    checked: 'Checked',
+    element: 'Element',
+    abilityLabel: 'SIGNATURE ABILITY',
+    statLabel: 'Enemy stats',
+    order: (n) => `Boss ${n}`,
+  },
+};
+
+const ELEM_META = {
+  fire: { icon: 'data/art/official/ElementalIconFire.png' },
+  wind: { icon: 'data/art/official/ElementalIconWind.png' },
+  light: { icon: 'data/art/official/ElementalIconLight.png' },
+};
+
+let DATA = null;
+let theme = 'light';
+try { theme = localStorage.getItem('sgm_theme') || 'light'; } catch {}
+
+function L(zh, en) { return EN ? en : zh; }
+function T() { return STR[EN ? 'en' : 'zh']; }
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
+}
+
+function liftNumbers(text) {
+  return esc(text).replace(/(\d[\d,]*(?:\.\d+)?%?)/g, '<b>$1</b>');
+}
+
+function applyTheme(next) {
+  theme = next;
+  document.documentElement.dataset.theme = theme;
+  const dark = theme === 'dark';
+  $('#themeBtn').textContent = L(dark ? '浅色模式' : '深色模式', dark ? 'Light Mode' : 'Dark Mode');
+  $('#themeBtn').setAttribute('aria-pressed', String(dark));
+  try { localStorage.setItem('sgm_theme', theme); } catch {}
+}
+
+function renderChrome() {
+  const t = T();
+  document.documentElement.lang = EN ? 'en' : 'zh-CN';
+  document.title = t.title;
+  $('#pageTitle').textContent = t.pageTitle;
+  $('#pageSub').textContent = t.pageSub;
+  $('#backLink').textContent = t.back;
+  $('#modLink').textContent = t.mod;
+  $('#repoLink').setAttribute('aria-label', t.repoAria);
+  $('#langBtn').setAttribute('aria-label', t.langAria);
+  $('#langBtn').setAttribute('title', t.langAria);
+  $('#langLabel').textContent = EN ? '中文' : 'EN';
+  $('#heroKicker').innerHTML = `<span class="pulse"></span>${esc(t.kicker)}`;
+  $('#heroTitle').textContent = t.heroTitle;
+  $('#heroLead').innerHTML = t.heroLead;
+  $('#heroNote').textContent = t.heroNote;
+  $('#metricBosses').textContent = t.metricBosses;
+  $('#metricAtk').textContent = t.metricAtk;
+  $('#metricHp').textContent = t.metricHp;
+  $('#jumpLabel').textContent = t.jump;
+  $('#sourceLine').innerHTML = t.source;
+  $('#updateLine').textContent = t.update(DATA?.meta?.gameVersion || '9.0', DATA?.meta?.updatedAt || '2026-12-06');
+  $('#topLink').textContent = t.top;
+  applyTheme(theme);
+}
+
+function renderJump() {
+  if (!DATA) return;
+  const t = T();
+  $('#jumpList').innerHTML = DATA.bosses.map((b) => `
+    <button type="button" class="jump-btn" data-jump="${esc(b.id)}" title="${esc(t.order(b.order))}">
+      <span class="n">${String(b.order).padStart(2, '0')}</span>
+      <img class="e" src="${ELEM_META[b.element.key].icon}" alt="" width="12" height="12">
+      <span>${esc(EN ? b.name.en : b.name.zh)}</span>
+    </button>`).join('');
+}
+
+function bossCard(b) {
+  const t = T();
+  const primary = EN ? b.name.en : b.name.zh;
+  const secondary = EN ? '' : b.name.en;
+  const title = EN ? b.title.en : b.title.zh;
+  const titleSecondary = EN ? '' : b.title.en;
+  const character = EN ? b.character.en : b.character.zh;
+  const characterSecondary = EN ? '' : b.character.en;
+  const element = EN ? b.element.en : b.element.zh;
+  const elementSecondary = EN ? '' : ` · ${b.element.en}`;
+  const abilities = b.abilities[EN ? 'en' : 'zh'];
+  const icon = ELEM_META[b.element.key].icon;
+  return `<article class="boss elem-${esc(b.element.key)}" id="boss-${esc(b.id)}" aria-labelledby="boss-name-${esc(b.id)}">
+    <div class="boss-visual" data-no="${String(b.order).padStart(2, '0')}">
+      <span class="element-badge"><img src="${icon}" alt="" width="15" height="15">${esc(element)}${esc(elementSecondary)}</span>
+      <img class="boss-portrait" src="${esc(b.portrait)}" alt="${esc(primary)} ${esc(t.raid)} portrait" width="192" height="300" loading="lazy">
+      <div class="boss-visual-meta"><span>${esc(t.raid)}</span><span>${esc(t.tier)}</span></div>
+    </div>
+    <div class="boss-body">
+      <div class="boss-topline">
+        <span class="boss-type">${esc(t.raid)}</span>
+        <span class="boss-tier">${esc(t.tier)}${EN ? '' : ' · Diamond'}</span>
+      </div>
+      <h2 class="boss-name" id="boss-name-${esc(b.id)}">${esc(primary)}${secondary ? `<span class="latin">${esc(secondary)}</span>` : ''}</h2>
+      <p class="boss-base">${esc(character)}${characterSecondary ? `<span class="latin">${esc(characterSecondary)}</span>` : ''}</p>
+      <p class="boss-summary">${esc(EN ? b.summary.en : b.summary.zh)}</p>
+      <div class="boss-stats" aria-label="${esc(t.statLabel)}">
+        <div class="boss-stat"><span>${esc(t.atk)}</span><b>${b.atk}</b></div>
+        <div class="boss-stat"><span>${esc(t.hp)}</span><b>${b.hp.toLocaleString('en-US')}</b></div>
+      </div>
+      <section class="ability-panel" aria-label="${esc(t.abilityLabel)}">
+        <div class="ability-kicker">${esc(t.abilityLabel)}</div>
+        <h3 class="ability-title">${esc(title)}${titleSecondary ? `<span class="latin">${esc(titleSecondary)}</span>` : ''}</h3>
+        <ol class="abilities">
+          ${abilities.map((a, i) => `<li><span class="num">${String(i + 1).padStart(2, '0')}</span><p>${liftNumbers(a)}</p></li>`).join('')}
+        </ol>
+      </section>
+      <div class="boss-foot">
+        <span class="enemy">${esc(t.enemy)}</span>
+        <span>${esc(t.checked)} ${esc(DATA?.meta?.updatedAt || '2026-12-06')}<span class="dot-sep">·</span>${esc(t.signature)} 5</span>
+      </div>
+    </div>
+  </article>`;
+}
+
+function renderBoard() {
+  if (!DATA) return;
+  $('#board').innerHTML = DATA.bosses.map(bossCard).join('');
+}
+
+function renderAll() {
+  renderChrome();
+  renderJump();
+  renderBoard();
+}
+
+$('#langBtn').addEventListener('click', () => {
+  EN = !EN;
+  try { localStorage.setItem('sgm_lang', EN ? 'en' : 'zh'); } catch {}
+  renderAll();
+});
+
+$('#themeBtn').addEventListener('click', () => {
+  applyTheme(theme === 'dark' ? 'light' : 'dark');
+});
+
+$('#jumpList').addEventListener('click', (ev) => {
+  const btn = ev.target.closest('[data-jump]');
+  if (!btn) return;
+  const target = document.getElementById('boss-' + btn.dataset.jump);
+  if (!target) return;
+  target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  target.classList.add('flash');
+  setTimeout(() => target.classList.remove('flash'), 1500);
+});
+
+applyTheme(theme);
+renderChrome();
+
+fetch('data/raid-bosses.json')
+  .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+  .then((d) => {
+    DATA = d;
+    renderAll();
+  })
+  .catch(() => {
+    $('#board').innerHTML = `<div class="empty">${esc(T().loadFail)}<br><a href="index.html">${esc(T().back)}</a></div>`;
+  });
+</script>
+</body>
+</html>

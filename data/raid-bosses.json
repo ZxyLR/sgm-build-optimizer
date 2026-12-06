@@ -1,0 +1,154 @@
+{
+  "meta": {
+    "gameVersion": "9.0",
+    "updatedAt": "2026-12-06",
+    "source": "Krazete/sgm",
+    "sourceUrl": "https://github.com/Krazete/sgm"
+  },
+  "bosses": [
+    {
+      "id": "crittyKitty",
+      "order": 1,
+      "name": {
+        "zh": "暴击喵",
+        "en": "Critty Kitty"
+      },
+      "title": {
+        "zh": "幸运一抓",
+        "en": "Lucky Scratch"
+      },
+      "character": {
+        "zh": "幸运猫女",
+        "en": "Ms. Fortune"
+      },
+      "element": {
+        "key": "fire",
+        "zh": "火",
+        "en": "Fire"
+      },
+      "tier": {
+        "zh": "钻石",
+        "en": "Diamond"
+      },
+      "atk": 600,
+      "hp": 13021,
+      "portrait": "data/art/portraits/raid/crittyKitty.png",
+      "summary": {
+        "zh": "以暴击与死亡标记为核心；非暴击命中会触发反制。",
+        "en": "A crit-driven boss built around Bleed and Death Mark; non-critical hits trigger counter-pressure."
+      },
+      "abilities": {
+        "zh": [
+          "任意格斗家的暴击会施加持续 5 秒的出血，并分别施加持续 10 秒的削弱和死亡标记。",
+          "当任意格斗家打出非飞弹暴击时，其攻击力将永久提高 5%。",
+          "幸运猫女的暴击会永久提高其暴击伤害 10%，且若对手正受到死亡标记影响，则有 25% 的几率将其立刻击败。",
+          "当对手命中一次非暴击攻击时，幸运猫女在连招结束前获得 5% 暴击抗性，且对手失去其最大生命值的 3%。当幸运猫女被击倒时，当前格斗家分别获得持续 15 秒的 25% 暴击率与 75% 暴击伤害。",
+          "当对手命中一次非暴击攻击时，其将受到持续 10 秒的能量激荡效果。对手的非飞弹攻击会因任意一名格斗家身上的每个增益效果或减益效果而额外造成 15% 伤害。"
+        ],
+        "en": [
+          "Either Fighter's CRITICAL HITS inflict BLEED for 5 seconds and CRIPPLE and DEATH MARK for 10 seconds each.",
+          "When either Fighter lands a non-projectile CRITICAL HIT, permanently increase their ATTACK by 5%.",
+          "Ms. Fortune's CRITICAL HITS permanently increase her CRIT DAMAGE by 10% and have a 25% chance to instantly defeat the opponent if they are suffering from DEATH MARK.",
+          "When the opponent lands a NON-CRITICAL HIT, Ms. Fortune gains 5% CRIT RESIST until the COMBO ends and the opponent loses 3% MAX HEALTH. When Ms. Fortune is KNOCKED DOWN, the active Fighter gains 25% CRIT RATE and 75% CRIT DAMAGE for 15 seconds each.",
+          "When the opponent lands a NON-CRITICAL HIT, they suffer POWER SURGE for 10 seconds. The opponent's non-projectile HITS deal 15% more damage for each BUFF or DEBUFF applied to either Fighter."
+        ]
+      }
+    },
+    {
+      "id": "elizaRaidBoss",
+      "order": 2,
+      "name": {
+        "zh": "末日陈述者",
+        "en": "Doomsayer"
+      },
+      "title": {
+        "zh": "末日降临",
+        "en": "Doom's Day"
+      },
+      "character": {
+        "zh": "伊莉莎",
+        "en": "Eliza"
+      },
+      "element": {
+        "key": "wind",
+        "zh": "风",
+        "en": "Wind"
+      },
+      "tier": {
+        "zh": "钻石",
+        "en": "Diamond"
+      },
+      "atk": 600,
+      "hp": 13021,
+      "portrait": "data/art/portraits/raid/elizaRaidBoss.png",
+      "summary": {
+        "zh": "围绕换入元素与连击层数展开；减益空窗会触发永久惩罚。",
+        "en": "A tag-in and combo-scaling boss; gaps without debuffs trigger permanent punishment."
+      },
+      "abilities": {
+        "zh": [
+          "伊莉莎被击中时，每累积一次连击造成额外 4% 伤害。",
+          "当换入场的对手为火系、光系或中性元素斗士时，对手获得 3 叠回血且其攻击不可格挡，各持续 10 秒，同时对伊莉莎造成破甲，持续 10 秒。换入水系、暗系或风系斗士时，伊莉莎获得护甲并造成 3 叠出血，各持续 15 秒。",
+          "每隔 30 秒面对同一斗士时，伊莉莎会清除自身所有减益，并获得无敌和永久狂怒。成功击中无敌状态下的伊莉莎时，会对攻击者造成其最大血量 20% 的伤害。对手换出场时，无敌将被移除。",
+          "伊莉莎击倒敌人时施加永久末日，持续 6 秒。伊莉莎被特别招式或绝招击中时（包括格挡受击），末日将被移除。",
+          "伊莉莎连续 15 秒未遭受减益时，会对对手施加 2 个随机永久减益，且无视所有阻断效果。"
+        ],
+        "en": [
+          "HITS landed on Eliza deal 4% increased damage per current COMBO HIT.",
+          "When the opponent tags in with a Fire, Light, or Neutral Fighter, they gain 3 stacks of REGEN and have UNBLOCKABLE attacks for 10 seconds each, and inflict ARMOR BREAK on Eliza for 10 seconds. Tagging in with a Water, Dark, or Air Fighter grants Eliza ARMOR and inflicts 3 stack(s) of BLEED for 15 seconds each.",
+          "Every 30 seconds facing the same fighter, Eliza removes all debuffs and gains INVINCIBILITY and permanent ENRAGE. Successful hits against ELIZA while she has INVINCIBILITY deal 20% MAX HEALTH damage to the attacker. INVINCIBILITY is removed when the opponent TAGS OUT.",
+          "When Eliza KNOCKS DOWN an enemy, apply permanent DOOM for 6 seconds. DOOM is removed when Eliza is hit with a SPECIAL MOVE or BLOCKBUSTER (including blocked HITS).",
+          "If Eliza goes 15 seconds without suffering a DEBUFF, she applies 2 random permanent DEBUFFS to the opponent, bypassing any prevention effects."
+        ]
+      }
+    },
+    {
+      "id": "goku",
+      "order": 3,
+      "name": {
+        "zh": "不朽者战士",
+        "en": "Undying Warrior"
+      },
+      "title": {
+        "zh": "把你的能量借给我！",
+        "en": "Lend me your energy!"
+      },
+      "character": {
+        "zh": "玛丽",
+        "en": "Marie"
+      },
+      "element": {
+        "key": "light",
+        "zh": "光",
+        "en": "Light"
+      },
+      "tier": {
+        "zh": "钻石",
+        "en": "Diamond"
+      },
+      "atk": 600,
+      "hp": 13021,
+      "portrait": "data/art/portraits/raid/goku.png",
+      "summary": {
+        "zh": "以护甲、封锁绝招和霸体构成防线；特殊技会加速其护甲循环。",
+        "en": "A defensive boss built on Armor, Blockbuster lockout and Unflinching; special moves feed her Armor loop."
+      },
+      "abilities": {
+        "zh": [
+          "敌方的强力爆发对玛丽造成额外 200% 的伤害。",
+          "任意一名格斗家命中强力爆发时，施加 10 秒的封锁强力爆发效果，并赋予 10 秒的狂怒效果。",
+          "当对手使用特殊技时，玛丽获得永久护甲。当玛丽拥有 3 层护甲时，对敌人施加 20 秒的诅咒效果，并获得 100% 的强力爆发能量。护甲会在对手连招结束后移除。",
+          "如果对手在未格挡攻击的情况下持续防御超过 1 秒，玛丽获得 5 秒的不可格挡效果。",
+          "玛丽免疫诅咒效果。使用强力爆发后，会获得 15 秒的霸体效果。若被强力爆发或投技命中，霸体将被移除。"
+        ],
+        "en": [
+          "Opponent BLOCKBUSTERS deal 200% bonus damage to Marie.",
+          "When either Fighter lands a BLOCKBUSTER HIT, inflict DISABLE BLOCKBUSTERS for 10 seconds and grant ENRAGE for 10 seconds.",
+          "When the opponent uses a SPECIAL MOVE, Marie gains permanent ARMOR. When Marie gains 3 or more stacks of ARMOR, she inflicts HEX on the opponent for 20 seconds and gains 100% BLOCKBUSTER METER. ARMOR is removed at the end of the opponent's COMBO.",
+          "If the opponent blocks for longer than 1 second without blocking a hit, Marie gains UNBLOCKABLE for 5 seconds.",
+          "Marie is immune to CURSE. After Marie uses a BLOCKBUSTER, she gains UNFLINCHING for 15 seconds. UNFLINCHING is removed when hit with a BLOCKBUSTER or THROW."
+        ]
+      }
+    }
+  ]
+}

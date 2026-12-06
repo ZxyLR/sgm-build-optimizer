@@ -1,8 +1,9 @@
-const CACHE_NAME = 'sgm-optimizer-v20b';
+const CACHE_NAME = 'sgm-optimizer-v21';
 const CORE_ASSETS = [
   './',
   './index.html',
   './modifiers.html',
+  './raid.html',
   './styles.css',
   './manifest.json',
   './src/i18n.js',
@@ -11,6 +12,7 @@ const CORE_ASSETS = [
   './src/card.js',
   './src/app.js',
   './data/variants.js',
+  './data/raid-bosses.json',
 ];
 
 self.addEventListener('install', event => {

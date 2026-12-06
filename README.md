@@ -6,4 +6,6 @@ https://zxylr.github.io/sgm-build-optimizer/
 
 另附「状态图鉴」`modifiers.html`：全部 39 条增益／减益的数值、叠加、替换与克制、常见拥有者。数据在 `data/manual/modifiers-*.json`，改完运行 `node scripts/build-modifiers.mjs` 生成 `data/modifiers.json`（拥有者中文名自动从 `data/variants.js` 的官方简中名匹配）。
 
+「Raid Boss 图鉴」`raid.html`：收录暴击喵、末日陈述者、不朽者战士三名团队副本首领的敌方数值、元素、固有能力与中英文档案。数据在 `data/raid-bosses.json`，与普通 60 级配点池分离。
+
 配招页支持按角色自建多组技能搭配（技能1-5 + 支援嘉宾，本机自动保存）、模块化连招编辑（角色技能 + 通用动作），并可把最优分配、选中的多组搭配与多个连招导出为 PNG 图表。
