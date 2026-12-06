@@ -6,7 +6,7 @@
   const SLOT_FRAME_SIZE = 172;
   const BB_FRAME_SIZE = 194;
   const SLOT_ICON_SIZE = 116;
-  const GUEST_ICON_SIZE = 148;
+  const GUEST_ICON_SIZE = 172;
   const PORTRAIT_ZOOM = 1.12;
   const FONT = '"Noto Sans SC","Noto Sans CJK SC","PingFang SC","Microsoft YaHei","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif';
   const DEFAULT_WATERMARK_EN = 'SGM Build Optimizer · zxylr.github.io';
@@ -140,12 +140,11 @@
   const PORTRAIT_MISSING = new Set(['ma/wCrimes', 'pw/rCord']);
   // 精确测量的透明内径（用于将背景底环与框体内边缘像素级对齐）
   const PORTRAIT_HOLE = { w: 640, h: 640, cx: 314, cy: 319, r: 252 };
-  // 实测素材自带对齐黑线框/内环坐标（所有角色头像与招式图标共享统一模板）
+  // 原素材上的对齐线坐标。嘉宾图标没有统一的内环。
   const SPRITE_RING = {
     portrait: { w: 192, h: 300, cx: 96.5, cy: 203.75, r: 62.75 },
-    BB:       { w: 140, h: 140, cx: 47.5, cy: 91.5,   size: 82 },
-    SM:       { w: 140, h: 134, cx: 56.0, cy: 72.0,   size: 86.0 },
-    Assist:   { w: 140, h: 132, cx: 70.0, cy: 72.0,   size: 106 },
+    BB:       { w: 140, h: 140, cx: 47.5, cy: 92.5,   size: 85 },
+    SM:       { w: 140, h: 134, cx: 56.0, cy: 72.0,   size: 102 },
   };
   const FRAMES = {
     BB1: { key: 'BB1', w: 252, h: 205, open: [56, 32, 140, 138] },
@@ -481,7 +480,7 @@
     ctx.shadowBlur = 12;
     ctx.shadowOffsetY = 5;
     if (spec && Math.abs(icon.naturalWidth - spec.w) <= 4 && Math.abs(icon.naturalHeight - spec.h) <= 4) {
-      // 直接将素材内置黑线框/圆环/六边底对齐到框体透明内边缘
+      // 用原生对齐线定位，允许招式主体延伸到外框上。
       const scale = holeSize / spec.size;
       const drawW = icon.naturalWidth * scale;
       const drawH = icon.naturalHeight * scale;
@@ -903,18 +902,15 @@
 
   function drawPanelTail(ctx, panel) {
     // The portrait art overlaps the panel's lower-left corner. Repaint the
-    // final row's labels above it so long English stat names stay readable.
+    // lower labels above it in both languages.
     const rows = panel?.rows || [];
-    const pair = rows[rows.length - 1];
-    if (!pair) return;
-    const left = 42, center = CARD_W / 2;
-    const y = 138 + (rows.length - 1) * 70 + 35;
-    pair.forEach((stat, j) => {
-      if (isEN()) {
-        text(ctx, statLabel(stat.label), (j === 0 ? left : center) + 28, y, 31, 'rgba(235,242,252,.96)',
-          { weight: 650, maxWidth: 300, shadow: true, strokeColor: 'rgba(2,7,18,.9)', strokeWidth: 4 });
-      }
-    });
+    for (let index = Math.max(0, rows.length - 2); index < rows.length; index++) {
+      const stat = rows[index][0];
+      if (!stat) continue;
+      const y = 138 + index * 70 + 35;
+      text(ctx, statLabel(stat.label), 70, y, 31, COLORS.soft,
+        { maxWidth: 300, strokeColor: 'rgba(2,7,18,.9)', strokeWidth: 3 });
+    }
   }
 
   function drawProfile(ctx, variant, theme) {
@@ -1199,14 +1195,12 @@
     });
   }
 
-  function drawSlot(ctx, kit, move, center, guest, index) {
+  function drawSlotFrame(ctx, kit, move, center, guest) {
     const centerY = 1206;
-    const emptyName = index === 0 ? tr('未选嘉宾', 'No Guest') : tr(`技能 ${index} · 空槽`, `Move ${index} · Empty slot`);
     if (!move) {
       tile(ctx, center - 56, centerY - 54, 112, 108, 12, 'rgba(54,76,108,.12)', COLORS.divider, true);
       text(ctx, '—', center, centerY, 35, COLORS.quiet, { align: 'center' });
-      drawMoveName(ctx, emptyName, center, 1312);
-      return;
+      return null;
     }
 
     const special = move.type === 'SM';
@@ -1237,13 +1231,7 @@
     else tile(ctx, x, y, width, height, 8, 'rgba(14,25,43,.20)', COLORS.gold);
     ctx.restore();
 
-    // 3. 技能图标绘制在框体上层（嘉宾头像放大，框体尺寸不变）
-    const kind = guest ? 'Assist' : special ? 'SM' : 'BB';
-    drawMoveIcon(ctx, move.icon, holeCx, holeCy, bw, kind);
-
-    // 4. 技能名字放在技能下方
-    const displayName = guest ? guestLabel(move, emptyName) : (isEN() ? (move.en || move.cn || emptyName) : (move.cn || move.en || emptyName));
-    drawMoveName(ctx, displayName, center, 1312);
+    return { x: holeCx, y: holeCy, width: bw, kind: guest ? 'Assist' : special ? 'SM' : 'BB' };
   }
 
   function drawSkills(ctx, kit, moves, loadout, allocation) {
@@ -1255,11 +1243,20 @@
 
 
 
-    moves.forEach((move, i) => {
-      const x = 137 + i * 200.6;
-      drawAllocation(ctx, allocation[i], x);
-      drawSlot(ctx, kit, move, x, i === 0, i);
+    const centers = moves.map((_, index) => 137 + index * 200.6);
+    const openings = moves.map((move, index) => drawSlotFrame(ctx, kit, move, centers[index], index === 0));
+    moves.forEach((move, index) => {
+      const guest = index === 0;
+      const opening = openings[index];
+      const emptyName = guest ? tr('未选嘉宾', 'No Guest') : tr(`技能 ${index} · 空槽`, `Move ${index} · Empty slot`);
+      let name = emptyName;
+      if (opening) {
+        drawMoveIcon(ctx, move.icon, opening.x, opening.y, opening.width, opening.kind);
+        name = guest ? guestLabel(move, emptyName) : tr(move.cn || move.en || emptyName, move.en || move.cn || emptyName);
+      }
+      drawMoveName(ctx, name, centers[index], 1312);
     });
+    centers.forEach((center, index) => drawAllocation(ctx, allocation[index], center));
   }
 
   function drawCornerWeathering(ctx, theme) {

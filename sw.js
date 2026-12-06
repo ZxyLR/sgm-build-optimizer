@@ -1,19 +1,27 @@
-const CACHE_NAME = 'sgm-optimizer-v22';
+const CACHE_PREFIX = 'sgm-optimizer-';
+const CACHE_NAME = CACHE_PREFIX + 'v22b';
 const CORE_ASSETS = [
   './',
   './index.html',
   './modifiers.html',
   './raid.html',
+  './tokens.css',
   './styles.css',
   './manifest.json',
+  './data/art/app-icon-192.png',
+  './data/art/app-icon-512.png',
   './src/i18n.js',
   './src/solver.js',
   './src/card-model.js',
   './src/card.js',
   './src/app.js',
   './data/variants.js',
+  './data/guides.json',
+  './data/moves.json',
+  './data/modifiers.json',
   './data/raid-bosses.json',
 ];
+const CORE_URLS = new Set(CORE_ASSETS.map(path => new URL(path, self.registration.scope).href));
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -23,39 +31,38 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil(
-    caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
+    caches.keys().then(keys => Promise.all(
+      keys.filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+        .map(key => caches.delete(key))
+    ))
       .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener('fetch', event => {
   const { request } = event;
-  if (request.method !== 'GET') return;
+  if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
+
   const url = new URL(request.url);
-  if (url.origin !== location.origin) return;
-
-  // 图标与立绘素材：Cache-First（首次加载后离线秒开）
-  if (url.pathname.includes('/data/icons/') || url.pathname.includes('/data/art/')) {
-    event.respondWith(
-      caches.match(request).then(cached => cached || fetch(request).then(res => {
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
-        }
-        return res;
-      }))
-    );
-    return;
-  }
-
-  // 页面与脚本：Network-First（确保版本更新即时生效，离线时回退缓存）
-  event.respondWith(
-    fetch(request).then(res => {
-      if (res.ok) {
-        const copy = res.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
-      }
-      return res;
-    }).catch(() => caches.match(request, { ignoreSearch: true }))
-  );
+  const cacheFirst = /\/data\/(icons|art)\//.test(url.pathname);
+  url.search = '';
+  event.respondWith(loadAsset(request, CORE_URLS.has(url.href) ? url.href : null, cacheFirst));
 });
+
+async function loadAsset(request, coreUrl, cacheFirst) {
+  const cache = await caches.open(CACHE_NAME);
+  const cached = async () => (await cache.match(request)) || (coreUrl && await cache.match(coreUrl));
+  if (cacheFirst) {
+    const hit = await cached();
+    if (hit) return hit;
+  }
+  try {
+    const response = await fetch(request);
+    if (response.ok && response.status !== 206) {
+      await cache.put(request, response.clone()).catch(() => {});
+    }
+    return response;
+  } catch {
+    return (cacheFirst ? null : await cached()) || Response.error();
+  }
+}
