@@ -570,3 +570,124 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
   #exportCopy{min-height:48px;font-size:15px}
   #exportGo{min-height:48px;font-size:15px}
 }
+
+
+/* =====================================================================
+   DESIGN ENGINEERING CRAFT LAYER
+   Tactile controls, specular glass depth, iOS spring motion, toast & a11y
+   ===================================================================== */
+::selection{background:rgba(242,201,122,0.36);color:var(--n-ink)}
+input,textarea,select{caret-color:var(--n-tint)}
+
+/* Crisp custom Native chevron for <select> across Chrome/Edge/Android/Windows */
+select{
+  appearance:none;-webkit-appearance:none;
+  padding-right:30px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.25L6 7.75L9.5 4.25' fill='none' stroke='%236E6E73' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right 10px center;
+  background-size:12px 12px;
+}
+:root[data-theme="dark"] select{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.25L6 7.75L9.5 4.25' fill='none' stroke='%2398989F' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* Dark mode top specular glass highlight */
+:root[data-theme="dark"] .card{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.10), var(--n-shadow);
+}
+
+/* Tactile focus-within highlight on active move row */
+.mv{transition:box-shadow var(--n-dur-fast) var(--n-ease-spring), background-color var(--n-dur-fast)}
+.mv:focus-within{box-shadow:inset 0 0 0 1.5px rgba(180,121,31,0.38)}
+:root[data-theme="dark"] .mv:focus-within{box-shadow:inset 0 0 0 1.5px rgba(233,180,92,0.42)}
+
+/* Warm ambient highlight on primary score tile (Expected Damage / EHP) */
+.dmgbox > div:last-child{
+  background:
+    radial-gradient(150px 95px at 88% 12%, rgba(242,201,122,0.24), transparent 72%),
+    var(--n-well);
+}
+:root[data-theme="dark"] .dmgbox > div:last-child{
+  background:
+    radial-gradient(150px 95px at 88% 12%, rgba(243,203,132,0.14), transparent 72%),
+    var(--n-well);
+}
+
+/* Subtle top gleam on progress bar fills */
+.bar .fill{box-shadow:inset 0 1px 0 rgba(255,255,255,0.32)}
+
+/* Refined thin scrollbars */
+.var-hits,.sheet-content,#exportDialog,.content-scroll,.work-panel{
+  scrollbar-width:thin;
+  scrollbar-color:var(--n-hairline) transparent;
+}
+
+/* Preview canvas shimmer skeleton while generating */
+@keyframes n-shimmer{
+  0%{background-position:200% 0}
+  100%{background-position:-200% 0}
+}
+.exp-preview-wrap.is-loading canvas{
+  background:linear-gradient(110deg, var(--n-well) 25%, rgba(255,255,255,0.45) 50%, var(--n-well) 75%);
+  background-size:200% 100%;
+  animation:n-shimmer 1.1s linear infinite;
+}
+:root[data-theme="dark"] .exp-preview-wrap.is-loading canvas{
+  background:linear-gradient(110deg, var(--n-well) 25%, rgba(255,255,255,0.10) 50%, var(--n-well) 75%);
+  background-size:200% 100%;
+}
+
+/* Authentic Native spring entrance motion */
+@keyframes n-rise{
+  from{opacity:0;transform:translateY(8px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes n-dialog-pop{
+  from{opacity:0;transform:translateY(10px) scale(0.975)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes n-sheet-up{
+  from{opacity:0;transform:translateY(28px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes n-fade{
+  from{opacity:0}
+  to{opacity:1}
+}
+#out:not(.hidden){animation:n-rise var(--n-dur-panel) var(--n-ease-spring) both}
+.var-hits:not(.hidden){animation:n-rise 180ms var(--n-ease-spring) both}
+dialog[open]::backdrop{animation:n-fade 200ms ease-out both}
+#exportDialog[open],#iconDialog[open],.intro-dialog[open]{
+  animation:n-dialog-pop var(--n-dur-panel) var(--n-ease-spring) both;
+}
+@media(max-width:768px), (max-width:950px) and (max-height:540px) and (pointer:coarse){
+  .optimizer-sheet[open],#exportDialog[open],#iconDialog[open]{
+    animation:n-sheet-up var(--n-dur-sheet) var(--n-ease-sheet) both;
+  }
+}
+
+/* Floating Native Glass Toast */
+.n-toast{
+  position:fixed;z-index:120;left:50%;bottom:24px;
+  transform:translate(-50%, 14px);opacity:0;pointer-events:none;
+  max-width:min(90vw, 420px);padding:10px 18px;border-radius:var(--n-r-full);
+  background:var(--n-ink);color:var(--n-canvas);
+  font-size:13.5px;font-weight:600;line-height:1.35;text-align:center;
+  box-shadow:0 12px 32px rgba(17,17,19,0.22);
+  transition:opacity 200ms var(--n-ease-spring), transform 240ms var(--n-ease-spring);
+}
+.n-toast.show{opacity:1;transform:translate(-50%, 0)}
+@media(max-width:768px){
+  .n-toast{bottom:calc(74px + env(safe-area-inset-bottom));font-size:13px;padding:9px 16px}
+}
+
+/* Respect user Reduced Motion preference */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:0.01ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:0.01ms!important;
+    scroll-behavior:auto!important;
+  }
+}

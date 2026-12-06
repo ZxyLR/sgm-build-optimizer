@@ -4,6 +4,11 @@ SGM 招式配点与伤害对比工具。支持最佳输出、最佳防御、最�
 
 https://zxylr.github.io/sgm-build-optimizer/
 
+## 维护命令
+- 运行全部测试与仓库不变量校验：`node --test test/*.test.cjs test/*.test.mjs`（`_backup/` 内旧测试不参与）
+- 更新状态图鉴（编辑 `data/manual/modifiers-*.json` 后）：`node scripts/build-modifiers.mjs`
+- 同步攻略数据：`node scripts/sync-guides.mjs`
+
 另附「状态图鉴」`modifiers.html`：全部 39 条增益／减益的数值、叠加、替换与克制、常见拥有者。数据在 `data/manual/modifiers-*.json`，改完运行 `node scripts/build-modifiers.mjs` 生成 `data/modifiers.json`（拥有者中文名自动从 `data/variants.js` 的官方简中名匹配）。
 
 「Raid Boss 图鉴」`raid.html`：收录暴击喵、末日陈述者、不朽者战士三名团队副本首领的敌方数值、元素、固有能力与中英文档案。数据在 `data/raid-bosses.json`，与普通 60 级配点池分离。

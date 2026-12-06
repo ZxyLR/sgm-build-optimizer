@@ -2528,6 +2528,7 @@ async function renderExportPreview(seq) {
   const target = $('#exportPreviewCanvas');
   const note = $('#exportPreviewNote');
   if (!chart || !target || !$('#exportDialog').open || exportAction) return;
+  $('#exportPreviewWrap')?.classList.add('is-loading');
   if (note) note.textContent = '预览生成中…';
   try {
     const src = await renderBuildCard({
@@ -2543,8 +2544,10 @@ async function renderExportPreview(seq) {
     target.width = src.width;
     target.height = src.height;
     target.getContext('2d').drawImage(src, 0, 0);
+    $('#exportPreviewWrap')?.classList.remove('is-loading');
     if (note) note.textContent = '缩略预览';
   } catch {
+    $('#exportPreviewWrap')?.classList.remove('is-loading');
     if (seq === previewSeq && note) note.textContent = '预览暂不可用，仍可保存图片。';
   }
 }
@@ -2793,3 +2796,52 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   });
 }
+
+/* --- Native 轻提示 Toast & 桌面快捷键 --- */
+let toastEl = null;
+let toastTimer = null;
+function showToast(message) {
+  if (!message || !document.body) return;
+  if (!toastEl) {
+    toastEl = document.createElement('div');
+    toastEl.className = 'n-toast';
+    toastEl.setAttribute('role', 'status');
+    toastEl.setAttribute('aria-live', 'polite');
+    document.body.appendChild(toastEl);
+  }
+  toastEl.textContent = message;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl?.classList.remove('show'), 2400);
+}
+
+// 监听状态反馈区域变化，在复制/保存/导出完成时同步弹出轻量 Toast
+for (const id of ['planStatus', 'presetStatus']) {
+  const el = $('#' + id);
+  if (el && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(() => {
+      const txt = el.textContent?.trim();
+      if (txt) showToast(txt);
+    }).observe(el, { childList: true, characterData: true, subtree: true });
+  }
+}
+
+// 快捷键盘操作：'/' 或 Cmd/Ctrl+K 聚焦搜索；Cmd/Ctrl+Enter 触发计算
+document.addEventListener('keydown', event => {
+  const active = document.activeElement;
+  const typing = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT');
+  if ((event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)) || (event.key === '/' && !typing && !event.metaKey && !event.ctrlKey && !event.altKey)) {
+    const search = $('#varSearch');
+    if (search && !document.querySelector('dialog[open]')) {
+      event.preventDefault();
+      search.focus();
+      search.select();
+    }
+  } else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+    const calc = $('#calcBtn');
+    if (calc && !calc.disabled && !document.querySelector('dialog[open]') && planMode !== 'custom') {
+      event.preventDefault();
+      calc.click();
+    }
+  }
+});
