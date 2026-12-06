@@ -61,14 +61,20 @@ function createExportCardModel({ STAT_IDS, GUARD, linePercent, critBase }) {
   function exportLoadout(variant, group, moves, movesetsByVariant, fillRecommended = false) {
     const owns = id => typeof id === 'string' && Object.hasOwn(moves, id) && moves[id].type !== 'GUEST' &&
       (moves[id].ch ? moves[id].ch === variant.ch : id.startsWith(variant.ch + '_'));
+    const seen = new Set();
+    let bb3 = 0;
     const slots = Array.from({ length: MOVE_SLOTS }, (_, i) => {
       const id = group?.slots?.[i];
-      return owns(id) ? id : null;
+      if (!owns(id) || seen.has(id)) return null;
+      const move = moves[id];
+      if (move.type === 'BB3' && bb3 >= BB3_LIMIT) return null;
+      seen.add(id);
+      if (move.type === 'BB3') bb3++;
+      return id;
     });
     const guestId = group?.guest;
     const guest = Object.hasOwn(moves, guestId) && moves[guestId].type === 'GUEST' ? guestId : null;
     let points = slots.reduce((sum, id) => sum + (moves[id]?.pts ?? 0), 0);
-    let bb3 = slots.filter(id => moves[id]?.type === 'BB3').length;
     let filled = 0;
 
     if (fillRecommended && slots.includes(null)) {

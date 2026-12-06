@@ -91,6 +91,9 @@ test('opt-in recommendations honor BB3, equipment points, and existing slot posi
   assert.equal(filled.guest, null);
   assert.deepEqual(group.slots, ['selected', null, null, null, 'one']);
   const manuallyOverLimit = exportLoadout(variant, { slots: ['selected', 'otherBB3'] }, moves, guides, true);
-  assert.equal(manuallyOverLimit.bb3, 2);
-  assert.deepEqual(manuallyOverLimit.slots.slice(0, 2), ['selected', 'otherBB3']);
+  assert.equal(manuallyOverLimit.bb3, 1);
+  assert.deepEqual(manuallyOverLimit.slots.slice(0, 2), ['selected', 'special']);
+  const duplicateMove = exportLoadout(variant, { slots: ['one', 'one'] }, moves, guides);
+  assert.deepEqual(duplicateMove.slots, ['one', null, null, null, null]);
+  assert.equal(duplicateMove.bb3, 0);
 });

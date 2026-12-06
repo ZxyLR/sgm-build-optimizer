@@ -1137,6 +1137,26 @@ function guestMoves() {
     .map(([id, move]) => ({ id, ...move }))
     .sort((a, b) => a.cn.localeCompare(b.cn, 'zh'));
 }
+function sanitizeLoadoutGroup(group) {
+  if (!group || !Array.isArray(group.slots)) return false;
+  const seen = new Set();
+  let bb3 = 0;
+  let changed = false;
+  const slots = Array.from({ length: 5 }, (_, i) => {
+    const id = group.slots[i] || null;
+    if (!id) return null;
+    const move = guideMoves[id];
+    if (seen.has(id) || (move?.type === 'BB3' && bb3 >= 1)) {
+      changed = true;
+      return null;
+    }
+    seen.add(id);
+    if (move?.type === 'BB3') bb3++;
+    return id;
+  });
+  if (changed) group.slots = slots;
+  return changed;
+}
 function ensureLoadout(variant) {
   let state = loadoutStore[variant.ch];
   if (!state || !Array.isArray(state.groups) || !state.groups.length) {
@@ -1148,6 +1168,9 @@ function ensureLoadout(variant) {
     state = { active: 0, groups: [{ name: '搭配 1', slots, guest }] };
     loadoutStore[variant.ch] = state;
   }
+  let dirty = false;
+  for (const group of state.groups) dirty = sanitizeLoadoutGroup(group) || dirty;
+  if (dirty) saveLoadouts();
   return state;
 }
 function moveSummary(move) {
@@ -1259,15 +1282,28 @@ function renderLoadout() {
       if (!buckets.has(move.type)) buckets.set(move.type, []);
       buckets.get(move.type).push(move);
     }
+    const usedByOther = new Set(group.slots.filter((id, j) => j !== i && id));
+    const bb3InOthers = group.slots.some((id, j) => j !== i && guideMoves[id]?.type === 'BB3');
     for (const [type, list] of buckets) {
       const optgroup = document.createElement('optgroup');
       optgroup.label = MOVE_TYPES[type] || type;
-      for (const move of list) optgroup.append(new Option(`${move.cn} · ${move.pts} 点`, move.id));
-      select.append(optgroup);
+      for (const move of list) {
+        if (usedByOther.has(move.id) || (move.type === 'BB3' && bb3InOthers)) continue;
+        optgroup.append(new Option(`${move.cn} · ${move.pts} 点`, move.id));
+      }
+      if (optgroup.children.length) select.append(optgroup);
     }
     select.value = group.slots[i] || '';
     select.addEventListener('change', () => {
-      group.slots[i] = select.value || null;
+      const next = select.value || null;
+      const duplicate = next && group.slots.some((id, j) => j !== i && id === next);
+      const bb3Over = next && guideMoves[next]?.type === 'BB3' &&
+        group.slots.some((id, j) => j !== i && guideMoves[id]?.type === 'BB3');
+      if (duplicate || bb3Over) {
+        select.value = group.slots[i] || '';
+        return;
+      }
+      group.slots[i] = next;
       draw(guideMoves[group.slots[i]]);
       updateSummary();
       saveLoadouts();
