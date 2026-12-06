@@ -97,3 +97,13 @@ test('opt-in recommendations honor BB3, equipment points, and existing slot posi
   assert.deepEqual(duplicateMove.slots, ['one', null, null, null, null]);
   assert.equal(duplicateMove.bb3, 0);
 });
+
+test('special moves may repeat, while blockbusters stay unique', () => {
+  const repeatedSpecial = exportLoadout(variant, { slots: ['special', 'special'] }, moves, guides);
+  assert.deepEqual(repeatedSpecial.slots, ['special', 'special', null, null, null]);
+  assert.equal(repeatedSpecial.points, 4);
+  assert.equal(repeatedSpecial.bb3, 0);
+  const duplicateBB3 = exportLoadout(variant, { slots: ['selected', 'otherBB3'] }, moves, guides);
+  assert.deepEqual(duplicateBB3.slots, ['selected', null, null, null, null]);
+  assert.equal(duplicateBB3.bb3, 1);
+});

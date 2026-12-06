@@ -1131,6 +1131,18 @@ function characterMoves(ch) {
     .map(([id, move]) => ({ id, ...move }))
     .sort((a, b) => (MOVE_ORDER[a.type] ?? 8) - (MOVE_ORDER[b.type] ?? 8) || a.cn.localeCompare(b.cn, 'zh'));
 }
+const GUEST_ELEMENT_LABELS = { a: '风', d: '暗', f: '火', l: '光', n: '无', w: '水' };
+function guestElementOf(id) {
+  const match = typeof id === 'string' ? id.match(/_([adflnw])\d*$/i) : null;
+  return match ? GUEST_ELEMENT_LABELS[match[1].toLowerCase()] || '' : '';
+}
+function guestDisplayName(id) {
+  const move = guideMoves[id];
+  if (!move) return '不选择';
+  const raw = (move.cn || move.en || '').replace(/\s*·\s*/g, '·');
+  const element = guestElementOf(id);
+  return element ? `${element}·${raw}` : raw;
+}
 function guestMoves() {
   return Object.entries(guideMoves)
     .filter(([, move]) => move.type === 'GUEST')
@@ -1146,11 +1158,12 @@ function sanitizeLoadoutGroup(group) {
     const id = group.slots[i] || null;
     if (!id) return null;
     const move = guideMoves[id];
-    if (seen.has(id) || (move?.type === 'BB3' && bb3 >= 1)) {
+    // 特别招式可以重复；绝招（BB1/BB2/BB3）不能重复
+    if ((move?.type !== 'SM' && seen.has(id)) || (move?.type === 'BB3' && bb3 >= 1)) {
       changed = true;
       return null;
     }
-    seen.add(id);
+    if (move?.type !== 'SM') seen.add(id);
     if (move?.type === 'BB3') bb3++;
     return id;
   });
@@ -1282,7 +1295,9 @@ function renderLoadout() {
       if (!buckets.has(move.type)) buckets.set(move.type, []);
       buckets.get(move.type).push(move);
     }
-    const usedByOther = new Set(group.slots.filter((id, j) => j !== i && id));
+    // 特别招式允许重复；只把其他槽位中的绝招排除掉
+    const usedByOther = new Set(group.slots.filter((id, j) =>
+      j !== i && id && guideMoves[id]?.type !== 'SM'));
     const bb3InOthers = group.slots.some((id, j) => j !== i && guideMoves[id]?.type === 'BB3');
     for (const [type, list] of buckets) {
       const optgroup = document.createElement('optgroup');
@@ -1296,7 +1311,8 @@ function renderLoadout() {
     select.value = group.slots[i] || '';
     select.addEventListener('change', () => {
       const next = select.value || null;
-      const duplicate = next && group.slots.some((id, j) => j !== i && id === next);
+      const duplicate = next && guideMoves[next]?.type !== 'SM' &&
+        group.slots.some((id, j) => j !== i && id === next);
       const bb3Over = next && guideMoves[next]?.type === 'BB3' &&
         group.slots.some((id, j) => j !== i && guideMoves[id]?.type === 'BB3');
       if (duplicate || bb3Over) {
@@ -1320,7 +1336,7 @@ function renderLoadout() {
   guestCard.append(guestDisplay);
   const drawGuest = (move) => {
     const names = document.createElement('div');
-    names.append(textElement('strong', move?.cn || '不选择'));
+    names.append(textElement('strong', move ? guestDisplayName(group.guest) : '不选择'));
     if (move?.en) names.append(textElement('small', move.en));
     if (move) names.append(textElement('span', '支援嘉宾', 'slot-type'));
     guestDisplay.replaceChildren(moveIcon(move || { type: 'GUEST' }), names);
@@ -1330,7 +1346,7 @@ function renderLoadout() {
   guestSelect.className = 'slot-select';
   guestSelect.setAttribute('aria-label', '支援嘉宾');
   guestSelect.append(new Option('不选择', ''));
-  for (const move of guestMoves()) guestSelect.append(new Option(move.cn, move.id));
+  for (const move of guestMoves()) guestSelect.append(new Option(guestDisplayName(move.id), move.id));
   guestSelect.value = group.guest || '';
   guestSelect.addEventListener('change', () => {
     group.guest = guestSelect.value || null;

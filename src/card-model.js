@@ -65,10 +65,12 @@ function createExportCardModel({ STAT_IDS, GUARD, linePercent, critBase }) {
     let bb3 = 0;
     const slots = Array.from({ length: MOVE_SLOTS }, (_, i) => {
       const id = group?.slots?.[i];
-      if (!owns(id) || seen.has(id)) return null;
+      if (!owns(id)) return null;
       const move = moves[id];
+      // 特别招式可以重复装备；只有绝招（BB1/BB2/BB3）不能重复
+      if (move.type !== 'SM' && seen.has(id)) return null;
       if (move.type === 'BB3' && bb3 >= BB3_LIMIT) return null;
-      seen.add(id);
+      if (move.type !== 'SM') seen.add(id);
       if (move.type === 'BB3') bb3++;
       return id;
     });
