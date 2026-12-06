@@ -219,13 +219,15 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
 #status{margin-top:0}
 #status:empty,#planStatus:empty,#presetStatus:empty,#customStatus:empty{display:none}
 .slot-input{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:6px;align-items:center}
-.slot-input :is(.cur,.lock-target,.hard){display:none}
-#movesBox:not(.retake-mode):not(.custom-mode) .slot-input .lock-target{display:block}
+.slot-input :is(.cur,.hard){display:none}
+/* From scratch: only point inputs; stats come from the solver. */
+#movesBox:not(.retake-mode):not(.custom-mode) .mv .pts{grid-template-columns:repeat(3,minmax(0,1fr))}
+#movesBox:not(.retake-mode):not(.custom-mode) .slot-input{display:block}
 .retake-mode .slot-input{grid-template-columns:minmax(0,1fr) 56px 38px}
 .retake-mode .slot-input .cur,.retake-mode .slot-input .hard{display:block}
 .custom-mode .slot-input{grid-template-columns:minmax(0,1fr) 62px}
 .custom-mode .slot-input .cur{display:block}
-.slot-input :is(.cur,.lock-target){width:100%;min-height:38px;padding:6px 10px;font-size:13.5px;background:var(--n-seg-active)}
+.slot-input .cur{width:100%;min-height:38px;padding:6px 10px;font-size:13.5px;background:var(--n-seg-active)}
 #customBar{margin:12px 0}
 .hard{height:38px;padding:0;font-size:15px;color:var(--n-ink-2);border-radius:10px}
 .hard[aria-pressed=true]{background:var(--n-glow);border-color:transparent;color:#111113}

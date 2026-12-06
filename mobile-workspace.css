@@ -78,7 +78,7 @@
     grid-area:1 / 2;gap:4px;grid-template-columns:repeat(3,minmax(0,1fr));
   }
   #movesBox .mv > .pts .slot-input{display:block}
-  #movesBox .mv > .pts .slot-input :is(.cur,.lock-target,.hard){display:none}
+  #movesBox .mv > .pts .slot-input :is(.cur,.hard){display:none}
   #movesBox .mv > .pts .pt{
     min-height:36px;padding:2px 3px;border-radius:7px;border:1px solid var(--n-rim);
     background:var(--n-seg-active);appearance:none;
@@ -94,7 +94,10 @@
     grid-area:1 / 4;min-height:36px;min-width:0;padding:2px;border-radius:7px;
     border:1px solid var(--n-rim);background:var(--n-glass);font-size:11px;
   }
-  #movesBox:not(.retake-mode):not(.custom-mode) .has-fixed-stats > .move-edit,
+  #movesBox:not(.retake-mode):not(.custom-mode) .mv{
+    grid-template:auto / minmax(49px,1fr) minmax(0,3fr) minmax(31px,.7fr);
+  }
+  #movesBox:not(.retake-mode):not(.custom-mode) .move-edit{display:none}
   #movesBox:is(.retake-mode,.custom-mode) .has-entered-stats > .move-edit{
     background:var(--caution-bg);color:var(--n-tint);font-weight:700;
   }
@@ -194,7 +197,7 @@
   #movesBox.retake-mode .move-editor .sheet-content > .pts .slot-input{
     grid-template-columns:minmax(0,1fr) 64px 42px;
   }
-  #movesBox .move-editor .sheet-content > .pts :is(.cur,.lock-target){min-height:44px}
+  #movesBox .move-editor .sheet-content > .pts .cur{min-height:44px}
   #movesBox .move-editor .sheet-content > .pts .hard{height:44px}
   #movesBox .move-editor .sheet-foot{justify-content:space-between}
 

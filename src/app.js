@@ -128,10 +128,6 @@ function buildMoves() {
             <option value="">槽 ${i + 1} · 未录入</option>
             ${STAT_NAME.map((name, stat) => `<option value="${stat}">${name}</option>`).join('')}
           </select>
-          <select class="lock-target" aria-label="${m.label}槽位 ${i + 1} 锁定词条">
-            <option value="">槽 ${i + 1} · 自动</option>
-            ${STAT_NAME.map((name, stat) => `<option value="${stat}">${name}</option>`).join('')}
-          </select>
           <input type="number" class="pt" inputmode="numeric" value="${p}" min="0"${max == null ? '' : ` max="${max}"`} required aria-label="${m.label}槽位 ${i + 1} 点数">
           <button class="action hard" type="button" aria-label="${m.label}槽位 ${i + 1} 锁定" aria-pressed="false">🔓</button>
         </div>`).join('')}</div>
@@ -150,15 +146,12 @@ function buildMoves() {
       </dialog>`;
     box.appendChild(el);
     const inputs = el.querySelectorAll('.pt');
-    const locks = [...el.querySelectorAll('.lock-target')];
     const currentStats = [...el.querySelectorAll('.cur')];
     const sumEl = el.querySelector('.sum');
     const upd = () => {
       const sum = [...inputs].reduce((a, i) => a + (+i.value || 0), 0);
       sumEl.textContent = sum + ' 点';
       sumEl.style.color = max != null && sum > max ? 'var(--warn)' : 'var(--ink3)';
-      const n = locks.filter(sel => sel.value !== '').length;
-      el.classList.toggle('has-fixed-stats', n > 0);
       el.classList.toggle('has-entered-stats', currentStats.some(sel => sel.value !== ''));
     };
     const slots = [...el.querySelectorAll('.slot-input')];
@@ -327,8 +320,9 @@ function collect() {
     const pts = points.map(input => +input.value);
     const retake = planMode === 'retake';
     const cur = retake ? statValues(el, '.cur') : null;
-    const locks = retake ? hardLocks(el) : statValues(el, '.lock-target');
-    const known = (retake ? cur : locks).filter(x => x != null);
+    // From-scratch planning only takes the point distribution; stats are solved.
+    const locks = retake ? hardLocks(el) : [null, null, null];
+    const known = retake ? cur.filter(x => x != null) : [];
     if (points.some(input => !input.validity.valid) || pts.some(value => !Number.isSafeInteger(value))) {
       throw new Error(`${def.label}的点数须为可精确表示的非负整数。`);
     }
@@ -390,6 +384,8 @@ function invalidateResult() {
   $('#outTag').textContent = '参数已更新，请重新计算';
   $('#resultNotice').textContent = '参数已更新，请重新计算。';
   $('#copyPlan').disabled = true;
+  $('#fineTunePlan').disabled = true;
+  $('#fineTunePlan').classList.add('hidden');
   $('#adoptPlan').disabled = true;
   $('#exportPng').disabled = true;
   lastChart = null;
@@ -544,18 +540,50 @@ function renderRetake(index) {
   render(plan, c);
 }
 
+function importPlanToSlots(plan, clearLocks = false) {
+  const rows = [...document.querySelectorAll('.mv')];
+  const arrs = plan.guest ? [...plan.plan, plan.guest.arr] : plan.plan;
+  arrs.forEach((arr, i) => {
+    const row = rows[i];
+    if (!row) return;
+    row.querySelectorAll('.slot-input').forEach((slot, j) => {
+      const cur = slot.querySelector('.cur');
+      const lock = slot.querySelector('.hard');
+      const stat = arr?.[j]?.[0];
+      const points = arr?.[j]?.[1];
+      if (cur) cur.value = STAT_IDS.includes(stat) ? String(stat) : '';
+      const input = slot.querySelector('.pt');
+      if (input && Number.isSafeInteger(points) && points >= 0) input.value = points;
+      if (lock) {
+        lock.disabled = !cur || cur.value === '';
+        if (clearLocks) setHardLock(lock, false);
+      }
+    });
+    row.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+}
+
+function fineTuneFromPlan() {
+  if (!lastChart || $('#out').classList.contains('stale')) return;
+  const { r, c } = lastChart;
+  if (c.mode === 'retake') {
+    adoptRetake();
+    return;
+  }
+  importPlanToSlots(r, true);
+  planSource = 'existing';
+  selectPlanMode('fixed');
+  const sheet = $('#resultsSheet');
+  if (sheet?.open) sheet.close();
+  invalidateResult();
+  $('#status').textContent = '已导入计算结果到现有词条，可调整后重新计算。';
+}
+
 function adoptRetake() {
   if (!lastRetake || $('#out').classList.contains('stale')) return;
   const { result, c, selected } = lastRetake;
   const plan = result.tiers[selected] || result.baseline;
-  const rows = [...document.querySelectorAll('.mv')];
-  const arrs = plan.guest ? [...plan.plan, plan.guest.arr] : plan.plan;
-  arrs.forEach((arr, i) => {
-    rows[i].querySelectorAll('.cur').forEach((sel, j) => {
-      sel.value = arr[j][0];
-      sel.closest('.slot-input').querySelector('.hard').disabled = false;
-    });
-  });
+  importPlanToSlots(plan);
   invalidateResult();
   run();
   $('#status').textContent = `已将 ${c.variant} 的所选方案设为当前配装。`;
@@ -567,12 +595,14 @@ function render(r, c) {
   out.classList.remove('stale');
   $('#resultNotice').textContent = '';
   $('#copyPlan').disabled = false;
+  $('#fineTunePlan').disabled = false;
   $('#adoptPlan').disabled = false;
   $('#exportPng').disabled = false;
   $('#openResults').disabled = false;
   lastChart = { r, c, variant: curVariant };
   $('#ladder').inert = false;
   const retake = c.mode === 'retake';
+  $('#fineTunePlan').classList.toggle('hidden', retake);
   const defense = c.objective === 'defense';
   $('#primaryResultLabel').textContent = defense ? '最终生命 HP' : '局内攻击 ATK';
   $('#scoreResultLabel').textContent = defense ? '有效生命值 EHP' : '期望伤害 / 次';
@@ -587,7 +617,7 @@ function render(r, c) {
     const el = document.createElement('div');
     el.className = 'prow';
     const chips = row.arr.map(([stat, pts], i) => {
-      const locked = retake ? row.locks[i] || (row.guest && c.keepGuest) : row.locks[i] != null;
+      const locked = retake ? row.locks[i] || (row.guest && c.keepGuest) : false;
       const value = stat === 8 ? '' : ` · ${linePercent(stat, pts, row.guest)}%`;
       const old = retake ? row.cur[i] : null;
       const changed = retake && old != null && old !== stat;
@@ -732,7 +762,7 @@ function configLink() {
   settings.objective = objective;
   const slots = [...document.querySelectorAll('.mv')].map(el => [
     [...el.querySelectorAll('.pt')].map(input => +input.value),
-    statValues(el, '.lock-target'), statValues(el, '.cur'), hardLocks(el),
+    [null, null, null], statValues(el, '.cur'), hardLocks(el),
   ]);
   const url = new URL(location.href);
   url.hash = new URLSearchParams({ cfg: JSON.stringify([2, curVariant.id, crMode, pieMode, settings, slots, planMode]) });
@@ -771,10 +801,6 @@ function restoreConfig(raw = new URLSearchParams(location.hash.slice(1)).get('cf
       el.querySelectorAll('.pt').forEach((input, j) => {
         const value = slot[0][j];
         if (Number.isSafeInteger(value) && value >= 0 && (!input.max || value <= +input.max)) input.value = value;
-      });
-      el.querySelectorAll('.lock-target').forEach((sel, j) => {
-        const value = slot[1][j];
-        if (value === null || STAT_IDS.includes(value)) sel.value = value ?? '';
       });
       el.querySelectorAll('.slot-input').forEach((group, j) => {
         const value = version === 2 ? slot[2]?.[j] : null;
@@ -2398,6 +2424,7 @@ $('#exportGo').addEventListener('click', () => exportChart('download'));
 $('#exportCopy').addEventListener('click', () => exportChart('copy'));
 
 $('#adoptPlan').addEventListener('click', adoptRetake);
+$('#fineTunePlan').addEventListener('click', fineTuneFromPlan);
 $('#ladder').addEventListener('click', event => {
   const button = event.target.closest('[data-tier]');
   if (!button || !lastRetake || $('#out').classList.contains('stale')) return;
@@ -2565,7 +2592,7 @@ function snapshotCurrentBuild(name) {
     allowOverflow: $('#allowOverflow').checked,
     moves: [...document.querySelectorAll('.mv')].map(el => ({
       pts: [...el.querySelectorAll('.pt')].map(i => +i.value || 0),
-      locks: statValues(el, '.lock-target'),
+      locks: [null, null, null],
       cur: statValues(el, '.cur'),
       hard: hardLocks(el),
     })),
@@ -2596,9 +2623,6 @@ function applyBuildSnapshot(snap) {
       if (!m) return;
       el.querySelectorAll('.pt').forEach((inp, j) => {
         if (Number.isSafeInteger(m.pts?.[j]) && m.pts[j] >= 0) inp.value = m.pts[j];
-      });
-      el.querySelectorAll('.lock-target').forEach((sel, j) => {
-        sel.value = STAT_IDS.includes(m.locks?.[j]) ? m.locks[j] : '';
       });
       el.querySelectorAll('.slot-input').forEach((grp, j) => {
         const curSel = grp.querySelector('.cur');
