@@ -165,6 +165,7 @@ function setHardLock(button, locked) {
 }
 
 function selectPlanMode(mode) {
+  if (planMode !== mode) $('#status').textContent = '';
   planMode = mode;
   document.body.dataset.planMode = mode;
   $('#mobileModePicker').value = mode;
@@ -2012,6 +2013,7 @@ async function openExportDialog(useCustom = false) {
   if (stopRun || dialog.open) return;
   let chart;
   if (useCustom || planMode === 'custom') {
+    if (mobileLayout.matches) $('#status').textContent = '';
     try {
       chart = buildCustomChart();
       if ($('#customStatus')) $('#customStatus').textContent = '';
