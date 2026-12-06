@@ -103,12 +103,12 @@ function updateBase() {
 
 /* --- 招式输入 --- */
 const MOVE_DEFS = [
-  { k: 'm1', label: '技能 1', d: [7, 4, 3] },
+  { k: 'm1', label: '技能 1', d: [5, 5, 4] },
   { k: 'm2', label: '技能 2', d: [5, 5, 4] },
-  { k: 'm3', label: '技能 3', d: [6, 5, 3] },
-  { k: 'm4', label: '技能 4', d: [3, 3, 8] },
-  { k: 'm5', label: '技能 5', d: [4, 2, 8] },
-  { k: 'g',  label: '支援嘉宾', d: [8, 8, 3], guest: true },
+  { k: 'm3', label: '技能 3', d: [5, 5, 4] },
+  { k: 'm4', label: '技能 4', d: [5, 5, 4] },
+  { k: 'm5', label: '技能 5', d: [5, 5, 4] },
+  { k: 'g',  label: '支援嘉宾', d: [8, 6, 5], guest: true },
 ];
 function buildMoves() {
   const box = $('#movesBox');
@@ -128,17 +128,14 @@ function buildMoves() {
             <option value="">槽 ${i + 1} · 未录入</option>
             ${STAT_NAME.map((name, stat) => `<option value="${stat}">${name}</option>`).join('')}
           </select>
+          <select class="lock-target" aria-label="${m.label}槽位 ${i + 1} 锁定词条">
+            <option value="">槽 ${i + 1} · 自动</option>
+            ${STAT_NAME.map((name, stat) => `<option value="${stat}">${name}</option>`).join('')}
+          </select>
           <input type="number" class="pt" inputmode="numeric" value="${p}" min="0"${max == null ? '' : ` max="${max}"`} required aria-label="${m.label}槽位 ${i + 1} 点数">
           <button class="action hard" type="button" aria-label="${m.label}槽位 ${i + 1} 锁定" aria-pressed="false">🔓</button>
         </div>`).join('')}</div>
       <div class="sum"></div>
-      <details class="locks">
-        <summary>锁定词条</summary>
-        <div class="lock-grid">${m.d.map((_, i) => `<select aria-label="${m.label}槽位 ${i + 1} 锁定词条">
-          <option value="">槽 ${i + 1} · 自动</option>
-          ${STAT_NAME.map((name, stat) => `<option value="${stat}">${name}</option>`).join('')}
-        </select>`).join('')}</div>
-      </details>
       <button class="action mobile-only move-edit" type="button" aria-haspopup="dialog" aria-controls="edit-${m.k}" aria-label="${m.label}词条">词条</button>
       <dialog class="optimizer-sheet move-editor" closedby="any" id="edit-${m.k}" aria-labelledby="edit-title-${m.k}">
         <div class="sheet-head">
@@ -153,7 +150,7 @@ function buildMoves() {
       </dialog>`;
     box.appendChild(el);
     const inputs = el.querySelectorAll('.pt');
-    const locks = [...el.querySelectorAll('.locks select')];
+    const locks = [...el.querySelectorAll('.lock-target')];
     const currentStats = [...el.querySelectorAll('.cur')];
     const sumEl = el.querySelector('.sum');
     const upd = () => {
@@ -161,7 +158,6 @@ function buildMoves() {
       sumEl.textContent = sum + ' 点';
       sumEl.style.color = max != null && sum > max ? 'var(--warn)' : 'var(--ink3)';
       const n = locks.filter(sel => sel.value !== '').length;
-      el.querySelector('summary').textContent = n ? `锁定词条（${n}）` : '锁定词条';
       el.classList.toggle('has-fixed-stats', n > 0);
       el.classList.toggle('has-entered-stats', currentStats.some(sel => sel.value !== ''));
     };
@@ -189,21 +185,15 @@ function buildMoves() {
 function bindMoveEditor(move) {
   const editor = move.querySelector('.move-editor');
   const points = move.querySelector('.pts');
-  const locks = move.querySelector('.locks');
-  let wasExpanded;
   move.querySelector('.move-edit').addEventListener('click', () => {
     if (!mobileLayout.matches || editor.open) return;
     blurActiveField();
-    wasExpanded = locks.open;
-    if (planMode === 'fixed') locks.open = true;
-    editor.querySelector('.sheet-content').append(points, locks);
+    editor.querySelector('.sheet-content').append(points);
     editor.showModal();
   });
   editor.addEventListener('close', () => {
     if (editor.open) return;
     move.querySelector('.nm').after(points);
-    move.querySelector('.sum').after(locks);
-    locks.open = wasExpanded;
   });
   editor.querySelector('.sheet-foot').addEventListener('click', event => {
     const button = event.target.closest('[data-neighbor]');
@@ -337,7 +327,7 @@ function collect() {
     const pts = points.map(input => +input.value);
     const retake = planMode === 'retake';
     const cur = retake ? statValues(el, '.cur') : null;
-    const locks = retake ? hardLocks(el) : statValues(el, '.locks select');
+    const locks = retake ? hardLocks(el) : statValues(el, '.lock-target');
     const known = (retake ? cur : locks).filter(x => x != null);
     if (points.some(input => !input.validity.valid) || pts.some(value => !Number.isSafeInteger(value))) {
       throw new Error(`${def.label}的点数须为可精确表示的非负整数。`);
@@ -742,7 +732,7 @@ function configLink() {
   settings.objective = objective;
   const slots = [...document.querySelectorAll('.mv')].map(el => [
     [...el.querySelectorAll('.pt')].map(input => +input.value),
-    statValues(el, '.locks select'), statValues(el, '.cur'), hardLocks(el),
+    statValues(el, '.lock-target'), statValues(el, '.cur'), hardLocks(el),
   ]);
   const url = new URL(location.href);
   url.hash = new URLSearchParams({ cfg: JSON.stringify([2, curVariant.id, crMode, pieMode, settings, slots, planMode]) });
@@ -782,7 +772,7 @@ function restoreConfig(raw = new URLSearchParams(location.hash.slice(1)).get('cf
         const value = slot[0][j];
         if (Number.isSafeInteger(value) && value >= 0 && (!input.max || value <= +input.max)) input.value = value;
       });
-      el.querySelectorAll('.locks select').forEach((sel, j) => {
+      el.querySelectorAll('.lock-target').forEach((sel, j) => {
         const value = slot[1][j];
         if (value === null || STAT_IDS.includes(value)) sel.value = value ?? '';
       });
@@ -1410,18 +1400,46 @@ function sanitizeLoadoutGroup(group) {
   if (changed) group.slots = slots;
   return changed;
 }
+function guideSetsForVariant(variant) {
+  const exact = guides.movesetsByVariant[variant.id];
+  if (Array.isArray(exact) && exact.length) return exact;
+  return Object.values(guides.movesetsByVariant)
+    .flat()
+    .filter(set => {
+      const ids = new Set([...(set.slotOrder || []), ...(set.core || []), ...(set.flex || [])]);
+      return [...ids].some(id => guideMoves[id]?.ch === variant.ch);
+    });
+}
+function defaultLoadoutForVariant(variant) {
+  const api = window.SGMLoadoutDefaults;
+  if (!api?.createDefaultLoadout) return { slots: Array(5).fill(null), guest: null };
+  return api.createDefaultLoadout(variant, guideMoves, guideSetsForVariant(variant));
+}
+function blankDefaultGroup(group) {
+  return group && group.name === '搭配 1' && Array.isArray(group.slots) &&
+    group.slots.length === 5 && group.slots.every(id => !id) && !group.guest;
+}
 function ensureLoadout(variant) {
   let state = loadoutStore[variant.ch];
-  if (!state || !Array.isArray(state.groups) || !state.groups.length) {
-    const set = (guides.movesetsByVariant[variant.id] || [])[0];
-    const order = set?.slotOrder || (set ? [...(set.core || []), ...(set.flex || [])] : []);
-    const slots = Array.from({ length: 5 }, (_, i) =>
-      order[i] && guideMoves[order[i]] && guideMoves[order[i]].type !== 'GUEST' ? order[i] : null);
-    const guest = set?.guestId && guideMoves[set.guestId] ? set.guestId : null;
-    state = { active: 0, groups: [{ name: '搭配 1', slots, guest }] };
-    loadoutStore[variant.ch] = state;
-  }
   let dirty = false;
+  if (!state || !Array.isArray(state.groups) || !state.groups.length) {
+    state = { active: 0, version: 2, groups: [{ name: '搭配 1', ...defaultLoadoutForVariant(variant) }] };
+    loadoutStore[variant.ch] = state;
+    dirty = true;
+  } else if (state.groups.length === 1 && blankDefaultGroup(state.groups[0])) {
+    Object.assign(state.groups[0], defaultLoadoutForVariant(variant));
+    state.version = 2;
+    dirty = true;
+  } else if (!state.version) {
+    // Legacy auto-created groups predate guest defaults; keep user-picked
+    // slots but fill the missing guest instead of leaving the card incomplete.
+    const guest = defaultLoadoutForVariant(variant).guest;
+    for (const group of state.groups) {
+      if (!group.guest && guest) group.guest = guest;
+    }
+    state.version = 2;
+    dirty = true;
+  }
   for (const group of state.groups) dirty = sanitizeLoadoutGroup(group) || dirty;
   if (dirty) saveLoadouts();
   return state;
@@ -2547,7 +2565,7 @@ function snapshotCurrentBuild(name) {
     allowOverflow: $('#allowOverflow').checked,
     moves: [...document.querySelectorAll('.mv')].map(el => ({
       pts: [...el.querySelectorAll('.pt')].map(i => +i.value || 0),
-      locks: statValues(el, '.locks select'),
+      locks: statValues(el, '.lock-target'),
       cur: statValues(el, '.cur'),
       hard: hardLocks(el),
     })),
@@ -2579,7 +2597,7 @@ function applyBuildSnapshot(snap) {
       el.querySelectorAll('.pt').forEach((inp, j) => {
         if (Number.isSafeInteger(m.pts?.[j]) && m.pts[j] >= 0) inp.value = m.pts[j];
       });
-      el.querySelectorAll('.locks select').forEach((sel, j) => {
+      el.querySelectorAll('.lock-target').forEach((sel, j) => {
         sel.value = STAT_IDS.includes(m.locks?.[j]) ? m.locks[j] : '';
       });
       el.querySelectorAll('.slot-input').forEach((grp, j) => {

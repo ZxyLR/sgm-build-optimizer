@@ -47,7 +47,7 @@
     '距最优容差（%）': 'Tolerance from optimum (%)',
     '仅比较达标方案': 'Targets Only',
     '锁定词条后，该槽的词条和点数会保留。': 'Locking a stat preserves that slot’s stat and points.',
-    '填每个招式 3 条属性的强化点数（嘉宾总和 ≤ 19），点「锁定词条」可固定槽位。': 'Enter upgrade points for each move (Guest ≤ 19 total). Expand Lock Stats to fix slots.',
+    '每行选词条并填点数（嘉宾总和 ≤ 19）；选具体词条即锁定该格。': 'Choose a stat and points on each row (Guest ≤ 19 total). Picking a stat locks that slot.',
     '数值说明': 'Formula Notes',
     '优先堆满上限（可略溢出）；取消则严格不超上限。': 'Prioritize stat caps (allows slight overflow); uncheck to stay strictly under caps.',
     '死亡标记（暴伤 +50%）': 'Death Mark (+50% CD)',

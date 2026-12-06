@@ -78,7 +78,7 @@
     grid-area:1 / 2;gap:4px;grid-template-columns:repeat(3,minmax(0,1fr));
   }
   #movesBox .mv > .pts .slot-input{display:block}
-  #movesBox .mv > .pts :is(.cur,.hard),#movesBox .mv > .locks{display:none}
+  #movesBox .mv > .pts .slot-input :is(.cur,.lock-target,.hard){display:none}
   #movesBox .mv > .pts .pt{
     min-height:36px;padding:2px 3px;border-radius:7px;border:1px solid var(--n-rim);
     background:var(--n-seg-active);appearance:none;
@@ -187,10 +187,15 @@
   #modeSettings :is(#customExportBtn,#customWatermark){display:none}
   #modeSettings #customBar{margin:0}
 
-  #movesBox .move-editor .sheet-content > .pts{gap:7px}
-  #movesBox .move-editor .locks{padding:0;margin-top:8px}
-  #movesBox .move-editor .locks .lock-grid{grid-template-columns:1fr}
-  #movesBox .move-editor .locks select{min-height:38px}
+  #movesBox .move-editor .sheet-content > .pts{gap:8px}
+  #movesBox .move-editor .sheet-content > .pts .slot-input{
+    display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:8px;align-items:center;
+  }
+  #movesBox.retake-mode .move-editor .sheet-content > .pts .slot-input{
+    grid-template-columns:minmax(0,1fr) 64px 42px;
+  }
+  #movesBox .move-editor .sheet-content > .pts :is(.cur,.lock-target){min-height:44px}
+  #movesBox .move-editor .sheet-content > .pts .hard{height:44px}
   #movesBox .move-editor .sheet-foot{justify-content:space-between}
 
   #resultsSheet #out{display:flex!important;flex-direction:column;gap:7px;margin:0}
