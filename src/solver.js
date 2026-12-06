@@ -6,7 +6,6 @@ function createSolverEngine() {
   const GUARD_DIMENSIONS = Object.values(GUARD);
   const MODELED_STATS = 5;
   const EPSILON = 1e-7;
-  const MAX_FREE_CANDIDATES_PER_MOVE = 20_000;
 
   function linePercent(stat, points, guest) {
     if (guest) return 2 * (points + 1);
@@ -39,29 +38,13 @@ function createSolverEngine() {
     return { slots: edges.size, cycles, steps: edges.size + cycles };
   }
 
-  function combinations(size, count) {
-    let result = 1;
-    for (let i = 0; i < count; i++) result = result * (size - i) / (i + 1);
-    return result;
-  }
-
-  function genConfigs(move, pool, free, guest, active, metric, dimensions) {
+  function genConfigs(move, pool, guest, active, metric, dimensions) {
     const current = move.cur || [null, null, null];
     const locks = metric ? current.map((stat, i) => move.locks?.[i] ? stat : null)
       : move.locks || [null, null, null];
     const configs = new Map();
     const stats = [null, null, null];
     const points = move.pts.slice();
-    const unlocked = locks.flatMap((stat, i) => stat == null ? [i] : []);
-    const budget = unlocked.reduce((sum, i) => sum + points[i], 0);
-    if (free && unlocked.length > 1) {
-      const availableStats = pool.filter(stat => !locks.includes(stat)).length;
-      const statSets = combinations(availableStats, unlocked.length);
-      const distributions = combinations(budget + unlocked.length - 1, unlocked.length - 1);
-      if (statSets * distributions > MAX_FREE_CANDIDATES_PER_MOVE) {
-        throw new RangeError(`${move.label ?? '招式'}的自由分配组合过多，请减少强化点数、锁定词条或改用固定点数。`);
-      }
-    }
 
     function save() {
       const totals = Array(MODELED_STATS).fill(0);
@@ -76,23 +59,9 @@ function createSolverEngine() {
       if (!previous || cost < previous.cost) configs.set(key, { totals, arr, cost });
     }
 
-    function distribute(i, remaining) {
-      if (i === unlocked.length) {
-        if (!remaining) save();
-        return;
-      }
-      const slot = unlocked[i];
-      const start = i === unlocked.length - 1 ? remaining : 0;
-      for (let pts = start; pts <= remaining; pts++) {
-        points[slot] = pts;
-        distribute(i + 1, remaining - pts);
-      }
-    }
-
-    function assign(i, lastUnlocked = -1) {
+    function assign(i) {
       if (i === 3) {
-        if (free) distribute(0, budget);
-        else save();
+        save();
         return;
       }
       // An existing line remains an option even if it is excluded from the pool.
@@ -100,11 +69,9 @@ function createSolverEngine() {
         ? [...pool, current[i]] : pool;
       for (const stat of choices) {
         if (stats.slice(0, i).includes(stat)) continue;
-        const movable = locks[i] == null;
-        if (movable && (locks.includes(stat) || (free && stat <= lastUnlocked))) continue;
+        if (locks[i] == null && locks.includes(stat)) continue;
         stats[i] = stat;
-        // Free slots can exchange both stats and points, so visit one order per set.
-        assign(i + 1, movable ? stat : lastUnlocked);
+        assign(i + 1);
       }
     }
 
@@ -272,7 +239,7 @@ function createSolverEngine() {
         if (new Set(known).size !== known.length ||
             row.locks?.some((lock, slot) => lock && row.cur?.[slot] == null)) return [];
       }
-      return genConfigs(row, pool, !retake && opt.free, isGuest, active, metric, defense ? GUARD_DIMENSIONS : null);
+      return genConfigs(row, pool, isGuest, active, metric, defense ? GUARD_DIMENSIONS : null);
     });
     if (groups.some(group => !group.length)) return null;
 
@@ -661,7 +628,7 @@ function createSolverEngine() {
       : unconstrained);
     return {
       ...buildPlan(best), states, feasible: !!feasible, overflowFallback,
-      free: best !== unconstrained ? buildPlan(unconstrained) : null,
+      unconstrained: best !== unconstrained ? buildPlan(unconstrained) : null,
     };
   }
 

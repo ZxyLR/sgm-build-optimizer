@@ -10,8 +10,8 @@ const fmt = n => n.toLocaleString('zh-CN', {maximumFractionDigits: 0});
 const fmt1 = n => n.toLocaleString('zh-CN', {maximumFractionDigits: 1});
 
 let crMode = 'full', pieMode = 'full', planMode = 'fixed', objective = 'attack';
-const PLAN_MODES = ['fixed', 'free', 'retake', 'custom'];
-const PLAN_NAMES = { fixed: '固定点数', free: '自由分配', retake: '现有配装微调', custom: '完全自定义' };
+const PLAN_MODES = ['fixed', 'retake', 'custom'];
+const PLAN_NAMES = { fixed: '固定点数', retake: '现有配装微调', custom: '完全自定义' };
 let curVariant = null;
 
 // 本地存储需在首次 onVariantChange 前初始化，避免 TDZ 报错
@@ -289,7 +289,7 @@ function collect() {
     enemyDef, crTarget, pierceTarget, precision, deadeye, deathMark, moves, variant: curVariant.cn,
     enemyPierce: +$('#enemyPierce').value, enemyCR: +$('#enemyCR').value, enemyCD: +$('#enemyCD').value,
     defTarget: 0, resTarget: +$('#resTarget').value, useAccuracy, accTarget: +$('#accTarget').value,
-    useEB: $('#useEB').checked, mode: planMode, free: planMode === 'free', crStrict: $('#crStrict').checked, allowOverflow: $('#allowOverflow').checked,
+    useEB: $('#useEB').checked, mode: planMode, crStrict: $('#crStrict').checked, allowOverflow: $('#allowOverflow').checked,
     costMetric: $('#costMetric').value, keepGuest: $('#keepGuest').checked,
     requireRetakeTargets: defense || $('#requireRetakeTargets').checked,
     tolerance: +$('#retakeTolerance').value,
@@ -522,12 +522,11 @@ function render(r, c) {
       const style = changed ? ' diff-changed' : fill ? ' diff-fill' : retake ? ' diff-muted' : '';
       return { stat, text, style };
     });
-    const total = row.arr.reduce((sum, [, pts]) => sum + pts, 0);
-    const label = c.free ? `${row.label} · ${total} 点` : row.label;
+    const label = row.label;
     const cycles = retake ? retakeChanges(row.cur, row.arr).cycles : 0;
     const note = cycles ? `含互换 · 需中转 +${cycles} 步` : '';
     shareRows.push(`${label}　${chips.map(chip => chip.text).join(' / ')}${note ? `（${note}）` : ''}`);
-    el.innerHTML = `<div class="idx">${row.label}${c.free ? `<br>${total} 点` : ''}</div><div class="chips">${chips.map(({ stat, text, style }) =>
+    el.innerHTML = `<div class="idx">${row.label}</div><div class="chips">${chips.map(({ stat, text, style }) =>
       `<span class="chip${style}"><i style="background:${STAT_COLOR[stat]}"></i>${text}</span>`).join('')}${note ? `<span class="cycle-note">${note}</span>` : ''}</div>`;
     planBox.appendChild(el);
   }
@@ -563,8 +562,8 @@ function render(r, c) {
   if (!c.precision && c.crTarget > 0 && r.crPct < c.crTarget - crTolerance) {
     warns.push(`面板暴击率 ${fmt1(r.crPct)}%，低于 ${fmt1(c.crTarget)}% 的目标。`);
   }
-  if (r.free && r.free.damage > r.damage * 1.002) {
-    const diff = (r.free.damage / r.damage - 1) * 100;
+  if (r.unconstrained && r.unconstrained.damage > r.damage * 1.002) {
+    const diff = (r.unconstrained.damage / r.damage - 1) * 100;
     warns.push(`放开配装目标后，模型期望伤害可提升 ${fmt1(diff)}%。`);
   }
   $('#warnBox').innerHTML = warns.map(w => `<div class="warn">${w}</div>`).join('');
@@ -626,8 +625,8 @@ function renderDefense(r, c, rows) {
   ]) {
     if (target > 0 && actual < target - defTol) warns.push(`${name} ${fmt1(actual)}%，低于目标 ${fmt1(target)}%。`);
   }
-  if (r.free && r.free.ehp > r.ehp * 1.002) {
-    warns.push(`放开最低词条目标后，EHP 可再提升 ${fmt1((r.free.ehp / r.ehp - 1) * 100)}%。`);
+  if (r.unconstrained && r.unconstrained.ehp > r.ehp * 1.002) {
+    warns.push(`放开最低词条目标后，EHP 可再提升 ${fmt1((r.unconstrained.ehp / r.ehp - 1) * 100)}%。`);
   }
   $('#warnBox').innerHTML = warns.map(w => `<div class="warn">${w}</div>`).join('');
   $('#noteBox').textContent = `有效防御 ${fmt1(r.effectiveDef)}% · 对手有效暴击率 ${fmt1(r.effectiveCR)}% · 技能树防御 ${r.baseDef}% · ${c.allowOverflow === false ? '严格不溢出' : '允许溢出（优先满值）'}`;
@@ -675,7 +674,7 @@ function restoreConfig(raw = new URLSearchParams(location.hash.slice(1)).get('cf
     const modes = ['full', 'none', 'custom'];
     if (!variant || !modes.includes(cr) || !modes.includes(pie) || !settings || !Array.isArray(slots) ||
         (version === 2 && !PLAN_MODES.includes(mode))) throw new Error();
-    const restoredMode = version === 1 ? (settings.freeMode ? 'free' : 'fixed') : mode;
+    const restoredMode = version === 1 ? 'fixed' : mode;
     for (const field of SHARE_FIELDS) {
       const el = $('#' + field);
       const restoreDefault = DEFENSE_FIELDS.includes(field) || ATTACK_EFFECT_FIELDS.includes(field) || field === 'allowOverflow';

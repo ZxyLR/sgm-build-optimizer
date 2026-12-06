@@ -21,18 +21,7 @@ function exhaustive(moves, options, maxChanges = Infinity) {
   const pool = Array.from({ length: retake ? 13 : options.useEB ? 5 : 4 }, (_, i) => i);
   const rows = moves.map(move => {
     const stats = move.locks.map((lock, i) => retake ? (lock ? [move.cur[i]] : pool) : (lock === null ? pool : [lock]));
-    const points = [];
-    if (options.free) {
-      const sum = move.pts.reduce((a, b) => a + b, 0);
-      for (let a = 0; a <= sum; a++) {
-        for (let b = 0; b <= sum - a; b++) {
-          const allocation = [a, b, sum - a - b];
-          if (move.locks.every((lock, i) => lock === null || allocation[i] === move.pts[i])) points.push(allocation);
-        }
-      }
-    } else {
-      points.push(move.pts);
-    }
+    const points = [move.pts];
     const configs = [];
     for (const a of stats[0]) {
       for (const b of stats[1]) {
@@ -88,18 +77,6 @@ test('fixed mode finds the optimum when 51% piercing is needed to reach the 50% 
   equalDamage(result.damage, exhaustive(moves, { ...attack, requireTargets: true }));
 });
 
-test('free mode matches exhaustive allocation while preserving locked points', () => {
-  const moves = [
-    { pts: [1, 2, 1], locks: [null, 3, null] },
-    { pts: [2, 1, 1], locks: [null, null, null] },
-  ];
-  const options = { ...attack, mode: 'free', free: true, pierceTarget: 13, crTarget: 30 };
-  const result = solve(moves, null, options);
-  assert.equal(result.feasible, true);
-  assert.deepEqual(result.plan[0][1], [3, 2]);
-  equalDamage(result.damage, exhaustive(moves, { ...options, requireTargets: true }));
-});
-
 test('retake matches exhaustive damage at each change budget', () => {
   const moves = [
     { pts: [3, 1, 2], cur: [5, 3, 6], locks: [false, true, true] },
@@ -112,16 +89,6 @@ test('retake matches exhaustive damage at each change budget', () => {
   assert.ok(result.tiers.length > 1);
   result.tiers.forEach((tier, budget) => equalDamage(tier.damage, exhaustive(moves, options, budget)));
   equalDamage(result.tiers.at(-1).damage, exhaustive(moves, options));
-});
-
-test('large custom points only hit the free-mode limit when they create too many candidates', () => {
-  const moves = [{ pts: [1_000, 0, 0], locks: [null, null, null] }];
-  const options = { ...attack, mode: 'free', free: true };
-  assert.throws(() => solve(moves, null, options), /自由分配组合过多/);
-  assert.ok(solve(moves, null, attack).damage > 0);
-  const [move] = moves;
-  const result = solve([{ ...move, locks: [0, null, null] }], null, options);
-  assert.deepEqual(result.plan[0][0], [0, 1_000]);
 });
 
 test('attack effects override combat rates and mark only the critical part of expected damage', () => {
@@ -159,19 +126,6 @@ test('attack search matches exhaustive score with each effect and their combinat
       }
     }
   }
-});
-
-test('free mode optimizes critical and elemental bonuses together with all three effects', () => {
-  const moves = [
-    { pts: [3, 2, 1], locks: [null, null, null] },
-    { pts: [2, 1, 3], locks: [null, 2, null] },
-  ];
-  const effects = { precision: true, deadeye: true, deathMark: true };
-  const options = { ...attack, ...effects, mode: 'free', free: true, useEB: true };
-  equalDamage(solve(moves, null, options).damage, exhaustive(moves, options));
-
-  const defense = { ...attack, objective: 'defense', baseHp: 10_000 };
-  assert.deepEqual(solve(moves, null, { ...defense, ...effects }), solve(moves, null, defense));
 });
 
 test('allowOverflow: true prioritizes full 100% CR and 50% piercing; allowOverflow: false strictly prevents overflow', () => {
