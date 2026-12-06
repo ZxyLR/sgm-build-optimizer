@@ -49,6 +49,9 @@
   #mobileObjective{display:flex;align-items:center;min-width:0}
   #mobileObjective .seg{width:100%;margin:0;border-radius:10px}
   #movesPanel #modeSeg{margin:7px 0 4px;border-radius:10px}
+  #movesPanel .source-row{gap:5px;margin:4px 0 2px}
+  #movesPanel .source-label{font-size:11px}
+  #movesPanel .source-seg button{min-height:30px;padding:3px;font-size:11px;border-radius:8px}
   #movesPanel .seg button{
     min-width:0;min-height:35px;padding:4px;border-radius:8px;white-space:normal;
     font-size:12px;line-height:1.2;overflow-wrap:break-word;

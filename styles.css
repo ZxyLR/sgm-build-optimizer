@@ -146,6 +146,12 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
   background:var(--n-seg-active);color:var(--n-ink);font-weight:600;
   box-shadow:var(--n-seg-shadow);
 }
+.source-row{display:flex;align-items:center;gap:8px;min-width:0;margin:8px 0 2px}
+.source-row.hidden{display:none}
+.source-label{flex:none;font-size:12px;font-weight:600;color:var(--n-ink-2);white-space:nowrap}
+.source-seg{flex:1;min-width:0;margin:0;padding:2px;border-radius:10px}
+.source-seg button{min-height:30px;padding:3px 8px;font-size:12px;border-radius:8px}
+.source-hint{margin:3px 0 0;font-size:11.5px}
 .segwrap{margin-bottom:14px}
 .segwrap .lbl{font-size:13px;color:var(--n-ink-2);margin-bottom:6px;font-weight:600;display:flex;justify-content:space-between}
 .segwrap .lbl span.v{color:var(--n-tint);font-weight:600}

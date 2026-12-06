@@ -13,9 +13,9 @@ function blurActiveField() {
 const fmt = n => n.toLocaleString('zh-CN', {maximumFractionDigits: 0});
 const fmt1 = n => n.toLocaleString('zh-CN', {maximumFractionDigits: 1});
 
-let crMode = 'full', pieMode = 'full', planMode = 'fixed', objective = 'attack';
+let crMode = 'full', pieMode = 'full', planMode = 'fixed', planSource = 'scratch', objective = 'attack';
 const PLAN_MODES = ['fixed', 'retake', 'custom'];
-const PLAN_NAMES = { fixed: '固定点数', retake: '现有配装微调', custom: '完全自定义' };
+const PLAN_NAMES = { fixed: '最优配点', retake: '最优配点', custom: '完全自定义' };
 let curVariant = null;
 
 // 本地存储需在首次 onVariantChange 前初始化，避免 TDZ 报错
@@ -220,18 +220,48 @@ function setHardLock(button, locked) {
   button.title = locked ? '解除锁定' : '锁定当前词条';
 }
 
+function syncPlanSourceButtons() {
+  const value = planSource === 'existing' ? 'existing' : 'scratch';
+  document.querySelectorAll('#planSource button').forEach(button => {
+    const on = button.dataset.v === value;
+    button.classList.toggle('on', on);
+    button.setAttribute('aria-pressed', String(on));
+  });
+}
+
+function selectPlanSource(value) {
+  planSource = value === 'existing' ? 'existing' : 'scratch';
+  selectPlanMode(planMode === 'custom' ? 'custom' : 'fixed');
+}
+
 function selectPlanMode(mode) {
-  if (planMode !== mode) $('#status').textContent = '';
-  planMode = mode;
-  document.body.dataset.planMode = mode;
-  const retake = mode === 'retake';
-  const custom = mode === 'custom';
+  // 'retake' remains accepted for old links and saved builds, but the UI now
+  // exposes it as the “from current stats” starting point of one build mode.
+  if (mode === 'retake') {
+    planSource = 'existing';
+    mode = 'fixed';
+  }
+  const topMode = mode === 'custom' ? 'custom' : 'fixed';
+  const actual = topMode === 'custom' ? 'custom' : planSource === 'existing' ? 'retake' : 'fixed';
+  if (planMode !== actual) $('#status').textContent = '';
+  planMode = actual;
+  document.body.dataset.planMode = actual;
+  const retake = actual === 'retake';
+  const custom = actual === 'custom';
   $('#movesBox').classList.toggle('retake-mode', retake);
   $('#movesBox').classList.toggle('custom-mode', custom);
   $('#retakeOptions').classList.toggle('hidden', !retake);
+  $('#sourceHint')?.classList.toggle('hidden', !retake);
   $('#customBar').classList.toggle('hidden', !custom);
   $('#pointsHint').classList.toggle('hidden', retake || custom);
+  $('#buildSource')?.classList.toggle('hidden', custom);
   if ($('#customStatus')) $('#customStatus').textContent = '';
+  syncPlanSourceButtons();
+  document.querySelectorAll('#modeSeg button').forEach(button => {
+    const on = button.dataset.v === topMode;
+    button.classList.toggle('on', on);
+    button.setAttribute('aria-pressed', String(on));
+  });
 }
 
 /* --- 分段控件 --- */
@@ -273,6 +303,8 @@ function selectObjective(value) {
 }
 
 bindSeg('#modeSeg', selectPlanMode);
+bindSeg('#planSource', selectPlanSource);
+selectPlanMode('fixed');
 bindSeg('#objectiveSeg', selectObjective);
 bindSeg('#crSeg', v => {
   crMode = v;
@@ -726,8 +758,10 @@ function restoreConfig(raw = new URLSearchParams(location.hash.slice(1)).get('cf
     const variant = VARIANTS.find(v => v.id === id);
     const modes = ['full', 'none', 'custom'];
     const restoredMode = version === 1 || mode === 'free' ? 'fixed' : mode;
+    const restoredTopMode = restoredMode === 'custom' ? 'custom' : 'fixed';
     if (!variant || !modes.includes(cr) || !modes.includes(pie) || !settings || !Array.isArray(slots) ||
         !PLAN_MODES.includes(restoredMode)) throw new Error();
+    planSource = restoredMode === 'retake' ? 'existing' : 'scratch';
     for (const field of SHARE_FIELDS) {
       const el = $('#' + field);
       const restoreDefault = DEFENSE_FIELDS.includes(field) || ATTACK_EFFECT_FIELDS.includes(field) || field === 'allowOverflow';
@@ -764,7 +798,7 @@ function restoreConfig(raw = new URLSearchParams(location.hash.slice(1)).get('cf
     });
     const restoredObjective = settings.objective === 'defense' ? 'defense' : 'attack';
     $(`#objectiveSeg button[data-v="${restoredObjective}"]`).click();
-    $(`#modeSeg button[data-v="${restoredMode}"]`).click();
+    $(`#modeSeg button[data-v="${restoredTopMode}"]`).click();
     $(`#crSeg button[data-v="${cr}"]`).click();
     $(`#pieSeg button[data-v="${pie}"]`).click();
     updateBase();
@@ -2527,7 +2561,9 @@ function applyBuildSnapshot(snap) {
   }
   const savedMode = snap.mode === 'free' ? 'fixed' : snap.mode;
   if (PLAN_MODES.includes(savedMode)) {
-    $(`#modeSeg button[data-v="${savedMode}"]`)?.click();
+    planSource = savedMode === 'retake' ? 'existing' : 'scratch';
+    const topMode = savedMode === 'custom' ? 'custom' : 'fixed';
+    $(`#modeSeg button[data-v="${topMode}"]`)?.click();
   }
   if (typeof snap.tree === 'boolean') $('#tree').checked = snap.tree;
   if (typeof snap.noCrit === 'boolean') $('#noCrit').checked = snap.noCrit;
