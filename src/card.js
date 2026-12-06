@@ -9,7 +9,8 @@
   const GUEST_ICON_SIZE = 148;
   const PORTRAIT_ZOOM = 1.12;
   const FONT = '"Noto Sans SC","Noto Sans CJK SC","PingFang SC","Microsoft YaHei","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif';
-  const DEFAULT_WATERMARK = 'SGM Build Optimizer · zxylr.github.io';
+  const DEFAULT_WATERMARK_EN = 'SGM Build Optimizer · zxylr.github.io';
+  const DEFAULT_WATERMARK_ZH = 'SGM 招式配点优化器 · zxylr.github.io';
   const MAX_WATERMARK_CHARS = 28;
   const EXPORT_PRESETS = {
     preview: {
@@ -1534,9 +1535,10 @@
   }
 
   function normalizeWatermark(raw) {
-    if (typeof raw !== 'string') return DEFAULT_WATERMARK;
+    const fallback = isEN() ? DEFAULT_WATERMARK_EN : DEFAULT_WATERMARK_ZH;
+    if (typeof raw !== 'string') return fallback;
     const clean = raw.replace(/[\r\n\t]+/g, ' ').trim();
-    if (!clean) return DEFAULT_WATERMARK;
+    if (!clean || clean === DEFAULT_WATERMARK_EN || clean === DEFAULT_WATERMARK_ZH) return fallback;
     return Array.from(clean).slice(0, MAX_WATERMARK_CHARS).join('');
   }
 
