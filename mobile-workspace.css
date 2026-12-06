@@ -51,6 +51,7 @@
   #optimizerView .work-panel{
     grid-area:1 / 1;margin:0;align-self:stretch;min-height:0;
     overflow:auto;overscroll-behavior:contain;scroll-padding-block:8px;
+    -webkit-overflow-scrolling:touch;touch-action:pan-y;
   }
   .home-page .card{padding:10px;border-radius:15px}
   .work-panel h2,.work-panel .basebox .lbl{margin-bottom:6px}
@@ -117,6 +118,7 @@
   }
   #guideView > .card{
     grid-area:1 / 1;min-height:0;overflow:auto;overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;touch-action:pan-y;
   }
   .home-page .guide-view .guide-title{font-size:16px}
   .home-page .guide-heading{gap:5px;flex-wrap:wrap}

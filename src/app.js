@@ -156,6 +156,9 @@ function buildMoves() {
     el.addEventListener('change', upd);
     upd();
   }
+  const moveTabs = $('#moveTabs');
+  const selectedMoveTab = moveTabs?.querySelector('[role="tab"][aria-selected="true"]');
+  if (moveTabs && selectedMoveTab) activateMobileTab(moveTabs, selectedMoveTab.getAttribute('aria-controls'));
 }
 
 function setHardLock(button, locked) {
@@ -166,6 +169,7 @@ function setHardLock(button, locked) {
 
 function selectPlanMode(mode) {
   if (planMode !== mode) $('#status').textContent = '';
+  releaseFocus($('#movesPanel'), true);
   planMode = mode;
   document.body.dataset.planMode = mode;
   $('#mobileModePicker').value = mode;
@@ -205,6 +209,7 @@ function syncAttackEffects() {
 
 function selectObjective(value) {
   objective = value;
+  releaseFocus($('#conditionPanel'), true);
   document.body.dataset.objective = value;
   const defense = value === 'defense';
   if (defense && $('#conditionPanel').dataset.condition === 'combat') selectCondition('opponent');
@@ -953,9 +958,14 @@ function setActiveTab(list, active) {
 }
 
 function bindTabs(list, activate) {
+  if (!list) return;
   list.addEventListener('click', event => {
     const tab = event.target.closest('[role="tab"]');
-    if (tab) activate(tab);
+    if (!tab) return;
+    activate(tab);
+    // On touch screens Safari does not focus the tapped button, so move focus
+    // explicitly; this also dismisses the keyboard from a panel being hidden.
+    if (document.body.classList.contains('mobile-screen')) tab.focus({ preventScroll: true });
   });
   list.addEventListener('keydown', event => {
     const tabs = [...list.querySelectorAll('[role="tab"]')];
@@ -1021,11 +1031,23 @@ $('#siteNav').addEventListener('click', event => {
 });
 window.addEventListener('popstate', showLocationView);
 
+function releaseFocus(container, formOnly = false) {
+  const active = document.activeElement;
+  if (!container || !active || active === document.body || !container.contains(active)) return;
+  if (formOnly && !active.matches('input,select,textarea')) return;
+  if (typeof active.blur === 'function') active.blur();
+}
+
 function activateMobileTab(list, panelId) {
+  if (!list) return;
   for (const tab of list.querySelectorAll('[role="tab"]')) {
     const id = tab.getAttribute('aria-controls');
+    const panel = document.getElementById(id);
+    if (!panel) continue;
     const active = id === panelId;
-    document.getElementById(id).classList.toggle('mobile-inactive', !active);
+    // A panel that is about to be hidden must not keep the mobile keyboard open.
+    if (!active) releaseFocus(panel);
+    panel.classList.toggle('mobile-inactive', !active);
     tab.setAttribute('aria-selected', active);
     tab.tabIndex = active ? 0 : -1;
   }
@@ -1033,13 +1055,16 @@ function activateMobileTab(list, panelId) {
 
 function showWorkspacePanel(panelId, moveFocus = false) {
   const list = $('#workspaceTabs');
+  if (!list) return;
   document.body.dataset.workspace = panelId;
   activateMobileTab(list, panelId);
-  if (moveFocus) list.querySelector('[aria-selected="true"]').focus({ preventScroll: true });
+  const selected = list.querySelector('[aria-selected="true"]');
+  if (moveFocus && selected) selected.focus({ preventScroll: true });
 }
 
 function selectCondition(name) {
   const panel = $('#conditionPanel');
+  releaseFocus(panel, true);
   panel.dataset.condition = name;
   panel.scrollTop = 0;
   for (const button of $('#conditionTabs').children) {
@@ -1051,13 +1076,15 @@ function setupMobileWorkspace() {
   const tabs = $('#workspaceTabs');
   bindTabs(tabs, tab => showWorkspacePanel(tab.getAttribute('aria-controls')));
   showWorkspacePanel('fighterPanel');
-  const detailTabs = ['fighterTabs', 'moveTabs', 'resultTabs', 'guideTabs'].map(id => document.getElementById(id));
+  const detailTabs = ['fighterTabs', 'moveTabs', 'resultTabs', 'guideTabs']
+    .map(id => document.getElementById(id)).filter(Boolean);
   for (const list of detailTabs) {
     const activate = tab => activateMobileTab(list, tab.getAttribute('aria-controls'));
     bindTabs(list, activate);
-    activate(list.querySelector('[aria-selected="true"]'));
+    const selected = list.querySelector('[aria-selected="true"]');
+    if (selected) activate(selected);
   }
-  $('#conditionTabs').addEventListener('click', event => {
+  $('#conditionTabs')?.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (button) selectCondition(button.dataset.condition);
   });
@@ -1066,17 +1093,19 @@ function setupMobileWorkspace() {
   const rules = $('#optimizerView .rules');
   const adapt = () => {
     if (mobileLayout.matches) {
-      $('#mobileObjective').append(objectiveControl);
-      $('#moveOptions').append(rules);
+      if (objectiveControl && $('#mobileObjective')) $('#mobileObjective').append(objectiveControl);
+      if (rules && $('#moveOptions')) $('#moveOptions').append(rules);
     } else {
-      $('#homeTools').prepend(objectiveControl);
-      $('#movesPanel').after(rules);
+      if (objectiveControl && $('#homeTools')) $('#homeTools').prepend(objectiveControl);
+      if (rules && $('#movesPanel')) $('#movesPanel').after(rules);
     }
     document.body.classList.toggle('mobile-screen', mobileLayout.matches);
     updateVariantLabels();
     for (const list of [tabs, ...detailTabs]) {
+      if (!list) continue;
       for (const tab of list.querySelectorAll('[aria-controls]')) {
         const panel = document.getElementById(tab.getAttribute('aria-controls'));
+        if (!panel) continue;
         if (mobileLayout.matches) {
           panel.setAttribute('role', 'tabpanel');
           if (!tab.id) tab.id = panel.id + '-tab';
@@ -1090,8 +1119,8 @@ function setupMobileWorkspace() {
   };
   mobileLayout.addEventListener('change', adapt);
   adapt();
-  $('#mobileCustomExport').addEventListener('click', () => openExportDialog(true));
-  $('#mobileModePicker').addEventListener('change', event => {
+  $('#mobileCustomExport')?.addEventListener('click', () => openExportDialog(true));
+  $('#mobileModePicker')?.addEventListener('change', event => {
     $('#modeSeg').querySelector(`button[data-v="${event.target.value}"]`)?.click();
   });
 }
