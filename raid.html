@@ -57,9 +57,6 @@
     font-size:clamp(34px,4.4vw,58px); line-height:1.02; letter-spacing:-.045em; font-weight:800;
   }
   .raid-hero h2 em{font-style:normal; color:var(--raid-strong); white-space:nowrap}
-  .hero-lead{margin:16px 0 0; max-width:590px; color:var(--ink2); font-size:14px; line-height:1.8}
-  .hero-lead b{color:var(--ink); font-weight:650}
-  .hero-note{margin:12px 0 0; color:var(--ink3); font-size:11.5px; line-height:1.65}
 
   .hero-metrics{
     position:relative; z-index:1; display:grid; grid-template-columns:1fr; gap:0;
@@ -182,10 +179,9 @@
   .abilities p{margin:0; color:var(--ink2); font-size:13px; line-height:1.75}
   .abilities p b{color:var(--ink); font-weight:700}
   .boss-foot{
-    margin-top:auto; padding-top:15px; display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    margin-top:auto; padding-top:15px; display:flex; justify-content:flex-end; gap:12px; flex-wrap:wrap;
     color:var(--ink3); font-size:10.5px; line-height:1.6;
   }
-  .boss-foot .enemy{color:var(--elem-strong); font-weight:650}
   .boss-foot .dot-sep{opacity:.55; margin:0 5px}
 
   .raid-footer{
@@ -218,8 +214,6 @@
   @media(max-width:680px){
     .raid-head .head-tools .action{min-height:44px; padding:10px 12px; display:inline-flex; align-items:center}
     .raid-hero h2{font-size:clamp(31px,9vw,44px)}
-    .hero-lead{font-size:14px}
-    .hero-note{font-size:12px}
     .jump-bar{align-items:flex-start; flex-direction:column; gap:8px}
     .jump-list{width:100%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; overflow:visible}
     .jump-btn{min-height:44px; padding:8px 6px; font-size:13px; justify-content:center; min-width:0}
@@ -276,8 +270,6 @@
     <div class="hero-copy">
       <div class="hero-kicker" id="heroKicker"><span class="pulse"></span>RAID BOSS ARCHIVE · 游戏 9.0</div>
       <h2 id="heroTitle">三名团队副本首领</h2>
-      <p class="hero-lead" id="heroLead">这里是敌方首领档案：<b>600 ATK / 13,021 HP</b>，不进入普通 60 级配点列表。元素、固有能力与战斗机制分开列出。</p>
-      <p class="hero-note" id="heroNote">固有能力按数据表内各效果的最高档数值展示；实际战斗请以游戏内版本为准。</p>
     </div>
     <div class="hero-metrics" aria-label="Raid Boss 统计">
       <div class="hero-metric"><b>03</b><span id="metricBosses">收录首领</span></div>
@@ -296,7 +288,7 @@
   </main>
 
   <footer class="raid-footer">
-    <p id="sourceLine">数据来源：<a href="https://github.com/Krazete/sgm" target="_blank" rel="noopener">Krazete/sgm</a> · 官方简中 / 英文本地化文本。Raid Boss 数值为敌方面板，不用于玩家配点计算。</p>
+    <p id="sourceLine">数据来源：<a href="https://github.com/Krazete/sgm" target="_blank" rel="noopener">Krazete/sgm</a></p>
     <p id="updateLine">资料核对：2026-12-06 · 游戏 9.0</p>
     <p><a class="footer-top" href="#top" id="topLink">↑ 返回顶部</a></p>
   </footer>
@@ -323,15 +315,13 @@ const STR = {
     themeLight: '浅色模式',
     kicker: 'RAID BOSS ARCHIVE · 游戏 9.0',
     heroTitle: '三名团队副本首领',
-    heroLead: '这里是敌方首领档案：<b>600 ATK / 13,021 HP</b>，不进入普通 60 级配点列表。元素、固有能力与战斗机制分开列出。',
-    heroNote: '固有能力按数据表内各效果的最高档数值展示；实际战斗请以游戏内版本为准。',
     metricBosses: '收录首领',
     metricAtk: '敌方 ATK',
     metricHp: '敌方 HP',
     jump: '快速定位',
     loading: '正在读取首领档案…',
     loadFail: '档案读取失败：请通过站点地址访问（本地需启动 HTTP 服务），不要直接双击打开 HTML。',
-    source: '数据来源：<a href="https://github.com/Krazete/sgm" target="_blank" rel="noopener">Krazete/sgm</a> · 官方简中 / 英文本地化文本。Raid Boss 数值为敌方面板，不用于玩家配点计算。',
+    source: '数据来源：<a href="https://github.com/Krazete/sgm" target="_blank" rel="noopener">Krazete/sgm</a>',
     update: (v, d) => `资料核对：${d} · 游戏 ${v}`,
     top: '↑ 返回顶部',
     raid: 'Raid Boss',
@@ -339,7 +329,6 @@ const STR = {
     atk: 'ATK',
     hp: 'HP',
     signature: '固有能力',
-    enemy: '敌方数值 · 不参与 60 级配点',
     checked: '资料核对',
     element: '元素',
     abilityLabel: '固有能力 / SIGNATURE',
@@ -358,15 +347,13 @@ const STR = {
     themeLight: 'Light Mode',
     kicker: 'RAID BOSS ARCHIVE · GAME 9.0',
     heroTitle: 'Three raid bosses',
-    heroLead: 'Enemy profiles only: <b>600 ATK / 13,021 HP</b>. They are not part of the level-60 build pool. Element, signature ability and combat mechanics are listed separately.',
-    heroNote: 'Signature values show the highest tier in the data table; in-game values may vary by version.',
     metricBosses: 'bosses',
     metricAtk: 'enemy ATK',
     metricHp: 'enemy HP',
     jump: 'Jump to',
     loading: 'Loading boss files…',
     loadFail: 'Could not load the boss data. Open the site over HTTP (or run a local server); do not open the HTML file directly.',
-    source: 'Source: <a href="https://github.com/Krazete/sgm" target="_blank" rel="noopener">Krazete/sgm</a> · official Chinese / English localization. Raid Boss stats are enemy values, not player build values.',
+    source: 'Source: <a href="https://github.com/Krazete/sgm" target="_blank" rel="noopener">Krazete/sgm</a>',
     update: (v, d) => `Checked: ${d} · Game ${v}`,
     top: '↑ Back to top',
     raid: 'Raid Boss',
@@ -374,7 +361,6 @@ const STR = {
     atk: 'ATK',
     hp: 'HP',
     signature: 'Signature',
-    enemy: 'Enemy stats · not buildable at level 60',
     checked: 'Checked',
     element: 'Element',
     abilityLabel: 'SIGNATURE ABILITY',
@@ -427,8 +413,6 @@ function renderChrome() {
   $('#langLabel').textContent = EN ? '中文' : 'EN';
   $('#heroKicker').innerHTML = `<span class="pulse"></span>${esc(t.kicker)}`;
   $('#heroTitle').textContent = t.heroTitle;
-  $('#heroLead').innerHTML = t.heroLead;
-  $('#heroNote').textContent = t.heroNote;
   $('#metricBosses').textContent = t.metricBosses;
   $('#metricAtk').textContent = t.metricAtk;
   $('#metricHp').textContent = t.metricHp;
@@ -488,7 +472,6 @@ function bossCard(b) {
         </ol>
       </section>
       <div class="boss-foot">
-        <span class="enemy">${esc(t.enemy)}</span>
         <span>${esc(t.checked)} ${esc(DATA?.meta?.updatedAt || '2026-12-06')}<span class="dot-sep">·</span>${esc(t.signature)} 5</span>
       </div>
     </div>
