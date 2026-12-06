@@ -32,11 +32,44 @@
      the official localization registry below. */
   const UI_EN = {
     'SGM 招式配点优化器': 'SGM Build Optimizer',
+    '选角色、填招式点数，一键算最优词条': 'Pick a fighter, enter move points, get optimal stats',
+    '基础面板 · 无技能树': 'Base Stats · No Tree',
+    '基础面板 · 满技能树': 'Base Stats · Full Tree',
+    '基础面板 · 无爆分支': 'Base Stats · No Crit Branch',
+    '攻 +50% · 暴击 20% · 暴伤 35%': '+50% ATK · 20% CR · 35% CD',
+    '生命 +50% · 防御 +15%': '+50% HP · +15% DEF',
+    '不点暴击 · 攻 +34%': 'No Crit · +34% ATK',
+    '已存方案': 'Saved Builds',
+    '直接手动填词条与点数，免计算导出配装卡。': 'Enter stats and points manually to export a card directly.',
+    '重洗方式': 'Retake Cost',
+    '最少重洗步数': 'Fewest Steps',
+    '最少改动格数': 'Fewest Slots',
+    '距最优容差（%）': 'Tolerance from optimum (%)',
+    '仅比较达标方案': 'Targets Only',
+    '锁定词条后，该槽的词条和点数会保留。': 'Locking a stat preserves that slot’s stat and points.',
+    '填每个招式 3 条属性的强化点数（嘉宾总和 ≤ 19），点「锁定词条」可固定槽位。': 'Enter upgrade points for each move (Guest ≤ 19 total). Expand Lock Stats to fix slots.',
+    '数值说明': 'Formula Notes',
+    '优先堆满上限（可略溢出）；取消则严格不超上限。': 'Prioritize stat caps (allows slight overflow); uncheck to stay strictly under caps.',
+    '死亡标记（暴伤 +50%）': 'Death Mark (+50% CD)',
+    '（超 100% 按 100% 算伤害）': '(capped at 100% for damage)',
+    '（必须达到目标值）': '(must meet target)',
+    '对手防御 %': 'Enemy DEF %',
+    '不堆穿透时，对手防御全额减伤。': 'Without Piercing, enemy DEF applies in full.',
+    '属性克制': 'Elemental Advantage',
+    '（基础元素增益 +20%）': '(+20% Base Element Bonus)',
+    '（每层 +20%）': '(+20% each)',
+    '最低抗性填 0 表示不限，分配仍以有效生命值为目标。': 'Set minimum Resistance to 0 for no threshold. The solver still optimizes EHP.',
+    '缩略预览': 'Preview',
+    '高清版（约 3~5MB）': 'HD (~3–5 MB)',
+    '最高 1916×2052 · 目标 3～5 MB，可自动缩小。': 'Up to 1916×2052 · 3–5 MB target, scales down if needed.',
+    '2554×2736 · 极致清晰，胶片质感更强。': '2554×2736 · sharpest detail, richer film look.',
+    '面板已实时更新，可直接导出配装卡。': 'Stats updated live. Ready to export card.',
     '钻石 60 级 ·': 'Diamond Lv. 60 ·',
     '5 技能槽 + 支援嘉宾': '5 Move Slots + Guest',
     '· 支持固定点数、配装微调与完全自定义': '· Fixed points, retake tuning, and custom builds',
     '最佳输出': 'Best Offense',
     '最佳防御': 'Best Defense',
+    '输出': 'Offense',
     '深色模式': 'Dark Mode',
     '浅色模式': 'Light Mode',
     '配点优化器': 'Optimizer',
@@ -47,23 +80,26 @@
     '优化目标': 'Optimization Objective',
     '在 GitHub 上查看并 Star 项目': 'View and Star the project on GitHub',
     '页面视图': 'Page Views',
-    '配点工作区': 'Optimizer workspace',
     '攻略工作区': 'Guide workspace',
-    '选择技能槽': 'Select move slot',
-    '角色设置': 'Fighter settings',
     '条件分类': 'Battle settings',
-    '结果详情': 'Result details',
     '配点': 'Points',
-    '条件': 'Settings',
+    '设置': 'Settings',
     '结果': 'Results',
     '嘉宾': 'Guest',
-    '选项': 'Options',
     '属性目标': 'Targets',
     '对手': 'Opponent',
-    '总览': 'Overview',
-    '分配': 'Allocation',
-    '属性': 'Stats',
-    '分享': 'Share',
+    '强化点数': 'Upgrade Points',
+    '方案': 'Builds',
+    '配装设置': 'Build Settings',
+    '配装微调': 'Retake',
+    '对局与效果': 'Battle',
+    '模式选项': 'Mode Options',
+    '属性明细': 'Stat Breakdown',
+    '计算结果': 'Calculation Results',
+    '上一招': 'Previous',
+    '下一招': 'Next',
+    '完成': 'Done',
+    '词条': 'Stats',
     '配装方案': 'Saved builds',
     '激怒层数': 'Enrage stacks',
     '（每层 +20% 伤害）': ' (+20% damage per stack)',
@@ -608,6 +644,8 @@
     if ((m = core.match(/^局内 ATK ([\d,]+) · 期望伤害 ([\d,]+) \/ 次$/))) return `In-Battle ATK ${m[1]} · Expected Damage ${m[2]} / hit`;
     if ((m = core.match(/^有效防御 ([\d.]+)% · 对手有效暴击率 ([\d.]+)% · 技能树防御 ([\d.]+)% · (严格不溢出|允许溢出（优先满值）)$/))) return `Effective Defense ${m[1]}% · Enemy Effective Crit Rate ${m[2]}% · Skill Tree Defense ${m[3]}% · ${m[4] === '严格不溢出' ? 'Strict no overflow' : 'Allow overflow'}`;
     if ((m = core.match(/^锁定词条（(\d+)）$/))) return `Lock Stats (${m[1]})`;
+    if ((m = core.match(/^已存方案（(\d+)）$/))) return `Saved Builds (${m[1]})`;
+    if ((m = core.match(/^缩略预览 · (高清版|超清版)$/))) return `Preview · ${m[1] === '高清版' ? 'HD' : 'UHD'}`;
     if ((m = core.match(/^槽\s*(\d+)\s*·\s*(未录入|自动)$/))) return `Slot ${m[1]} · ${m[2] === '自动' ? 'Auto' : 'Empty'}`;
     if ((m = core.match(/^技能\s*(\d+)\s*·\s*空槽$/))) return `Move ${m[1]} · Empty slot`;
     if ((m = core.match(/^(.+?)槽位\s*(\d+)\s*当前词条$/))) return `${m[1]} slot ${m[2]} current stat`;
@@ -669,6 +707,8 @@
 
   function translateAttr(value) {
     if (lang !== 'en' || !value) return value;
+    const moveStats = value.match(/^(技能\s*\d+|支援嘉宾)词条$/);
+    if (moveStats) return `${translateText(moveStats[1])} stats`;
     const m = value.match(/^(技能|支援嘉宾)(?:\s*(\d+))?\s*槽位\s*(\d+)\s*(当前词条|点数|锁定词条|锁定)$/);
     if (m) {
       const move = m[1] === '技能' ? `Move${m[2] ? ` ${m[2]}` : ''}` : 'Guest';

@@ -10,21 +10,21 @@
 <title>SGM 招式配点优化器</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 7l7 4v6c0 5-3 7-7 8-4-1-7-3-7-8v-6z' fill='%23111113'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="./tokens.css?v=20261206-v22b">
-<link rel="stylesheet" href="./styles.css?v=20261206-v23">
-<link rel="stylesheet" href="./navigation.css?v=20261206-v23">
-<link rel="stylesheet" href="./mobile-workspace.css?v=20261206-v23">
+<link rel="stylesheet" href="./styles.css?v=20261206-v25">
+<link rel="stylesheet" href="./navigation.css?v=20261206-v25">
+<link rel="stylesheet" href="./mobile-workspace.css?v=20261206-v25">
 </head>
 <body class="home-page">
 <div class="wrap">
   <header class="compact-head">
     <div>
       <h1><span class="dot"></span>SGM 招式配点优化器</h1>
-      <div class="sub">钻石 60 级 · <b>5 技能槽 + 支援嘉宾</b> · 支持固定点数、配装微调与完全自定义</div>
+      <div class="sub">选角色、填招式点数，一键算最优词条</div>
     </div>
     <div class="head-tools" id="homeTools">
       <div class="seg" id="objectiveSeg" role="group" aria-label="优化目标">
-        <button type="button" data-v="attack" class="on" aria-pressed="true">最佳输出</button>
-        <button type="button" data-v="defense" aria-pressed="false">最佳防御</button>
+        <button type="button" data-v="attack" class="on" aria-pressed="true"><span class="wide-label">最佳输出</span><span class="mobile-only">输出</span></button>
+        <button type="button" data-v="defense" aria-pressed="false"><span class="wide-label">最佳防御</span><span class="mobile-only">防御</span></button>
       </div>
       <a class="action repo-link" href="https://github.com/ZxyLR/sgm-build-optimizer" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 上查看并 Star 项目">
         <svg class="repo-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
@@ -40,13 +40,8 @@
   </header>
 
   <nav class="site-nav" id="siteNav" data-page="optimizer" data-i18n-skip></nav>
-  <div class="mobile-only mobile-tabs" id="workspaceTabs" role="tablist" aria-label="配点工作区">
-    <button type="button" role="tab" aria-controls="fighterPanel" aria-selected="true">角色</button>
-    <button type="button" role="tab" aria-controls="movesPanel" aria-selected="false">配点</button>
-    <button type="button" role="tab" aria-controls="conditionPanel" aria-selected="false">条件</button>
-    <button type="button" role="tab" aria-controls="out" aria-selected="false">结果</button>
-  </div>
-  <section class="card shared-character" aria-label="角色与变体">
+  <template id="characterDock"></template>
+  <section class="card shared-character" id="sharedCharacter" aria-label="角色与变体">
         <div class="var-search">
           <label class="f" for="varSearch">快捷搜索</label>
           <input type="text" id="varSearch" placeholder="搜索角色或变体" autocomplete="off" aria-controls="varHits">
@@ -68,25 +63,21 @@
     <div class="optimizer-column">
       <section class="card work-panel" id="fighterPanel">
         <h2>角色属性 <span class="tag">钻石 60</span></h2>
-        <div class="mobile-only mobile-tabs" id="fighterTabs" role="tablist" aria-label="角色设置">
-          <button type="button" role="tab" aria-controls="fighterStats" aria-selected="true">角色属性</button>
-          <button type="button" role="tab" aria-controls="fighterPresets" aria-selected="false">配装方案</button>
-        </div>
         <div id="fighterStats">
           <div class="basebox">
-            <div class="lbl" id="baseLbl">基础属性（钻石 60 级 · 无技能树）</div>
+            <div class="lbl" id="baseLbl">基础面板 · 无技能树</div>
             <div class="statline">
               <div class="s"><div class="k">ATK 攻击</div><div class="v" id="baseAtkV">—</div></div>
               <div class="s"><div class="k">HP 生命</div><div class="v" id="baseHpV">—</div></div>
               <div class="s hidden" id="baseDefBox"><div class="k">DEF 防御</div><div class="v" id="baseDefV">—</div></div>
             </div>
           </div>
-          <label class="chk" id="treeChk"><input type="checkbox" id="tree" checked> <span>满技能树 <span id="treeDetails" style="color:var(--ink3);font-size:11.5px">（攻击 +50% · 暴击率 20% · 暴伤 35%）</span></span></label>
-          <label class="chk" id="noCritChk"><input type="checkbox" id="noCrit"> <span>无爆分支 <span style="color:var(--ink3);font-size:11.5px">（攻击 +34% · 暴击率 5% · 暴伤 20%）</span></span></label>
+          <label class="chk" id="treeChk"><input type="checkbox" id="tree" checked> <span>满技能树 <span id="treeDetails" style="color:var(--ink3);font-size:11.5px">攻 +50% · 暴击 20% · 暴伤 35%</span></span></label>
+          <label class="chk" id="noCritChk"><input type="checkbox" id="noCrit"> <span>无爆分支 <span style="color:var(--ink3);font-size:11.5px">不点暴击 · 攻 +34%</span></span></label>
         </div>
         <div id="fighterPresets">
           <div class="preset-bar" id="presetBar">
-            <select id="presetSel" aria-label="已保存配装方案"><option value="">本地配装方案（当前变体）</option></select>
+            <select id="presetSel" aria-label="已保存配装方案"><option value="">已存方案</option></select>
             <button type="button" class="action" id="presetSave">保存方案</button>
             <button type="button" class="action" id="presetDel" disabled>删除</button>
             <button type="button" class="action" id="presetExport" title="导出全部本地配装备份 JSON">备份</button>
@@ -98,29 +89,22 @@
       </section>
 
       <section class="card work-panel" id="movesPanel">
-        <h2>招式点数分布</h2>
+        <div class="mobile-only mobile-build-header">
+          <button class="profile-trigger" id="openFighter" type="button" aria-haspopup="dialog" aria-controls="fighterSheet">
+            <span class="profile-name"><strong id="mobileVariantName">变体</strong><small id="mobileFighterName">角色</small></span>
+            <span class="chevron" aria-hidden="true"></span>
+          </button>
+          <div id="mobileObjective"></div>
+        </div>
+        <h2 class="wide-label">招式点数分布</h2>
         <div class="seg" id="modeSeg" role="group" aria-label="配装模式">
           <button data-v="fixed" class="on" aria-pressed="true">固定点数</button>
-          <button data-v="retake" aria-pressed="false">现有配装微调</button>
-          <button data-v="custom" aria-pressed="false">完全自定义</button>
-        </div>
-        <select class="mobile-only" id="mobileModePicker" aria-label="配装模式">
-          <option value="fixed">固定点数</option>
-          <option value="retake">现有配装微调</option>
-          <option value="custom">完全自定义</option>
-        </select>
-        <div class="mobile-only mobile-tabs slot-tabs" id="moveTabs" role="tablist" aria-label="选择技能槽">
-          <button type="button" role="tab" aria-controls="move-m1" aria-selected="true" aria-label="技能 1">1</button>
-          <button type="button" role="tab" aria-controls="move-m2" aria-selected="false" aria-label="技能 2">2</button>
-          <button type="button" role="tab" aria-controls="move-m3" aria-selected="false" aria-label="技能 3">3</button>
-          <button type="button" role="tab" aria-controls="move-m4" aria-selected="false" aria-label="技能 4">4</button>
-          <button type="button" role="tab" aria-controls="move-m5" aria-selected="false" aria-label="技能 5">5</button>
-          <button type="button" role="tab" aria-controls="move-g" aria-selected="false">嘉宾</button>
-          <button type="button" role="tab" aria-controls="moveOptions" aria-selected="false">选项</button>
+          <button data-v="retake" aria-pressed="false"><span class="wide-label">现有配装微调</span><span class="mobile-only">配装微调</span></button>
+          <button data-v="custom" aria-pressed="false"><span class="wide-label">完全自定义</span><span class="mobile-only">自定义</span></button>
         </div>
         <div id="moveOptions">
           <div id="customBar" class="hidden">
-            <div class="note" style="margin:0 0 8px">手动设置每个技能槽的词条与点数，无需运行系统计算即可直接导出配装卡。</div>
+            <div class="note" style="margin:0 0 8px">直接手动填词条与点数，免计算导出配装卡。</div>
             <div class="actions" style="margin-top:0">
               <button type="button" class="action" id="customExportBtn">直接导出配装卡</button>
               <input type="text" id="customWatermark" class="wm-input" maxlength="28" placeholder="自定义水印（留空默认站点）" aria-label="自定义导出水印">
@@ -130,24 +114,28 @@
           </div>
           <div id="retakeOptions" class="hidden">
             <div class="row">
-              <div><label class="f" for="costMetric">改动成本</label>
-                <select id="costMetric"><option value="steps">最少重洗步数（含中转）</option><option value="slots">变动槽位数</option></select>
+              <div><label class="f" for="costMetric">重洗方式</label>
+                <select id="costMetric"><option value="steps">最少重洗步数</option><option value="slots">最少改动格数</option></select>
               </div>
-              <div><label class="f" for="retakeTolerance">距极限的容差（%）</label>
+              <div><label class="f" for="retakeTolerance">距最优容差（%）</label>
                 <input type="number" id="retakeTolerance" value="1" min="0" max="100" step="0.1" required>
               </div>
             </div>
             <label class="chk"><input type="checkbox" id="keepGuest"> 不动支援嘉宾</label>
-            <label class="chk" id="retakeTargetChoice"><input type="checkbox" id="requireRetakeTargets"> 阶梯仅比较达到配装目标的方案</label>
-            <div class="note" id="retakeModeHint">锁定的词条会随点数一起保留。勾选达标筛选时，右侧的严格暴击率条件也会生效。</div>
+            <label class="chk" id="retakeTargetChoice"><input type="checkbox" id="requireRetakeTargets"> 仅比较达标方案</label>
+            <div class="note">锁定词条后，该槽的词条和点数会保留。</div>
           </div>
-          <div class="note" id="pointsHint">每格对应一个词条槽。展开「锁定词条」可固定该格的属性和点数，也可用功能词条占位。普通招式可填写超过 14 点的自定义分布，支援嘉宾最多 19 点。</div>
+          <div class="note" id="pointsHint">填每个招式 3 条属性的强化点数（嘉宾总和 ≤ 19），点「锁定词条」可固定槽位。</div>
+        </div>
+        <div class="mobile-only points-heading">
+          <h2>强化点数</h2>
+          <button type="button" class="action" id="openResults" aria-haspopup="dialog" aria-controls="resultsSheet" disabled>结果</button>
         </div>
         <div class="moves" id="movesBox"></div>
       </section>
 
-      <details class="card rules">
-        <summary>计算口径</summary>
+      <details class="card rules" id="formulaNotes">
+        <summary>数值说明</summary>
         <div class="note" id="attackRules">
           <b>基础属性</b>按钻石 60 级计算。未点技能树时，暴击率为 5%，暴伤为 20%。<br>
           <b>招式词条</b>采用「初始值 + 强化点数 × 每点数值」。普通招式的攻击、生命%和暴击抗性起始 6%，其余百分比词条起始 3%，每点 +3%。支援嘉宾起始 2%，每点 +2%。<br>
@@ -167,25 +155,19 @@
 
     <!-- 右列 -->
     <div class="optimizer-column">
-      <section class="card work-panel" id="conditionPanel" data-condition="targets">
+      <section class="card work-panel" id="conditionPanel">
         <h2>目标参数</h2>
-        <div class="mobile-only" id="mobileObjective"></div>
-        <div class="mobile-only mobile-tabs" id="conditionTabs" role="group" aria-label="条件分类">
-          <button type="button" aria-pressed="true" data-condition="targets">属性目标</button>
-          <button type="button" aria-pressed="false" data-condition="opponent">对手</button>
-          <button type="button" aria-pressed="false" data-condition="combat">局内效果</button>
-        </div>
         <label class="chk allow-overflow" data-condition-part="targets">
           <input type="checkbox" id="allowOverflow" checked style="margin-top:2px">
           <span>允许属性溢出<span class="wide-label"><br>
-          <span style="color:var(--ink3);font-size:11.5px;font-weight:400">勾选时优先以达到满值为目标（如 100% 暴击率、50% 穿透、50% 防御、100% 暴击抗性）；取消勾选则严格不溢出属性上限。</span></span></span>
+          <span style="color:var(--ink3);font-size:11.5px;font-weight:400">优先堆满上限（可略溢出）；取消则严格不超上限。</span></span></span>
         </label>
         <div id="attackFields">
         <fieldset class="attack-effects" data-condition-part="combat">
           <legend>局内效果</legend>
           <label class="chk"><input type="checkbox" id="precision"> 精准（必定暴击）</label>
           <label class="chk"><input type="checkbox" id="deadeye"> 死亡之眼（无视防御）</label>
-          <label class="chk"><input type="checkbox" id="deathMark"> 死亡标记（暴击伤害 +50%）</label>
+          <label class="chk"><input type="checkbox" id="deathMark"> 死亡标记（暴伤 +50%）</label>
         </fieldset>
         <div class="segwrap" id="critTargetControls" data-condition-part="targets">
           <div class="lbl">暴击率目标 <span class="v" id="crHint">满 100%</span></div>
@@ -196,11 +178,11 @@
           </div>
           <div style="margin-top:7px" id="crCustWrap" class="hidden">
             <input type="number" id="crCust" value="50" min="0" max="200" step="1" class="cust" style="width:88px">
-            <span style="font-size:12px;color:var(--ink3)">%<span class="wide-label">（配装目标可超过 100%，伤害按最高 100% 暴击率计算）</span></span>
+            <span style="font-size:12px;color:var(--ink3)">%<span class="wide-label">（超 100% 按 100% 算伤害）</span></span>
           </div>
           <label class="chk" style="padding-bottom:0">
             <input type="checkbox" id="crStrict">
-            <span>严格达成暴击率 <span class="wide-label" style="color:var(--ink3);font-size:11.5px;font-weight:400">（有效方案的面板暴击率必须达到目标）</span></span>
+            <span>严格达成暴击率 <span class="wide-label" style="color:var(--ink3);font-size:11.5px;font-weight:400">（必须达到目标值）</span></span>
           </label>
         </div>
         <div id="pierceTargetControls">
@@ -213,23 +195,22 @@
           </div>
           <div style="margin-top:7px" id="pieCustWrap" class="hidden">
             <input type="number" id="pieCust" value="30" min="0" max="100" step="1" class="cust" style="width:88px">
-            <span style="font-size:12px;color:var(--ink3)">%<span class="wide-label"> （按比例削减对方防御）</span></span>
+            <span style="font-size:12px;color:var(--ink3)">%</span>
           </div>
         </div>
         <div data-condition-part="opponent">
-          <label class="f" for="enemyDef">对手防御 DEF（决定每点穿透的减伤收益）</label>
+          <label class="f" for="enemyDef">对手防御 %</label>
           <input type="number" id="enemyDef" value="50" min="0" max="50" step="1">
-          <div id="defHint" class="note hidden" style="margin-top:6px;color:var(--warn)">不堆穿透 ⇒ 对手防御按全额生效，伤害照扣。</div>
+          <div id="defHint" class="note hidden" style="margin-top:6px;color:var(--warn)">不堆穿透时，对手防御全额减伤。</div>
         </div>
         </div>
         <label class="chk combat-advantage" data-condition-part="combat">
           <input type="checkbox" id="useEB" style="margin-top:2px">
-          <span>属性克制 · 计入元素增益<br>
-          <span style="color:var(--ink3);font-size:11.5px;font-weight:400">克制时获得 20% 基础元素增益。</span></span>
+          <span>属性克制 <span class="wide-label" style="color:var(--ink3);font-size:11.5px;font-weight:400">（基础元素增益 +20%）</span></span>
         </label>
         <div class="row" data-condition-part="combat" style="margin-top:8px">
           <div><label class="f" for="combatAtk">局内 ATK% 加成</label><input type="number" id="combatAtk" min="0" max="1000" step="0.1" value="0"></div>
-          <div><label class="f" for="enrage">激怒层数<span class="wide-label">（每层 +20% 伤害）</span></label><input type="number" id="enrage" min="0" max="5" step="1" value="0"></div>
+          <div><label class="f" for="enrage">激怒层数<span class="wide-label">（每层 +20%）</span></label><input type="number" id="enrage" min="0" max="5" step="1" value="0"></div>
         </div>
         </div>
 
@@ -248,28 +229,25 @@
             <label class="f" for="accTarget">最低准度 %</label>
             <input type="number" id="accTarget" class="cust" min="1" max="50" value="50" required>
           </div>
-          <div class="note" data-condition-part="targets">最低目标填 0 时由求解器按 EHP 分配。Debuff 抗性和准度用于达标筛选。</div>
+          <div class="note" data-condition-part="targets">最低抗性填 0 表示不限，分配仍以有效生命值为目标。</div>
         </div>
       </section>
 
       <div id="workflowActions">
+        <button class="action mobile-only" type="button" id="openSettings" aria-haspopup="dialog" aria-controls="settingsSheet">设置</button>
         <button class="calcbtn" id="calcBtn">计算最优分配</button>
         <button class="calcbtn mobile-only" type="button" id="mobileCustomExport">导出配装卡</button>
         <div class="actions">
-          <button class="action" id="copyLink"><span class="wide-label">复制配置链接</span><span class="mobile-only">分享</span></button>
+          <button class="action" id="copyLink">复制配置链接</button>
           <button class="action hidden" id="cancelCalc">取消计算</button>
         </div>
+        <button class="action mobile-only" type="button" id="openPresets" aria-haspopup="dialog" aria-controls="presetsSheet">方案</button>
         <div id="status" class="note" role="status" aria-live="polite"></div>
       </div>
 
       <section class="card work-panel" id="out">
         <h2 id="outHeading"><span id="outTitle">最优分配</span> <span class="tag" id="outTag">—</span></h2>
         <p class="warn" id="resultNotice" role="status"></p>
-        <div class="mobile-only mobile-tabs" id="resultTabs" role="tablist" aria-label="结果详情">
-          <button type="button" role="tab" aria-controls="resultSummary" aria-selected="true">总览</button>
-          <button type="button" role="tab" aria-controls="resultAllocation" aria-selected="false">分配</button>
-          <button type="button" role="tab" aria-controls="resultStats" aria-selected="false">属性</button>
-        </div>
         <div id="resultAllocation">
           <div id="retakeResults" class="hidden">
             <div id="retakeSummary" class="retake-summary"></div>
@@ -278,7 +256,10 @@
           </div>
           <div class="plan" id="planBox"></div>
         </div>
-        <div id="resultStats"><div class="bars" id="barsBox"></div></div>
+        <details id="resultStats" open>
+          <summary class="mobile-only">属性明细</summary>
+          <div class="bars" id="barsBox"></div>
+        </details>
         <div id="resultSummary">
           <div class="dmgbox">
             <div><div class="k" id="primaryResultLabel">局内攻击 ATK</div><div class="v" id="dmgAtk">—</div></div>
@@ -286,7 +267,7 @@
           </div>
           <div id="warnBox"></div>
           <div class="note" id="noteBox"></div>
-          <div class="actions">
+          <div class="actions" id="resultActions">
             <button class="action" id="copyPlan">复制配装文本</button>
             <button class="action hidden" id="adoptPlan">采纳为当前配装</button>
             <button class="action" id="exportPng" disabled>导出配装卡</button>
@@ -326,6 +307,45 @@
   </div>
   </main>
 
+  <dialog class="optimizer-sheet" closedby="any" id="fighterSheet" aria-labelledby="fighterSheetTitle">
+    <div class="sheet-head">
+      <h2 id="fighterSheetTitle">角色与变体</h2>
+      <form method="dialog"><button class="action" type="submit">完成</button></form>
+    </div>
+    <div class="sheet-content" id="fighterSheetContent"></div>
+  </dialog>
+  <dialog class="optimizer-sheet" closedby="any" id="settingsSheet" aria-labelledby="settingsSheetTitle">
+    <div class="sheet-head">
+      <h2 id="settingsSheetTitle">配装设置</h2>
+      <form method="dialog"><button class="action" type="submit">完成</button></form>
+    </div>
+    <div class="sheet-content">
+      <div class="mobile-tabs" id="conditionTabs" role="group" aria-label="条件分类">
+        <button type="button" aria-pressed="true" data-condition="targets">属性目标</button>
+        <button type="button" aria-pressed="false" data-condition="battle">对局与效果</button>
+        <button type="button" aria-pressed="false" data-condition="mode">模式选项</button>
+      </div>
+      <div id="settingsSheetContent" data-condition="targets">
+        <div id="modeSettings"></div>
+      </div>
+    </div>
+  </dialog>
+  <dialog class="optimizer-sheet" closedby="any" id="presetsSheet" aria-labelledby="presetsSheetTitle">
+    <div class="sheet-head">
+      <h2 id="presetsSheetTitle">配装方案</h2>
+      <form method="dialog"><button class="action" type="submit">关闭</button></form>
+    </div>
+    <div class="sheet-content" id="presetsSheetContent"></div>
+  </dialog>
+  <dialog class="optimizer-sheet" closedby="any" id="resultsSheet" aria-labelledby="resultsSheetTitle">
+    <div class="sheet-head">
+      <h2 id="resultsSheetTitle">计算结果</h2>
+      <form method="dialog"><button class="action" type="submit">关闭</button></form>
+    </div>
+    <div class="sheet-content" id="resultsSheetContent"></div>
+    <div class="sheet-foot" id="resultsSheetActions"></div>
+  </dialog>
+
   <dialog id="iconDialog" aria-labelledby="iconTitle">
     <h2 id="iconTitle">图标来源</h2>
     <label class="f" for="iconBaseInput">图标目录（相对路径或 HTTPS）</label>
@@ -342,33 +362,35 @@
   <dialog id="exportDialog" aria-labelledby="exportTitle">
     <h2 id="exportTitle">导出配装卡</h2>
     <p class="note" id="exportHint" role="status"></p>
-    <div class="exp-preview-wrap" id="exportPreviewWrap">
-      <canvas id="exportPreviewCanvas" width="575" height="616" aria-label="配装卡缩略预览"></canvas>
-      <span class="note" id="exportPreviewNote" style="margin:0">实时缩略预览（导出时按所选画质渲染）</span>
-    </div>
-    <div class="exp-sec">
-      <h3>技能搭配</h3>
-      <div class="exp-current" id="exportGroups" aria-live="polite"></div>
-      <label class="chk" id="exportFillOption" hidden>
-        <input type="checkbox" id="exportFillRecommended">补齐推荐技能
-      </label>
-    </div>
-    <div class="exp-sec">
-      <h3>自定义水印</h3>
-      <div class="exp-wm-row">
-        <input type="text" id="dialogWatermark" class="wm-input" maxlength="28" placeholder="自定义水印（留空默认站点）" aria-label="弹窗自定义导出水印">
+    <div class="exp-layout">
+      <div class="exp-preview-wrap" id="exportPreviewWrap">
+        <canvas id="exportPreviewCanvas" width="575" height="616" aria-label="配装卡缩略预览"></canvas>
+        <span class="note" id="exportPreviewNote" style="margin:0">缩略预览</span>
       </div>
-    </div>
-    <div class="exp-sec">
-      <h3>画质与胶片感</h3>
-      <div class="seg" id="exportQualitySeg">
-        <button type="button" data-q="hd" class="on">高清版（3~5MB 目标）</button>
-        <button type="button" data-q="uhd">超清版（极致清晰）</button>
+      <div class="exp-sec">
+        <h3>技能搭配</h3>
+        <div class="exp-current" id="exportGroups" aria-live="polite"></div>
+        <label class="chk" id="exportFillOption" hidden>
+          <input type="checkbox" id="exportFillRecommended">补齐推荐技能
+        </label>
       </div>
-      <p class="note" id="exportQualityDesc" style="margin:6px 0 0">最高 1916×2052 · 超过 5 MB 自动微缩，目标 3～5 MB。</p>
+      <div class="exp-sec">
+        <h3>自定义水印</h3>
+        <div class="exp-wm-row">
+          <input type="text" id="dialogWatermark" class="wm-input" maxlength="28" placeholder="自定义水印（留空默认站点）" aria-label="弹窗自定义导出水印">
+        </div>
+      </div>
+      <div class="exp-sec">
+        <h3>画质与胶片感</h3>
+        <div class="seg" id="exportQualitySeg">
+          <button type="button" data-q="hd" class="on">高清版（约 3~5MB）</button>
+          <button type="button" data-q="uhd">超清版（极致清晰）</button>
+        </div>
+        <p class="note" id="exportQualityDesc" style="margin:6px 0 0">最高 1916×2052 · 目标 3～5 MB，可自动缩小。</p>
+      </div>
     </div>
     <div class="exp-actions">
-      <form method="dialog"><button class="action">取消</button></form>
+      <form method="dialog"><button class="action" autofocus>取消</button></form>
       <button type="button" class="action" id="exportCopy">复制图片</button>
       <button type="button" class="action" id="exportGo">生成 PNG</button>
     </div>
@@ -378,10 +400,10 @@
 <script src="./src/solver.js?v=20261206-v24"></script>
 <script src="./src/card-model.js?v=20261206-v20b"></script>
 <script src="./data/variants.js"></script>
-<script src="./src/i18n.js?v=20261206-v24"></script>
+<script src="./src/i18n.js?v=20261206-v25"></script>
 <script src="./src/card.js?v=20261206-v22b"></script>
 <script src="./src/site-nav.js?v=20261206-v23"></script>
-<script src="./src/app.js?v=20261206-v24"></script>
+<script src="./src/app.js?v=20261206-v25"></script>
 </body>
 </html>
 

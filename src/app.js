@@ -55,6 +55,8 @@ function onVariantChange() {
   const id = $('#varSel').value;
   const changed = curVariant?.id !== id;
   curVariant = VARIANTS.find(v => v.id === id);
+  $('#mobileVariantName').textContent = SGM_I18N.variantName(curVariant);
+  $('#mobileFighterName').textContent = curVariant ? SGM_I18N.charName(curVariant.ch) : '';
   try { sessionStorage.setItem('sgm_last_variant', id); } catch {}
   updateBase();
   if (changed) {
@@ -80,12 +82,12 @@ function updateBase() {
   $('#baseDefV').textContent = tree ? '15%' : '0%';
   $('#baseDefBox').classList.toggle('hidden', !defense);
   $('#treeDetails').textContent = defense
-    ? '（基础生命 +50% · 防御 +15%）' : '（攻击 +50% · 暴击率 20% · 暴伤 35%）';
+    ? '生命 +50% · 防御 +15%' : '攻 +50% · 暴击 20% · 暴伤 35%';
   $('#baseLbl').textContent = defense
-    ? `基础属性（钻石 60 级 · ${tree ? '满技能树' : '无技能树'}）`
+    ? `基础面板 · ${tree ? '满技能树' : '无技能树'}`
     : !tree
-    ? '基础属性（钻石 60 级 · 无技能树）'
-    : (noCrit ? '基础属性（钻石 60 级 · 满技能树 · 无爆分支，攻击 +34%）' : '基础属性（钻石 60 级 · 满技能树 +50%）');
+    ? '基础面板 · 无技能树'
+    : (noCrit ? '基础面板 · 无爆分支' : '基础面板 · 满技能树');
   $('#noCritChk').classList.toggle('hidden', defense);
   $('#noCritChk').style.opacity = tree ? 1 : .35;
   $('#noCrit').disabled = !tree;
@@ -109,14 +111,16 @@ function buildMoves() {
     el.id = 'move-' + m.k;
     const max = m.guest ? 19 : null;
     el.innerHTML = `
-      <label class="nm">${m.guest ? '<input type="checkbox" id="guestOn" checked style="width:14px;height:14px;accent-color:#e8890c;vertical-align:-2px;margin-right:3px">' : ''}${m.label}</label>
+      <label class="nm">${m.guest
+        ? '<input type="checkbox" id="guestOn" checked aria-label="支援嘉宾"><span class="wide-label">支援嘉宾</span><span class="mobile-only">嘉宾</span>'
+        : m.label}</label>
       <div class="pts">${m.d.map((p, i) => `
         <div class="slot-input">
           <select class="cur" aria-label="${m.label}槽位 ${i + 1} 当前词条">
             <option value="">槽 ${i + 1} · 未录入</option>
             ${STAT_NAME.map((name, stat) => `<option value="${stat}">${name}</option>`).join('')}
           </select>
-          <input type="number" class="pt" value="${p}" min="0"${max == null ? '' : ` max="${max}"`} required aria-label="${m.label}槽位 ${i + 1} 点数">
+          <input type="number" class="pt" inputmode="numeric" value="${p}" min="0"${max == null ? '' : ` max="${max}"`} required aria-label="${m.label}槽位 ${i + 1} 点数">
           <button class="action hard" type="button" aria-label="${m.label}槽位 ${i + 1} 锁定" aria-pressed="false">🔓</button>
         </div>`).join('')}</div>
       <div class="sum"></div>
@@ -126,10 +130,23 @@ function buildMoves() {
           <option value="">槽 ${i + 1} · 自动</option>
           ${STAT_NAME.map((name, stat) => `<option value="${stat}">${name}</option>`).join('')}
         </select>`).join('')}</div>
-      </details>`;
+      </details>
+      <button class="action mobile-only move-edit" type="button" aria-haspopup="dialog" aria-controls="edit-${m.k}" aria-label="${m.label}词条">词条</button>
+      <dialog class="optimizer-sheet move-editor" closedby="any" id="edit-${m.k}" aria-labelledby="edit-title-${m.k}">
+        <div class="sheet-head">
+          <h2 id="edit-title-${m.k}">${m.label}</h2>
+          <form method="dialog"><button class="action" type="submit">完成</button></form>
+        </div>
+        <div class="sheet-content"></div>
+        <div class="sheet-foot">
+          <button type="button" class="action" data-neighbor="previous"${m.k === 'm1' ? ' disabled' : ''}>上一招</button>
+          <button type="button" class="action" data-neighbor="next"${m.guest ? ' disabled' : ''}>下一招</button>
+        </div>
+      </dialog>`;
     box.appendChild(el);
     const inputs = el.querySelectorAll('.pt');
     const locks = [...el.querySelectorAll('.locks select')];
+    const currentStats = [...el.querySelectorAll('.cur')];
     const sumEl = el.querySelector('.sum');
     const upd = () => {
       const sum = [...inputs].reduce((a, i) => a + (+i.value || 0), 0);
@@ -137,6 +154,8 @@ function buildMoves() {
       sumEl.style.color = max != null && sum > max ? 'var(--warn)' : 'var(--ink3)';
       const n = locks.filter(sel => sel.value !== '').length;
       el.querySelector('summary').textContent = n ? `锁定词条（${n}）` : '锁定词条';
+      el.classList.toggle('has-fixed-stats', n > 0);
+      el.classList.toggle('has-entered-stats', currentStats.some(sel => sel.value !== ''));
     };
     const slots = [...el.querySelectorAll('.slot-input')];
     for (const slot of slots) {
@@ -155,7 +174,35 @@ function buildMoves() {
     el.addEventListener('input', upd);
     el.addEventListener('change', upd);
     upd();
+    bindMoveEditor(el);
   }
+}
+
+function bindMoveEditor(move) {
+  const editor = move.querySelector('.move-editor');
+  const points = move.querySelector('.pts');
+  const locks = move.querySelector('.locks');
+  let wasExpanded;
+  move.querySelector('.move-edit').addEventListener('click', () => {
+    if (!mobileLayout.matches || editor.open) return;
+    wasExpanded = locks.open;
+    if (planMode === 'fixed') locks.open = true;
+    editor.querySelector('.sheet-content').append(points, locks);
+    editor.showModal();
+  });
+  editor.addEventListener('close', () => {
+    if (editor.open) return;
+    move.querySelector('.nm').after(points);
+    move.querySelector('.sum').after(locks);
+    locks.open = wasExpanded;
+  });
+  editor.querySelector('.sheet-foot').addEventListener('click', event => {
+    const button = event.target.closest('[data-neighbor]');
+    if (!button || button.disabled) return;
+    const neighbor = button.dataset.neighbor === 'next' ? move.nextElementSibling : move.previousElementSibling;
+    editor.close();
+    neighbor?.querySelector('.move-edit').click();
+  });
 }
 
 function setHardLock(button, locked) {
@@ -168,7 +215,6 @@ function selectPlanMode(mode) {
   if (planMode !== mode) $('#status').textContent = '';
   planMode = mode;
   document.body.dataset.planMode = mode;
-  $('#mobileModePicker').value = mode;
   const retake = mode === 'retake';
   const custom = mode === 'custom';
   $('#movesBox').classList.toggle('retake-mode', retake);
@@ -205,17 +251,12 @@ function syncAttackEffects() {
 
 function selectObjective(value) {
   objective = value;
-  document.body.dataset.objective = value;
   const defense = value === 'defense';
-  if (defense && $('#conditionPanel').dataset.condition === 'combat') selectCondition('opponent');
   $('#attackFields').classList.toggle('hidden', defense);
   $('#attackRules').classList.toggle('hidden', defense);
   $('#defenseFields').classList.toggle('hidden', !defense);
   $('#defenseRules').classList.toggle('hidden', !defense);
   $('#retakeTargetChoice').classList.toggle('hidden', defense);
-  $('#retakeModeHint').textContent = defense
-    ? '每档保留点数和硬锁，按右侧防御目标筛选。现状始终可对照。'
-    : '锁定的词条会随点数一起保留。勾选达标筛选时，右侧的严格暴击率条件也会生效。';
   updateBase();
   syncAccuracy();
   syncAttackEffects();
@@ -366,9 +407,9 @@ function run() {
       $('#adoptPlan').classList.add('hidden');
       render(result, c);
     } else status.textContent = error || '没有符合槽位约束的配装。';
-    if (result && mobileLayout.matches && !$('#optimizerView').hidden) {
-      showWorkspacePanel('out', true);
-      activateMobileTab($('#resultTabs'), result.baseline ? 'resultAllocation' : 'resultSummary');
+    if (result && mobileLayout.matches && !$('#optimizerView').hidden && !document.querySelector('dialog[open]')) {
+      $('#openResults').focus({ preventScroll: true });
+      $('#resultsSheet').showModal();
     }
   }
 
@@ -495,6 +536,7 @@ function render(r, c) {
   $('#copyPlan').disabled = false;
   $('#adoptPlan').disabled = false;
   $('#exportPng').disabled = false;
+  $('#openResults').disabled = false;
   lastChart = { r, c, variant: curVariant };
   $('#ladder').inert = false;
   const retake = c.mode === 'retake';
@@ -672,9 +714,9 @@ function restoreConfig(raw = new URLSearchParams(location.hash.slice(1)).get('cf
     const [version, id, cr, pie, settings, slots, mode] = cfg;
     const variant = VARIANTS.find(v => v.id === id);
     const modes = ['full', 'none', 'custom'];
+    const restoredMode = version === 1 || mode === 'free' ? 'fixed' : mode;
     if (!variant || !modes.includes(cr) || !modes.includes(pie) || !settings || !Array.isArray(slots) ||
-        (version === 2 && !PLAN_MODES.includes(mode))) throw new Error();
-    const restoredMode = version === 1 ? 'fixed' : mode;
+        !PLAN_MODES.includes(restoredMode)) throw new Error();
     for (const field of SHARE_FIELDS) {
       const el = $('#' + field);
       const restoreDefault = DEFENSE_FIELDS.includes(field) || ATTACK_EFFECT_FIELDS.includes(field) || field === 'allowOverflow';
@@ -975,7 +1017,7 @@ function bindTabs(list, activate) {
   });
 }
 
-const mobileLayout = matchMedia('(max-width: 768px)');
+const mobileLayout = matchMedia('(max-width: 768px), (max-width: 950px) and (max-height: 540px) and (pointer: coarse)');
 const NAV_DRAFT_KEY = 'sgm_nav_draft';
 
 function updateVariantLabels() {
@@ -1000,6 +1042,8 @@ function showView(tab, updateHistory = true) {
   $('#siteNav').dataset.page = page;
   $('#optimizerView').hidden = guide;
   $('#guideView').hidden = !guide;
+  if (guide) document.querySelectorAll('.optimizer-sheet[open]').forEach(sheet => sheet.close());
+  placeCharacterPicker();
   if (guide && guideStatus === 'idle') loadGuides();
   if (guide && guideNeedsRender) renderGuide();
 }
@@ -1021,79 +1065,77 @@ $('#siteNav').addEventListener('click', event => {
 });
 window.addEventListener('popstate', showLocationView);
 
-function activateMobileTab(list, panelId) {
-  for (const tab of list.querySelectorAll('[role="tab"]')) {
-    const id = tab.getAttribute('aria-controls');
-    const active = id === panelId;
-    document.getElementById(id).classList.toggle('mobile-inactive', !active);
-    tab.setAttribute('aria-selected', active);
-    tab.tabIndex = active ? 0 : -1;
-  }
-}
-
-function showWorkspacePanel(panelId, moveFocus = false) {
-  const list = $('#workspaceTabs');
-  document.body.dataset.workspace = panelId;
-  activateMobileTab(list, panelId);
-  if (moveFocus) list.querySelector('[aria-selected="true"]').focus({ preventScroll: true });
-}
-
-function selectCondition(name) {
-  const panel = $('#conditionPanel');
-  panel.dataset.condition = name;
-  panel.scrollTop = 0;
-  for (const button of $('#conditionTabs').children) {
-    button.setAttribute('aria-pressed', button.dataset.condition === name);
+function placeCharacterPicker() {
+  const picker = $('#sharedCharacter');
+  if (mobileLayout.matches && document.body.dataset.page !== 'guide') {
+    $('#fighterSheetContent').prepend(picker);
+  } else {
+    $('#characterDock').after(picker);
   }
 }
 
 function setupMobileWorkspace() {
-  const tabs = $('#workspaceTabs');
-  bindTabs(tabs, tab => showWorkspacePanel(tab.getAttribute('aria-controls')));
-  showWorkspacePanel('fighterPanel');
-  const detailTabs = ['fighterTabs', 'moveTabs', 'resultTabs', 'guideTabs'].map(id => document.getElementById(id));
-  for (const list of detailTabs) {
-    const activate = tab => activateMobileTab(list, tab.getAttribute('aria-controls'));
-    bindTabs(list, activate);
-    activate(list.querySelector('[aria-selected="true"]'));
-  }
-  $('#conditionTabs').addEventListener('click', event => {
+  const guideTabs = $('#guideTabs');
+  const selectGuideTab = active => {
+    setActiveTab(guideTabs, active);
+    for (const tab of guideTabs.querySelectorAll('[role="tab"]')) {
+      document.getElementById(tab.getAttribute('aria-controls')).classList.toggle('mobile-inactive', tab !== active);
+    }
+  };
+  bindTabs(guideTabs, selectGuideTab);
+  selectGuideTab(guideTabs.querySelector('[aria-selected="true"]'));
+
+  const conditionTabs = $('#conditionTabs');
+  conditionTabs.addEventListener('click', event => {
     const button = event.target.closest('button');
-    if (button) selectCondition(button.dataset.condition);
+    if (!button) return;
+    $('#settingsSheetContent').dataset.condition = button.dataset.condition;
+    for (const tab of conditionTabs.children) tab.setAttribute('aria-pressed', tab === button);
+    conditionTabs.parentElement.scrollTop = 0;
   });
 
-  const objectiveControl = $('#objectiveSeg');
-  const rules = $('#optimizerView .rules');
+  // Keep one set of form controls as the viewport switches between columns and sheets.
+  const mounts = [
+    ['#objectiveSeg', '#mobileObjective'],
+    ['#fighterStats', '#fighterSheetContent'],
+    ['#fighterPresets', '#presetsSheetContent'],
+    ['#copyLink', '#presetsSheetContent'],
+    ['#conditionPanel', '#settingsSheetContent'],
+    ['#moveOptions', '#modeSettings'],
+    ['#formulaNotes', '#modeSettings'],
+    ['#out', '#resultsSheetContent'],
+    ['#resultActions', '#resultsSheetActions'],
+  ].map(([selector, destination]) => {
+    const node = $(selector);
+    const anchor = document.createComment(node.id);
+    node.before(anchor);
+    return { node, anchor, slot: $(destination) };
+  });
   const adapt = () => {
-    if (mobileLayout.matches) {
-      $('#mobileObjective').append(objectiveControl);
-      $('#moveOptions').append(rules);
-    } else {
-      $('#homeTools').prepend(objectiveControl);
-      $('#movesPanel').after(rules);
+    const mobile = mobileLayout.matches;
+    if (!mobile) document.querySelectorAll('.optimizer-sheet[open]').forEach(sheet => sheet.close());
+    document.body.classList.toggle('mobile-screen', mobile);
+    for (const { node, anchor, slot } of mounts) {
+      if (mobile) slot.append(node);
+      else anchor.after(node);
     }
-    document.body.classList.toggle('mobile-screen', mobileLayout.matches);
+    placeCharacterPicker();
     updateVariantLabels();
-    for (const list of [tabs, ...detailTabs]) {
-      for (const tab of list.querySelectorAll('[aria-controls]')) {
-        const panel = document.getElementById(tab.getAttribute('aria-controls'));
-        if (mobileLayout.matches) {
-          panel.setAttribute('role', 'tabpanel');
-          if (!tab.id) tab.id = panel.id + '-tab';
-          if (!panel.hasAttribute('aria-labelledby')) panel.setAttribute('aria-labelledby', tab.id);
-        } else {
-          panel.removeAttribute('role');
-          if (panel.getAttribute('aria-labelledby') === tab.id) panel.removeAttribute('aria-labelledby');
-        }
-      }
+    $('#resultStats').open = !mobile;
+    for (const tab of guideTabs.querySelectorAll('[role="tab"]')) {
+      const panel = document.getElementById(tab.getAttribute('aria-controls'));
+      if (mobile) panel.setAttribute('role', 'tabpanel');
+      else panel.removeAttribute('role');
     }
   };
   mobileLayout.addEventListener('change', adapt);
   adapt();
-  $('#mobileCustomExport').addEventListener('click', () => openExportDialog(true));
-  $('#mobileModePicker').addEventListener('change', event => {
-    $('#modeSeg').querySelector(`button[data-v="${event.target.value}"]`)?.click();
+
+  document.querySelectorAll('#optimizerView button[aria-haspopup="dialog"]:not(.move-edit)').forEach(button => {
+    const sheet = document.getElementById(button.getAttribute('aria-controls'));
+    button.addEventListener('click', () => sheet.showModal());
   });
+  $('#mobileCustomExport').addEventListener('click', () => openExportDialog(true));
 }
 
 function validatedIconBase(raw) {
@@ -2056,12 +2098,12 @@ const QUALITY_META = {
   hd: {
     label: '高清版',
     suffix: '高清',
-    desc: '最高 1916×2052 · 超过 5 MB 自动微缩，目标 3～5 MB。',
+    desc: '最高 1916×2052 · 目标 3～5 MB，可自动缩小。',
   },
   uhd: {
     label: '超清版',
     suffix: '超清',
-    desc: '2554×2736 · 极致清晰细节，银盐胶片质感与色相差更鲜明。',
+    desc: '2554×2736 · 极致清晰，胶片质感更强。',
   },
 };
 let exportQuality = 'hd';
@@ -2204,7 +2246,10 @@ for (const sel of ['#exportWatermark', '#customWatermark', '#dialogWatermark']) 
 }
 $('#customExportBtn')?.addEventListener('click', () => openExportDialog(true));
 $('#customClearBtn')?.addEventListener('click', () => {
-  document.querySelectorAll('#movesBox .cur').forEach(sel => { sel.value = ''; });
+  document.querySelectorAll('#movesBox .cur').forEach(sel => {
+    sel.value = '';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  });
   if ($('#customStatus')) $('#customStatus').textContent = '已清空所有自定义词条。';
 });
 $('#exportGo').addEventListener('click', exportChart);
@@ -2218,13 +2263,12 @@ $('#ladder').addEventListener('click', event => {
 });
 function onSolverInput(event) {
   const input = event.target;
-  if (!input.matches('select,input[type=number],input[type=checkbox]')) return;
+  if (!input.matches('select,input[type=number],input[type=checkbox]') ||
+      !input.closest('#fighterStats,#movesBox,#conditionPanel,#moveOptions')) return;
   invalidateResult();
 }
-document.querySelectorAll('.grid > div > section:not(#out)').forEach(card => {
-  card.addEventListener('input', onSolverInput);
-  card.addEventListener('change', onSolverInput);
-});
+document.addEventListener('input', onSolverInput);
+document.addEventListener('change', onSolverInput);
 
 // Keep legacy links while restoring complete configuration links.
 function applyHash() {
@@ -2272,7 +2316,7 @@ async function renderExportPreview() {
     target.width = src.width;
     target.height = src.height;
     target.getContext('2d').drawImage(src, 0, 0);
-    if (note) note.textContent = `实时缩略预览（导出将按${QUALITY_META[exportQuality].label}渲染）`;
+    if (note) note.textContent = `缩略预览 · ${QUALITY_META[exportQuality].label}`;
   } catch {
     if (seq === previewSeq && note) note.textContent = '预览暂不可用，仍可直接生成 PNG。';
   }
@@ -2369,7 +2413,7 @@ function updateCustomLivePreview() {
     const chart = buildCustomChart();
     if ($('#customStatus')) {
       $('#customStatus').style.color = 'var(--ink3)';
-      $('#customStatus').textContent = '已实时更新右侧面板汇总，点击「直接导出配装卡」即可出图。';
+      $('#customStatus').textContent = '面板已实时更新，可直接导出配装卡。';
     }
     $('#out').classList.remove('hidden', 'stale');
     $('#retakeResults').classList.add('hidden');
@@ -2438,8 +2482,9 @@ function applyBuildSnapshot(snap) {
   if (snap.objective === 'defense' || snap.objective === 'attack') {
     $(`#objectiveSeg button[data-v="${snap.objective}"]`)?.click();
   }
-  if (PLAN_MODES.includes(snap.mode)) {
-    $(`#modeSeg button[data-v="${snap.mode}"]`)?.click();
+  const savedMode = snap.mode === 'free' ? 'fixed' : snap.mode;
+  if (PLAN_MODES.includes(savedMode)) {
+    $(`#modeSeg button[data-v="${savedMode}"]`)?.click();
   }
   if (typeof snap.tree === 'boolean') $('#tree').checked = snap.tree;
   if (typeof snap.noCrit === 'boolean') $('#noCrit').checked = snap.noCrit;
@@ -2479,8 +2524,11 @@ function refreshPresetDropdown() {
   const sel = $('#presetSel');
   if (!sel || !curVariant) return;
   const list = savedBuilds[curVariant.id] || [];
-  sel.innerHTML = `<option value="">本地配装方案（${list.length}）</option>` +
-    list.map((item, idx) => `<option value="${idx}">${item.name}（${PLAN_NAMES[item.mode] || item.mode}）</option>`).join('');
+  sel.replaceChildren(new Option(`已存方案（${list.length}）`, ''));
+  list.forEach((item, idx) => {
+    const mode = item.mode === 'free' ? 'fixed' : item.mode;
+    sel.add(new Option(`${item.name}（${PLAN_NAMES[mode] || mode}）`, idx));
+  });
   $('#presetDel').disabled = true;
 }
 
