@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sgm-optimizer-v20a';
+const CACHE_NAME = 'sgm-optimizer-v20b';
 const CORE_ASSETS = [
   './',
   './index.html',
