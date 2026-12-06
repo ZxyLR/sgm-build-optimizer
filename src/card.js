@@ -250,13 +250,22 @@
   }
   const GUEST_ELEMENT = { a: '风', d: '暗', f: '火', l: '光', n: '无', w: '水' };
   const GUEST_BACKDROP = {
-    w: { inner: '#2f6f9e', outer: '#0e2438', rim: 'rgba(125,211,252,.38)' }, // 水 · 蓝石
-    a: { inner: '#3f7649', outer: '#12291c', rim: 'rgba(134,239,172,.35)' }, // 风 · 绿石
-    f: { inner: '#9e2e2e', outer: '#320e12', rim: 'rgba(252,165,165,.40)' }, // 火 · 红石
-    l: { inner: '#9e8026', outer: '#30240b', rim: 'rgba(253,224,71,.38)' },  // 光 · 金石
-    d: { inner: '#663c94', outer: '#1d1130', rim: 'rgba(216,180,254,.38)' }, // 暗 · 紫石
-    n: { inner: '#647082', outer: '#1d232d', rim: 'rgba(226,232,240,.34)' }, // 无 · 灰石
+    w: { core: '#9be8ff', mid: '#2ea8f5', outer: '#135596' }, // 水 · 亮冰蓝
+    a: { core: '#a8ffbf', mid: '#2ed46b', outer: '#136b38' }, // 风 · 亮翠绿
+    f: { core: '#ffb09e', mid: '#f24949', outer: '#8a1a22' }, // 火 · 亮炽红
+    l: { core: '#fff7b2', mid: '#f5be26', outer: '#8f600b' }, // 光 · 亮明金
+    d: { core: '#e3b2ff', mid: '#974dff', outer: '#481a82' }, // 暗 · 亮紫晶
+    n: { core: '#f4f7fb', mid: '#a8b7cc', outer: '#4a596e' }, // 无 · 亮银白
   };
+  // 精确贴合 Assist.webp (223×238) 内六边形透明孔洞，微扩 ~1.5px 藏入不透明金属框内沿，零漏边零黑角
+  const ASSIST_HEX = [
+    [0.4978, 0.098],
+    [0.9000, 0.264],
+    [0.9000, 0.732],
+    [0.4978, 0.898],
+    [0.0960, 0.732],
+    [0.0960, 0.264],
+  ];
   function guestElementCode(move) {
     const m = typeof move?.id === 'string' ? move.id.match(/_([adflnw])\d*$/i) : null;
     return m ? m[1].toLowerCase() : null;
@@ -1100,16 +1109,50 @@
     });
   }
 
-  function drawSlotBackdrop(ctx, x, y, w, h, round, guest, guestElem) {
-    const gp = guest ? (GUEST_BACKDROP[guestElem] || GUEST_BACKDROP.a) : null;
+  function traceAssistHex(ctx, fx, fy, fw, fh) {
+    ctx.beginPath();
+    for (let i = 0; i < ASSIST_HEX.length; i++) {
+      const px = fx + ASSIST_HEX[i][0] * fw;
+      const py = fy + ASSIST_HEX[i][1] * fh;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  }
+
+  function drawSlotBackdrop(ctx, x, y, w, h, round, guest, guestElem, frameRect) {
+    if (guest && frameRect) {
+      const gp = GUEST_BACKDROP[guestElem] || GUEST_BACKDROP.a;
+      const { x: fx, y: fy, w: fw, h: fh } = frameRect;
+      const cx = fx + fw * 0.5, cy = fy + fh * 0.5;
+      ctx.save();
+      traceAssistHex(ctx, fx, fy, fw, fh);
+      ctx.clip();
+      // 明亮三段元素径向光底，完整填满整个六边形内部且绝不超出金属框
+      const glow = ctx.createRadialGradient(cx, cy - fh * 0.08, fw * 0.04, cx, cy, fw * 0.50);
+      glow.addColorStop(0.0, gp.core);
+      glow.addColorStop(0.52, gp.mid);
+      glow.addColorStop(1.0, gp.outer);
+      ctx.fillStyle = glow;
+      ctx.fillRect(fx, fy, fw, fh);
+      // 柔和顶光提亮，让元素属性一眼清晰可辨
+      const sheen = ctx.createLinearGradient(fx, fy + fh * 0.10, fx, fy + fh * 0.58);
+      sheen.addColorStop(0, 'rgba(255,255,255,0.28)');
+      sheen.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = sheen;
+      ctx.fillRect(fx, fy, fw, fh);
+      ctx.restore();
+      return;
+    }
+
     ctx.save();
     ctx.beginPath();
     if (round) ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
     else ctx.roundRect(x, y, w, h, 4);
     ctx.clip();
     const glow = ctx.createRadialGradient(x + w / 2, y + h * .44, 0, x + w / 2, y + h / 2, Math.max(w, h) * .62);
-    glow.addColorStop(0, gp ? gp.inner : '#7a5e2c');
-    glow.addColorStop(1, gp ? gp.outer : '#241913');
+    glow.addColorStop(0, '#7a5e2c');
+    glow.addColorStop(1, '#241913');
     ctx.fillStyle = glow;
     ctx.fillRect(x, y, w, h);
     ctx.restore();
@@ -1118,7 +1161,7 @@
     ctx.beginPath();
     if (round) ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
     else ctx.roundRect(x, y, w, h, 4);
-    ctx.strokeStyle = gp ? gp.rim : 'rgba(226,192,130,.28)';
+    ctx.strokeStyle = 'rgba(226,192,130,.28)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.restore();
@@ -1231,7 +1274,7 @@
     const holeCy = by + bh / 2;
 
     // 1. 内环背景（严丝合缝对齐框体内边缘）
-    drawSlotBackdrop(ctx, bx, by, bw, bh, guest || special, guest, guest ? guestElementCode(move) : null);
+    drawSlotBackdrop(ctx, bx, by, bw, bh, guest || special, guest, guest ? guestElementCode(move) : null, { x, y, w: width, h: height });
 
     // 2. 技能框本体（带 UI 阴影）
     ctx.save();

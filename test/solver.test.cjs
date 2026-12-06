@@ -63,6 +63,70 @@ function equalDamage(actual, expected) {
   assert.ok(Math.abs(actual - expected) < 1e-7, `expected ${expected}, got ${actual}`);
 }
 
+function referenceRetakeCosts([a, b, c], [x, y, z]) {
+  const slots = Number(a !== x) + Number(b !== y) + Number(c !== z);
+  // Three distinct slots can contain at most one swap or one three-way rotation.
+  const cycle = (a === y && b === x) || (a === z && c === x) || (b === z && c === y) ||
+    (a === y && b === z && c === x) || (a === z && b === x && c === y);
+  return { slots, steps: slots + Number(cycle) };
+}
+
+function exhaustiveRetakeScores(moves, guest, options, score) {
+  const defense = options.objective === 'defense';
+  const modeled = defense ? [10, 11, 9, 12, 7] : [0, 1, 2, 3, 4];
+  const pool = Array.from({ length: 13 }, (_, stat) => stat)
+    .filter(stat => stat !== 7 || !defense || options.useAccuracy);
+  const rows = [...moves, guest].map((move, row) => {
+    const isGuest = row === moves.length;
+    const choices = move.cur.map((stat, slot) => {
+      if (move.locks[slot] || (isGuest && options.keepGuest)) return [stat];
+      return pool.includes(stat) ? pool : [...pool, stat];
+    });
+    const configs = [];
+    for (const a of choices[0]) for (const b of choices[1]) for (const c of choices[2]) {
+      if (a === b || a === c || b === c) continue;
+      const assigned = [a, b, c];
+      const totals = modeled.map(stat => {
+        const slot = assigned.indexOf(stat);
+        if (slot < 0) return 0;
+        const rolls = move.pts[slot] + 1;
+        if (isGuest) return 2 * rolls;
+        return 3 * (rolls + Number(stat === 0 || stat === 9 || stat === 11));
+      });
+      configs.push({ totals, cost: referenceRetakeCosts(move.cur, assigned)[options.costMetric] });
+    }
+    return configs;
+  });
+
+  const maxCost = rows.reduce((sum, row) => sum + Math.max(...row.map(config => config.cost)), 0);
+  const best = Array(maxCost + 1).fill(-Infinity);
+  function visit(row, a, b, c, d, e, cost) {
+    if (row === rows.length) {
+      best[cost] = Math.max(best[cost], score([a, b, c, d, e]));
+      return;
+    }
+    for (const { totals: [x, y, z, u, v], cost: changeCost } of rows[row]) {
+      visit(row + 1, a + x, b + y, c + z, d + u, e + v, cost + changeCost);
+    }
+  }
+  visit(0, 0, 0, 0, 0, 0, 0);
+  for (let budget = 1; budget < best.length; budget++) {
+    best[budget] = Math.max(best[budget - 1], best[budget]);
+  }
+  return best;
+}
+
+function assertRetakeTiers(tiers, best, field) {
+  const cheapestOptimum = best.indexOf(best.at(-1));
+  assert.equal(tiers.length, cheapestOptimum + 1);
+  tiers.forEach((tier, budget) => {
+    assert.ok(tier, `Expected a plan at budget ${budget}`);
+    assert.ok(tier.cost <= budget, `Plan cost ${tier.cost} exceeds budget ${budget}`);
+    assert.ok(Math.abs(tier[field] - best[budget]) < 1e-7,
+      `Budget ${budget}: expected ${field} ${best[budget]}, got ${tier[field]}`);
+  });
+}
+
 test('fixed mode finds the optimum when 51% piercing is needed to reach the 50% cap', () => {
   const moves = [
     { pts: [4, 7, 3], locks: [5, null, null] },
@@ -89,6 +153,73 @@ test('retake matches exhaustive damage at each change budget', () => {
   assert.ok(result.tiers.length > 1);
   result.tiers.forEach((tier, budget) => equalDamage(tier.damage, exhaustive(moves, options, budget)));
   equalDamage(result.tiers.at(-1).damage, exhaustive(moves, options));
+});
+
+test('retake with guest, utility fillers, and allowOverflow: false matches brute-force across budgets', () => {
+  const moves = [
+    { pts: [3, 4, 0], cur: [1, 3, 9], locks: [false, false, true] },
+    { pts: [1, 2, 4], cur: [6, 7, 10], locks: [false, true, true] },
+    { pts: [1, 1, 5], cur: [8, 11, 12], locks: [false, true, true] },
+  ];
+  const guest = { pts: [1, 2, 4], cur: [5, 7, 9], locks: [false, true, true] };
+  const results = {};
+  for (const costMetric of ['steps', 'slots']) {
+    const options = {
+      ...attack, mode: 'retake', costMetric, allowOverflow: false, useEB: true,
+      enemyDef: 65, pierceTarget: 15, crTarget: 35, requireRetakeTargets: true,
+    };
+    const expected = exhaustiveRetakeScores(moves, guest, options, totals => {
+      const pierce = totals[1];
+      const critRate = 20 + totals[3];
+      if (pierce < options.pierceTarget - 3 || pierce > options.pierceTarget ||
+          critRate < options.crTarget - 3 || critRate > options.crTarget) return -Infinity;
+      return damage(totals, options);
+    });
+    const result = solve(moves, guest, options);
+    assert.equal(result.baseline.cost, 0);
+    equalDamage(result.baseline.damage, expected[0]);
+    assertRetakeTiers(result.tiers, expected, 'damage');
+    for (const tier of result.tiers) {
+      assert.ok(tier.piercePct <= options.pierceTarget);
+      assert.ok(tier.crPct <= options.crTarget);
+    }
+    results[costMetric] = result.tiers;
+  }
+  // Swapping the first move's piercing and crit rate takes one extra step.
+  assert.equal(results.steps.at(-1).cost, results.slots.at(-1).cost + 1);
+});
+
+test('defense retake preserves out-of-pool existing accuracy roll and matches brute-force EHP', () => {
+  const moves = [
+    { pts: [4, 3, 6], cur: [7, 10, 12], locks: [false, true, true] },
+    { pts: [5, 2, 3], cur: [10, 12, 11], locks: [true, true, false] },
+  ];
+  const guest = { pts: [2, 4, 3], cur: [10, 5, 12], locks: [false, false, true] };
+  const originalGuest = guest.cur.map((stat, slot) => [stat, guest.pts[slot]]);
+  const options = {
+    objective: 'defense', mode: 'retake', costMetric: 'steps', tree: true, baseHp: 50_000,
+    useAccuracy: false, defTarget: 50, resTarget: 30, enemyPierce: 50, enemyCR: 100, enemyCD: 110,
+  };
+  for (const keepGuest of [false, true]) {
+    const settings = { ...options, keepGuest };
+    const expected = exhaustiveRetakeScores(moves, guest, settings, ([def, critRes, hp, res]) => {
+      const panelDef = 15 + def;
+      if (panelDef < settings.defTarget || res < settings.resTarget) return -Infinity;
+      const effectiveDef = Math.min(50, panelDef) * (1 - settings.enemyPierce / 100);
+      const enemyCritRate = Math.max(0, settings.enemyCR - critRes) / 100;
+      const damageTaken = (1 - effectiveDef / 100) * (1 + enemyCritRate * settings.enemyCD / 100);
+      return settings.baseHp * (1 + hp / 100) / damageTaken;
+    });
+    const result = solve(moves, guest, settings);
+    assert.equal(result.baseline.cost, 0);
+    assert.deepEqual(result.baseline.plan[0][0], [7, moves[0].pts[0]]);
+    assertRetakeTiers(result.tiers, expected, 'ehp');
+    if (keepGuest) {
+      for (const tier of result.tiers) assert.deepEqual(tier.guest.arr, originalGuest);
+    } else {
+      assert.notDeepEqual(result.tiers.at(-1).guest.arr, originalGuest);
+    }
+  }
 });
 
 test('attack effects override combat rates and mark only the critical part of expected damage', () => {

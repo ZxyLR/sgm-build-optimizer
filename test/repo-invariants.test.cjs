@@ -44,6 +44,33 @@ test('all HTML local stylesheet/script references and sw.js CORE_ASSETS exist on
   }
 });
 
+test('all HTML ?v= cache-busting tags match each other and sw.js CACHE_NAME', () => {
+  const allTags = [];
+  for (const page of ['index.html', 'modifiers.html', 'raid.html']) {
+    const html = readText(page);
+    let assets = 0;
+    for (const [tag, name] of html.matchAll(/<(script|link)\b[^>]*>/gi)) {
+      const attrs = Object.fromEntries(Array.from(
+        tag.matchAll(/\s([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g),
+        ([, key, double, single, bare]) => [key.toLowerCase(), double ?? single ?? bare]
+      ));
+      const ref = name.toLowerCase() === 'script' ? attrs.src
+        : attrs.rel?.toLowerCase() === 'stylesheet' ? attrs.href : undefined;
+      if (!ref || /^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(ref) || !/^[^?#]+\.(?:css|js)(?:[?#]|$)/i.test(ref)) continue;
+      assert.match(ref, /^[^?#]+\?v=[^&#]+/, `${page} is missing a cache-busting version for ${ref}`);
+      assets++;
+    }
+    const tags = Array.from(html.matchAll(/\?v=([^"&'#\s<>]+)/g), ([, tag]) => tag);
+    assert.ok(assets > 0 && tags.length > 0, `${page} must have a versioned local asset`);
+    allTags.push(...tags);
+  }
+  assert.equal(new Set(allTags).size, 1, `Mismatched cache-busting tags: ${[...new Set(allTags)].join(', ')}`);
+  const version = allTags[0].match(/-v(\d+)$/);
+  assert.ok(version, `Missing trailing version number in ${allTags[0]}`);
+  assert.ok(readText('sw.js').includes(`const CACHE_NAME = CACHE_PREFIX + 'v${version[1]}';`),
+    `sw.js CACHE_NAME must end in v${version[1]}`);
+});
+
 test('every move icon in data/moves.json exists in data/icons/', () => {
   const moves = JSON.parse(readText('data/moves.json'));
   const missing = [];
