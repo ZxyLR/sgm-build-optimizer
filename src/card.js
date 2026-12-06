@@ -12,6 +12,15 @@
   const DEFAULT_WATERMARK = 'SGM Build Optimizer · zxylr.github.io';
   const MAX_WATERMARK_CHARS = 28;
   const EXPORT_PRESETS = {
+    preview: {
+      key: 'preview',
+      scale: 0.45,         // 575×616：弹窗内秒级缩略预览
+      caShift: 0,
+      grainContrast: 1.08,
+      grainSoftLight: 0.12,
+      grainOverlay: 0,
+      vignette: 0.22,
+    },
     hd: {
       key: 'hd',
       scale: 1.5,          // 1916×2052：高清锐利，PNG 体积稳定控制在 3~5MB 内
@@ -145,8 +154,8 @@
     Assist: { key: 'Assist', w: 223, h: 238, open: [22, 24, 178, 189] },
   };
   const KIT_FILES = {
-    BB1: 'BB1.png', BB2: 'BB2.png', BB3: 'BB3.png', SM: 'SM.png',
-    Assist: 'Assist.png', Power: 'Power.png', Health: 'Health.png', portraitFrame: 'PortraitFrame.webp',
+    BB1: 'BB1.webp', BB2: 'BB2.webp', BB3: 'BB3.webp', SM: 'SM.webp',
+    Assist: 'Assist.webp', Power: 'Power.webp', Health: 'Health.webp', portraitFrame: 'PortraitFrame.webp',
   };
   const imageCache = new Map();
   const iconBoundsCache = new WeakMap();

@@ -279,3 +279,16 @@ test('allowOverflow: false falls back cleanly when locked moves already force ov
   assert.equal(res.feasible, false);
   assert.equal(res.piercePct, 57);
 });
+
+test('attack mode allowOverflow: true falls back gracefully when points cannot cap both CR and piercing', () => {
+  // Total 3 moves with moderate points: can reach 100% CR (80% gear) + 48% pierce, or one cap, but not both 81% + 51%
+  const moves = [
+    { pts: [7, 5, 2], locks: [null, null, null] },
+    { pts: [7, 5, 2], locks: [null, null, null] },
+    { pts: [7, 5, 2], locks: [null, null, null] },
+  ];
+  const res = solve(moves, null, { ...attack, allowOverflow: true });
+  assert.ok(res);
+  assert.equal(res.feasible, true);
+  assert.ok(res.crPct >= 100 || res.piercePct >= 50, `expected at least one cap reached, got CR=${res.crPct} PIE=${res.piercePct}`);
+});

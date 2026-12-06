@@ -634,12 +634,22 @@ function createSolverEngine() {
     const activeLimits = overflowFallback ? noLimits : upperLimits;
     let feasible = !overflowFallback && (meets(unconstrained, requirements, activeLimits)
       ? unconstrained : search(requirements, seed(requirements, activeLimits), maxRetakeCost, activeLimits));
-    // 防御模式允许溢出时，若点数不足以同时拉满防御+暴抗+抗性/准度，逐级保留用户显式目标再回退
-    if (!feasible && !overflowFallback && defense && preferFull) {
-      const defOnlyFull = [defNeed, 0, 0, resNeed, accNeed];
-      const explicitOnly = [Math.max(0, rawDefTarget - guard.baseDef), 0, 0, resNeed, accNeed];
-      for (const fallbackNeed of [defOnlyFull, explicitOnly]) {
-        if (fallbackNeed.every((v, idx) => v === requirements[idx])) continue;
+    // 允许溢出时若点数不足以同时拉满全部目标，逐级回退避免两项同时丢失
+    if (!feasible && !overflowFallback && preferFull) {
+      const fallbackList = defense
+        ? [
+            [defNeed, 0, 0, resNeed, accNeed],
+            [Math.max(0, rawDefTarget - guard.baseDef), 0, 0, resNeed, accNeed],
+          ]
+        : [
+            [0, Math.max(0, pReq - 3), 0, crReq, 0],
+            [0, pReq, 0, Math.max(0, crReq - 3), 0],
+            [0, Math.max(0, pReq - 3), 0, Math.max(0, crReq - 3), 0],
+            [0, 0, 0, crReq, 0],
+            [0, pReq, 0, 0, 0],
+          ];
+      for (const fallbackNeed of fallbackList) {
+        if (fallbackNeed.every(v => v === 0) || fallbackNeed.every((v, idx) => v === requirements[idx])) continue;
         const found = meets(unconstrained, fallbackNeed, activeLimits)
           ? unconstrained : search(fallbackNeed, seed(fallbackNeed, activeLimits), maxRetakeCost, activeLimits);
         if (found) { feasible = found; break; }

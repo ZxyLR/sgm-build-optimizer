@@ -1,0 +1,21 @@
+{
+  "name": "SGM 配装优化器",
+  "short_name": "SGM配装",
+  "description": "Skullgirls Mobile 招式词条最优分配、自定义词条与高清配装卡导出工具",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020",
+  "icons": [
+    {
+      "src": "data/art/official/ElementalIconLight.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "data/art/official/ElementalIconLight.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

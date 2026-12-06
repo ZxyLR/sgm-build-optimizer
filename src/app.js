@@ -1,0 +1,2362 @@
+const solverEngine = createSolverEngine();
+const { linePercent, retakeChanges, GUARD, STAT_IDS } = solverEngine;
+const cardModel = createExportCardModel(solverEngine);
+const STAT_COLOR = ['var(--atk)', 'var(--pie)', 'var(--cd)', 'var(--cr)', 'var(--eb)', 'var(--ink3)', 'var(--ink3)', 'var(--ink3)', 'var(--ink3)', '#149166', '#3366b5', '#8b5cf6', '#927024'];
+const STAT_NAME = ['攻击', '穿透', '暴伤', '暴击率', '元素增益', '特招冷却', '充条率', '准度', '其他功能', '生命%', '防御', '暴击抗性', 'Debuff 抗性'];
+
+/* ================= UI ================= */
+const $ = s => document.querySelector(s);
+const fmt = n => n.toLocaleString('zh-CN', {maximumFractionDigits: 0});
+const fmt1 = n => n.toLocaleString('zh-CN', {maximumFractionDigits: 1});
+
+let crMode = 'full', pieMode = 'full', planMode = 'fixed', objective = 'attack';
+const PLAN_MODES = ['fixed', 'free', 'retake', 'custom'];
+const PLAN_NAMES = { fixed: '固定点数', free: '自由分配', retake: '现有配装微调', custom: '完全自定义' };
+let curVariant = null;
+
+// 本地存储需在首次 onVariantChange 前初始化，避免 TDZ 报错
+const SAVED_BUILDS_KEY = 'sgm_saved_builds_v1';
+let savedBuilds = {};
+try { savedBuilds = JSON.parse(localStorage.getItem(SAVED_BUILDS_KEY)) || {}; } catch { savedBuilds = {}; }
+const CUSTOM_AUTOSAVE_KEY = 'sgm_custom_autosave_v1';
+let customAutoStore = {};
+try { customAutoStore = JSON.parse(localStorage.getItem(CUSTOM_AUTOSAVE_KEY)) || {}; } catch { customAutoStore = {}; }
+
+/* --- 角色/变体下拉 --- */
+function buildChars() {
+  const map = new Map();
+  for (const v of VARIANTS) if (!map.has(v.ch)) map.set(v.ch, v.chCN);
+  const sel = $('#charSel');
+  sel.innerHTML = '';
+  for (const [ch, cn] of map) {
+    const o = document.createElement('option');
+    o.value = ch; o.textContent = cn;
+    sel.appendChild(o);
+  }
+}
+function buildVars(ch, prefer) {
+  const sel = $('#varSel');
+  sel.innerHTML = '';
+  const list = VARIANTS.filter(v => v.ch === ch)
+    .sort((a, b) => b.tier - a.tier || a.cn.localeCompare(b.cn, 'zh'));
+  for (const v of list) {
+    const o = document.createElement('option');
+    o.value = v.id;
+    const tier = ['铜', '银', '金', '钻'][v.tier];
+    o.textContent = `${v.cn}（${tier}·${v.en}）`;
+    sel.appendChild(o);
+  }
+  if (prefer) sel.value = prefer;
+  if (!sel.value) sel.selectedIndex = 0;
+  onVariantChange();
+}
+function onVariantChange() {
+  const id = $('#varSel').value;
+  const changed = curVariant?.id !== id;
+  curVariant = VARIANTS.find(v => v.id === id);
+  updateBase();
+  if (changed) {
+    invalidateResult();
+    renderGuide();
+    if (typeof refreshPresetDropdown === 'function') refreshPresetDropdown();
+    if (planMode === 'custom' && typeof restoreCustomAutoForVariant === 'function') {
+      restoreCustomAutoForVariant();
+      scheduleCustomLivePreview();
+    }
+  }
+}
+function updateBase() {
+  if (!curVariant) return;
+  const tree = $('#tree').checked;
+  const noCrit = $('#noCrit').checked;
+  const atkMul = tree ? (noCrit ? 1.34 : 1.5) : 1;
+  const atk = Math.ceil(curVariant.atk * atkMul * 12.8);
+  const hp  = Math.ceil(curVariant.hp  * (tree ? 1.5 : 1) * 12.8);
+  $('#baseAtkV').innerHTML = fmt(atk) + '<small>ATK</small>';
+  $('#baseHpV').innerHTML = fmt(hp) + '<small>HP</small>';
+  const defense = objective === 'defense';
+  $('#baseDefV').textContent = tree ? '15%' : '0%';
+  $('#baseDefBox').classList.toggle('hidden', !defense);
+  $('#treeDetails').textContent = defense
+    ? '（基础生命 +50% · 防御 +15%）' : '（攻击 +50% · 暴击率 20% · 暴伤 35%）';
+  $('#baseLbl').textContent = defense
+    ? `基础属性（钻石 60 级 · ${tree ? '满技能树' : '无技能树'}）`
+    : !tree
+    ? '基础属性（钻石 60 级 · 无技能树）'
+    : (noCrit ? '基础属性（钻石 60 级 · 满技能树 · 无爆分支，攻击 +34%）' : '基础属性（钻石 60 级 · 满技能树 +50%）');
+  $('#noCritChk').classList.toggle('hidden', defense);
+  $('#noCritChk').style.opacity = tree ? 1 : .35;
+  $('#noCrit').disabled = !tree;
+}
+
+/* --- 招式输入 --- */
+const MOVE_DEFS = [
+  { k: 'm1', label: '技能 1', d: [7, 4, 3] },
+  { k: 'm2', label: '技能 2', d: [5, 5, 4] },
+  { k: 'm3', label: '技能 3', d: [6, 5, 3] },
+  { k: 'm4', label: '技能 4', d: [3, 3, 8] },
+  { k: 'm5', label: '技能 5', d: [4, 2, 8] },
+  { k: 'g',  label: '支援嘉宾', d: [8, 8, 3], guest: true },
+];
+function buildMoves() {
+  const box = $('#movesBox');
+  box.innerHTML = '';
+  for (const m of MOVE_DEFS) {
+    const el = document.createElement('div');
+    el.className = 'mv' + (m.guest ? ' guest' : '');
+    const max = m.guest ? 19 : null;
+    el.innerHTML = `
+      <label class="nm">${m.guest ? '<input type="checkbox" id="guestOn" checked style="width:14px;height:14px;accent-color:#e8890c;vertical-align:-2px;margin-right:3px">' : ''}${m.label}</label>
+      <div class="pts">${m.d.map((p, i) => `
+        <div class="slot-input">
+          <select class="cur" aria-label="${m.label}槽位 ${i + 1} 当前词条">
+            <option value="">槽 ${i + 1} · 未录入</option>
+            ${STAT_NAME.map((name, stat) => `<option value="${stat}">${name}</option>`).join('')}
+          </select>
+          <input type="number" class="pt" value="${p}" min="0"${max == null ? '' : ` max="${max}"`} required aria-label="${m.label}槽位 ${i + 1} 点数">
+          <button class="action hard" type="button" aria-label="${m.label}槽位 ${i + 1} 锁定" aria-pressed="false">🔓</button>
+        </div>`).join('')}</div>
+      <div class="sum"></div>
+      <details class="locks">
+        <summary>锁定词条</summary>
+        <div class="lock-grid">${m.d.map((_, i) => `<select aria-label="${m.label}槽位 ${i + 1} 锁定词条">
+          <option value="">槽 ${i + 1} · 自动</option>
+          ${STAT_NAME.map((name, stat) => `<option value="${stat}">${name}</option>`).join('')}
+        </select>`).join('')}</div>
+      </details>`;
+    box.appendChild(el);
+    const inputs = el.querySelectorAll('.pt');
+    const locks = [...el.querySelectorAll('.locks select')];
+    const sumEl = el.querySelector('.sum');
+    const upd = () => {
+      const sum = [...inputs].reduce((a, i) => a + (+i.value || 0), 0);
+      sumEl.textContent = sum + ' 点';
+      sumEl.style.color = max != null && sum > max ? 'var(--warn)' : 'var(--ink3)';
+      const n = locks.filter(sel => sel.value !== '').length;
+      el.querySelector('summary').textContent = n ? `锁定词条（${n}）` : '锁定词条';
+    };
+    const slots = [...el.querySelectorAll('.slot-input')];
+    for (const slot of slots) {
+      const current = slot.querySelector('.cur');
+      const lock = slot.querySelector('.hard');
+      lock.addEventListener('click', () => {
+        setHardLock(lock, lock.getAttribute('aria-pressed') !== 'true');
+        invalidateResult();
+      });
+      current.addEventListener('change', () => {
+        lock.disabled = current.value === '';
+        if (lock.disabled) setHardLock(lock, false);
+      });
+      lock.disabled = true;
+    }
+    el.addEventListener('input', upd);
+    el.addEventListener('change', upd);
+    upd();
+  }
+}
+
+function setHardLock(button, locked) {
+  button.setAttribute('aria-pressed', locked);
+  button.textContent = locked ? '🔒' : '🔓';
+  button.title = locked ? '解除锁定' : '锁定当前词条';
+}
+
+function selectPlanMode(mode) {
+  planMode = mode;
+  const retake = mode === 'retake';
+  const custom = mode === 'custom';
+  $('#movesBox').classList.toggle('retake-mode', retake);
+  $('#movesBox').classList.toggle('custom-mode', custom);
+  $('#retakeOptions').classList.toggle('hidden', !retake);
+  $('#customBar').classList.toggle('hidden', !custom);
+  $('#pointsHint').classList.toggle('hidden', retake || custom);
+  if ($('#customStatus')) $('#customStatus').textContent = '';
+}
+
+/* --- 分段控件 --- */
+function bindSeg(sel, onPick) {
+  const el = $(sel);
+  el.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const changed = !b.classList.contains('on');
+    [...el.children].forEach(x => {
+      x.classList.toggle('on', x === b);
+      x.setAttribute('aria-pressed', x === b);
+    });
+    onPick(b.dataset.v);
+    if (changed) invalidateResult();
+  });
+}
+function syncAccuracy() {
+  $('#accWrap').classList.toggle('hidden', !$('#useAccuracy').checked);
+}
+
+function syncAttackEffects() {
+  $('#critTargetControls').hidden = $('#precision').checked;
+  $('#pierceTargetControls').hidden = $('#deadeye').checked;
+}
+
+function selectObjective(value) {
+  objective = value;
+  const defense = value === 'defense';
+  $('#attackFields').classList.toggle('hidden', defense);
+  $('#attackRules').classList.toggle('hidden', defense);
+  $('#defenseFields').classList.toggle('hidden', !defense);
+  $('#defenseRules').classList.toggle('hidden', !defense);
+  $('#retakeTargetChoice').classList.toggle('hidden', defense);
+  $('#retakeModeHint').textContent = defense
+    ? '每档保留点数和硬锁，按右侧防御目标筛选。现状始终可对照。'
+    : '锁定的词条会随点数一起保留。勾选达标筛选时，右侧的严格暴击率条件也会生效。';
+  updateBase();
+  syncAccuracy();
+  syncAttackEffects();
+}
+
+bindSeg('#modeSeg', selectPlanMode);
+bindSeg('#objectiveSeg', selectObjective);
+bindSeg('#crSeg', v => {
+  crMode = v;
+  $('#crCustWrap').classList.toggle('hidden', v !== 'custom');
+  $('#crHint').textContent = v === 'full' ? '满 100%' : v === 'none' ? '不要（0%）' : '自定义';
+});
+bindSeg('#pieSeg', v => {
+  pieMode = v;
+  $('#pieCustWrap').classList.toggle('hidden', v !== 'custom');
+  $('#pieHint').textContent = v === 'full' ? '满 50%' : v === 'none' ? '不要（0%）' : '自定义';
+  $('#defHint').classList.toggle('hidden', v !== 'none');
+});
+
+/* --- 计算 --- */
+function collect() {
+  const tree = $('#tree').checked;
+  const noCritTree = $('#noCrit').checked;
+  const atkMul = tree ? (noCritTree ? 1.34 : 1.5) : 1;
+  const baseAtk = Math.ceil(curVariant.atk * atkMul * 12.8);
+  const precision = $('#precision').checked;
+  const deadeye = $('#deadeye').checked;
+  const deathMark = $('#deathMark').checked;
+  const enemyDef = +$('#enemyDef').value;
+  const crTarget = crMode === 'full' ? 100 : crMode === 'none' ? 0 : +$('#crCust').value;
+  const pierceTarget = pieMode === 'full' ? 50 : pieMode === 'none' ? 0 : +$('#pieCust').value;
+  const moves = [...document.querySelectorAll('.mv')].flatMap((el, i) => {
+    const def = MOVE_DEFS[i];
+    if (def.guest && !$('#guestOn').checked) return [];
+    const points = [...el.querySelectorAll('.pt')];
+    const pts = points.map(input => +input.value);
+    const retake = planMode === 'retake';
+    const cur = retake ? statValues(el, '.cur') : null;
+    const locks = retake ? hardLocks(el) : statValues(el, '.locks select');
+    const known = (retake ? cur : locks).filter(x => x != null);
+    if (points.some(input => !input.validity.valid) || pts.some(value => !Number.isSafeInteger(value))) {
+      throw new Error(`${def.label}的点数须为可精确表示的非负整数。`);
+    }
+    if (def.guest && pts.reduce((a, b) => a + b, 0) > 19) {
+      throw new Error('支援嘉宾的点数合计最多 19 点。');
+    }
+    if (new Set(known).size !== known.length) throw new Error(`${def.label}的词条有重复。`);
+    if (retake && ((def.guest && $('#keepGuest').checked && cur.includes(null)) ||
+        locks.some((locked, j) => locked && cur[j] == null))) {
+      throw new Error(`${def.label}有锁定的槽位尚未录入词条。`);
+    }
+    return [{ pts, cur, locks, label: def.label, guest: !!def.guest }];
+  });
+  // Each point adds at most 3%, plus at most 12% in initial lines per move.
+  const maximumTotal = moves.reduce((sum, move) => sum + 12 + 3 * move.pts.reduce((a, b) => a + b, 0), 0);
+  if (!Number.isSafeInteger(maximumTotal)) throw new Error('招式总点数超出了可精确计算的数值范围。');
+  const defense = objective === 'defense';
+  const useAccuracy = $('#useAccuracy').checked;
+  const inputs = defense ? ['#enemyPierce', '#enemyCR', '#enemyCD', '#resTarget']
+    : ['#combatAtk', '#enrage'];
+  if (defense && useAccuracy) inputs.push('#accTarget');
+  if (!defense && !precision && crMode === 'custom') inputs.push('#crCust');
+  if (!defense && !deadeye) {
+    inputs.push('#enemyDef');
+    if (pieMode === 'custom') inputs.push('#pieCust');
+  }
+  if (planMode === 'retake') inputs.push('#retakeTolerance');
+  if (inputs.some(sel => !$(sel).validity.valid || !Number.isFinite(+$(sel).value))) throw new Error('请检查优化目标和局内加成的数值范围。');
+  return {
+    objective, tree, noCritTree, baseAtk, baseHp: Math.ceil(curVariant.hp * (tree ? 1.5 : 1) * 12.8),
+    enemyDef, crTarget, pierceTarget, precision, deadeye, deathMark, moves, variant: curVariant.cn,
+    enemyPierce: +$('#enemyPierce').value, enemyCR: +$('#enemyCR').value, enemyCD: +$('#enemyCD').value,
+    defTarget: 0, resTarget: +$('#resTarget').value, useAccuracy, accTarget: +$('#accTarget').value,
+    useEB: $('#useEB').checked, mode: planMode, free: planMode === 'free', crStrict: $('#crStrict').checked, allowOverflow: $('#allowOverflow').checked,
+    costMetric: $('#costMetric').value, keepGuest: $('#keepGuest').checked,
+    requireRetakeTargets: defense || $('#requireRetakeTargets').checked,
+    tolerance: +$('#retakeTolerance').value,
+    combatAtk: +$('#combatAtk').value, enrage: +$('#enrage').value,
+  };
+}
+
+function statValues(row, selector) {
+  return [...row.querySelectorAll(selector)].map(sel => sel.value === '' ? null : +sel.value);
+}
+
+function hardLocks(row) {
+  return [...row.querySelectorAll('.hard')].map(button => button.getAttribute('aria-pressed') === 'true');
+}
+
+let lastRetake = null;
+let lastPlan = '';
+let lastChart = null;
+let stopRun = null;
+function invalidateResult() {
+  stopRun?.();
+  const out = $('#out');
+  if (!lastPlan || out.classList.contains('stale')) return;
+  out.classList.add('stale');
+  $('#outTag').textContent = '参数已更新，请重新计算';
+  $('#resultNotice').textContent = '参数已更新，请重新计算。';
+  $('#copyPlan').disabled = true;
+  $('#adoptPlan').disabled = true;
+  $('#exportPng').disabled = true;
+  lastChart = null;
+  $('#ladder').inert = true;
+  $('#planStatus').textContent = '';
+}
+
+function run() {
+  const status = $('#status');
+  const btn = $('#calcBtn');
+  if (btn.disabled) return;
+  status.textContent = '';
+  let c;
+  try {
+    c = collect();
+  } catch (error) {
+    status.textContent = error.message;
+    return;
+  }
+  const normal = c.moves.filter(m => !m.guest);
+  const guest = c.moves.find(m => m.guest);
+  btn.disabled = true;
+  btn.textContent = '计算中…';
+  $('#exportPng').disabled = true;
+  $('#cancelCalc').classList.remove('hidden');
+  $('#planStatus').textContent = '';
+
+  let worker;
+  function cancel() {
+    stopRun = null;
+    if (worker) worker.terminate();
+    btn.disabled = false;
+    btn.textContent = '计算最优分配';
+    $('#exportPng').disabled = !lastChart || $('#out').classList.contains('stale');
+    $('#cancelCalc').classList.add('hidden');
+  }
+  stopRun = cancel;
+  function finish(result, error) {
+    if (stopRun !== cancel) return;
+    cancel();
+    if (result?.baseline) {
+      lastRetake = { result, c, selected: -1 };
+      renderRetake();
+    } else if (result) {
+      lastRetake = null;
+      $('#retakeResults').classList.add('hidden');
+      $('#adoptPlan').classList.add('hidden');
+      render(result, c);
+    } else status.textContent = error || '没有符合槽位约束的配装。';
+  }
+
+  // A Blob worker also works when the page is opened directly from disk.
+  const source = `const { solve } = (${createSolverEngine.toString()})();
+    self.onmessage = ({ data: [moves, guest, options] }) => {
+      try {
+        self.postMessage({ result: solve(moves, guest, options) });
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        self.postMessage({ error: error.message });
+      }
+    };`;
+  let url;
+  try {
+    url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+    worker = new Worker(url);
+    worker.onmessage = ({ data }) => finish(data.result, data.error);
+    worker.onerror = event => {
+      event.preventDefault();
+      finish(null, '后台计算失败，请检查参数后重试。');
+    };
+    worker.postMessage([normal, guest, c]);
+  } catch {
+    finish(null, '无法启动后台计算，请使用支持 Web Worker 的浏览器。');
+  } finally {
+    if (url) URL.revokeObjectURL(url);
+  }
+}
+
+function formatGain(damage, baseline) {
+  const change = (damage / baseline - 1) * 100;
+  return `${change >= -1e-8 ? '+' : '−'}${fmt1(Math.abs(change))}%`;
+}
+
+const resultScore = plan => plan?.ehp ?? plan?.damage;
+
+function renderRetake(index) {
+  const { result, c } = lastRetake;
+  const { baseline, tiers } = result;
+  const ceiling = tiers.at(-1);
+  const steps = c.costMetric === 'steps';
+  const unit = steps ? '步' : '处';
+  const tolerance = $('#retakeTolerance').validity.valid ? +$('#retakeTolerance').value : c.tolerance;
+  const base = resultScore(baseline);
+  const peak = resultScore(ceiling);
+  const recommended = ceiling ? tiers.findIndex(plan => resultScore(plan) >= peak * (1 - tolerance / 100) - 1e-7) : -1;
+  const selected = index ?? recommended;
+  const separateBaseline = !tiers[0] || Math.abs(resultScore(tiers[0]) - base) > 1e-7;
+  const ninetyPercent = peak > base + 1e-7
+    ? tiers.findIndex(tier => resultScore(tier) >= base + .9 * (peak - base) - 1e-7) : -1;
+  const plan = tiers[selected] || baseline;
+  lastRetake.selected = selected;
+  const defense = c.objective === 'defense';
+  const baselineLabel = result.incomplete ? '0 改估算（含补齐）' : defense ? '当前 EHP' : '当前期望伤害';
+  const peakLabel = defense ? '达标 EHP 极限' : c.requireRetakeTargets ? '达标伤害极限' : '理论极限';
+  $('#retakeSummary').innerHTML = [
+    [baselineLabel, base, ''],
+    ['选中档位', resultScore(plan), formatGain(resultScore(plan), base)],
+    [peakLabel, peak, ceiling ? formatGain(peak, base) : '无达标方案'],
+  ].map(([label, damage, gain]) => `<div><span>${label}</span><b>${damage == null ? '—' : fmt(damage)}</b><small>${gain}</small></div>`).join('');
+  const cells = separateBaseline ? [{ index: -1, text: '现状 · 0 改' }] : [];
+  tiers.forEach((tier, k) => {
+    if (k === 0 && !tier) return;
+    const extreme = k > 0 && k === tiers.length - 1 ? '极限 · ' : '';
+    const cost = k === 0 && !separateBaseline ? '现状 · 0 改' : `${extreme}≤${k} ${unit}`;
+    const gain = (k > 0 || separateBaseline) && tier ? ` · ${formatGain(resultScore(tier), base)}` : '';
+    const badge = k === recommended ? ' · ★ 推荐' : k === ninetyPercent ? ' · ≥90% 理论涨幅' : '';
+    cells.push({ index: k, disabled: !tier, text: `${cost}${gain}${!tier ? ' · 未达标' : ''}${badge}` });
+  });
+  const ladder = $('#ladder');
+  ladder.replaceChildren(...cells.map(cell => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'action';
+    button.textContent = cell.text;
+    button.disabled = !!cell.disabled;
+    button.dataset.tier = cell.index;
+    button.setAttribute('aria-pressed', selected === cell.index);
+    return button;
+  }));
+  const rec = tiers[recommended];
+  const share = peak > base + 1e-7 ? (resultScore(rec) - base) / (peak - base) * 100 : null;
+  const messages = [];
+  if (rec) {
+    const within = peak > 0 ? Math.max(0, (1 - resultScore(rec) / peak) * 100) : 0;
+    messages.push(`推荐 ${rec.cost} ${unit}，距极限 ${fmt1(within)}%${share != null ? `，拿到 ${fmt1(share)}% 的理论涨幅` : ''}。`);
+  } else {
+    messages.push(defense ? '当前锁定和点数下，防御目标无法同时达到。' : '当前锁定和点数下，暴击率与穿透目标无法同时达到。');
+  }
+  if (ninetyPercent >= 0 && ninetyPercent !== recommended) {
+    messages.push(`${tiers[ninetyPercent].cost} ${unit}即可获得至少 90% 的理论涨幅。`);
+  }
+  if (selected > plan.cost) messages.push(`所选档位实际只需 ${plan.cost} ${unit}。`);
+  if (result.incomplete) messages.push(`未录入的词条按 0 改动补齐，当前${defense ? ' EHP' : '伤害'}为估算值。`);
+  $('#retakeHint').textContent = messages.join(' ');
+  $('#retakeResults').classList.remove('hidden');
+  $('#adoptPlan').classList.toggle('hidden', plan.cost === 0 && !result.incomplete);
+  render(plan, c);
+}
+
+function adoptRetake() {
+  if (!lastRetake || $('#out').classList.contains('stale')) return;
+  const { result, c, selected } = lastRetake;
+  const plan = result.tiers[selected] || result.baseline;
+  const rows = [...document.querySelectorAll('.mv')];
+  const arrs = plan.guest ? [...plan.plan, plan.guest.arr] : plan.plan;
+  arrs.forEach((arr, i) => {
+    rows[i].querySelectorAll('.cur').forEach((sel, j) => {
+      sel.value = arr[j][0];
+      sel.closest('.slot-input').querySelector('.hard').disabled = false;
+    });
+  });
+  invalidateResult();
+  run();
+  $('#status').textContent = `已将 ${c.variant} 的所选方案设为当前配装。`;
+}
+
+function render(r, c) {
+  const out = $('#out');
+  out.style.display = 'block';
+  out.classList.remove('stale');
+  $('#resultNotice').textContent = '';
+  $('#copyPlan').disabled = false;
+  $('#adoptPlan').disabled = false;
+  $('#exportPng').disabled = false;
+  lastChart = { r, c, variant: curVariant };
+  $('#ladder').inert = false;
+  const retake = c.mode === 'retake';
+  const defense = c.objective === 'defense';
+  $('#primaryResultLabel').textContent = defense ? '最终生命 HP' : '局内攻击 ATK';
+  $('#scoreResultLabel').textContent = defense ? '有效生命值 EHP' : '期望伤害 / 次';
+  $('#outTitle').textContent = retake ? '改动性价比阶梯' : defense ? '最佳防御分配' : '最优分配';
+  $('#outTag').textContent = r.feasible ? '已满足配装目标' : '配装目标未同时达成';
+  const planBox = $('#planBox');
+  planBox.innerHTML = '';
+  const rows = r.plan.map((arr, i) => ({ ...c.moves[i], arr }));
+  if (r.guest) rows.push({ ...c.moves.find(m => m.guest), arr: r.guest.arr });
+  const shareRows = [];
+  for (const row of rows) {
+    const el = document.createElement('div');
+    el.className = 'prow';
+    const chips = row.arr.map(([stat, pts], i) => {
+      const locked = retake ? row.locks[i] || (row.guest && c.keepGuest) : row.locks[i] != null;
+      const value = stat === 8 ? '' : ` · ${linePercent(stat, pts, row.guest)}%`;
+      const old = retake ? row.cur[i] : null;
+      const changed = retake && old != null && old !== stat;
+      const fill = retake && old == null;
+      const origin = changed ? `${STAT_NAME[old]} → ` : fill ? '未录入 → ' : '';
+      const text = `${origin}${STAT_NAME[stat]} ${pts}${value}${locked ? '（锁）' : ''}`;
+      const style = changed ? ' diff-changed' : fill ? ' diff-fill' : retake ? ' diff-muted' : '';
+      return { stat, text, style };
+    });
+    const total = row.arr.reduce((sum, [, pts]) => sum + pts, 0);
+    const label = c.free ? `${row.label} · ${total} 点` : row.label;
+    const cycles = retake ? retakeChanges(row.cur, row.arr).cycles : 0;
+    const note = cycles ? `含互换 · 需中转 +${cycles} 步` : '';
+    shareRows.push(`${label}　${chips.map(chip => chip.text).join(' / ')}${note ? `（${note}）` : ''}`);
+    el.innerHTML = `<div class="idx">${row.label}${c.free ? `<br>${total} 点` : ''}</div><div class="chips">${chips.map(({ stat, text, style }) =>
+      `<span class="chip${style}"><i style="background:${STAT_COLOR[stat]}"></i>${text}</span>`).join('')}${note ? `<span class="cycle-note">${note}</span>` : ''}</div>`;
+    planBox.appendChild(el);
+  }
+
+  if (defense) {
+    renderDefense(r, c, shareRows);
+    return;
+  }
+
+  const pieCapUsed = c.deadeye ? 0 : Math.min(c.pierceTarget, 100);
+  const crCapUsed = c.precision ? 0 : Math.min(c.crTarget, 100);
+  const bars = [
+    { k: '攻击 ATK%', v: r.atkPct, cap: null, color: 'var(--atk)' },
+    { k: '穿透 Piercing', v: r.piercePct, cap: pieCapUsed > 0 ? pieCapUsed : 0, color: 'var(--pie)' },
+    { k: '暴击伤害 Crit DMG', v: r.cdPct, cap: null, color: 'var(--cd)' },
+    { k: '暴击率 Crit Rate', v: r.crPct, cap: crCapUsed > 0 ? crCapUsed : 0, color: 'var(--cr)' },
+  ];
+  if (r.ebPct > 0) bars.push({ k: '元素增益 Element Bonus', v: r.ebPct, cap: null, color: 'var(--eb)' });
+  renderBars(bars);
+
+  $('#dmgAtk').textContent = fmt(r.finalAtk);
+  $('#dmgDps').textContent = fmt(r.damage);
+
+  const warns = [];
+  if (r.overflowFallback) {
+    warns.push('当前锁定词条已超过属性上限，无法在严格不溢出条件下求解，已自动放宽上限限制。');
+  }
+  const crTolerance = (c.crStrict || c.allowOverflow) ? .001 : 3.001;
+  const pieTolerance = c.allowOverflow ? .001 : 3.001;
+  if (pieCapUsed > 0 && r.piercePct < pieCapUsed - pieTolerance) {
+    warns.push(`面板穿透 ${fmt1(r.piercePct)}%，低于 ${fmt1(pieCapUsed)}% 的目标。`);
+  }
+  if (!c.precision && c.crTarget > 0 && r.crPct < c.crTarget - crTolerance) {
+    warns.push(`面板暴击率 ${fmt1(r.crPct)}%，低于 ${fmt1(c.crTarget)}% 的目标。`);
+  }
+  if (r.free && r.free.damage > r.damage * 1.002) {
+    const diff = (r.free.damage / r.damage - 1) * 100;
+    warns.push(`放开配装目标后，模型期望伤害可提升 ${fmt1(diff)}%。`);
+  }
+  $('#warnBox').innerHTML = warns.map(w => `<div class="warn">${w}</div>`).join('');
+  const options = [
+    c.precision ? '精准（必定暴击）' : `目标暴击率 ${fmt1(c.crTarget)}%${c.crStrict ? '（严格）' : ''}`,
+    c.deadeye ? '死亡之眼（无视防御）' : `目标穿透 ${fmt1(pieCapUsed)}% · 对手 DEF ${fmt1(c.enemyDef)}%`,
+    c.deathMark ? '死亡标记（暴击伤害 ×1.5）' : '',
+    `局内 ATK +${fmt1(c.combatAtk)}%`, `激怒 ${c.enrage} 层`, c.useEB ? '属性克制' : '中性属性',
+  ];
+  $('#noteBox').textContent = [
+    c.deadeye ? `死亡之眼 · 对手有效防御 ${fmt1(r.effectiveDef)}%` : `有效穿透 ${fmt1(r.effectivePierce)}%`,
+    `${c.precision ? '精准 · ' : ''}有效暴击率 ${fmt1(r.effectiveCR)}%`,
+    c.deathMark ? '死亡标记 · 暴击伤害 ×1.5' : '',
+    c.useEB ? `元素增益 ${fmt1(r.ebPct)}%（含基础 20%）` : '',
+    c.enrage ? `激怒伤害 ×${fmt1(1 + c.enrage * .2)}` : '',
+    c.allowOverflow === false ? '严格不溢出' : '允许溢出（优先满值）',
+  ].filter(Boolean).join(' · ');
+  lastPlan = [
+    `SGM 招式配装 · ${c.variant} · ${PLAN_NAMES[c.mode]}`,
+    ...(retake ? [c.costMetric === 'steps' ? `最少重洗 ${r.cost} 步（含中转）` : `变动 ${r.cost} 处`] : []),
+    c.tree ? (c.noCritTree ? '满技能树（无爆分支）' : '满技能树') : '无技能树',
+    options.filter(Boolean).join(' · '), ...shareRows,
+    `局内 ATK ${fmt(r.finalAtk)} · 期望伤害 ${fmt(r.damage)} / 次`,
+  ].join('\n');
+}
+
+function renderBars(bars) {
+  const maxRef = Math.max(100, ...bars.map(bar => bar.v));
+  $('#barsBox').innerHTML = bars.map(b => {
+    const w = Math.min(100, b.v / maxRef * 100);
+    const over = b.cap != null && (b.cap > 0 ? b.v > b.cap + 3.01 : false);
+    return `<div class="bar">
+      <div class="top"><span class="k"><i style="width:7px;height:7px;border-radius:50%;background:${b.color};display:inline-block"></i>${b.k}</span>
+      <span class="v" style="color:${over ? 'var(--warn)' : 'var(--ink)'}">${fmt1(b.v)}%${over ? ' ⚠' : ''}</span></div>
+      <div class="track"><div class="fill" style="width:${w}%;background:${b.color}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function renderDefense(r, c, rows) {
+  const bars = [
+    { k: '生命 HP%', v: r.hpPct, color: STAT_COLOR[GUARD.HP] },
+    { k: '面板防御 DEF', v: r.defPct, color: STAT_COLOR[GUARD.DEF] },
+    { k: '招式暴击抗性', v: r.critResPct, color: STAT_COLOR[GUARD.CR_RES] },
+  ];
+  if (c.resTarget || r.resPct) bars.push({ k: 'Debuff 抗性', v: r.resPct, color: STAT_COLOR[GUARD.RES] });
+  if (c.useAccuracy || r.accPct) bars.push({ k: '准度', v: r.accPct, color: STAT_COLOR[GUARD.ACC] });
+  renderBars(bars);
+  $('#dmgAtk').textContent = fmt(r.finalHp);
+  $('#dmgDps').textContent = fmt(r.ehp);
+  const warns = [];
+  if (r.overflowFallback) {
+    warns.push('当前锁定词条已超过属性上限，无法在严格不溢出条件下求解，已自动放宽上限限制。');
+  }
+  const defTol = c.allowOverflow === false ? 3.001 : .001;
+  for (const [name, actual, target] of [
+    ['Debuff 抗性', r.resPct, c.resTarget],
+    ['准度', r.accPct, c.useAccuracy ? c.accTarget : 0],
+  ]) {
+    if (target > 0 && actual < target - defTol) warns.push(`${name} ${fmt1(actual)}%，低于目标 ${fmt1(target)}%。`);
+  }
+  if (r.free && r.free.ehp > r.ehp * 1.002) {
+    warns.push(`放开最低词条目标后，EHP 可再提升 ${fmt1((r.free.ehp / r.ehp - 1) * 100)}%。`);
+  }
+  $('#warnBox').innerHTML = warns.map(w => `<div class="warn">${w}</div>`).join('');
+  $('#noteBox').textContent = `有效防御 ${fmt1(r.effectiveDef)}% · 对手有效暴击率 ${fmt1(r.effectiveCR)}% · 技能树防御 ${r.baseDef}% · ${c.allowOverflow === false ? '严格不溢出' : '允许溢出（优先满值）'}`;
+  const cost = c.costMetric === 'steps' ? `最少重洗 ${r.cost} 步（含中转）` : `变动 ${r.cost} 处`;
+  lastPlan = [
+    `SGM 防御配装 · ${c.variant} · ${PLAN_NAMES[c.mode]}`,
+    ...(c.mode === 'retake' ? [cost] : []),
+    `对手穿透 ${fmt1(c.enemyPierce)}% · 暴击率 ${fmt1(c.enemyCR)}% · 暴伤 ${fmt1(c.enemyCD)}%`,
+    `最低 Debuff 抗性 ${fmt1(c.resTarget)}%${c.useAccuracy ? ` · 准度 ${fmt1(c.accTarget)}%` : ''}`,
+    ...rows,
+    `最终生命 ${fmt(r.finalHp)} · EHP ${fmt(r.ehp)}`,
+  ].join('\n');
+}
+
+const DEFENSE_FIELDS = ['enemyPierce', 'enemyCR', 'enemyCD', 'resTarget', 'useAccuracy', 'accTarget'];
+const ATTACK_EFFECT_FIELDS = ['precision', 'deadeye', 'deathMark'];
+const SHARE_FIELDS = [
+  'tree', 'noCrit', 'guestOn', 'useEB', 'crStrict', 'allowOverflow',
+  'crCust', 'pieCust', 'enemyDef', 'combatAtk', 'enrage',
+  'costMetric', 'retakeTolerance', 'keepGuest', 'requireRetakeTargets', ...DEFENSE_FIELDS, ...ATTACK_EFFECT_FIELDS,
+];
+
+function configLink() {
+  const settings = Object.fromEntries(SHARE_FIELDS.map(id => {
+    const el = $('#' + id);
+    return [id, el.type === 'checkbox' ? el.checked : el.tagName === 'SELECT' ? el.value : +el.value];
+  }));
+  settings.objective = objective;
+  const slots = [...document.querySelectorAll('.mv')].map(el => [
+    [...el.querySelectorAll('.pt')].map(input => +input.value),
+    statValues(el, '.locks select'), statValues(el, '.cur'), hardLocks(el),
+  ]);
+  const url = new URL(location.href);
+  url.hash = new URLSearchParams({ cfg: JSON.stringify([2, curVariant.id, crMode, pieMode, settings, slots, planMode]) });
+  return url.href;
+}
+
+function restoreConfig() {
+  const raw = new URLSearchParams(location.hash.slice(1)).get('cfg');
+  if (!raw) return false;
+  try {
+    const cfg = JSON.parse(raw);
+    if (!Array.isArray(cfg) || ![1, 2].includes(cfg[0])) throw new Error();
+    const [version, id, cr, pie, settings, slots, mode] = cfg;
+    const variant = VARIANTS.find(v => v.id === id);
+    const modes = ['full', 'none', 'custom'];
+    if (!variant || !modes.includes(cr) || !modes.includes(pie) || !settings || !Array.isArray(slots) ||
+        (version === 2 && !PLAN_MODES.includes(mode))) throw new Error();
+    const restoredMode = version === 1 ? (settings.freeMode ? 'free' : 'fixed') : mode;
+    for (const field of SHARE_FIELDS) {
+      const el = $('#' + field);
+      const restoreDefault = DEFENSE_FIELDS.includes(field) || ATTACK_EFFECT_FIELDS.includes(field) || field === 'allowOverflow';
+      const value = settings[field] ?? (restoreDefault ? el.type === 'checkbox' ? el.defaultChecked : +el.defaultValue : undefined);
+      if (el.type === 'checkbox') {
+        if (typeof value === 'boolean') el.checked = value;
+      } else if (el.tagName === 'SELECT') {
+        if ([...el.options].some(option => option.value === value)) el.value = value;
+      } else if (typeof value === 'number' && Number.isFinite(value) && value >= +el.min &&
+          (!el.max || value <= +el.max)) el.value = value;
+    }
+    $('#charSel').value = variant.ch;
+    buildVars(variant.ch, id);
+    document.querySelectorAll('.mv').forEach((el, i) => {
+      const slot = slots[i];
+      if (!Array.isArray(slot) || !Array.isArray(slot[0]) || !Array.isArray(slot[1])) return;
+      el.querySelectorAll('.pt').forEach((input, j) => {
+        const value = slot[0][j];
+        if (Number.isSafeInteger(value) && value >= 0 && (!input.max || value <= +input.max)) input.value = value;
+      });
+      el.querySelectorAll('.locks select').forEach((sel, j) => {
+        const value = slot[1][j];
+        if (value === null || STAT_IDS.includes(value)) sel.value = value ?? '';
+      });
+      el.querySelectorAll('.slot-input').forEach((group, j) => {
+        const value = version === 2 ? slot[2]?.[j] : null;
+        const current = group.querySelector('.cur');
+        const lock = group.querySelector('.hard');
+        current.value = STAT_IDS.includes(value) ? value : '';
+        lock.disabled = current.value === '';
+        setHardLock(lock, !lock.disabled && slot[3]?.[j] === true);
+      });
+      el.dispatchEvent(new Event('change'));
+    });
+    const restoredObjective = settings.objective === 'defense' ? 'defense' : 'attack';
+    $(`#objectiveSeg button[data-v="${restoredObjective}"]`).click();
+    $(`#modeSeg button[data-v="${restoredMode}"]`).click();
+    $(`#crSeg button[data-v="${cr}"]`).click();
+    $(`#pieSeg button[data-v="${pie}"]`).click();
+    updateBase();
+    return true;
+  } catch {
+    $('#status').textContent = '配置链接无效，当前使用默认设置。';
+    return false;
+  }
+}
+
+async function copy(text, label, status = $('#status')) {
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error();
+    await navigator.clipboard.writeText(text);
+    status.textContent = `${label}已复制。`;
+  } catch {
+    const field = document.createElement('textarea');
+    field.value = text;
+    field.setAttribute('aria-label', label);
+    field.style.cssText = 'position:fixed;left:12px;top:12px;width:20px;height:20px;opacity:0;';
+    document.body.append(field);
+    field.select();
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch {}
+    if (copied) {
+      field.remove();
+      status.textContent = `${label}已复制。`;
+    } else {
+      field.style.cssText = 'width:100%;min-height:7em;';
+      status.replaceChildren('请手动复制以下内容。', field);
+      field.select();
+    }
+  }
+}
+
+/* --- 数字输入框：点进去自动全选，直接打字即覆盖 --- */
+document.addEventListener('focusin', e => {
+  const t = e.target;
+  if (t.tagName === 'INPUT' && t.type === 'number') t._fresh = true;
+});
+document.addEventListener('mouseup', e => {
+  const t = e.target;
+  if (t.tagName === 'INPUT' && t.type === 'number' && t._fresh) {
+    t._fresh = false;
+    t.select();
+  }
+});
+// Tab 键切过来时也全选（没有 mouseup 事件）
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Tab') return;
+  setTimeout(() => {
+    const t = document.activeElement;
+    if (t && t.tagName === 'INPUT' && t.type === 'number') { t._fresh = false; t.select(); }
+  }, 0);
+});
+
+/* --- 数字框滚轮调值：鼠标停在框上，滚轮直接加减 --- */
+document.addEventListener('wheel', e => {
+  const t = e.target;
+  if (!t || t.tagName !== 'INPUT' || t.type !== 'number' || t.disabled) return;
+
+  e.preventDefault();                       // 停在框上滚动时不要连带滚页面
+
+  const step = parseFloat(t.step) || 1;
+  const min = t.min === '' ? -Infinity : parseFloat(t.min);
+  const max = t.max === '' ? Infinity : parseFloat(t.max);
+  const dir = e.deltaY < 0 ? 1 : -1;        // 上滚加、下滚减
+
+  let v = (parseFloat(t.value) || 0) + dir * step;
+  v = Math.min(max, Math.max(min, v));
+  v = Math.round(v * 1e6) / 1e6;            // 消掉 0.1 反复加减的浮点误差
+
+  if (String(v) === t.value) return;        // 已到上下限就不触发重算
+  t.value = v;
+  t.dispatchEvent(new Event('input', { bubbles: true }));
+  t.dispatchEvent(new Event('change', { bubbles: true }));
+}, { passive: false });
+
+/* --- 主题 --- */
+const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+let themePreference;
+try { themePreference = localStorage.getItem('sgm_theme'); } catch {}
+function applyTheme() {
+  const dark = themePreference === 'dark' ||
+    (themePreference !== 'light' && systemTheme.matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  $('#themeBtn').setAttribute('aria-pressed', dark);
+  $('#themeBtn').textContent = dark ? '浅色模式' : '深色模式';
+}
+$('#themeBtn').addEventListener('click', () => {
+  themePreference = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  applyTheme();
+  try { localStorage.setItem('sgm_theme', themePreference); } catch {}
+});
+systemTheme.addEventListener('change', applyTheme);
+applyTheme();
+
+/* --- 快捷搜索 --- */
+const CHAR_EN = {
+  an: 'Annie', bb: 'Big Band', bd: 'Black Dahlia', be: 'Beowulf', ce: 'Cerebella', do: 'Double',
+  el: 'Eliza', fi: 'Filia', fu: 'Fukua', ma: 'Marie', mf: 'Ms. Fortune', pa: 'Parasoul',
+  pe: 'Peacock', pw: 'Painwheel', rf: 'Robo-Fortune', sq: 'Squigly', um: 'Umbrella', va: 'Valentine',
+};
+const normalizeSearch = text => text.normalize('NFKC').toLowerCase().replace(/[\p{P}\s]+/gu, '');
+const variantSearch = VARIANTS.map(v => {
+  const names = [v.cn, v.en, v.chCN, CHAR_EN[v.ch] || ''];
+  const words = names.flatMap(name => name.normalize('NFKC').split(/[\p{P}\s]+/u)).map(normalizeSearch);
+  return { v, names: names.map(normalizeSearch), words };
+});
+const varSearch = $('#varSearch');
+const varHits = $('#varHits');
+const searchBox = varSearch.closest('.var-search');
+function closeSearch() {
+  varHits.classList.add('hidden');
+}
+function renderSearch() {
+  const query = normalizeSearch(varSearch.value.trim());
+  if (!query) {
+    closeSearch();
+    return;
+  }
+  const matches = variantSearch.flatMap(({ v, names, words }) => {
+    if (names.includes(query)) return [{ v, rank: 0 }];
+    if (words.includes(query)) return [{ v, rank: 1 }];
+    if (names.some(name => name.startsWith(query))) return [{ v, rank: 2 }];
+    return names.some(name => name.includes(query)) ? [{ v, rank: 3 }] : [];
+  }).sort((a, b) => a.rank - b.rank || b.v.tier - a.v.tier).slice(0, 12);
+  varHits.replaceChildren();
+  for (const { v } of matches) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.append(textElement('span', `${v.cn} · ${v.chCN}`), textElement('small', v.en));
+    button.addEventListener('click', () => {
+      $('#charSel').value = v.ch;
+      buildVars(v.ch, v.id);
+      varSearch.value = '';
+      varSearch.focus();
+      closeSearch();
+    });
+    varHits.append(button);
+  }
+  if (!matches.length) {
+    const empty = textElement('p', '未找到匹配的角色或变体。', 'note');
+    empty.setAttribute('role', 'status');
+    varHits.append(empty);
+  }
+  varHits.classList.remove('hidden');
+}
+varSearch.addEventListener('input', renderSearch);
+varSearch.addEventListener('focus', renderSearch);
+searchBox.addEventListener('focusout', event => {
+  if (!searchBox.contains(event.relatedTarget)) closeSearch();
+});
+searchBox.addEventListener('keydown', event => {
+  if (event.isComposing) return;
+  if (event.key === 'Escape' && !varHits.classList.contains('hidden')) {
+    varSearch.focus();
+    closeSearch();
+    event.preventDefault();
+  }
+  if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+  if (varHits.classList.contains('hidden')) renderSearch();
+  const buttons = [...varHits.querySelectorAll('button')];
+  if (!buttons.length) return;
+  const index = buttons.indexOf(document.activeElement);
+  const next = event.key === 'ArrowDown' ? index + 1 : index < 0 ? buttons.length - 1 : index - 1;
+  (buttons[next] || varSearch).focus();
+  event.preventDefault();
+});
+document.addEventListener('click', event => {
+  if (!searchBox.contains(event.target)) closeSearch();
+});
+
+/* --- 攻略视图 --- */
+const ICON_BASE = './data/icons/';
+const REMOTE_ICON_BASE = 'https://raw.githubusercontent.com/Krazete/sgm/main/image/move/';
+const ICON_BASE_KEY = 'sgm_icon_base_v2';
+const MOVE_TYPES = { SM: '特招', BB1: '一级必杀', BB2: '二级必杀', BB3: '三级必杀', GUEST: '支援嘉宾' };
+const STEP_TYPES = { normal: '基础攻击', cancel: '移动 / 取消', sm: '特招', bb: '必杀', bb3: '三级必杀' };
+const SCENE_NAMES = {
+  'Preferred Moveset': '通用推荐', 'Offensive Moveset': '进攻', 'Defensive Moveset': '防守',
+  'Rift Battles Offense Moveset': '裂隙进攻',
+};
+const SAMPLE_MOVES = {
+  bd_death_pendulum: { cn: '死亡钟摆', en: 'Death Pendulum', type: 'SM', pts: 2, icon: 'blackdahlia_sm8_deathpendulum.png' },
+  bd_empower: { cn: '大号弹药', en: 'Empower', type: 'BB1', pts: 4, icon: 'blackdahlia_bb3_empower.png' },
+  bd_stage_hazard: { cn: '墙角油桶', en: 'Stage Hazard', type: 'BB1', pts: 3, icon: 'blackdahlia_bb2_stagehazard.png' },
+  bd_medici_mousetrap: { cn: '梅迪希捕鼠器', en: 'Medici Mousetrap', type: 'SM', pts: 2, icon: 'blackdahlia_sm7_medicimousetrap.png' },
+  bd_last_call: { cn: '最后招待', en: 'Last Call', type: 'BB3', pts: 7, icon: 'blackdahlia_bb6_lastcall.png' },
+};
+const SAMPLE_GUIDES = {
+  combosByChar: {
+    bd: [{
+      tag: '基础射击衔接', category: '基础连段',
+      steps: [{ t: 'normal', label: '地面连' }, { t: 'cancel', label: '上挑浮空' },
+        { t: 'sm', label: '射击' }, { t: 'cancel', label: '冲刺攻击' }, { t: 'sm', label: '射击' }],
+    }],
+  },
+  combosByVariant: {},
+  movesetsByVariant: {
+    unholy: [{
+      scene: '裂隙防守样例', source: '内置样例',
+      core: ['bd_death_pendulum', 'bd_empower', 'bd_stage_hazard'],
+      flex: ['bd_medici_mousetrap', 'bd_last_call'],
+      preset: { objective: 'defense', defTarget: 50, resTarget: 50 },
+    }],
+  },
+};
+
+let guides = SAMPLE_GUIDES;
+let guideMoves = SAMPLE_MOVES;
+let guideStatus = location.protocol === 'file:' ? 'sample' : 'idle';
+let guideLoad;
+let guideNeedsRender = true;
+let guideSets = [];
+let guideCombos = [];
+let activeScene = 0;
+let selectedMoves = [];
+let iconBase = ICON_BASE;
+
+function textElement(tag, text, className) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (className) el.className = className;
+  return el;
+}
+
+function setActiveTab(list, active) {
+  for (const tab of list.querySelectorAll('[role="tab"]')) {
+    tab.setAttribute('aria-selected', tab === active);
+    tab.tabIndex = tab === active ? 0 : -1;
+  }
+}
+
+function bindTabs(list, activate) {
+  list.addEventListener('click', event => {
+    const tab = event.target.closest('[role="tab"]');
+    if (tab) activate(tab);
+  });
+  list.addEventListener('keydown', event => {
+    const tabs = [...list.querySelectorAll('[role="tab"]')];
+    const index = tabs.indexOf(event.target);
+    if (index < 0) return;
+    let next;
+    switch (event.key) {
+      case 'ArrowLeft': next = (index + tabs.length - 1) % tabs.length; break;
+      case 'ArrowRight': next = (index + 1) % tabs.length; break;
+      case 'Home': next = 0; break;
+      case 'End': next = tabs.length - 1; break;
+      default: return;
+    }
+    event.preventDefault();
+    activate(tabs[next]);
+    tabs[next].focus();
+  });
+}
+
+function showView(tab) {
+  const guide = tab.id === 'guideTab';
+  setActiveTab($('#viewTabs'), tab);
+  $('#optimizerView').hidden = guide;
+  $('#guideView').hidden = !guide;
+  if (guide && guideStatus === 'idle') loadGuides();
+  if (guide && guideNeedsRender) renderGuide();
+}
+bindTabs($('#viewTabs'), showView);
+
+function validatedIconBase(raw) {
+  const text = raw.trim();
+  if (!text || /[?#\\\x00-\x1f\x7f]/.test(text) || text.startsWith('//')) throw new Error();
+  if (/^https:\/\//i.test(text)) {
+    const url = new URL(text);
+    if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) throw new Error();
+    if (!url.pathname.endsWith('/')) url.pathname += '/';
+    return url.href;
+  }
+  if (text.includes(':')) throw new Error();
+  const normalized = text.endsWith('/') ? text : `${text}/`;
+  for (const segment of normalized.split('/')) {
+    const decoded = decodeURIComponent(segment);
+    if (decoded === '..' || /[/\\\x00-\x1f\x7f]/.test(decoded)) throw new Error();
+  }
+  const url = new URL(normalized, location.href);
+  if (url.origin !== location.origin || url.protocol !== location.protocol) throw new Error();
+  return url.href === new URL(ICON_BASE, location.href).href ? ICON_BASE : normalized;
+}
+function resolveIconUrl(file, base) {
+  return new URL(file, new URL(base, location.href));
+}
+try {
+  const legacyBase = localStorage.getItem('sgm_icon_base');
+  const saved = localStorage.getItem(ICON_BASE_KEY) ?? (legacyBase === REMOTE_ICON_BASE ? null : legacyBase);
+  if (saved) iconBase = validatedIconBase(saved);
+} catch {}
+
+function moveIcon(move) {
+  const box = document.createElement('span');
+  box.className = 'move-icon';
+  box.setAttribute('aria-hidden', 'true');
+  const ns = 'http://www.w3.org/2000/svg';
+  const badge = document.createElementNS(ns, 'svg');
+  badge.setAttribute('viewBox', '0 0 44 44');
+  const line = document.createElementNS(ns, 'path');
+  line.setAttribute('d', 'M22 3L39 13V31L22 41L5 31V13Z');
+  line.setAttribute('fill', 'none');
+  line.setAttribute('stroke', 'currentColor');
+  line.setAttribute('opacity', '.55');
+  const label = document.createElementNS(ns, 'text');
+  label.setAttribute('x', '22');
+  label.setAttribute('y', '26');
+  label.setAttribute('text-anchor', 'middle');
+  label.setAttribute('font-size', '10');
+  label.setAttribute('font-weight', '700');
+  label.setAttribute('fill', 'currentColor');
+  label.textContent = move?.type || '—';
+  badge.append(line, label);
+  box.append(badge);
+
+  if (/^[a-z0-9_.-]+\.png$/i.test(move?.icon || '')) {
+    const image = document.createElement('img');
+    image.width = 44;
+    image.height = 44;
+    image.alt = '';
+    image.hidden = true;
+    image.referrerPolicy = 'no-referrer';
+    let triedRemote = iconBase !== ICON_BASE;
+    image.addEventListener('load', () => {
+      image.hidden = false;
+      badge.setAttribute('hidden', '');
+    }, { once: true });
+    image.addEventListener('error', () => {
+      if (!triedRemote) {
+        triedRemote = true;
+        image.src = new URL(move.icon, REMOTE_ICON_BASE);
+        return;
+      }
+      image.remove();
+    });
+    image.src = resolveIconUrl(move.icon, iconBase);
+    box.append(image);
+  }
+  return box;
+}
+
+$('#iconSettings').addEventListener('click', () => {
+  $('#iconBaseInput').value = iconBase;
+  $('#iconStatus').textContent = '';
+  $('#iconDialog').showModal();
+});
+$('#resetIcons').addEventListener('click', () => {
+  $('#iconBaseInput').value = ICON_BASE;
+  $('#iconStatus').textContent = '';
+});
+$('#saveIcons').addEventListener('click', () => {
+  try {
+    iconBase = validatedIconBase($('#iconBaseInput').value);
+  } catch {
+    $('#iconStatus').textContent = '请输入有效的相对路径或 HTTPS 图标目录。';
+    return;
+  }
+  try { localStorage.setItem(ICON_BASE_KEY, iconBase); } catch {}
+  $('#iconDialog').close();
+  if (curVariant) renderLoadout();
+});
+$('#testIcons').addEventListener('click', async () => {
+  const status = $('#iconStatus');
+  let url;
+  const sample = selectedMoves.map(id => guideMoves[id]).find(move => move?.icon)?.icon ||
+    'blackdahlia_sm8_deathpendulum.png';
+  try {
+    url = resolveIconUrl(sample, validatedIconBase($('#iconBaseInput').value));
+  } catch {
+    status.textContent = '请输入有效的相对路径或 HTTPS 图标目录。';
+    return;
+  }
+  const button = $('#testIcons');
+  button.disabled = true;
+  status.textContent = '正在测试图标…';
+  try {
+    await new Promise((resolve, reject) => {
+      const image = new Image();
+      const timeout = setTimeout(() => {
+        image.src = '';
+        reject(new Error());
+      }, 5000);
+      image.referrerPolicy = 'no-referrer';
+      image.onload = () => { clearTimeout(timeout); resolve(); };
+      image.onerror = () => { clearTimeout(timeout); reject(new Error()); };
+      image.src = url;
+    });
+    status.textContent = '测试图标加载成功。';
+  } catch {
+    status.textContent = '无法加载测试图标，页面会显示类别徽章。';
+  } finally {
+    button.disabled = false;
+  }
+});
+
+/* --- 技能搭配（5 技能位 + 支援嘉宾，可存多组） --- */
+const LOADOUT_KEY = 'sgm_loadouts_v1';
+const CUSTOM_COMBO_KEY = 'sgm_custom_combos_v1';
+let loadoutStore = {};
+try { loadoutStore = JSON.parse(localStorage.getItem(LOADOUT_KEY)) || {}; } catch { loadoutStore = {}; }
+let customCombos = {};
+try { customCombos = JSON.parse(localStorage.getItem(CUSTOM_COMBO_KEY)) || {}; } catch { customCombos = {}; }
+const MOVE_ORDER = { SM: 0, BB1: 1, BB2: 2, BB3: 3, GUEST: 9 };
+const UNIVERSAL_STEPS = [
+  { t: 'cancel', label: '冲刺' },
+  { t: 'cancel', label: '二段冲刺' },
+  { t: 'cancel', label: '浮空' },
+  { t: 'cancel', label: '蓄力' },
+  { t: 'normal', label: '投技' },
+  { t: 'normal', label: '待机' },
+  { t: 'sm', label: '普通射击' },
+];
+let comboDraft = null;
+
+function saveLoadouts() {
+  try { localStorage.setItem(LOADOUT_KEY, JSON.stringify(loadoutStore)); } catch {}
+}
+function saveCustomCombos() {
+  try { localStorage.setItem(CUSTOM_COMBO_KEY, JSON.stringify(customCombos)); } catch {}
+}
+function characterMoves(ch) {
+  return Object.entries(guideMoves)
+    .filter(([, move]) => move.ch === ch && move.type !== 'GUEST')
+    .map(([id, move]) => ({ id, ...move }))
+    .sort((a, b) => (MOVE_ORDER[a.type] ?? 8) - (MOVE_ORDER[b.type] ?? 8) || a.cn.localeCompare(b.cn, 'zh'));
+}
+function guestMoves() {
+  return Object.entries(guideMoves)
+    .filter(([, move]) => move.type === 'GUEST')
+    .map(([id, move]) => ({ id, ...move }))
+    .sort((a, b) => a.cn.localeCompare(b.cn, 'zh'));
+}
+function ensureLoadout(variant) {
+  let state = loadoutStore[variant.ch];
+  if (!state || !Array.isArray(state.groups) || !state.groups.length) {
+    const set = (guides.movesetsByVariant[variant.id] || [])[0];
+    const order = set?.slotOrder || (set ? [...(set.core || []), ...(set.flex || [])] : []);
+    const slots = Array.from({ length: 5 }, (_, i) =>
+      order[i] && guideMoves[order[i]] && guideMoves[order[i]].type !== 'GUEST' ? order[i] : null);
+    const guest = set?.guestId && guideMoves[set.guestId] ? set.guestId : null;
+    state = { active: 0, groups: [{ name: '搭配 1', slots, guest }] };
+    loadoutStore[variant.ch] = state;
+  }
+  return state;
+}
+function moveSummary(move) {
+  if (!move) return '';
+  return `${MOVE_TYPES[move.type] || move.type} · ${move.pts} 点`;
+}
+function renderLoadout() {
+  const loadout = $('#loadout');
+  if (!curVariant) return;
+  const state = ensureLoadout(curVariant);
+  state.active = Math.max(0, Math.min(state.active ?? 0, state.groups.length - 1));
+  const group = state.groups[state.active];
+  loadout.hidden = false;
+
+  const bar = document.createElement('div');
+  bar.className = 'loadout-groups';
+  state.groups.forEach((item, i) => {
+    const chip = textElement('button', item.name || `搭配 ${i + 1}`);
+    chip.type = 'button';
+    chip.setAttribute('aria-pressed', String(i === state.active));
+    chip.addEventListener('click', () => {
+      if (state.active === i) return;
+      state.active = i;
+      saveLoadouts();
+      renderLoadout();
+    });
+    bar.append(chip);
+  });
+  const add = textElement('button', '＋ 新搭配', 'grp-add');
+  add.type = 'button';
+  add.addEventListener('click', () => {
+    state.groups.push({ name: `搭配 ${state.groups.length + 1}`, slots: Array(5).fill(null), guest: null });
+    state.active = state.groups.length - 1;
+    saveLoadouts();
+    renderLoadout();
+  });
+  bar.append(add);
+  const rename = textElement('button', '重命名', 'grp-del');
+  rename.type = 'button';
+  rename.style.marginLeft = 'auto';
+  rename.addEventListener('click', () => {
+    const name = prompt('搭配名称', group.name || `搭配 ${state.active + 1}`);
+    if (name === null) return;
+    group.name = name.trim() || group.name;
+    saveLoadouts();
+    renderLoadout();
+  });
+  bar.append(rename);
+  if (state.groups.length > 1) {
+    const del = textElement('button', '删除本组', 'grp-del');
+    del.type = 'button';
+    del.style.marginLeft = '0';
+    del.addEventListener('click', () => {
+      if (!confirm(`删除「${group.name}」？`)) return;
+      state.groups.splice(state.active, 1);
+      state.active = Math.max(0, state.active - 1);
+      saveLoadouts();
+      renderLoadout();
+    });
+    bar.append(del);
+  }
+
+  const summary = document.createElement('div');
+  summary.className = 'loadout-summary';
+  summary.setAttribute('role', 'status');
+  const points = textElement('strong', '');
+  const progress = document.createElement('progress');
+  progress.max = 50;
+  progress.setAttribute('aria-label', '装备点数');
+  const bb3 = textElement('span', '');
+  summary.append(textElement('span', '改动自动保存在本机', 'note'), points, progress, bb3);
+
+  const cards = document.createElement('div');
+  cards.className = 'loadout-slots';
+
+  function updateSummary() {
+    const moves = group.slots.map(id => guideMoves[id]).filter(Boolean);
+    if (group.guest && guideMoves[group.guest]) moves.push(guideMoves[group.guest]);
+    const total = moves.reduce((sum, move) => sum + (move.pts || 0), 0);
+    const count = group.slots.filter(id => guideMoves[id]?.type === 'BB3').length;
+    points.textContent = `装备点数 ${total} / 50${group.slots.includes(null) ? ' · 有未选技能' : ''}`;
+    points.dataset.invalid = total > 50;
+    progress.value = Math.min(total, 50);
+    bb3.textContent = `BB3 ${count} / 1${count > 1 ? ' · 超限' : ''}`;
+    bb3.dataset.invalid = count > 1;
+  }
+
+  for (let i = 0; i < 5; i += 1) {
+    const card = document.createElement('div');
+    card.className = 'loadout-slot open';
+    card.append(textElement('span', `技能${i + 1}`, 'slot-label'));
+    const display = document.createElement('div');
+    display.className = 'slot-move';
+    card.append(display);
+    const draw = (move) => {
+      const names = document.createElement('div');
+      names.append(textElement('strong', move?.cn || '未选择'));
+      if (move?.en) names.append(textElement('small', move.en));
+      if (move) names.append(textElement('span', moveSummary(move), 'slot-type'));
+      display.replaceChildren(moveIcon(move || null), names);
+    };
+    draw(guideMoves[group.slots[i]]);
+    const select = document.createElement('select');
+    select.className = 'slot-select';
+    select.setAttribute('aria-label', `技能${i + 1}`);
+    select.append(new Option('未选择', ''));
+    const buckets = new Map();
+    for (const move of characterMoves(curVariant.ch)) {
+      if (!buckets.has(move.type)) buckets.set(move.type, []);
+      buckets.get(move.type).push(move);
+    }
+    for (const [type, list] of buckets) {
+      const optgroup = document.createElement('optgroup');
+      optgroup.label = MOVE_TYPES[type] || type;
+      for (const move of list) optgroup.append(new Option(`${move.cn} · ${move.pts} 点`, move.id));
+      select.append(optgroup);
+    }
+    select.value = group.slots[i] || '';
+    select.addEventListener('change', () => {
+      group.slots[i] = select.value || null;
+      draw(guideMoves[group.slots[i]]);
+      updateSummary();
+      saveLoadouts();
+    });
+    card.append(select);
+    cards.append(card);
+  }
+
+  const guestCard = document.createElement('div');
+  guestCard.className = 'loadout-slot guest';
+  guestCard.append(textElement('span', '支援嘉宾', 'slot-label'));
+  const guestDisplay = document.createElement('div');
+  guestDisplay.className = 'slot-move';
+  guestCard.append(guestDisplay);
+  const drawGuest = (move) => {
+    const names = document.createElement('div');
+    names.append(textElement('strong', move?.cn || '不选择'));
+    if (move?.en) names.append(textElement('small', move.en));
+    if (move) names.append(textElement('span', '支援嘉宾', 'slot-type'));
+    guestDisplay.replaceChildren(moveIcon(move || { type: 'GUEST' }), names);
+  };
+  drawGuest(guideMoves[group.guest]);
+  const guestSelect = document.createElement('select');
+  guestSelect.className = 'slot-select';
+  guestSelect.setAttribute('aria-label', '支援嘉宾');
+  guestSelect.append(new Option('不选择', ''));
+  for (const move of guestMoves()) guestSelect.append(new Option(move.cn, move.id));
+  guestSelect.value = group.guest || '';
+  guestSelect.addEventListener('change', () => {
+    group.guest = guestSelect.value || null;
+    drawGuest(guideMoves[group.guest]);
+    updateSummary();
+    saveLoadouts();
+  });
+  guestCard.append(guestSelect);
+  cards.append(guestCard);
+
+  loadout.replaceChildren(bar, summary, cards);
+  updateSummary();
+
+  const presetSet = guideSets.find(set => set.preset && ['attack', 'defense'].includes(set.preset.objective));
+  if (presetSet) {
+    const meta = document.createElement('div');
+    meta.className = 'loadout-meta';
+    const button = textElement('button', '套用推荐配点目标', 'action');
+    button.type = 'button';
+    button.addEventListener('click', () => {
+      applyGuidePreset(presetSet.preset);
+      showView($('#optimizerTab'));
+      $('#optimizerTab').focus();
+    });
+    meta.append(button);
+    loadout.append(meta);
+  }
+}
+
+/* --- 连招：折叠列表 + 自定义编辑器 --- */
+function comboGroups() {
+  return [...document.querySelectorAll('#comboList details.combo-group')];
+}
+function syncComboToggle() {
+  const groups = comboGroups();
+  const allOpen = groups.length > 0 && groups.every(group => group.open);
+  $('#comboToggle').textContent = allOpen ? '全部收起' : '全部展开';
+}
+function currentCustomCombos() {
+  if (!curVariant) return [];
+  if (!Array.isArray(customCombos[curVariant.ch])) customCombos[curVariant.ch] = [];
+  return customCombos[curVariant.ch];
+}
+function comboCategories() {
+  const set = new Set(guideCombos.map(({ combo }) => combo.category).filter(Boolean));
+  for (const combo of currentCustomCombos()) if (combo.category) set.add(combo.category);
+  set.add('自定义');
+  return [...set];
+}
+function comboStepChip(step, onRemove, onLeft, onRight) {
+  const chip = document.createElement('span');
+  chip.className = 'ce-step';
+  chip.dataset.step = step.t;
+  chip.append(textElement('span', step.label));
+  for (const [label, handler, title] of [['◀', onLeft, '前移'], ['▶', onRight, '后移'], ['✕', onRemove, '移除']]) {
+    const button = textElement('button', label);
+    button.type = 'button';
+    button.title = title;
+    button.disabled = !handler;
+    button.addEventListener('click', handler);
+    chip.append(button);
+  }
+  return chip;
+}
+function refreshComboSeq() {
+  const seq = $('#ceSeq');
+  if (!seq || !comboDraft) return;
+  seq.replaceChildren();
+  if (!comboDraft.steps.length) {
+    seq.append(textElement('span', '点上面的卡片加入动作，按 ◀ ▶ 调整顺序', 'ce-seq-empty'));
+    return;
+  }
+  comboDraft.steps.forEach((step, i) => {
+    seq.append(comboStepChip(step,
+      () => { comboDraft.steps.splice(i, 1); refreshComboSeq(); },
+      i > 0 ? () => { [comboDraft.steps[i - 1], comboDraft.steps[i]] = [comboDraft.steps[i], comboDraft.steps[i - 1]]; refreshComboSeq(); } : null,
+      i < comboDraft.steps.length - 1 ? () => { [comboDraft.steps[i + 1], comboDraft.steps[i]] = [comboDraft.steps[i], comboDraft.steps[i + 1]]; refreshComboSeq(); } : null));
+  });
+}
+function renderComboEditor() {
+  const box = $('#comboEditor');
+  if (!comboDraft || !curVariant) {
+    box.hidden = true;
+    box.replaceChildren();
+    return;
+  }
+  box.hidden = false;
+  box.replaceChildren();
+  const editor = document.createElement('div');
+  editor.className = 'combo-editor';
+  const head = document.createElement('div');
+  head.className = 'ce-head';
+  const name = document.createElement('input');
+  name.id = 'ceName';
+  name.placeholder = '连招名称，例如 版边起手一套';
+  name.value = comboDraft.tag || '';
+  name.addEventListener('input', () => { comboDraft.tag = name.value; });
+  const cat = document.createElement('select');
+  cat.id = 'ceCat';
+  cat.setAttribute('aria-label', '连招分类');
+  for (const category of comboCategories()) cat.append(new Option(category, category));
+  cat.value = comboDraft.category || '自定义';
+  cat.addEventListener('change', () => { comboDraft.category = cat.value; });
+  head.append(name, cat);
+
+  const charLabel = textElement('div', `角色技能 · ${curVariant.chCN}`, 'ce-label');
+  const charPalette = document.createElement('div');
+  charPalette.className = 'ce-palette';
+  for (const move of characterMoves(curVariant.ch)) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'ce-pal';
+    if (move.icon) {
+      const img = document.createElement('img');
+      img.src = resolveIconUrl(move.icon, iconBase).href;
+      img.alt = '';
+      img.loading = 'lazy';
+      button.append(img);
+    }
+    button.append(textElement('span', move.cn));
+    button.title = `${move.en || move.cn} · ${moveSummary(move)}`;
+    button.addEventListener('click', () => {
+      comboDraft.steps.push({ t: move.type === 'SM' ? 'sm' : 'bb', label: move.cn });
+      refreshComboSeq();
+    });
+    charPalette.append(button);
+  }
+
+  const uniLabel = textElement('div', '全角色通用动作', 'ce-label');
+  const uniPalette = document.createElement('div');
+  uniPalette.className = 'ce-palette';
+  for (const step of UNIVERSAL_STEPS) {
+    const button = textElement('button', step.label, 'ce-pal');
+    button.type = 'button';
+    button.dataset.step = step.t;
+    button.addEventListener('click', () => {
+      comboDraft.steps.push({ ...step });
+      refreshComboSeq();
+    });
+    uniPalette.append(button);
+  }
+
+  const seq = document.createElement('div');
+  seq.className = 'ce-seq';
+  seq.id = 'ceSeq';
+  seq.setAttribute('aria-label', '连招顺序');
+
+  const actions = document.createElement('div');
+  actions.className = 'ce-actions';
+  const save = textElement('button', '保存连招', 'action');
+  save.type = 'button';
+  save.addEventListener('click', () => {
+    const tag = (comboDraft.tag || '').trim();
+    if (!tag) { name.focus(); name.reportValidity?.(); name.setAttribute('aria-invalid', 'true'); return; }
+    if (!comboDraft.steps.length) { $('#comboStatus').textContent = '至少加入一个动作。'; return; }
+    const list = currentCustomCombos();
+    const payload = { tag, category: comboDraft.category || '自定义', steps: comboDraft.steps.map(step => ({ ...step })), custom: true };
+    if (comboDraft.index != null && list[comboDraft.index]) list[comboDraft.index] = payload;
+    else list.push(payload);
+    saveCustomCombos();
+    comboDraft = null;
+    renderComboEditor();
+    renderCombos();
+    $('#comboStatus').textContent = '已保存到「我的连招」。';
+  });
+  const cancel = textElement('button', '取消', 'action');
+  cancel.type = 'button';
+  cancel.addEventListener('click', () => { comboDraft = null; renderComboEditor(); });
+  const clear = textElement('button', '清空', 'action');
+  clear.type = 'button';
+  clear.addEventListener('click', () => { comboDraft.steps = []; refreshComboSeq(); });
+  actions.append(save, cancel, clear);
+
+  editor.append(head, charLabel, charPalette, uniLabel, uniPalette, seq, actions);
+  box.append(editor);
+  refreshComboSeq();
+}
+function openComboEditor(combo, index) {
+  comboDraft = combo
+    ? { index, tag: combo.tag, category: combo.category || '自定义', steps: combo.steps.map(step => ({ ...step })), ch: curVariant.ch }
+    : { index: null, tag: '', category: '自定义', steps: [], ch: curVariant.ch };
+  renderComboEditor();
+  $('#comboEditor').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+function renderCombos() {
+  const section = $('#comboList');
+  section.replaceChildren();
+  $('#comboStatus').textContent = '';
+  const custom = currentCustomCombos().map((combo, index) => ({ combo, scope: '我的连招', custom: true, index }));
+  const entries = [...custom, ...guideCombos];
+  if (!entries.length) {
+    $('#comboCount').textContent = '';
+    section.append(textElement('p', '当前角色暂无连招参考，可用上方「自定义连招」自行编排。', 'note'));
+    return;
+  }
+  const byCategory = new Map();
+  for (const entry of entries) {
+    const category = entry.combo.category || (entry.custom ? '我的连招' : '其他');
+    if (!byCategory.has(category)) byCategory.set(category, []);
+    byCategory.get(category).push(entry);
+  }
+  for (const [category, rows] of byCategory) {
+    const group = document.createElement('details');
+    group.className = 'combo-group';
+    if (rows.some(entry => entry.custom)) group.open = true;
+    const summary = document.createElement('summary');
+    summary.append(textElement('span', category), textElement('span', String(rows.length), 'cnt'));
+    group.append(summary);
+    for (const entry of rows) {
+      const { combo, scope } = entry;
+      const article = document.createElement('article');
+      article.className = 'combo-item';
+      const top = document.createElement('div');
+      top.className = 'combo-top';
+      const head = document.createElement('div');
+      const traits = [scope, combo.scope, combo.starter,
+        Number.isInteger(combo.difficulty) ? `难度 ${combo.difficulty}` : ''].filter(Boolean);
+      head.append(textElement('h3', combo.tag), textElement('p', traits.join(' · '), 'note'));
+      const tools = document.createElement('div');
+      tools.className = 'combo-custom-tools';
+      if (entry.custom) {
+        const edit = textElement('button', '编辑', 'action');
+        edit.type = 'button';
+        edit.addEventListener('click', () => openComboEditor(combo, entry.index));
+        const del = textElement('button', '删除', 'action');
+        del.type = 'button';
+        del.addEventListener('click', () => {
+          if (!confirm(`删除自定义连招「${combo.tag}」？`)) return;
+          currentCustomCombos().splice(entry.index, 1);
+          saveCustomCombos();
+          renderCombos();
+        });
+        tools.append(edit, del);
+      }
+      const copyButton = textElement('button', '复制连招', 'action combo-copy');
+      copyButton.type = 'button';
+      copyButton.addEventListener('click', () => {
+        const route = combo.steps.map(step => step.note ? `${step.label}（${step.note}）` : step.label).join(' → ');
+        copy(`${curVariant.chCN} · ${combo.tag}\n${route}`, '连招文本', $('#comboStatus'));
+      });
+      tools.append(copyButton);
+      top.append(head, tools);
+      article.append(top);
+      const flow = document.createElement('ol');
+      flow.className = 'combo-flow';
+      for (const step of combo.steps) {
+        const item = textElement('li', step.label);
+        item.dataset.step = step.t;
+        if (STEP_TYPES[step.t]) item.append(textElement('small', STEP_TYPES[step.t]));
+        if (step.note) item.append(textElement('small', step.note));
+        flow.append(item);
+      }
+      article.append(flow);
+      if (Array.isArray(combo.highlights) && combo.highlights.length) {
+        article.append(textElement('p', combo.highlights.join(' · '), 'note'));
+      }
+      group.append(article);
+    }
+    section.append(group);
+  }
+  $('#comboCount').textContent = `${entries.length} 条 / ${byCategory.size} 类`;
+  syncComboToggle();
+}
+$('#comboToggle').addEventListener('click', () => {
+  const groups = comboGroups();
+  const allOpen = groups.length > 0 && groups.every(group => group.open);
+  for (const group of groups) group.open = !allOpen;
+  syncComboToggle();
+});
+$('#comboList').addEventListener('toggle', syncComboToggle, true);
+$('#comboNew').addEventListener('click', () => openComboEditor(null, null));
+
+function renderGuide() {
+  guideNeedsRender = true;
+  if ($('#guideView').hidden || !curVariant) return;
+  guideNeedsRender = false;
+  if (comboDraft && comboDraft.ch !== curVariant.ch) {
+    comboDraft = null;
+    renderComboEditor();
+  }
+  $('#guideTitle').textContent = `${curVariant.cn} · 技能搭配`;
+  $('#guideSubtitle').textContent = `${curVariant.chCN} · ${curVariant.en}`;
+  const loadout = $('#loadout');
+  guideSets = [];
+  guideCombos = [];
+  const status = $('#guideStatus');
+  if (guideStatus === 'loading') {
+    status.textContent = '正在加载攻略数据…';
+    loadout.hidden = true;
+    $('#comboCount').textContent = '';
+    $('#comboToggle').disabled = true;
+    $('#comboList').replaceChildren();
+    return;
+  }
+  const entries = guides.movesetsByVariant[curVariant.id];
+  guideSets = Array.isArray(entries) ? entries.filter(set =>
+    typeof set?.scene === 'string' && Array.isArray(set.core) && Array.isArray(set.flex)) : [];
+  status.textContent = guideStatus === 'sample' ? '完整攻略暂不可用，已加载内置样例。' : '';
+  status.hidden = !status.textContent;
+  renderLoadout();
+  collectGuideCombos();
+  $('#comboToggle').disabled = !guideCombos.length && !currentCustomCombos().length;
+  renderCombos();
+}
+
+function collectGuideCombos() {
+  guideCombos = [];
+  if (!curVariant) return;
+  for (const [rows, scope] of [
+    [guides.combosByChar[curVariant.ch], '角色通用'],
+    [guides.combosByVariant[curVariant.id], '变体专属'],
+  ]) {
+    if (!Array.isArray(rows)) continue;
+    for (const combo of rows) {
+      if (typeof combo?.tag === 'string' && Array.isArray(combo.steps) && combo.steps.length &&
+          combo.steps.every(step => typeof step?.label === 'string')) guideCombos.push({ combo, scope });
+    }
+  }
+}
+
+function applyGuidePreset(preset) {
+  const defense = preset.objective === 'defense';
+  const fields = defense ? ['resTarget', 'useAccuracy', 'accTarget'] : ['noCrit', 'enrage'];
+  $(`#objectiveSeg button[data-v="${preset.objective}"]`).click();
+  let changed = false;
+  for (const id of fields) {
+    const input = $('#' + id);
+    const value = preset[id];
+    if (input.type === 'checkbox') {
+      if (typeof value !== 'boolean' || input.checked === value) continue;
+      input.checked = value;
+    } else {
+      if (!Number.isInteger(value) || value < +input.min || value > +input.max || input.value === String(value)) continue;
+      input.value = value;
+    }
+    changed = true;
+  }
+  updateBase();
+  syncAccuracy();
+  if (changed) invalidateResult();
+  $('#status').textContent = '已应用推荐目标，点击「计算最优分配」即可求解。';
+}
+
+function loadGuides() {
+  if (guideStatus === 'idle') guideLoad = fetchGuides();
+  return guideLoad;
+}
+
+async function fetchGuides() {
+  guideStatus = 'loading';
+  try {
+    const get = async path => {
+      const response = await fetch(path, { signal: AbortSignal.timeout(5000) });
+      if (!response.ok) throw new Error();
+      return response.json();
+    };
+    const [data, moves] = await Promise.all([get('./data/guides.json'), get('./data/moves.json')]);
+    const isRecord = value => value && typeof value === 'object' && !Array.isArray(value);
+    if (data?.meta?.version !== 2 || ![data.combosByChar, data.combosByVariant, data.movesetsByVariant, moves].every(isRecord)) {
+      throw new Error();
+    }
+    guides = data;
+    guideMoves = moves;
+    guideStatus = 'loaded';
+  } catch {
+    guideStatus = 'sample';
+  }
+  renderGuide();
+}
+
+/* --- 初始化 --- */
+buildChars();
+$('#charSel').value = 'bd';
+buildVars('bd', 'unholy');
+buildMoves();
+$('#charSel').addEventListener('change', e => buildVars(e.target.value));
+$('#varSel').addEventListener('change', onVariantChange);
+$('#tree').addEventListener('change', updateBase);
+$('#noCrit').addEventListener('change', updateBase);
+$('#calcBtn').addEventListener('click', run);
+$('#useAccuracy').addEventListener('change', syncAccuracy);
+$('#precision').addEventListener('change', syncAttackEffects);
+$('#deadeye').addEventListener('change', syncAttackEffects);
+$('#cancelCalc').addEventListener('click', () => {
+  stopRun?.();
+  $('#status').textContent = '已取消计算。';
+});
+$('#copyLink').addEventListener('click', () => {
+  try {
+    collect();
+    copy(configLink(), '配置链接');
+  } catch (error) {
+    $('#status').textContent = error.message;
+  }
+});
+$('#copyPlan').addEventListener('click', () => {
+  if (lastPlan && !$('#out').classList.contains('stale')) copy(lastPlan, '配装文本', $('#planStatus'));
+});
+
+/* --- 导出 PNG 卡片 --- */
+let exportSelection;
+
+async function ensureGuidesReady() {
+  if (guideStatus === 'idle') await loadGuides();
+  else if (guideStatus === 'loading' && guideLoad) await guideLoad;
+}
+
+function selectedExportLoadout() {
+  return $('#exportFillRecommended').checked ? exportSelection.recommended : exportSelection.current;
+}
+
+function updateExportSummary() {
+  const loadout = selectedExportLoadout();
+  const groupBox = $('#exportGroups');
+  const slots = loadout.slots.filter(Boolean).length;
+  const overLimit = loadout.points > loadout.equipmentLimit || loadout.bb3 > loadout.bb3Limit;
+  groupBox.dataset.invalid = overLimit;
+  groupBox.replaceChildren(
+    textElement('strong', exportSelection.name),
+    textElement('small', [
+      `${slots} / 5 技能`,
+      `${loadout.points} / ${loadout.equipmentLimit} 装备点`,
+      `BB3 ${loadout.bb3} / ${loadout.bb3Limit}`,
+      loadout.filled ? `补入 ${loadout.filled} 招` : '',
+      overLimit ? '超限' : '',
+    ].filter(Boolean).join(' · ')),
+  );
+}
+
+function buildCustomChart() {
+  if (!curVariant) throw new Error('请先选择角色与变体。');
+  const tree = $('#tree').checked;
+  const noCritTree = $('#noCrit').checked;
+  const atkMul = tree ? (noCritTree ? 1.34 : 1.5) : 1;
+  const baseAtk = Math.ceil(curVariant.atk * atkMul * 12.8);
+  const baseHp = Math.ceil(curVariant.hp * (tree ? 1.5 : 1) * 12.8);
+  const plan = [];
+  let guest = null;
+  const moveEls = [...document.querySelectorAll('.mv')];
+  for (let i = 0; i < moveEls.length; i++) {
+    const def = MOVE_DEFS[i];
+    const el = moveEls[i];
+    if (def.guest && !$('#guestOn').checked) continue;
+    const pts = [...el.querySelectorAll('.pt')].map(input => +input.value);
+    const cur = statValues(el, '.cur');
+    if (pts.some(v => !Number.isSafeInteger(v) || v < 0)) {
+      throw new Error(`${def.label}的点数须为非负整数。`);
+    }
+    if (def.guest && pts.reduce((a, b) => a + b, 0) > 19) {
+      throw new Error('支援嘉宾的点数合计最多 19 点。');
+    }
+    const chosen = cur.filter(x => x != null);
+    if (new Set(chosen).size !== chosen.length) {
+      throw new Error(`${def.label}的词条有重复，请检查。`);
+    }
+    const arr = [];
+    for (let j = 0; j < cur.length; j++) {
+      if (cur[j] != null) arr.push([cur[j], pts[j]]);
+    }
+    if (def.guest) guest = { arr };
+    else plan.push(arr);
+  }
+  const gear = Array(13).fill(0);
+  for (const arr of plan) {
+    for (const [stat, pts] of arr) gear[stat] += solverEngine.linePercent(stat, pts, false);
+  }
+  if (guest) {
+    for (const [stat, pts] of guest.arr) gear[stat] += solverEngine.linePercent(stat, pts, true);
+  }
+  const [baseCR, baseCD] = solverEngine.critBase(tree, noCritTree);
+  const precision = $('#precision').checked;
+  const deadeye = $('#deadeye').checked;
+  const deathMark = $('#deathMark').checked;
+  const enemyDef = +$('#enemyDef').value || 0;
+  const useEB = $('#useEB').checked;
+  const combatAtk = +$('#combatAtk').value || 0;
+  const enrage = +$('#enrage').value || 0;
+  const enemyPierce = +$('#enemyPierce').value || 0;
+  const enemyCR = +$('#enemyCR').value || 0;
+  const enemyCD = +$('#enemyCD').value || 0;
+  const resTarget = +$('#resTarget').value || 0;
+  const useAccuracy = $('#useAccuracy').checked;
+  const accTarget = +$('#accTarget').value || 50;
+  const crTarget = crMode === 'full' ? 100 : crMode === 'none' ? 0 : (+$('#crCust').value || 0);
+  const pierceTarget = pieMode === 'full' ? 50 : pieMode === 'none' ? 0 : (+$('#pieCust').value || 0);
+
+  const atkPct = gear[0];
+  const piercePct = gear[1];
+  const cdPct = baseCD + gear[2];
+  const crPct = baseCR + gear[3];
+  const ebPct = useEB ? 20 + gear[4] : 0;
+  const effectiveCR = precision ? 100 : Math.min(100, crPct);
+  const effectivePierce = deadeye ? 0 : Math.min(50, piercePct);
+  const effectiveDefAtk = deadeye ? 0 : enemyDef * (1 - effectivePierce / 100);
+  const atkMult = 1 + (atkPct + combatAtk) / 100;
+  const critHit = (1 + cdPct / 100) * (deathMark ? 1.5 : 1);
+  const enrageMult = 1 + 0.2 * enrage;
+  const damage = baseAtk * atkMult * enrageMult * (1 - effectiveDefAtk / 100)
+    * ((1 - effectiveCR / 100) + (effectiveCR / 100) * critHit) * (useEB ? (1 + ebPct / 100) : 1);
+
+  const baseDef = tree ? 15 : 0;
+  const defPct = Math.min(50, baseDef + gear[GUARD.DEF]);
+  const hpPct = gear[GUARD.HP];
+  const critResPct = gear[GUARD.CR_RES];
+  const resPct = Math.min(50, gear[GUARD.RES]);
+  const accPct = Math.min(50, gear[GUARD.ACC]);
+  const effectiveDef = defPct * (1 - Math.min(100, Math.max(0, enemyPierce)) / 100);
+  const effectiveCRDef = Math.max(0, enemyCR - critResPct);
+  const finalHp = baseHp * (1 + hpPct / 100);
+  const ehp = finalHp / ((1 - effectiveDef / 100) * (1 + (effectiveCRDef / 100) * (enemyCD / 100)));
+
+  const movesMeta = MOVE_DEFS.filter(d => !d.guest || $('#guestOn').checked).map(d => ({ label: d.label, guest: !!d.guest }));
+  const r = objective === 'defense'
+    ? { plan, guest, feasible: true, baseDef, finalHp, ehp, defPct, hpPct, critResPct, resPct, accPct, effectiveDef, effectiveCR: effectiveCRDef }
+    : { plan, guest, feasible: true, damage, atkPct, piercePct, cdPct, crPct, effectiveCR, effectivePierce, effectiveDef: effectiveDefAtk, ebPct, finalAtk: baseAtk * atkMult };
+  const c = {
+    objective, tree, noCritTree, baseAtk, baseHp, mode: 'custom', variant: curVariant.cn,
+    moves: movesMeta, enemyDef, crTarget, pierceTarget, precision, deadeye, deathMark,
+    enemyPierce, enemyCR, enemyCD, defTarget: 0, resTarget, useAccuracy, accTarget,
+    useEB, combatAtk, enrage, crStrict: $('#crStrict').checked, allowOverflow: $('#allowOverflow').checked,
+  };
+  return { custom: true, variant: curVariant, r, c };
+}
+
+async function openExportDialog(useCustom = false) {
+  const dialog = $('#exportDialog');
+  if (stopRun || dialog.open) return;
+  let chart;
+  if (useCustom || planMode === 'custom') {
+    try {
+      chart = buildCustomChart();
+      if ($('#customStatus')) $('#customStatus').textContent = '';
+    } catch (error) {
+      if ($('#customStatus')) { $('#customStatus').style.color = 'var(--warn)'; $('#customStatus').textContent = error.message; }
+      else $('#status').textContent = error.message;
+      return;
+    }
+  } else {
+    chart = lastChart;
+    if (!chart || $('#out').classList.contains('stale')) return;
+  }
+  await ensureGuidesReady();
+  if ((!chart.custom && lastChart !== chart) || stopRun || dialog.open) return;
+
+  const state = ensureLoadout(chart.variant);
+  const group = state.groups[state.active ?? 0] || null;
+  exportSelection = {
+    chart,
+    name: group?.name || '当前搭配',
+    current: cardModel.exportLoadout(chart.variant, group, guideMoves, guides.movesetsByVariant),
+    recommended: cardModel.exportLoadout(chart.variant, group, guideMoves, guides.movesetsByVariant, true),
+  };
+  $('#exportFillOption').hidden = exportSelection.recommended.filled === 0;
+  $('#exportFillRecommended').checked = false;
+  updateExportSummary();
+  updateExportHint();
+  if (typeof window.preloadBuildCardAssets === 'function') {
+    window.preloadBuildCardAssets({
+      variant: chart.variant,
+      loadout: selectedExportLoadout(),
+      movesById: guideMoves,
+    });
+  }
+  dialog.showModal();
+  scheduleExportPreview(0);
+}
+
+const QUALITY_STORAGE_KEY = 'sgm_export_quality';
+const QUALITY_META = {
+  hd: {
+    label: '高清版',
+    suffix: '高清',
+    desc: '1916×2052 · 胶片颗粒较轻，文件控制在 3～5 MB 内，导出更快。',
+  },
+  uhd: {
+    label: '超清版',
+    suffix: '超清',
+    desc: '2554×2736 · 极致清晰细节，银盐胶片质感与色相差更鲜明。',
+  },
+};
+let exportQuality = 'hd';
+try {
+  const savedQ = localStorage.getItem(QUALITY_STORAGE_KEY);
+  if (savedQ === 'hd' || savedQ === 'uhd') exportQuality = savedQ;
+} catch {}
+
+function setExportQuality(q) {
+  exportQuality = q === 'uhd' ? 'uhd' : 'hd';
+  document.querySelectorAll('#exportQualitySeg button').forEach(btn => {
+    btn.classList.toggle('on', btn.dataset.q === exportQuality);
+  });
+  const desc = $('#exportQualityDesc');
+  if (desc) desc.textContent = QUALITY_META[exportQuality].desc;
+  updateExportHint();
+  try { localStorage.setItem(QUALITY_STORAGE_KEY, exportQuality); } catch {}
+}
+
+function updateExportHint() {
+  const v = exportSelection?.chart?.variant;
+  if (!v) return;
+  $('#exportHint').textContent = `${v.chCN} · ${v.cn} · ${QUALITY_META[exportQuality].label} PNG`;
+}
+
+document.querySelectorAll('#exportQualitySeg button').forEach(btn => {
+  btn.addEventListener('click', () => setExportQuality(btn.dataset.q));
+});
+setExportQuality(exportQuality);
+
+async function encodePngWithCap(canvas, quality) {
+  let blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+  if (!blob) throw new Error('浏览器无法生成 PNG。');
+  // 高清版硬上限保护：若极端细节场景超过 5MB，平滑微缩一次确保控制在 5MB 以内
+  if (quality === 'hd' && blob.size > 5 * 1024 * 1024) {
+    const shrink = document.createElement('canvas');
+    shrink.width = Math.round(canvas.width * 0.86);
+    shrink.height = Math.round(canvas.height * 0.86);
+    const sctx = shrink.getContext('2d');
+    sctx.imageSmoothingEnabled = true;
+    sctx.imageSmoothingQuality = 'high';
+    sctx.drawImage(canvas, 0, 0, shrink.width, shrink.height);
+    const smaller = await new Promise(resolve => shrink.toBlob(resolve, 'image/png'));
+    if (smaller && smaller.size < blob.size) blob = smaller;
+  }
+  return blob;
+}
+
+async function exportChart() {
+  const chart = exportSelection?.chart;
+  if (!chart || (!chart.custom && chart !== lastChart)) {
+    $('#exportHint').textContent = '结果已更新，请重新打开导出。';
+    return;
+  }
+  const button = $('#exportGo');
+  button.disabled = true;
+  button.textContent = '生成中…';
+  const t0 = performance.now();
+  try {
+    // 让按钮状态先完成一帧绘制再进入 Canvas 渲染
+    await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    const canvas = await renderBuildCard({
+      variant: chart.variant,
+      panel: cardModel.panelStats(chart.r, chart.c),
+      allocation: cardModel.skillAllocation(chart.r, STAT_NAME),
+      loadout: selectedExportLoadout(),
+      movesById: guideMoves,
+      watermark: readCustomWatermark(),
+      quality: exportQuality,
+    });
+    const blob = await encodePngWithCap(canvas, exportQuality);
+    const mb = (blob.size / (1024 * 1024)).toFixed(2);
+    const sec = ((performance.now() - t0) / 1000).toFixed(2);
+    const tag = QUALITY_META[exportQuality].suffix;
+    const name = `SGM_${chart.variant.cn}_${tag}_${new Date().toISOString().slice(0, 10)}.png`;
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    const msg = `已导出 ${name}（${mb} MB · ${sec}s）`;
+    if (chart.custom && $('#customStatus')) {
+      $('#customStatus').style.color = 'var(--ok)';
+      $('#customStatus').textContent = msg;
+    } else {
+      $('#planStatus').textContent = msg;
+    }
+    $('#exportDialog').close();
+  } catch (error) {
+    $('#exportHint').textContent = `导出失败：${error.message}`;
+  } finally {
+    button.disabled = false;
+    button.textContent = '生成 PNG';
+  }
+}
+
+$('#exportPng').addEventListener('click', () => openExportDialog(false));
+$('#exportFillRecommended').addEventListener('change', () => {
+  updateExportSummary();
+  if ($('#exportDialog')?.open) scheduleExportPreview(40);
+});
+const WATERMARK_STORAGE_KEY = 'sgm_export_watermark';
+function syncWatermarks(val, source) {
+  const clean = Array.from(String(val || '').replace(/[\r\n\t]+/g, ' ')).slice(0, 28).join('');
+  for (const sel of ['#exportWatermark', '#customWatermark', '#dialogWatermark']) {
+    const el = $(sel);
+    if (el && el !== source) el.value = clean;
+  }
+  return clean;
+}
+function readCustomWatermark() {
+  const raw = (planMode === 'custom' ? $('#customWatermark')?.value : $('#exportWatermark')?.value)
+    || $('#exportWatermark')?.value || $('#customWatermark')?.value || '';
+  return Array.from(raw.replace(/[\r\n\t]+/g, ' ').trim()).slice(0, 28).join('');
+}
+try {
+  const savedWm = localStorage.getItem(WATERMARK_STORAGE_KEY);
+  if (savedWm) syncWatermarks(savedWm, null);
+} catch {}
+for (const sel of ['#exportWatermark', '#customWatermark', '#dialogWatermark']) {
+  $(sel)?.addEventListener('input', event => {
+    const clean = syncWatermarks(event.target.value, event.target);
+    if (event.target.value !== clean) event.target.value = clean;
+    try { localStorage.setItem(WATERMARK_STORAGE_KEY, clean.trim()); } catch {}
+    if (sel === '#dialogWatermark' && $('#exportDialog')?.open) scheduleExportPreview();
+  });
+}
+$('#customExportBtn')?.addEventListener('click', () => openExportDialog(true));
+$('#customClearBtn')?.addEventListener('click', () => {
+  document.querySelectorAll('#movesBox .cur').forEach(sel => { sel.value = ''; });
+  if ($('#customStatus')) $('#customStatus').textContent = '已清空所有自定义词条。';
+});
+$('#exportGo').addEventListener('click', exportChart);
+
+$('#adoptPlan').addEventListener('click', adoptRetake);
+$('#ladder').addEventListener('click', event => {
+  const button = event.target.closest('[data-tier]');
+  if (!button || !lastRetake || $('#out').classList.contains('stale')) return;
+  renderRetake(+button.dataset.tier);
+  $('#ladder').querySelector('[aria-pressed=true]')?.focus();
+});
+function onSolverInput(event) {
+  const input = event.target;
+  if (!input.matches('select,input[type=number],input[type=checkbox]')) return;
+  invalidateResult();
+}
+document.querySelectorAll('.grid > div > section:not(#out)').forEach(card => {
+  card.addEventListener('input', onSolverInput);
+  card.addEventListener('change', onSolverInput);
+});
+
+// Keep legacy links while restoring complete configuration links.
+function applyHash() {
+  const restored = restoreConfig();
+  if (restored || /(?:^|#|-)auto(?:-|$)/.test(location.hash)) {
+    invalidateResult();
+    run();
+  }
+}
+window.addEventListener('hashchange', applyHash);
+applyHash();
+
+/* --- 导出弹窗实时缩略预览 & 一键复制图片 --- */
+let previewTimer = null;
+let previewSeq = 0;
+function scheduleExportPreview(delay = 160) {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(renderExportPreview, delay);
+}
+
+async function renderExportPreview() {
+  const chart = exportSelection?.chart;
+  const target = $('#exportPreviewCanvas');
+  const note = $('#exportPreviewNote');
+  if (!chart || !target || !$('#exportDialog')?.open) return;
+  const seq = ++previewSeq;
+  if (note) note.textContent = '预览生成中…';
+  try {
+    const src = await renderBuildCard({
+      variant: chart.variant,
+      panel: cardModel.panelStats(chart.r, chart.c),
+      allocation: cardModel.skillAllocation(chart.r, STAT_NAME),
+      loadout: selectedExportLoadout(),
+      movesById: guideMoves,
+      watermark: readCustomWatermark(),
+      quality: 'preview',
+    });
+    if (seq !== previewSeq || !$('#exportDialog')?.open) return;
+    target.width = src.width;
+    target.height = src.height;
+    target.getContext('2d').drawImage(src, 0, 0);
+    if (note) note.textContent = `实时缩略预览（导出将按${QUALITY_META[exportQuality].label}渲染）`;
+  } catch {
+    if (seq === previewSeq && note) note.textContent = '预览暂不可用，仍可直接生成 PNG。';
+  }
+}
+
+async function copyChartToClipboard() {
+  const chart = exportSelection?.chart;
+  if (!chart || (!chart.custom && chart !== lastChart)) {
+    $('#exportHint').textContent = '结果已更新，请重新打开导出。';
+    return;
+  }
+  if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
+    $('#exportHint').textContent = '当前浏览器不支持直接复制图片，请点击「生成 PNG」保存。';
+    return;
+  }
+  const btn = $('#exportCopy');
+  const goBtn = $('#exportGo');
+  btn.disabled = true;
+  goBtn.disabled = true;
+  btn.textContent = '复制中…';
+  const t0 = performance.now();
+  try {
+    await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    const canvas = await renderBuildCard({
+      variant: chart.variant,
+      panel: cardModel.panelStats(chart.r, chart.c),
+      allocation: cardModel.skillAllocation(chart.r, STAT_NAME),
+      loadout: selectedExportLoadout(),
+      movesById: guideMoves,
+      watermark: readCustomWatermark(),
+      quality: exportQuality,
+    });
+    const blob = await encodePngWithCap(canvas, exportQuality);
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+    const mb = (blob.size / (1024 * 1024)).toFixed(2);
+    const sec = ((performance.now() - t0) / 1000).toFixed(2);
+    const msg = `已复制${QUALITY_META[exportQuality].label}配装卡到剪贴板（${mb} MB · ${sec}s）`;
+    if (chart.custom && $('#customStatus')) {
+      $('#customStatus').style.color = 'var(--ok)';
+      $('#customStatus').textContent = msg;
+    } else {
+      $('#planStatus').textContent = msg;
+    }
+    $('#exportDialog').close();
+  } catch (error) {
+    $('#exportHint').textContent = `复制失败（可改用生成 PNG）：${error.message}`;
+  } finally {
+    btn.disabled = false;
+    goBtn.disabled = false;
+    btn.textContent = '复制图片';
+  }
+}
+$('#exportCopy')?.addEventListener('click', copyChartToClipboard);
+
+/* --- 完全自定义模式：实时面板汇总 & 按变体自动保存 --- */
+function saveCustomAutoForVariant() {
+  if (planMode !== 'custom' || !curVariant) return;
+  const rows = [...document.querySelectorAll('.mv')].map(el => ({
+    pts: [...el.querySelectorAll('.pt')].map(i => +i.value || 0),
+    cur: statValues(el, '.cur'),
+  }));
+  customAutoStore[curVariant.id] = { guestOn: $('#guestOn').checked, rows };
+  try { localStorage.setItem(CUSTOM_AUTOSAVE_KEY, JSON.stringify(customAutoStore)); } catch {}
+}
+
+function restoreCustomAutoForVariant() {
+  if (planMode !== 'custom' || !curVariant) return;
+  const saved = customAutoStore[curVariant.id];
+  if (!saved || !Array.isArray(saved.rows)) return;
+  if (typeof saved.guestOn === 'boolean') $('#guestOn').checked = saved.guestOn;
+  document.querySelectorAll('.mv').forEach((el, i) => {
+    const row = saved.rows[i];
+    if (!row) return;
+    el.querySelectorAll('.pt').forEach((inp, j) => {
+      if (Number.isSafeInteger(row.pts?.[j]) && row.pts[j] >= 0) inp.value = row.pts[j];
+    });
+    el.querySelectorAll('.cur').forEach((sel, j) => {
+      sel.value = STAT_IDS.includes(row.cur?.[j]) ? row.cur[j] : '';
+    });
+  });
+}
+
+let customPreviewTimer = null;
+function scheduleCustomLivePreview() {
+  if (planMode !== 'custom') return;
+  clearTimeout(customPreviewTimer);
+  customPreviewTimer = setTimeout(updateCustomLivePreview, 40);
+}
+
+function updateCustomLivePreview() {
+  if (planMode !== 'custom' || !curVariant) return;
+  saveCustomAutoForVariant();
+  try {
+    const chart = buildCustomChart();
+    if ($('#customStatus')) {
+      $('#customStatus').style.color = 'var(--ink3)';
+      $('#customStatus').textContent = '已实时更新右侧面板汇总，点击「直接导出配装卡」即可出图。';
+    }
+    $('#out').classList.remove('hidden', 'stale');
+    $('#retakeResults').classList.add('hidden');
+    render(chart.r, chart.c);
+    $('#outTitle').textContent = '自定义面板预览';
+    $('#outTag').textContent = '实时汇总';
+    $('#resultNotice').textContent = '';
+    $('#exportPng').disabled = false;
+    lastChart = chart;
+  } catch (error) {
+    if ($('#customStatus')) {
+      $('#customStatus').style.color = 'var(--warn)';
+      $('#customStatus').textContent = error.message;
+    }
+  }
+}
+
+$('#movesBox')?.addEventListener('input', scheduleCustomLivePreview);
+$('#movesBox')?.addEventListener('change', scheduleCustomLivePreview);
+for (const sel of ['#tree', '#noCrit', '#precision', '#deadeye', '#deathMark', '#useEB', '#enemyDef', '#combatAtk', '#enrage', '#enemyPierce', '#enemyCR', '#enemyCD', '#resTarget', '#useAccuracy', '#accTarget', '#allowOverflow']) {
+  $(sel)?.addEventListener('input', scheduleCustomLivePreview);
+  $(sel)?.addEventListener('change', scheduleCustomLivePreview);
+}
+$('#modeSeg')?.addEventListener('click', () => {
+  if (planMode === 'custom') {
+    restoreCustomAutoForVariant();
+    scheduleCustomLivePreview();
+  }
+});
+$('#objectiveSeg')?.addEventListener('click', () => {
+  if (planMode === 'custom') scheduleCustomLivePreview();
+});
+$('#customClearBtn')?.addEventListener('click', () => {
+  if (planMode === 'custom') scheduleCustomLivePreview();
+});
+
+/* --- 本地配装方案库（按变体保存 + JSON 备份导入/导出） --- */
+function persistSavedBuilds() {
+  try { localStorage.setItem(SAVED_BUILDS_KEY, JSON.stringify(savedBuilds)); } catch {}
+}
+
+function snapshotCurrentBuild(name) {
+  return {
+    name,
+    savedAt: Date.now(),
+    objective,
+    mode: planMode,
+    tree: $('#tree').checked,
+    noCrit: $('#noCrit').checked,
+    guestOn: $('#guestOn').checked,
+    resTarget: +$('#resTarget').value || 0,
+    useAccuracy: $('#useAccuracy').checked,
+    accTarget: +$('#accTarget').value || 50,
+    allowOverflow: $('#allowOverflow').checked,
+    moves: [...document.querySelectorAll('.mv')].map(el => ({
+      pts: [...el.querySelectorAll('.pt')].map(i => +i.value || 0),
+      locks: statValues(el, '.locks select'),
+      cur: statValues(el, '.cur'),
+      hard: hardLocks(el),
+    })),
+  };
+}
+
+function applyBuildSnapshot(snap) {
+  if (!snap) return;
+  if (snap.objective === 'defense' || snap.objective === 'attack') {
+    $(`#objectiveSeg button[data-v="${snap.objective}"]`)?.click();
+  }
+  if (PLAN_MODES.includes(snap.mode)) {
+    $(`#modeSeg button[data-v="${snap.mode}"]`)?.click();
+  }
+  if (typeof snap.tree === 'boolean') $('#tree').checked = snap.tree;
+  if (typeof snap.noCrit === 'boolean') $('#noCrit').checked = snap.noCrit;
+  if (typeof snap.guestOn === 'boolean') $('#guestOn').checked = snap.guestOn;
+  if (typeof snap.resTarget === 'number') $('#resTarget').value = snap.resTarget;
+  if (typeof snap.useAccuracy === 'boolean') $('#useAccuracy').checked = snap.useAccuracy;
+  if (typeof snap.accTarget === 'number') $('#accTarget').value = snap.accTarget;
+  if (typeof snap.allowOverflow === 'boolean') $('#allowOverflow').checked = snap.allowOverflow;
+  if (Array.isArray(snap.moves)) {
+    document.querySelectorAll('.mv').forEach((el, i) => {
+      const m = snap.moves[i];
+      if (!m) return;
+      el.querySelectorAll('.pt').forEach((inp, j) => {
+        if (Number.isSafeInteger(m.pts?.[j]) && m.pts[j] >= 0) inp.value = m.pts[j];
+      });
+      el.querySelectorAll('.locks select').forEach((sel, j) => {
+        sel.value = STAT_IDS.includes(m.locks?.[j]) ? m.locks[j] : '';
+      });
+      el.querySelectorAll('.slot-input').forEach((grp, j) => {
+        const curSel = grp.querySelector('.cur');
+        const lockBtn = grp.querySelector('.hard');
+        if (curSel) curSel.value = STAT_IDS.includes(m.cur?.[j]) ? m.cur[j] : '';
+        if (lockBtn) {
+          lockBtn.disabled = !curSel || curSel.value === '';
+          setHardLock(lockBtn, !lockBtn.disabled && m.hard?.[j] === true);
+        }
+      });
+      el.dispatchEvent(new Event('change'));
+    });
+  }
+  updateBase();
+  syncAccuracy();
+  if (planMode === 'custom') scheduleCustomLivePreview();
+}
+
+function refreshPresetDropdown() {
+  const sel = $('#presetSel');
+  if (!sel || !curVariant) return;
+  const list = savedBuilds[curVariant.id] || [];
+  sel.innerHTML = `<option value="">本地配装方案（${list.length}）</option>` +
+    list.map((item, idx) => `<option value="${idx}">${item.name}（${PLAN_NAMES[item.mode] || item.mode}）</option>`).join('');
+  $('#presetDel').disabled = true;
+}
+
+$('#presetSel')?.addEventListener('change', () => {
+  const idx = $('#presetSel').value;
+  const list = savedBuilds[curVariant?.id] || [];
+  $('#presetDel').disabled = idx === '';
+  if (idx !== '' && list[+idx]) {
+    applyBuildSnapshot(list[+idx]);
+    $('#presetStatus').textContent = `已载入方案「${list[+idx].name}」。`;
+  }
+});
+
+$('#presetSave')?.addEventListener('click', () => {
+  if (!curVariant) return;
+  const defName = `${curVariant.cn} ${objective === 'defense' ? '防御' : '进攻'}方案`;
+  const name = (prompt('请输入配装方案名称：', defName) || '').trim();
+  if (!name) return;
+  const list = savedBuilds[curVariant.id] || [];
+  const existIdx = list.findIndex(x => x.name === name);
+  const snap = snapshotCurrentBuild(name);
+  if (existIdx >= 0) list[existIdx] = snap;
+  else list.push(snap);
+  savedBuilds[curVariant.id] = list;
+  persistSavedBuilds();
+  refreshPresetDropdown();
+  $('#presetSel').value = String(existIdx >= 0 ? existIdx : list.length - 1);
+  $('#presetDel').disabled = false;
+  $('#presetStatus').textContent = `已保存方案「${name}」。`;
+});
+
+$('#presetDel')?.addEventListener('click', () => {
+  const idx = $('#presetSel').value;
+  const list = savedBuilds[curVariant?.id] || [];
+  if (idx === '' || !list[+idx]) return;
+  const removed = list.splice(+idx, 1)[0];
+  if (!list.length) delete savedBuilds[curVariant.id];
+  persistSavedBuilds();
+  refreshPresetDropdown();
+  $('#presetStatus').textContent = `已删除方案「${removed.name}」。`;
+});
+
+$('#presetExport')?.addEventListener('click', () => {
+  const payload = { version: 1, exportedAt: new Date().toISOString(), savedBuilds, customAutoStore };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `SGM_配装备份_${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  $('#presetStatus').textContent = '已导出本地配装 JSON 备份。';
+});
+
+$('#presetImport')?.addEventListener('click', () => $('#presetFile')?.click());
+$('#presetFile')?.addEventListener('change', async event => {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (data.savedBuilds && typeof data.savedBuilds === 'object') {
+      Object.assign(savedBuilds, data.savedBuilds);
+      persistSavedBuilds();
+    }
+    if (data.customAutoStore && typeof data.customAutoStore === 'object') {
+      Object.assign(customAutoStore, data.customAutoStore);
+      try { localStorage.setItem(CUSTOM_AUTOSAVE_KEY, JSON.stringify(customAutoStore)); } catch {}
+    }
+    refreshPresetDropdown();
+    if (planMode === 'custom') { restoreCustomAutoForVariant(); scheduleCustomLivePreview(); }
+    $('#presetStatus').textContent = '已成功导入配装备份。';
+  } catch {
+    $('#presetStatus').textContent = '导入失败：请选择有效的 JSON 备份文件。';
+  }
+});
+
+refreshPresetDropdown();
+
+/* --- PWA 离线缓存注册 --- */
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
