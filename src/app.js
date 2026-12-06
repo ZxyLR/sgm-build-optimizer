@@ -1195,7 +1195,6 @@ function setupMobileWorkspace() {
     }
     placeCharacterPicker();
     updateVariantLabels();
-    $('#resultStats').open = !mobile;
     for (const tab of guideTabs.querySelectorAll('[role="tab"]')) {
       const panel = document.getElementById(tab.getAttribute('aria-controls'));
       if (mobile) panel.setAttribute('role', 'tabpanel');
