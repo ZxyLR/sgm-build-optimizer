@@ -170,11 +170,14 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
 .segwrap .lbl span.v{color:var(--n-tint);font-weight:600}
 .cust{width:84px !important;padding:7px 10px !important;font-size:14px !important;text-align:right}
 
-/* Moves Grid — Native 24px Tiles */
-.moves{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+/* Move tiles stack when two columns would squeeze the point fields. */
+.moves{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(208px,calc((100% - 10px) / 2))),1fr));
+  gap:10px;margin-top:10px;
+}
 @media(max-width:680px){.moves{grid-template-columns:1fr}}
 .mv{
-  display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 14px;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:12px 14px;
   border:0;border-radius:var(--n-r-tile);
   background:var(--n-well);
 }
@@ -182,21 +185,23 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
   background:linear-gradient(180deg,var(--guest-top),var(--guest-bottom));
   box-shadow:inset 0 0 0 1px var(--guest-line);
 }
-.mv .nm{font-size:14px;font-weight:600;color:var(--n-ink);min-width:60px;display:inline-flex;align-items:center;gap:6px}
-.mv .pts{display:flex;gap:6px;flex:1}
+.mv .nm{font-size:14px;font-weight:600;color:var(--n-ink);display:inline-flex;align-items:center;gap:6px}
+.mv .nm input{flex:none}
+.mv .pts{grid-column:1 / -1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .mv .pts input{
   width:100%;min-height:38px;padding:6px 4px;text-align:center;
   font-size:15px;font-weight:600;border-radius:10px;
   background:var(--n-seg-active);
 }
 .mv .sum{
+  grid-area:1 / 2;justify-self:end;
   font-size:12px;font-weight:600;color:var(--n-ink-2);
   padding:2px 8px;border-radius:var(--n-r-full);background:var(--n-glass);
   min-width:44px;text-align:center;
 }
-.mv .locks{width:100%;font-size:12.5px;color:var(--n-ink-2);padding-top:2px}
+.mv .locks{grid-column:1 / -1;font-size:12.5px;color:var(--n-ink-2);padding-top:2px}
 .locks summary{cursor:pointer;font-weight:500;padding:4px 0}
-.lock-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.lock-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,144px),1fr));gap:6px;margin-top:8px}
 .lock-grid select{font-size:13px;min-height:36px;padding:6px 8px;background:var(--n-seg-active)}
 
 /* Primary Capsule Button — Native Glow #F2C97A with Ink #111113 label */
@@ -230,15 +235,12 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
 
 #status{margin-top:0}
 #status:empty,#planStatus:empty,#presetStatus:empty,#customStatus:empty{display:none}
-.slot-input{flex:1;min-width:0}
+.slot-input{min-width:0}
 .slot-input .cur,.slot-input .hard{display:none}
-.retake-mode .mv .pts{flex:1 0 100%;flex-direction:column;order:1;gap:7px}
-.retake-mode .mv .sum{display:block;margin-left:auto}
+.retake-mode .mv .pts,.custom-mode .mv .pts{grid-template-columns:minmax(0,1fr);gap:7px}
 .retake-mode .slot-input{display:grid;grid-template-columns:minmax(0,1fr) 56px 38px;gap:6px;align-items:center}
 .retake-mode .slot-input .cur,.retake-mode .slot-input .hard{display:block}
 .retake-mode .mv .locks{display:none}
-.custom-mode .mv .pts{flex:1 0 100%;flex-direction:column;order:1;gap:7px}
-.custom-mode .mv .sum{display:block;margin-left:auto}
 .custom-mode .slot-input{display:grid;grid-template-columns:minmax(0,1fr) 62px;gap:6px;align-items:center}
 .custom-mode .slot-input .cur{display:block;min-height:38px;padding:6px 10px;font-size:13.5px;background:var(--n-seg-active)}
 .custom-mode .slot-input .hard,.custom-mode .mv .locks{display:none}
@@ -500,11 +502,10 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
     min-height:42px;font-size:14px;padding:8px 6px;border-radius:16px;
   }
 
-  /* Spacious Move Tiles: Skill Name + Always-Visible Total Badge on Top, 3 Wide Inputs Below */
   .mv{padding:14px;gap:10px;border-radius:var(--n-r-tile)}
-  .mv .nm{font-size:15px;min-width:0}
-  .mv .sum{display:inline-flex !important;margin-left:auto;font-size:12.5px;padding:3px 10px}
-  .mv .pts{flex:1 0 100%;gap:8px}
+  .mv .nm{font-size:15px}
+  .mv .sum{font-size:12.5px;padding:3px 10px}
+  .mv .pts{gap:8px}
   .mv .pts input{min-height:44px;font-size:16px !important;border-radius:12px}
 
   /* Lock Grid: Vertical Stack so Chinese/English Stat Names Never Truncate */
