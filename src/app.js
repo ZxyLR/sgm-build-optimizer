@@ -69,6 +69,7 @@ function onVariantChange() {
   updateBase();
   if (changed) {
     invalidateResult();
+    renderMoveLoadouts();
     renderGuide();
     if (typeof refreshPresetDropdown === 'function') refreshPresetDropdown();
     if (planMode === 'custom' && typeof restoreCustomAutoForVariant === 'function') {
@@ -110,18 +111,41 @@ const MOVE_DEFS = [
   { k: 'm5', label: '技能 5', d: [5, 5, 4] },
   { k: 'g',  label: '支援嘉宾', d: [8, 6, 5], guest: true },
 ];
+function renderMoveBadgeCanvas(canvas, moveId, isGuest, size = 58) {
+  if (!canvas || typeof window.renderSkillSlotBadge !== 'function') return;
+  const move = moveId && guideMoves[moveId] ? { id: moveId, ...guideMoves[moveId] } : null;
+  const hasValidIcon = !!(move && /^[a-z0-9_.-]+\.png$/i.test(move.icon || ''));
+  const iconSrc = hasValidIcon
+    ? (iconBase === ICON_BASE ? 'data/icons/' + move.icon : resolveIconUrl(move.icon, iconBase).href)
+    : null;
+  const fallbackIconSrc = hasValidIcon && iconBase === ICON_BASE
+    ? new URL(move.icon, REMOTE_ICON_BASE).href
+    : null;
+  window.renderSkillSlotBadge(canvas, { move, guest: !!isGuest, iconSrc, fallbackIconSrc, size });
+}
+
 function buildMoves() {
   const box = $('#movesBox');
   box.innerHTML = '';
-  for (const m of MOVE_DEFS) {
+  MOVE_DEFS.forEach((m, idx) => {
     const el = document.createElement('div');
     el.className = 'mv' + (m.guest ? ' guest' : '');
     el.id = 'move-' + m.k;
     const max = m.guest ? 19 : null;
     el.innerHTML = `
-      <label class="nm">${m.guest
-        ? '<input type="checkbox" id="guestOn" checked aria-label="支援嘉宾"><span class="wide-label">支援嘉宾</span><span class="mobile-only">嘉宾</span>'
-        : m.label}</label>
+      <button type="button" class="mv-frame-btn" tabindex="-1" aria-hidden="true">
+        <canvas class="mv-frame-canvas" width="116" height="116"></canvas>
+      </button>
+      <div class="mv-head">
+        <label class="nm">${m.guest
+          ? '<input type="checkbox" id="guestOn" checked aria-label="支援嘉宾"><span class="wide-label">支援嘉宾</span><span class="mobile-only">嘉宾</span>'
+          : m.label}</label>
+        <span class="mv-type-pill"></span>
+        <div class="sum"></div>
+      </div>
+      <div class="mv-skill" data-slot="${m.guest ? 'guest' : idx}">
+        <select class="mv-pick" aria-label="${m.guest ? '支援嘉宾技能' : `${m.label}技能`}"></select>
+      </div>
       <div class="pts">${m.d.map((p, i) => `
         <div class="slot-input">
           <select class="cur" aria-label="${m.label}槽位 ${i + 1} 当前词条">
@@ -131,7 +155,6 @@ function buildMoves() {
           <input type="number" class="pt" inputmode="numeric" value="${p}" min="0"${max == null ? '' : ` max="${max}"`} required aria-label="${m.label}槽位 ${i + 1} 点数">
           <button class="action hard" type="button" aria-label="${m.label}槽位 ${i + 1} 锁定" aria-pressed="false">🔓</button>
         </div>`).join('')}</div>
-      <div class="sum"></div>
       <button class="action mobile-only move-edit" type="button" aria-haspopup="dialog" aria-controls="edit-${m.k}" aria-label="${m.label}词条">词条</button>
       <dialog class="optimizer-sheet move-editor" closedby="any" id="edit-${m.k}" aria-labelledby="edit-title-${m.k}">
         <div class="sheet-head">
@@ -168,11 +191,40 @@ function buildMoves() {
       });
       lock.disabled = true;
     }
+    const skillSelect = el.querySelector('.mv-pick');
+    el.querySelector('.mv-frame-btn')?.addEventListener('click', () => {
+      if (!skillSelect || skillSelect.disabled) return;
+      skillSelect.focus();
+      try { skillSelect.showPicker?.(); } catch {}
+    });
+    skillSelect.addEventListener('change', () => {
+      if (!curVariant) return;
+      const state = ensureLoadout(curVariant);
+      state.active = Math.max(0, Math.min(state.active ?? 0, state.groups.length - 1));
+      const group = state.groups[state.active];
+      const next = skillSelect.value || null;
+      if (m.guest) {
+        group.guest = next;
+      } else {
+        const duplicate = next && guideMoves[next]?.type !== 'SM' &&
+          group.slots.some((id, j) => j !== idx && id === next);
+        const bb3Over = next && guideMoves[next]?.type === 'BB3' &&
+          group.slots.some((id, j) => j !== idx && guideMoves[id]?.type === 'BB3');
+        if (duplicate || bb3Over) {
+          skillSelect.value = group.slots[idx] || '';
+          return;
+        }
+        group.slots[idx] = next;
+      }
+      saveLoadouts();
+      renderMoveLoadouts();
+      syncPlanMoveLabels();
+    });
     el.addEventListener('input', upd);
     el.addEventListener('change', upd);
     upd();
     bindMoveEditor(el);
-  }
+  });
 }
 
 function bindMoveEditor(move) {
@@ -186,7 +238,7 @@ function bindMoveEditor(move) {
   });
   editor.addEventListener('close', () => {
     if (editor.open) return;
-    move.querySelector('.nm').after(points);
+    move.querySelector('.mv-skill').after(points);
   });
   editor.querySelector('.sheet-foot').addEventListener('click', event => {
     const button = event.target.closest('[data-neighbor]');
@@ -589,6 +641,41 @@ function adoptRetake() {
   $('#status').textContent = `已将 ${c.variant} 的所选方案设为当前配装。`;
 }
 
+function equippedMoveId(index, isGuest) {
+  if (!curVariant) return null;
+  if (guideStatus === 'idle' || guideStatus === 'loading') return null;
+  const state = ensureLoadout(curVariant);
+  const group = state.groups[Math.max(0, Math.min(state.active ?? 0, state.groups.length - 1))];
+  if (!group) return null;
+  const id = isGuest ? group.guest : group.slots?.[index];
+  return id && guideMoves[id] ? id : null;
+}
+
+function equippedMoveLabel(index, isGuest) {
+  const id = equippedMoveId(index, isGuest);
+  if (!id) return '';
+  return isGuest ? guestDisplayName(id) : guideMoves[id].cn;
+}
+
+function setPlanRowIndex(idxEl, label, moveName) {
+  idxEl.replaceChildren(document.createTextNode(label));
+  if (moveName) idxEl.append(textElement('small', moveName, 'idx-move'));
+}
+
+function syncPlanMoveLabels() {
+  const box = $('#planBox');
+  if (!box) return;
+  for (const row of box.querySelectorAll('.prow')) {
+    const isGuest = row.dataset.guest === '1';
+    const idx = Number(row.dataset.slotIndex);
+    const baseLabel = row.dataset.slotLabel || '';
+    const idxEl = row.querySelector('.idx');
+    const moveId = equippedMoveId(idx, isGuest);
+    if (idxEl) setPlanRowIndex(idxEl, baseLabel, equippedMoveLabel(idx, isGuest));
+    renderMoveBadgeCanvas(row.querySelector('.prow-frame'), moveId, isGuest, 40);
+  }
+}
+
 function render(r, c) {
   const out = $('#out');
   out.style.display = 'block';
@@ -610,12 +697,15 @@ function render(r, c) {
   $('#outTag').textContent = r.feasible ? '已满足配装目标' : '配装目标未同时达成';
   const planBox = $('#planBox');
   planBox.innerHTML = '';
-  const rows = r.plan.map((arr, i) => ({ ...c.moves[i], arr }));
-  if (r.guest) rows.push({ ...c.moves.find(m => m.guest), arr: r.guest.arr });
+  const rows = r.plan.map((arr, i) => ({ ...c.moves[i], slotIndex: i, arr }));
+  if (r.guest) rows.push({ ...c.moves.find(m => m.guest), slotIndex: -1, arr: r.guest.arr });
   const shareRows = [];
   for (const row of rows) {
     const el = document.createElement('div');
     el.className = 'prow';
+    el.dataset.slotIndex = String(row.slotIndex);
+    el.dataset.guest = row.guest ? '1' : '0';
+    el.dataset.slotLabel = row.label;
     const chips = row.arr.map(([stat, pts], i) => {
       const locked = retake ? row.locks[i] || (row.guest && c.keepGuest) : false;
       const value = stat === 8 ? '' : ` · ${linePercent(stat, pts, row.guest)}%`;
@@ -628,12 +718,27 @@ function render(r, c) {
       return { stat, text, style };
     });
     const label = row.label;
+    const moveId = equippedMoveId(row.slotIndex, !!row.guest);
+    const moveName = equippedMoveLabel(row.slotIndex, !!row.guest);
+    const shareLabel = moveName ? `${label}（${moveName}）` : label;
     const cycles = retake ? retakeChanges(row.cur, row.arr).cycles : 0;
     const note = cycles ? `含互换 · 需中转 +${cycles} 步` : '';
-    shareRows.push(`${label}　${chips.map(chip => chip.text).join(' / ')}${note ? `（${note}）` : ''}`);
-    el.innerHTML = `<div class="idx">${row.label}</div><div class="chips">${chips.map(({ stat, text, style }) =>
-      `<span class="chip${style}"><i style="background:${STAT_COLOR[stat]}"></i>${text}</span>`).join('')}${note ? `<span class="cycle-note">${note}</span>` : ''}</div>`;
+    shareRows.push(`${shareLabel}　${chips.map(chip => chip.text).join(' / ')}${note ? `（${note}）` : ''}`);
+    const frameCanvas = document.createElement('canvas');
+    frameCanvas.className = 'prow-frame';
+    frameCanvas.width = 80;
+    frameCanvas.height = 80;
+    frameCanvas.setAttribute('aria-hidden', 'true');
+    const idxEl = document.createElement('div');
+    idxEl.className = 'idx';
+    setPlanRowIndex(idxEl, label, moveName);
+    const chipsEl = document.createElement('div');
+    chipsEl.className = 'chips';
+    chipsEl.innerHTML = `${chips.map(({ stat, text, style }) =>
+      `<span class="chip${style}"><i style="background:${STAT_COLOR[stat]}"></i>${text}</span>`).join('')}${note ? `<span class="cycle-note">${note}</span>` : ''}`;
+    el.replaceChildren(frameCanvas, idxEl, chipsEl);
     planBox.appendChild(el);
+    renderMoveBadgeCanvas(frameCanvas, moveId, !!row.guest, 40);
   }
 
   if (defense) {
@@ -1035,10 +1140,7 @@ let guideMoves = SAMPLE_MOVES;
 let guideStatus = location.protocol === 'file:' ? 'sample' : 'idle';
 let guideLoad;
 let guideNeedsRender = true;
-let guideSets = [];
 let guideCombos = [];
-let activeScene = 0;
-let selectedMoves = [];
 let iconBase = ICON_BASE;
 
 function textElement(tag, text, className) {
@@ -1046,41 +1148,6 @@ function textElement(tag, text, className) {
   el.textContent = text;
   if (className) el.className = className;
   return el;
-}
-
-function setActiveTab(list, active) {
-  for (const tab of list.querySelectorAll('[role="tab"]')) {
-    tab.setAttribute('aria-selected', tab === active);
-    tab.tabIndex = tab === active ? 0 : -1;
-  }
-}
-
-function bindTabs(list, activate) {
-  list.addEventListener('click', event => {
-    const tab = event.target.closest('[role="tab"]');
-    if (!tab) return;
-    blurActiveField();
-    activate(tab);
-    // Keep keyboard focus on the tab on touch browsers, which otherwise leave
-    // focus inside a panel that is about to be hidden.
-    if (document.body.classList.contains('mobile-screen')) tab.focus({ preventScroll: true });
-  });
-  list.addEventListener('keydown', event => {
-    const tabs = [...list.querySelectorAll('[role="tab"]')];
-    const index = tabs.indexOf(event.target);
-    if (index < 0) return;
-    let next;
-    switch (event.key) {
-      case 'ArrowLeft': next = (index + tabs.length - 1) % tabs.length; break;
-      case 'ArrowRight': next = (index + 1) % tabs.length; break;
-      case 'Home': next = 0; break;
-      case 'End': next = tabs.length - 1; break;
-      default: return;
-    }
-    event.preventDefault();
-    activate(tabs[next]);
-    tabs[next].focus();
-  });
 }
 
 const mobileLayout = matchMedia('(max-width: 768px), (max-width: 950px) and (max-height: 540px) and (pointer: coarse)');
@@ -1141,16 +1208,6 @@ function placeCharacterPicker() {
 }
 
 function setupMobileWorkspace() {
-  const guideTabs = $('#guideTabs');
-  const selectGuideTab = active => {
-    setActiveTab(guideTabs, active);
-    for (const tab of guideTabs.querySelectorAll('[role="tab"]')) {
-      document.getElementById(tab.getAttribute('aria-controls')).classList.toggle('mobile-inactive', tab !== active);
-    }
-  };
-  bindTabs(guideTabs, selectGuideTab);
-  selectGuideTab(guideTabs.querySelector('[aria-selected="true"]'));
-
   const conditionTabs = $('#conditionTabs');
   conditionTabs.addEventListener('click', event => {
     const button = event.target.closest('button');
@@ -1195,11 +1252,6 @@ function setupMobileWorkspace() {
     }
     placeCharacterPicker();
     updateVariantLabels();
-    for (const tab of guideTabs.querySelectorAll('[role="tab"]')) {
-      const panel = document.getElementById(tab.getAttribute('aria-controls'));
-      if (mobile) panel.setAttribute('role', 'tabpanel');
-      else panel.removeAttribute('role');
-    }
   };
   mobileLayout.addEventListener('change', adapt);
   adapt();
@@ -1375,12 +1427,16 @@ $('#saveIcons').addEventListener('click', () => {
   }
   try { localStorage.setItem(ICON_BASE_KEY, iconBase); } catch {}
   $('#iconDialog').close();
-  if (curVariant) renderLoadout();
+  if (curVariant) renderMoveLoadouts();
 });
 $('#testIcons').addEventListener('click', async () => {
   const status = $('#iconStatus');
   let url;
-  const sample = selectedMoves.map(id => guideMoves[id]).find(move => move?.icon)?.icon ||
+  const activeGroup = curVariant && (guideStatus === 'loaded' || guideStatus === 'sample') ? (() => {
+    const s = ensureLoadout(curVariant);
+    return s.groups[Math.max(0, Math.min(s.active ?? 0, s.groups.length - 1))];
+  })() : null;
+  const sample = activeGroup?.slots?.map(id => guideMoves[id]).find(move => move?.icon)?.icon ||
     'blackdahlia_sm8_deathpendulum.png';
   try {
     url = resolveIconUrl(sample, validatedIconBase($('#iconBaseInput').value));
@@ -1529,13 +1585,31 @@ function moveSummary(move) {
   if (!move) return '';
   return `${MOVE_TYPES[move.type] || move.type} · ${move.pts} 点`;
 }
-function renderLoadout() {
-  const loadout = $('#loadout');
-  if (!curVariant) return;
+function renderMoveLoadouts() {
+  const barWrap = $('#loadoutBar');
+  if (!curVariant || !barWrap) return;
+  if (guideStatus === 'idle' || guideStatus === 'loading') {
+    barWrap.replaceChildren(textElement('span', '正在加载招式列表…', 'note'));
+    MOVE_DEFS.forEach(m => {
+      const row = $('#move-' + m.k);
+      if (!row) return;
+      row.dataset.moveType = 'EMPTY';
+      const pill = row.querySelector('.mv-type-pill');
+      if (pill) pill.textContent = '';
+      renderMoveBadgeCanvas(row.querySelector('.mv-frame-canvas'), null, !!m.guest, 58);
+      const select = row.querySelector('.mv-pick');
+      if (select) {
+        select.disabled = true;
+        select.replaceChildren(new Option('加载中…', ''));
+      }
+    });
+    return;
+  }
+  if (!$('#move-m1')) return;
+
   const state = ensureLoadout(curVariant);
   state.active = Math.max(0, Math.min(state.active ?? 0, state.groups.length - 1));
   const group = state.groups[state.active];
-  loadout.hidden = false;
 
   const bar = document.createElement('div');
   bar.className = 'loadout-groups';
@@ -1547,7 +1621,8 @@ function renderLoadout() {
       if (state.active === i) return;
       state.active = i;
       saveLoadouts();
-      renderLoadout();
+      renderMoveLoadouts();
+      syncPlanMoveLabels();
     });
     bar.append(chip);
   });
@@ -1557,7 +1632,8 @@ function renderLoadout() {
     state.groups.push({ name: `搭配 ${state.groups.length + 1}`, slots: Array(5).fill(null), guest: null });
     state.active = state.groups.length - 1;
     saveLoadouts();
-    renderLoadout();
+    renderMoveLoadouts();
+    syncPlanMoveLabels();
   });
   bar.append(add);
   const rename = textElement('button', '重命名', 'grp-del');
@@ -1568,7 +1644,7 @@ function renderLoadout() {
     if (name === null) return;
     group.name = name.trim() || group.name;
     saveLoadouts();
-    renderLoadout();
+    renderMoveLoadouts();
   });
   bar.append(rename);
   if (state.groups.length > 1) {
@@ -1580,138 +1656,103 @@ function renderLoadout() {
       state.groups.splice(state.active, 1);
       state.active = Math.max(0, state.active - 1);
       saveLoadouts();
-      renderLoadout();
+      renderMoveLoadouts();
+      syncPlanMoveLabels();
     });
     bar.append(del);
+  }
+  const presetSet = guideSetsForVariant(curVariant)
+    .find(set => set.preset && ['attack', 'defense'].includes(set.preset.objective));
+  if (presetSet) {
+    const applyBtn = textElement('button', '套用推荐目标', 'grp-preset');
+    applyBtn.type = 'button';
+    applyBtn.addEventListener('click', () => applyGuidePreset(presetSet.preset));
+    bar.append(applyBtn);
   }
 
   const summary = document.createElement('div');
   summary.className = 'loadout-summary';
   summary.setAttribute('role', 'status');
-  const points = textElement('strong', '');
+  const moves = group.slots.map(id => guideMoves[id]).filter(Boolean);
+  if (group.guest && guideMoves[group.guest]) moves.push(guideMoves[group.guest]);
+  const total = moves.reduce((sum, move) => sum + (move.pts || 0), 0);
+  const bb3Count = group.slots.filter(id => guideMoves[id]?.type === 'BB3').length;
+  const points = textElement('strong', `装备点数 ${total} / 50${group.slots.includes(null) ? ' · 有未选技能' : ''}`);
+  points.dataset.invalid = total > 50;
   const progress = document.createElement('progress');
   progress.max = 50;
+  progress.value = Math.min(total, 50);
   progress.setAttribute('aria-label', '装备点数');
-  const bb3 = textElement('span', '');
-  summary.append(textElement('span', '改动自动保存在本机', 'note'), points, progress, bb3);
+  const bb3 = textElement('span', `BB3 ${bb3Count} / 1${bb3Count > 1 ? ' · 超限' : ''}`);
+  bb3.dataset.invalid = bb3Count > 1;
+  summary.append(points, progress, bb3);
+  if (guideStatus === 'sample') {
+    summary.append(textElement('span', '完整攻略暂不可用，已加载内置样例。', 'note'));
+  }
+  barWrap.replaceChildren(bar, summary);
 
-  const cards = document.createElement('div');
-  cards.className = 'loadout-slots';
-
-  function updateSummary() {
-    const moves = group.slots.map(id => guideMoves[id]).filter(Boolean);
-    if (group.guest && guideMoves[group.guest]) moves.push(guideMoves[group.guest]);
-    const total = moves.reduce((sum, move) => sum + (move.pts || 0), 0);
-    const count = group.slots.filter(id => guideMoves[id]?.type === 'BB3').length;
-    points.textContent = `装备点数 ${total} / 50${group.slots.includes(null) ? ' · 有未选技能' : ''}`;
-    points.dataset.invalid = total > 50;
-    progress.value = Math.min(total, 50);
-    bb3.textContent = `BB3 ${count} / 1${count > 1 ? ' · 超限' : ''}`;
-    bb3.dataset.invalid = count > 1;
+  const buckets = new Map();
+  for (const move of characterMoves(curVariant.ch)) {
+    if (!buckets.has(move.type)) buckets.set(move.type, []);
+    buckets.get(move.type).push(move);
   }
 
   for (let i = 0; i < 5; i += 1) {
-    const card = document.createElement('div');
-    card.className = 'loadout-slot open';
-    card.append(textElement('span', `技能${i + 1}`, 'slot-label'));
-    const display = document.createElement('div');
-    display.className = 'slot-move';
-    card.append(display);
-    const draw = (move) => {
-      const names = document.createElement('div');
-      names.append(textElement('strong', move?.cn || '未选择'));
-      if (move?.en) names.append(textElement('small', move.en));
-      if (move) names.append(textElement('span', moveSummary(move), 'slot-type'));
-      display.replaceChildren(moveIcon(move || null), names);
-    };
-    draw(guideMoves[group.slots[i]]);
-    const select = document.createElement('select');
-    select.className = 'slot-select';
-    select.setAttribute('aria-label', `技能${i + 1}`);
-    select.append(new Option('未选择', ''));
-    const buckets = new Map();
-    for (const move of characterMoves(curVariant.ch)) {
-      if (!buckets.has(move.type)) buckets.set(move.type, []);
-      buckets.get(move.type).push(move);
-    }
-    // 特别招式允许重复；只把其他槽位中的绝招排除掉
-    const usedByOther = new Set(group.slots.filter((id, j) =>
-      j !== i && id && guideMoves[id]?.type !== 'SM'));
-    const bb3InOthers = group.slots.some((id, j) => j !== i && guideMoves[id]?.type === 'BB3');
-    for (const [type, list] of buckets) {
-      const optgroup = document.createElement('optgroup');
-      optgroup.label = MOVE_TYPES[type] || type;
-      for (const move of list) {
-        if (usedByOther.has(move.id) || (move.type === 'BB3' && bb3InOthers)) continue;
-        optgroup.append(new Option(`${move.cn} · ${move.pts} 点`, move.id));
+    const def = MOVE_DEFS[i];
+    const row = $('#move-' + def.k);
+    if (!row) continue;
+    const moveId = group.slots[i];
+    const move = guideMoves[moveId] || null;
+    row.dataset.moveType = move?.type || 'EMPTY';
+    const pill = row.querySelector('.mv-type-pill');
+    if (pill) pill.textContent = move ? moveSummary(move) : '空槽';
+    renderMoveBadgeCanvas(row.querySelector('.mv-frame-canvas'), moveId, false, 58);
+    const select = row.querySelector('.mv-pick');
+    if (select) {
+      select.disabled = false;
+      select.replaceChildren(new Option('未选择', ''));
+      // 特别招式允许重复；只把其他槽位中的绝招排除掉
+      const usedByOther = new Set(group.slots.filter((id, j) =>
+        j !== i && id && guideMoves[id]?.type !== 'SM'));
+      const bb3InOthers = group.slots.some((id, j) => j !== i && guideMoves[id]?.type === 'BB3');
+      for (const [type, list] of buckets) {
+        const optgroup = document.createElement('optgroup');
+        const typeLabel = MOVE_TYPES[type] || type;
+        optgroup.label = SGM_I18N?.translateText ? SGM_I18N.translateText(typeLabel) : typeLabel;
+        for (const item of list) {
+          if (usedByOther.has(item.id) || (item.type === 'BB3' && bb3InOthers)) continue;
+          optgroup.append(new Option(`${item.cn} · ${item.pts} 点`, item.id));
+        }
+        if (optgroup.children.length) select.append(optgroup);
       }
-      if (optgroup.children.length) select.append(optgroup);
+      select.value = moveId || '';
+      select.title = move ? `${move.cn}${move.en ? ` · ${move.en}` : ''}（${moveSummary(move)}）` : '未选择';
     }
-    select.value = group.slots[i] || '';
-    select.addEventListener('change', () => {
-      const next = select.value || null;
-      const duplicate = next && guideMoves[next]?.type !== 'SM' &&
-        group.slots.some((id, j) => j !== i && id === next);
-      const bb3Over = next && guideMoves[next]?.type === 'BB3' &&
-        group.slots.some((id, j) => j !== i && guideMoves[id]?.type === 'BB3');
-      if (duplicate || bb3Over) {
-        select.value = group.slots[i] || '';
-        return;
-      }
-      group.slots[i] = next;
-      draw(guideMoves[group.slots[i]]);
-      updateSummary();
-      saveLoadouts();
-    });
-    card.append(select);
-    cards.append(card);
+    const editTitle = $(`#edit-title-${def.k}`);
+    if (editTitle) editTitle.textContent = move ? `${def.label} · ${move.cn}` : def.label;
   }
 
-  const guestCard = document.createElement('div');
-  guestCard.className = 'loadout-slot guest';
-  guestCard.append(textElement('span', '支援嘉宾', 'slot-label'));
-  const guestDisplay = document.createElement('div');
-  guestDisplay.className = 'slot-move';
-  guestCard.append(guestDisplay);
-  const drawGuest = (move) => {
-    const names = document.createElement('div');
-    names.append(textElement('strong', move ? guestDisplayName(group.guest) : '不选择'));
-    if (move?.en) names.append(textElement('small', move.en));
-    if (move) names.append(textElement('span', '支援嘉宾', 'slot-type'));
-    guestDisplay.replaceChildren(moveIcon(move || { type: 'GUEST' }), names);
-  };
-  drawGuest(guideMoves[group.guest]);
-  const guestSelect = document.createElement('select');
-  guestSelect.className = 'slot-select';
-  guestSelect.setAttribute('aria-label', '支援嘉宾');
-  guestSelect.append(new Option('不选择', ''));
-  for (const move of guestMoves()) guestSelect.append(new Option(guestDisplayName(move.id), move.id));
-  guestSelect.value = group.guest || '';
-  guestSelect.addEventListener('change', () => {
-    group.guest = guestSelect.value || null;
-    drawGuest(guideMoves[group.guest]);
-    updateSummary();
-    saveLoadouts();
-  });
-  guestCard.append(guestSelect);
-  cards.append(guestCard);
-
-  loadout.replaceChildren(bar, summary, cards);
-  updateSummary();
-
-  const presetSet = guideSets.find(set => set.preset && ['attack', 'defense'].includes(set.preset.objective));
-  if (presetSet) {
-    const meta = document.createElement('div');
-    meta.className = 'loadout-meta';
-    const button = textElement('button', '套用推荐配点目标', 'action');
-    button.type = 'button';
-    button.addEventListener('click', () => {
-      applyGuidePreset(presetSet.preset);
-      showView($('#optimizerTab'));
-      $('#optimizerTab').focus();
-    });
-    meta.append(button);
-    loadout.append(meta);
+  const guestRow = $('#move-g');
+  if (guestRow) {
+    const guestMove = guideMoves[group.guest] || null;
+    guestRow.dataset.moveType = guestMove ? 'GUEST' : 'EMPTY';
+    const guestPill = guestRow.querySelector('.mv-type-pill');
+    if (guestPill) {
+      guestPill.textContent = guestMove
+        ? `${guestElementOf(group.guest) ? `${guestElementOf(group.guest)} · ` : ''}嘉宾`
+        : '空槽';
+    }
+    renderMoveBadgeCanvas(guestRow.querySelector('.mv-frame-canvas'), group.guest, true, 58);
+    const guestSelect = guestRow.querySelector('.mv-pick');
+    if (guestSelect) {
+      guestSelect.disabled = false;
+      guestSelect.replaceChildren(new Option('不选择', ''));
+      for (const item of guestMoves()) guestSelect.append(new Option(guestDisplayName(item.id), item.id));
+      guestSelect.value = group.guest || '';
+      guestSelect.title = guestMove ? guestDisplayName(group.guest) : '不选择';
+    }
+    const guestTitle = $('#edit-title-g');
+    if (guestTitle) guestTitle.textContent = guestMove ? `支援嘉宾 · ${guestDisplayName(group.guest)}` : '支援嘉宾';
   }
 }
 
@@ -1967,26 +2008,20 @@ function renderGuide() {
     comboDraft = null;
     renderComboEditor();
   }
-  $('#guideTitle').textContent = `${curVariant.cn} · 技能搭配`;
+  $('#comboTitle').textContent = `${curVariant.cn} · 连招流程`;
   $('#guideSubtitle').textContent = `${curVariant.chCN} · ${curVariant.en}`;
-  const loadout = $('#loadout');
-  guideSets = [];
   guideCombos = [];
   const status = $('#guideStatus');
   if (guideStatus === 'loading') {
     status.textContent = '正在加载攻略数据…';
-    loadout.hidden = true;
+    status.hidden = false;
     $('#comboCount').textContent = '';
     $('#comboToggle').disabled = true;
     $('#comboList').replaceChildren();
     return;
   }
-  const entries = guides.movesetsByVariant[curVariant.id];
-  guideSets = Array.isArray(entries) ? entries.filter(set =>
-    typeof set?.scene === 'string' && Array.isArray(set.core) && Array.isArray(set.flex)) : [];
   status.textContent = guideStatus === 'sample' ? '完整攻略暂不可用，已加载内置样例。' : '';
   status.hidden = !status.textContent;
-  renderLoadout();
   collectGuideCombos();
   $('#comboToggle').disabled = !guideCombos.length && !currentCustomCombos().length;
   renderCombos();
@@ -2055,6 +2090,7 @@ async function fetchGuides() {
   } catch {
     guideStatus = 'sample';
   }
+  renderMoveLoadouts();
   renderGuide();
 }
 
@@ -2068,6 +2104,9 @@ $('#charSel').value = initialVariant.ch;
 buildVars(initialVariant.ch, initialVariant.id);
 buildMoves();
 setupMobileWorkspace();
+renderMoveLoadouts();
+window.preloadSkillFrames?.();
+if (guideStatus === 'idle') loadGuides();
 setupIntroGuide();
 showLocationView();
 SGM_I18N?.registerMoves(SAMPLE_MOVES);
@@ -2489,6 +2528,7 @@ $('#ladder').addEventListener('click', event => {
 });
 function onSolverInput(event) {
   const input = event.target;
+  if (input.classList.contains('mv-pick')) return;
   if (!input.matches('select,input[type=number],input[type=checkbox]') ||
       !input.closest('#fighterStats,#movesBox,#conditionPanel,#moveOptions')) return;
   invalidateResult();
@@ -2757,7 +2797,7 @@ $('#presetDel')?.addEventListener('click', () => {
 });
 
 $('#presetExport')?.addEventListener('click', () => {
-  const payload = { version: 1, exportedAt: new Date().toISOString(), savedBuilds, customAutoStore };
+  const payload = { version: 1, exportedAt: new Date().toISOString(), savedBuilds, customAutoStore, loadoutStore };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const date = new Date().toISOString().slice(0, 10);
   const label = SGM_I18N?.lang === 'en' ? 'builds_backup' : '配装备份';
@@ -2779,6 +2819,12 @@ $('#presetFile')?.addEventListener('change', async event => {
     if (data.customAutoStore && typeof data.customAutoStore === 'object') {
       Object.assign(customAutoStore, data.customAutoStore);
       try { localStorage.setItem(CUSTOM_AUTOSAVE_KEY, JSON.stringify(customAutoStore)); } catch {}
+    }
+    if (data.loadoutStore && typeof data.loadoutStore === 'object') {
+      Object.assign(loadoutStore, data.loadoutStore);
+      saveLoadouts();
+      renderMoveLoadouts();
+      syncPlanMoveLabels();
     }
     refreshPresetDropdown();
     if (planMode === 'custom') { restoreCustomAutoForVariant(); scheduleCustomLivePreview(); }

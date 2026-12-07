@@ -16,10 +16,10 @@ try {
 <link rel="manifest" href="./manifest.json">
 <title>SGM 招式配点优化器</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 7l7 4v6c0 5-3 7-7 8-4-1-7-3-7-8v-6z' fill='%23111113'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./tokens.css?v=20261207-v37">
-<link rel="stylesheet" href="./styles.css?v=20261207-v37">
-<link rel="stylesheet" href="./navigation.css?v=20261207-v37">
-<link rel="stylesheet" href="./mobile-workspace.css?v=20261207-v37">
+<link rel="stylesheet" href="./tokens.css?v=20261207-v39">
+<link rel="stylesheet" href="./styles.css?v=20261207-v39">
+<link rel="stylesheet" href="./navigation.css?v=20261207-v39">
+<link rel="stylesheet" href="./mobile-workspace.css?v=20261207-v39">
 </head>
 <body class="home-page notranslate" translate="no">
 <div class="wrap">
@@ -62,10 +62,6 @@ try {
           <div><label class="f" for="varSel">变体</label><select id="varSel"></select></div>
         </div>
   </section>
-  <div class="mobile-only mobile-tabs" id="guideTabs" role="tablist" aria-label="攻略工作区">
-    <button type="button" role="tab" aria-controls="loadoutPanel" aria-selected="true">技能搭配</button>
-    <button type="button" role="tab" aria-controls="comboPanel" aria-selected="false">连招流程</button>
-  </div>
 
   <main>
   <div class="grid" id="optimizerView" aria-labelledby="optimizerTab">
@@ -106,7 +102,10 @@ try {
           </button>
           <div id="mobileObjective"></div>
         </div>
-        <h2 class="wide-label">招式点数分布</h2>
+        <div class="moves-head wide-label">
+          <h2>招式与点数</h2>
+          <button type="button" class="action icon-src-btn" id="iconSettings">图标来源</button>
+        </div>
         <div class="seg" id="modeSeg" role="group" aria-label="配装模式">
           <button data-v="fixed" class="on" aria-pressed="true">最优配点</button>
           <button data-v="custom" aria-pressed="false"><span class="wide-label">完全自定义</span><span class="mobile-only">自定义</span></button>
@@ -145,6 +144,7 @@ try {
           </div>
           <div class="note" id="pointsHint">只填每招的 3 个点数，词条由系统计算；算完在结果里点「微调词条」可导入现有词条继续编辑。</div>
         </div>
+        <div id="loadoutBar" class="loadout-bar" aria-label="技能搭配"></div>
         <div class="mobile-only points-heading">
           <h2>强化点数</h2>
           <button type="button" class="action" id="openResults" aria-haspopup="dialog" aria-controls="resultsSheet" disabled>结果</button>
@@ -299,26 +299,19 @@ try {
   </div>
 
   <div class="guide-view" id="guideView" aria-labelledby="guideTab" hidden>
-    <section class="card" id="loadoutPanel" aria-labelledby="guideTitle">
-      <div class="guide-heading">
-        <div>
-          <h2 class="guide-title" id="guideTitle">技能搭配</h2>
-          <p class="sub" id="guideSubtitle"></p>
-        </div>
-        <button type="button" class="action" id="iconSettings">图标来源</button>
-      </div>
-      <p id="guideStatus" class="note" role="status"></p>
-      <div id="loadout" role="tabpanel" tabindex="0" hidden></div>
-    </section>
     <section class="card" id="comboPanel" aria-labelledby="comboTitle">
       <div class="guide-heading">
-        <h2 class="guide-title" id="comboTitle">连招流程</h2>
+        <div>
+          <h2 class="guide-title" id="comboTitle">连招流程</h2>
+          <p class="sub" id="guideSubtitle"></p>
+        </div>
         <div class="combo-head-tools">
           <span id="comboCount" class="note"></span>
           <button type="button" class="action" id="comboNew">＋ 自定义连招</button>
           <button type="button" class="action" id="comboToggle">全部展开</button>
         </div>
       </div>
+      <p id="guideStatus" class="note" role="status"></p>
       <div id="comboEditor" hidden></div>
       <div id="comboList"></div>
       <p id="comboStatus" class="note" role="status"></p>
@@ -446,15 +439,15 @@ try {
   </dialog>
 </div>
 
-<script src="./src/solver.js?v=20261207-v37"></script>
-<script src="./src/card-model.js?v=20261207-v37"></script>
-<script src="./src/default-loadout.js?v=20261207-v37"></script>
-<script src="./data/variants.js?v=20261207-v37"></script>
-<script src="./src/i18n.js?v=20261207-v37"></script>
-<script src="./src/card.js?v=20261207-v37"></script>
-<script src="./src/card-encode.js?v=20261207-v37"></script>
-<script src="./src/site-nav.js?v=20261207-v37"></script>
-<script src="./src/app.js?v=20261207-v37"></script>
+<script src="./src/solver.js?v=20261207-v39"></script>
+<script src="./src/card-model.js?v=20261207-v39"></script>
+<script src="./src/default-loadout.js?v=20261207-v39"></script>
+<script src="./data/variants.js?v=20261207-v39"></script>
+<script src="./src/i18n.js?v=20261207-v39"></script>
+<script src="./src/card.js?v=20261207-v39"></script>
+<script src="./src/card-encode.js?v=20261207-v39"></script>
+<script src="./src/site-nav.js?v=20261207-v39"></script>
+<script src="./src/app.js?v=20261207-v39"></script>
 </body>
 </html>
 

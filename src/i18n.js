@@ -502,6 +502,13 @@
     /* v27 compact workspace and export labels */
     '基础面板': 'Base Panel',
     '超 100% 按 100% 算伤害': 'over 100% counts as 100% for damage',
+    /* v38 fused loadout labels */
+    '招式与点数': 'Moves & Points',
+    '连招指南': 'Combo Guide',
+    '连招': 'Combos',
+    '套用推荐目标': 'Apply Recommended Targets',
+    '支援嘉宾技能': 'Guest Star Move',
+    '正在加载招式列表…': 'Loading moves…',
   };
 
   /* Longer keys first: several labels are substrings of others. */
@@ -729,6 +736,8 @@
 
   function translateAttr(value) {
     if (lang !== 'en' || !value) return value;
+    const moveSkill = value.match(/^(技能\s*\d+)技能$/);
+    if (moveSkill) return `${translateText(moveSkill[1])} move`;
     const moveStats = value.match(/^(技能\s*\d+|支援嘉宾)词条$/);
     if (moveStats) return `${translateText(moveStats[1])} stats`;
     const m = value.match(/^(技能|支援嘉宾)(?:\s*(\d+))?\s*槽位\s*(\d+)\s*(当前词条|点数|锁定词条|锁定)$/);

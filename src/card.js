@@ -169,6 +169,7 @@
     Assist: 'Assist.webp', Power: 'Power.webp', Health: 'Health.webp', portraitFrame: 'PortraitFrame.webp',
   };
   const imageCache = new Map();
+  const loadedImages = new Map();
   const iconBoundsCache = new WeakMap();
   const isEN = () => window.SGM_I18N?.lang === 'en';
   const tr = (zh, en) => isEN() ? en : zh;
@@ -295,13 +296,20 @@
         image.onload = image.onerror = null;
         resolve(result);
       }
-      image.onload = () => finish(image);
+      image.onload = () => { loadedImages.set(src, image); finish(image); };
       image.onerror = () => finish(null);
       image.src = url.href;
     });
     imageCache.set(src, promise);
     promise.then(image => { if (!image) imageCache.delete(src); });
     return promise;
+  }
+
+  async function loadIconWithFallback(primarySrc, fallbackSrc) {
+    if (!primarySrc) return null;
+    const primary = await loadImage(primarySrc);
+    if (primary || !fallbackSrc || fallbackSrc === primarySrc) return primary;
+    return loadImage(fallbackSrc);
   }
 
   async function loadPortrait(variant) {
@@ -1637,6 +1645,113 @@
     return canvas;
   }
 
+  function paintSkillSlotBadge(canvas, frameImg, iconImg, move, guest, cssSize) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const px = Math.max(1, Math.round((cssSize || 58) * dpr));
+    if (canvas.width !== px) canvas.width = px;
+    if (canvas.height !== px) canvas.height = px;
+    const ctx = canvas.getContext('2d');
+    const VBOX = 232;
+    const s = px / VBOX;
+    ctx.setTransform(s, 0, 0, s, 0, 0);
+    ctx.clearRect(0, 0, VBOX, VBOX);
+
+    if (!move && !guest) {
+      const boxW = 136, boxH = 132;
+      const bx = (VBOX - boxW) / 2, by = (VBOX - boxH) / 2;
+      const well = ctx.createLinearGradient(0, by, 0, by + boxH);
+      well.addColorStop(0, '#1b2b44');
+      well.addColorStop(1, '#101a2b');
+      tile(ctx, bx, by, boxW, boxH, 22, well, 'rgba(214,180,124,0.42)');
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(bx, by, boxW, boxH, 22);
+      ctx.strokeStyle = 'rgba(214,180,124,0.42)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.restore();
+      text(ctx, '—', VBOX / 2, VBOX / 2, 46, 'rgba(214,180,124,0.72)', { align: 'center', weight: 700 });
+      return;
+    }
+
+    if (!move && guest) {
+      const def = FRAMES.Assist;
+      const height = SLOT_FRAME_SIZE;
+      const width = height * def.w / def.h;
+      const x = VBOX / 2 - width / 2, y = VBOX / 2 - height / 2;
+      ctx.save();
+      traceAssistHex(ctx, x, y, width, height);
+      ctx.clip();
+      const well = ctx.createRadialGradient(VBOX / 2, VBOX / 2 - height * 0.08, width * 0.04, VBOX / 2, VBOX / 2, width * 0.50);
+      well.addColorStop(0, '#2d3a4f');
+      well.addColorStop(1, '#131b28');
+      ctx.fillStyle = well;
+      ctx.fillRect(x, y, width, height);
+      ctx.restore();
+      ctx.save();
+      ctx.shadowColor = 'rgba(2,7,18,.48)';
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetY = 5;
+      if (frameImg) ctx.drawImage(cleanFrameSprite(frameImg), x, y, width, height);
+      else tile(ctx, x, y, width, height, 12, 'rgba(14,25,43,.25)', COLORS.gold);
+      ctx.restore();
+      text(ctx, '—', VBOX / 2, VBOX / 2, 44, COLORS.quiet, { align: 'center', weight: 700 });
+      return;
+    }
+
+    const special = !guest && move.type === 'SM';
+    const def = guest ? FRAMES.Assist : special ? FRAMES.SM : (FRAMES[move.type] || FRAMES.BB1);
+    const [center, centerY] = (guest || special) ? [116, 116] : [112, 118];
+    const width = guest ? SLOT_FRAME_SIZE * def.w / def.h : special ? SLOT_FRAME_SIZE : BB_FRAME_SIZE;
+    const height = guest || special ? SLOT_FRAME_SIZE : width * def.h / def.w;
+    const x = center - width / 2, y = centerY - height / 2;
+    const [ox, oy, ow, oh] = def.open;
+    const bx = x + (ox / def.w) * width;
+    const by = y + (oy / def.h) * height;
+    const bw = (ow / def.w) * width;
+    const bh = (oh / def.h) * height;
+    const holeCx = bx + bw / 2;
+    const holeCy = by + bh / 2;
+
+    drawSlotBackdrop(ctx, bx, by, bw, bh, guest || special, guest, guest ? guestElementCode(move) : null, { x, y, w: width, h: height });
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(2,7,18,.48)';
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetY = 5;
+    if (frameImg) ctx.drawImage(cleanFrameSprite(frameImg), x, y, width, height);
+    else tile(ctx, x, y, width, height, 8, 'rgba(14,25,43,.20)', COLORS.gold);
+    ctx.restore();
+
+    if (iconImg) drawMoveIcon(ctx, iconImg, holeCx, holeCy, bw, guest ? 'Assist' : special ? 'SM' : 'BB');
+  }
+
+  async function renderSkillSlotBadge(canvas, { move = null, guest = false, iconSrc = null, fallbackIconSrc = null, size = 58 } = {}) {
+    if (!canvas) return;
+    const seq = (canvas._slotRenderSeq = (canvas._slotRenderSeq || 0) + 1);
+    const frameKey = guest ? 'Assist' : !move ? null : move.type === 'SM' ? 'SM' : (FRAMES[move.type] ? move.type : 'BB1');
+    const framePath = frameKey ? CARD_BASE + KIT_FILES[frameKey] : null;
+    const cachedFrame = framePath ? loadedImages.get(framePath) : null;
+    const cachedIcon = iconSrc ? loadedImages.get(iconSrc) : null;
+    if ((!framePath || cachedFrame) && (!iconSrc || cachedIcon)) {
+      paintSkillSlotBadge(canvas, cachedFrame || null, cachedIcon || null, move, guest, size);
+      return;
+    }
+    paintSkillSlotBadge(canvas, cachedFrame || null, null, move, guest, size);
+    const [frameImg, iconImg] = await Promise.all([
+      framePath ? loadImage(framePath) : null,
+      iconSrc ? loadIconWithFallback(iconSrc, fallbackIconSrc) : null,
+    ]);
+    if (canvas._slotRenderSeq !== seq) return;
+    paintSkillSlotBadge(canvas, frameImg, iconImg, move, guest, size);
+  }
+
+  function preloadSkillFrames() {
+    ['SM', 'BB1', 'BB2', 'BB3', 'Assist'].forEach(key => loadImage(CARD_BASE + KIT_FILES[key]));
+  }
+
   window.renderBuildCard = renderBuildCard;
   window.preloadBuildCardAssets = preloadBuildCardAssets;
+  window.renderSkillSlotBadge = renderSkillSlotBadge;
+  window.preloadSkillFrames = preloadSkillFrames;
 })();

@@ -7,7 +7,7 @@
   .home-page.mobile-screen > .wrap > main{display:flex;flex:1;flex-direction:column;min-height:0}
   .mobile-screen .mobile-only{display:block}
   .mobile-screen .mobile-inactive{display:none!important}
-  .mobile-screen .wide-label,.home-page[data-page="optimizer"] #guideTabs{display:none}
+  .mobile-screen .wide-label{display:none}
 
   .mobile-screen .mobile-tabs{
     display:flex;align-items:stretch;gap:3px;padding:3px;border-radius:11px;background:var(--n-well);
@@ -57,6 +57,11 @@
     font-size:12px;line-height:1.2;overflow-wrap:break-word;
   }
   #movesPanel .seg button.on{color:var(--n-tint)}
+  #loadoutBar{margin:4px 0 6px;padding-top:5px;border-top:0.5px solid var(--n-hairline)}
+  #loadoutBar .loadout-groups{gap:4px;margin:0 0 5px}
+  #loadoutBar .loadout-groups button{min-height:28px;padding:3px 9px;font-size:11.5px}
+  #loadoutBar .loadout-summary{justify-content:flex-start;gap:4px 8px;margin:0;font-size:11.5px}
+  #loadoutBar .loadout-summary progress{width:70px;height:6px}
   #movesPanel .points-heading{
     display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 3px;
   }
@@ -64,38 +69,48 @@
   .points-heading .action{min-height:32px;border-radius:8px;font-size:12px;padding:2px 9px}
   .points-heading .action:not(:disabled){color:var(--n-tint);font-weight:650}
 
-  #movesPanel #movesBox{grid-template-columns:minmax(0,1fr);gap:3px;margin-top:0}
+  #movesPanel #movesBox{grid-template-columns:minmax(0,1fr);gap:4px;margin-top:0}
   #movesBox .mv{
-    grid-template: auto / minmax(49px,1fr) minmax(0,3fr) minmax(31px,.7fr) 41px;
-    gap:4px;min-height:40px;padding:2px 4px;border-radius:9px;
+    grid-template:auto auto / 40px minmax(44px,auto) minmax(0,1fr) minmax(36px,auto);
+    gap:4px 6px;min-height:0;padding:5px 7px;border-radius:10px;
     background:color-mix(in srgb,var(--n-well) 52%,transparent);
   }
   #movesBox .mv.guest{margin-top:1px;background:linear-gradient(90deg,var(--guest-top),var(--guest-bottom))}
-  #movesBox .mv.guest:has(#guestOn:not(:checked)) > .pts{opacity:.6}
-  #movesBox .mv > .nm{grid-area:1 / 1;gap:4px;min-width:0;font-size:12px;line-height:1.25}
+  #movesBox .mv.guest:has(#guestOn:not(:checked)) > :is(.mv-frame-btn,.mv-skill,.pts){opacity:.55}
+  #movesBox .mv > .mv-frame-btn{grid-area:1 / 1;width:40px;height:40px}
+  #movesBox .mv > .mv-head{display:contents}
+  #movesBox .mv .nm{grid-area:1 / 2;gap:4px;min-width:0;font-size:12px;line-height:1.25;white-space:nowrap}
+  #movesBox .mv .mv-type-pill{display:none}
   #guestOn{margin:0}
+  #movesBox .mv > .mv-skill{
+    grid-area:1 / 3;display:block;min-width:0;
+  }
+  #movesBox .mv > .mv-skill .mv-pick{
+    min-height:32px;padding:3px 24px 3px 8px;font-size:12.5px !important;border-radius:8px;
+    background-color:var(--n-seg-active);
+  }
+  #movesBox .mv > .mv-head .sum{
+    grid-area:1 / 4;margin-left:0;justify-self:end;min-width:0;
+    padding:0;border-radius:0;background:none;font-size:11px;line-height:1.2;text-align:end;white-space:nowrap;
+  }
   #movesBox .mv > .pts{
-    grid-area:1 / 2;gap:4px;grid-template-columns:repeat(3,minmax(0,1fr));
+    grid-area:2 / 1 / 3 / 5;margin-top:0;gap:4px;grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+  #movesBox:is(.retake-mode,.custom-mode) .mv > .pts{
+    grid-area:2 / 1 / 3 / 4;
   }
   #movesBox .mv > .pts .slot-input{display:block}
   #movesBox .mv > .pts .slot-input :is(.cur,.hard){display:none}
   #movesBox .mv > .pts .pt{
-    min-height:36px;padding:2px 3px;border-radius:7px;border:1px solid var(--n-rim);
+    min-height:34px;padding:2px 3px;border-radius:7px;border:1px solid var(--n-rim);
     background:var(--n-seg-active);appearance:none;
     font-size:16px;font-variant-numeric:tabular-nums;
   }
   #movesBox .mv > .pts .pt::-webkit-inner-spin-button{appearance:none;margin:0}
   #movesBox .mv > .pts .pt:focus{border-color:var(--n-tint);background:var(--field-focus)}
-  #movesBox .mv > .sum{
-    grid-area:1 / 3;justify-self:end;min-width:0;
-    padding:0;border-radius:0;background:none;font-size:11px;line-height:1.2;text-align:end;
-  }
   #movesBox .move-edit{
-    grid-area:1 / 4;min-height:36px;min-width:0;padding:2px;border-radius:7px;
+    grid-area:2 / 4;min-height:34px;min-width:42px;padding:2px 6px;border-radius:7px;
     border:1px solid var(--n-rim);background:var(--n-glass);font-size:11px;
-  }
-  #movesBox:not(.retake-mode):not(.custom-mode) .mv{
-    grid-template:auto / minmax(49px,1fr) minmax(0,3fr) minmax(31px,.7fr);
   }
   #movesBox:not(.retake-mode):not(.custom-mode) .move-edit{display:none}
   #movesBox:is(.retake-mode,.custom-mode) .has-entered-stats > .move-edit{
@@ -216,8 +231,10 @@
   #resultsSheet .dmgbox .k{font-size:12px;overflow-wrap:break-word}
   #resultsSheet .dmgbox .v{font-size:clamp(18px,5vw,25px)}
   #resultsSheet .plan{margin:1px 0 8px;padding:2px 8px}
-  #resultsSheet .prow{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:4px;padding:4px 0}
-  #resultsSheet .prow .idx{min-width:0;font-size:11px;line-height:1.3}
+  #resultsSheet .prow{display:grid;grid-template-columns:minmax(64px,auto) minmax(0,1fr);align-items:start;gap:4px 8px;padding:5px 0}
+  #resultsSheet .prow-frame{display:none}
+  #resultsSheet .prow .idx{min-width:0;font-size:11px;line-height:1.25}
+  #resultsSheet .prow .idx-move{font-size:10.5px}
   #resultsSheet .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 6px}
   #resultsSheet .chip{min-height:20px;padding:0;font-size:11px;line-height:1.25;white-space:normal;overflow-wrap:break-word;background:transparent;box-shadow:none}
   #resultsSheet .chip i{flex:none;width:6px;height:6px}
@@ -238,8 +255,6 @@
   .home-page .guide-view .guide-title{font-size:16px}
   .home-page .guide-heading{gap:5px;flex-wrap:wrap}
   .home-page .guide-view .sub{line-height:1.35;font-size:12px}
-  .home-page .loadout-slots{gap:6px}
-  .home-page .loadout-slot{padding:6px}
 
   #exportDialog[open]{
     display:flex;flex-direction:column;gap:5px;width:min(100%,540px);margin:auto auto 0;
@@ -281,7 +296,7 @@
       display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:4px 9px;
     }
     #movesPanel #modeSeg{margin:0;align-self:center}
-    #movesPanel :is(.points-heading,#movesBox){grid-column:1 / -1}
+    #movesPanel :is(#loadoutBar,.points-heading,#movesBox){grid-column:1 / -1}
     #movesPanel #movesBox{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:6px}
   }
 }
