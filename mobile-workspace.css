@@ -79,6 +79,7 @@
   #movesBox .mv > .mv-head{display:contents}
   #movesBox .mv .nm{grid-area:1 / 2;gap:4px;min-width:0;font-size:12px;line-height:1.25;white-space:nowrap}
   #movesBox .mv .mv-type-pill{display:none}
+  #movesBox .mv .mv-pts-sum{display:none}
   #guestOn{margin:0}
   #movesBox .mv > .mv-skill{
     grid-area:1 / 3;display:block;min-width:0;
@@ -113,6 +114,7 @@
   #movesBox:is(.retake-mode,.custom-mode) .has-entered-stats > .move-edit{
     background:var(--caution-bg);color:var(--n-tint);font-weight:700;
   }
+  #movesBox:is(.retake-mode,.custom-mode) .move-edit[data-invalid="true"]{border-color:var(--n-error);color:var(--n-error);font-weight:700}
 
   #workflowActions{
     grid-area:2 / 1;display:grid;grid-template-columns:minmax(52px,auto) minmax(0,1fr) minmax(52px,auto);
@@ -284,6 +286,8 @@
   }
   #exportDialog .exp-actions form{grid-column:auto;order:0}
   #exportDialog .exp-actions .action{min-height:39px;padding:4px 6px;font-size:12px}
+  #exportDialog .exp-group-tabs{margin:0 0 5px;gap:4px}
+  #exportDialog .exp-group-tabs button{min-height:28px;padding:3px 9px;font-size:11.5px}
 
   @media (orientation:landscape){
     .home-page[data-page="guide"] .shared-character{grid-template-columns:1fr 1fr;align-items:end}

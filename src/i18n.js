@@ -524,6 +524,8 @@
     '套用推荐目标': 'Apply Recommended Targets',
     '支援嘉宾技能': 'Guest Star Move',
     '正在加载招式列表…': 'Loading moves…',
+    '清空搜索': 'Clear search',
+    '切换导出搭配': 'Switch export loadout',
   };
 
   /* Longer keys first: several labels are substrings of others. */
@@ -650,6 +652,8 @@
 
   function translateDynamicPattern(core) {
     let m;
+    if ((m = core.match(/^(\d+)\s*\/\s*19\s*点$/))) return `${m[1]} / 19 pts`;
+    if ((m = core.match(/^词条\s*(\d+\/3)(🔒)?$/))) return `Stats ${m[1]}${m[2] || ''}`;
     if ((m = core.match(/^(.+?)已复制。$/))) return `${m[1]} copied.`;
     if ((m = core.match(/^已载入方案「(.+)」。$/))) return `Loaded build "${m[1]}".`;
     if ((m = core.match(/^已保存方案「(.+)」。$/))) return `Saved build "${m[1]}".`;
@@ -780,11 +784,20 @@
     return !el || SKIP_TAGS.has(el.tagName) || el.closest?.('[data-i18n-skip]');
   }
 
+  /* Reversible caches: every localization keeps the Chinese original so the
+     switch back to zh can run in place instead of reloading the page. */
+  const origText = new WeakMap();
+  const origAttrs = new WeakMap();
+
   function localizeTextNode(node) {
     if (!node || !node.nodeValue || !node.nodeValue.trim()) return;
     if (shouldSkip(node.parentElement)) return;
-    const next = translateText(node.nodeValue);
-    if (next !== node.nodeValue) node.nodeValue = next;
+    const old = node.nodeValue;
+    const next = translateText(old);
+    if (next !== old) {
+      if (!origText.has(node) || origText.get(node).en !== old) origText.set(node, { zh: old, en: next });
+      node.nodeValue = next;
+    }
   }
 
   const ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
@@ -794,8 +807,46 @@
       if (!el.hasAttribute(attr)) continue;
       const old = el.getAttribute(attr);
       const next = translateAttr(old);
-      if (next !== old) el.setAttribute(attr, next);
+      if (next === old) continue;
+      let cache = origAttrs.get(el);
+      if (!cache) {
+        cache = {};
+        origAttrs.set(el, cache);
+      }
+      const entry = cache[attr];
+      if (!entry || entry.en !== old) cache[attr] = { zh: old, en: next };
+      el.setAttribute(attr, next);
     }
+  }
+
+  function restoreTextNode(node) {
+    const entry = origText.get(node);
+    if (entry && node.nodeValue === entry.en) node.nodeValue = entry.zh;
+  }
+
+  function restoreElement(el) {
+    const cache = origAttrs.get(el);
+    if (!cache) return;
+    for (const attr of ATTRS) {
+      const entry = cache[attr];
+      if (entry && el.getAttribute(attr) === entry.en) el.setAttribute(attr, entry.zh);
+    }
+  }
+
+  function restoreTree(root = document.body) {
+    if (!root) return;
+    if (root.nodeType === 3) { restoreTextNode(root); return; }
+    if (root.nodeType === 1) restoreElement(root);
+    if (typeof document.createTreeWalker === 'function' && global.NodeFilter) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+      let node;
+      while ((node = walker.nextNode())) {
+        if (node.nodeType === 3) restoreTextNode(node);
+        else restoreElement(node);
+      }
+      return;
+    }
+    for (const node of root.childNodes || []) restoreTree(node);
   }
 
   function localizeTree(root = document.body) {
@@ -844,7 +895,9 @@
       introLang.title = lang === 'en' ? '切换到中文' : 'Switch to English';
     }
     document.querySelectorAll('meta[name="description"]').forEach(meta => {
-      if (lang === 'en') meta.setAttribute('content', 'SGM build optimizer for move stats, guest support, optimization and export cards.');
+      meta.setAttribute('content', lang === 'en'
+        ? 'SGM build optimizer for move stats, guest support, optimization and export cards.'
+        : 'SGM 招式配点优化器：最优配点（从零或基于现有词条）、完全自定义、支援嘉宾、防御配装与导出卡。');
     });
   }
 
@@ -852,23 +905,41 @@
     const value = next === 'en' ? 'en' : 'zh';
     try { localStorage.setItem(STORAGE_KEY, value); } catch {}
     const url = new URL(location.href);
-    url.searchParams.set('lang', value);
-    // Chinese -> English can be applied in place: it avoids a reload and
-    // keeps a modal / open sheet from closing under the user.
-    if (value === 'en' && lang === 'zh') {
-      lang = 'en';
-      try { history.replaceState(null, '', url.href); } catch {}
+    if (value === 'en') url.searchParams.set('lang', 'en');
+    else url.searchParams.delete('lang');
+    try { history.replaceState(null, '', url.href); } catch {}
+    lang = value;
+    const dispatch = detail => {
+      const event = typeof CustomEvent === 'function'
+        ? new CustomEvent('sgm:langchange', { detail })
+        : { type: 'sgm:langchange', detail };
+      global.dispatchEvent?.(event);
+    };
+    if (value === 'en') {
       applyChrome();
       localizeTree(document.body);
       startObserver();
-      return;
+      dispatch({ lang: 'en' });
+      localizeTree(document.body);
+    } else {
+      stopObserver();
+      applyChrome();
+      restoreTree(document.body);
+      dispatch({ lang: 'zh' });
+      restoreTree(document.body);
     }
-    location.href = url.href;
+  }
+
+  let observer = null;
+  function stopObserver() {
+    observer?.disconnect();
+    observer = null;
   }
 
   function startObserver() {
     if (lang !== 'en' || !document.body || typeof MutationObserver === 'undefined') return;
-    const observer = new MutationObserver(mutations => {
+    stopObserver();
+    observer = new MutationObserver(mutations => {
       for (const mutation of mutations) {
         if (mutation.type === 'characterData') localizeTextNode(mutation.target);
         else if (mutation.type === 'attributes') localizeElement(mutation.target);
@@ -903,6 +974,7 @@
     registerVariants, registerMoves,
     localize: () => scheduleLocalize(document.body),
     apply: () => localizeTree(document.body),
+    restoreTree,
     setLanguage, boot,
   };
 

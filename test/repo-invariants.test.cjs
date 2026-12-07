@@ -174,3 +174,15 @@ test('fused loadout/optimizer UI contract and dead-code guardrails hold', () => 
   assert.ok(!/\btintedFrameCache\b/.test(cardSrc), 'src/card.js must not contain dead tintedFrameCache');
   assert.ok(!/\bouterFrameCache\b/.test(cardSrc), 'src/card.js must not contain dead outerFrameCache');
 });
+
+test('all pages opt out of machine translation and expose the v50 interaction hooks', () => {
+  for (const page of ['index.html', 'modifiers.html', 'raid.html']) {
+    const html = readText(page);
+    assert.ok(html.includes('translate="no"'), `${page} must contain translate="no"`);
+    assert.ok(html.includes('content="notranslate"'), `${page} must contain content="notranslate"`);
+  }
+  const indexHtml = readText('index.html');
+  for (const hook of ['id="varSearchClear"', 'id="exportGroupTabs"']) {
+    assert.ok(indexHtml.includes(hook), `index.html must contain ${hook}`);
+  }
+});

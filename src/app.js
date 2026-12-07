@@ -144,6 +144,7 @@ function buildMoves() {
           ? '<input type="checkbox" id="guestOn" checked aria-label="支援嘉宾"><span class="wide-label">支援嘉宾</span><span class="mobile-only">嘉宾</span>'
           : m.label}</label>
         <span class="mv-type-pill"></span>
+        <span class="mv-pts-sum"></span>
       </div>
       <div class="mv-skill" data-slot="${m.guest ? 'guest' : idx}">
         <select class="mv-pick" aria-label="${m.guest ? '支援嘉宾技能' : `${m.label}技能`}"></select>
@@ -170,21 +171,41 @@ function buildMoves() {
         </div>
       </dialog>`;
     box.appendChild(el);
-    const currentStats = [...el.querySelectorAll('.cur')];
-    const upd = () => {
-      el.classList.toggle('has-entered-stats', currentStats.some(sel => sel.value !== ''));
-    };
+    const upd = () => syncMoveRowState(el);
     const slots = [...el.querySelectorAll('.slot-input')];
     for (const slot of slots) {
       const current = slot.querySelector('.cur');
       const lock = slot.querySelector('.hard');
+      current.dataset.prevStat = current.value;
       lock.addEventListener('click', () => {
         setHardLock(lock, lock.getAttribute('aria-pressed') !== 'true');
-        invalidateResult();
+        upd();
+        if (planMode === 'custom') scheduleCustomLivePreview();
+        else invalidateResult();
       });
       current.addEventListener('change', () => {
+        const nextVal = current.value;
+        const prevVal = current.dataset.prevStat ?? '';
+        if (nextVal !== '') {
+          for (const other of slots) {
+            if (other === slot) continue;
+            const otherCur = other.querySelector('.cur');
+            const otherLock = other.querySelector('.hard');
+            if (!otherCur || otherCur.value !== nextVal) continue;
+            if (otherLock?.getAttribute('aria-pressed') === 'true') continue;
+            otherCur.value = prevVal;
+            otherCur.dataset.prevStat = prevVal;
+            if (otherLock) {
+              otherLock.disabled = prevVal === '';
+              if (otherLock.disabled) setHardLock(otherLock, false);
+            }
+            break;
+          }
+        }
+        current.dataset.prevStat = current.value;
         lock.disabled = current.value === '';
         if (lock.disabled) setHardLock(lock, false);
+        upd();
       });
       lock.disabled = true;
     }
@@ -252,6 +273,40 @@ function setHardLock(button, locked) {
   button.title = locked ? '解除锁定' : '锁定当前词条';
 }
 
+/* Single source of truth for the per-move row: duplicate stats, point sum,
+   lock badge and the mobile stat-progress label. */
+function syncMoveRowState(el) {
+  if (!el) return;
+  const curs = [...el.querySelectorAll('.cur')];
+  for (const cur of curs) cur.dataset.prevStat = cur.value;
+  const values = curs.map(cur => cur.value).filter(value => value !== '');
+  const entered = values.length;
+  const lockedCount = [...el.querySelectorAll('.hard')]
+    .filter(button => button.getAttribute('aria-pressed') === 'true').length;
+  const counts = new Map();
+  for (const value of values) counts.set(value, (counts.get(value) || 0) + 1);
+  const dupValues = new Set([...counts].filter(([, count]) => count > 1).map(([value]) => value));
+  for (const cur of curs) {
+    if (cur.value !== '' && dupValues.has(cur.value)) cur.setAttribute('aria-invalid', 'true');
+    else cur.removeAttribute('aria-invalid');
+  }
+  const ptsSum = [...el.querySelectorAll('.pt')].reduce((sum, input) => sum + (+input.value || 0), 0);
+  const guest = el.classList.contains('guest');
+  const over = guest && ptsSum > 19;
+  el.dataset.ptsOver = String(over);
+  const sumEl = el.querySelector('.mv-pts-sum');
+  if (sumEl) {
+    sumEl.textContent = guest ? `${ptsSum} / 19 点` : `${ptsSum} 点`;
+    sumEl.dataset.over = String(over);
+  }
+  const moveEdit = el.querySelector('.move-edit');
+  if (moveEdit) {
+    moveEdit.textContent = entered > 0 ? `词条 ${entered}/3${lockedCount ? '🔒' : ''}` : '词条';
+    moveEdit.dataset.invalid = String(dupValues.size > 0 || over);
+  }
+  el.classList.toggle('has-entered-stats', entered > 0);
+}
+
 function syncPlanSourceButtons() {
   const value = planSource === 'existing' ? 'existing' : 'scratch';
   document.querySelectorAll('#planSource button').forEach(button => {
@@ -309,7 +364,7 @@ function bindSeg(sel, onPick) {
     });
     blurActiveField();
     onPick(b.dataset.v);
-    if (changed) invalidateResult();
+    if (changed) planMode === 'custom' ? scheduleCustomLivePreview() : invalidateResult();
   });
 }
 function syncAccuracy() {
@@ -505,6 +560,11 @@ function run() {
       blurActiveField();
       $('#openResults').focus({ preventScroll: true });
       $('#resultsSheet').showModal();
+    } else if (result && !mobileLayout.matches) {
+      const out = $('#out');
+      if (out.getBoundingClientRect().top > window.innerHeight * 0.75) {
+        out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
     }
   }
 
@@ -625,6 +685,7 @@ function importPlanToSlots(plan, clearLocks = false) {
         if (clearLocks) setHardLock(lock, false);
       }
     });
+    syncMoveRowState(row);
     row.dispatchEvent(new Event('change', { bubbles: true }));
   });
 }
@@ -965,6 +1026,7 @@ function restoreConfig(raw = new URLSearchParams(location.hash.slice(1)).get('cf
         lock.disabled = current.value === '';
         setHardLock(lock, !lock.disabled && slot[3]?.[j] === true);
       });
+      syncMoveRowState(el);
       el.dispatchEvent(new Event('change'));
     });
     const restoredObjective = settings.objective === 'defense' ? 'defense' : 'attack';
@@ -1087,12 +1149,41 @@ const variantSearch = VARIANTS.map(v => {
 });
 const varSearch = $('#varSearch');
 const varHits = $('#varHits');
+const varSearchClear = $('#varSearchClear');
 const searchBox = varSearch.closest('.var-search');
+const SEARCH_ELEMENT_ZH = { water: '水', wind: '风', fire: '火', light: '光', dark: '暗', neutral: '无' };
+const SEARCH_TIER_ZH = ['铜', '银', '金', '钻'];
+let activeSearchIndex = -1;
+function syncSearchChrome() {
+  varSearch.setAttribute('aria-expanded', String(!varHits.classList.contains('hidden')));
+  varSearchClear?.classList.toggle('hidden', !varSearch.value);
+}
+function setActiveSearch(buttons, index, scroll = false) {
+  activeSearchIndex = index;
+  buttons.forEach((button, i) => {
+    const on = i === index;
+    button.classList.toggle('is-active', on);
+    button.setAttribute('aria-selected', String(on));
+  });
+  if (scroll && buttons[index]) buttons[index].scrollIntoView({ block: 'nearest' });
+}
 function closeSearch() {
   varHits.classList.add('hidden');
+  activeSearchIndex = -1;
+  syncSearchChrome();
+}
+function selectSearchHit(v) {
+  $('#charSel').value = v.ch;
+  buildVars(v.ch, v.id);
+  varSearch.value = '';
+  varSearchClear?.classList.add('hidden');
+  closeSearch();
+  if (mobileLayout.matches) varSearch.blur();
+  else varSearch.focus();
 }
 function renderSearch() {
   const query = normalizeSearch(varSearch.value.trim());
+  syncSearchChrome();
   if (!query) {
     closeSearch();
     return;
@@ -1104,17 +1195,22 @@ function renderSearch() {
     return names.some(name => name.includes(query)) ? [{ v, rank: 3 }] : [];
   }).sort((a, b) => a.rank - b.rank || b.v.tier - a.v.tier).slice(0, 12);
   varHits.replaceChildren();
+  const en = SGM_I18N?.lang === 'en';
+  const buttons = [];
   for (const { v } of matches) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.append(textElement('span', `${v.cn} · ${v.chCN}`), textElement('small', v.en));
-    button.addEventListener('click', () => {
-      $('#charSel').value = v.ch;
-      buildVars(v.ch, v.id);
-      varSearch.value = '';
-      varSearch.focus();
-      closeSearch();
-    });
+    button.setAttribute('role', 'option');
+    button.append(
+      textElement('span', en
+        ? `${SGM_I18N.variantName(v)} · ${SGM_I18N.charName(v.ch)}`
+        : `${v.cn} · ${v.chCN}`),
+      textElement('small', en
+        ? `${SGM_I18N.elementName(v.element)} · ${SGM_I18N.tierName(v.tier)}`
+        : `${SEARCH_ELEMENT_ZH[v.element] || ''} · ${SEARCH_TIER_ZH[v.tier]} · ${v.en}`),
+    );
+    button.addEventListener('click', () => selectSearchHit(v));
+    buttons.push(button);
     varHits.append(button);
   }
   if (!matches.length) {
@@ -1123,26 +1219,46 @@ function renderSearch() {
     varHits.append(empty);
   }
   varHits.classList.remove('hidden');
+  setActiveSearch(buttons, buttons.length ? 0 : -1);
+  syncSearchChrome();
 }
 varSearch.addEventListener('input', renderSearch);
 varSearch.addEventListener('focus', renderSearch);
+varSearchClear?.addEventListener('click', () => {
+  varSearch.value = '';
+  varSearchClear.classList.add('hidden');
+  closeSearch();
+  varSearch.focus();
+});
 searchBox.addEventListener('focusout', event => {
   if (!searchBox.contains(event.relatedTarget)) closeSearch();
 });
 searchBox.addEventListener('keydown', event => {
   if (event.isComposing) return;
-  if (event.key === 'Escape' && !varHits.classList.contains('hidden')) {
+  const hidden = varHits.classList.contains('hidden');
+  if (event.key === 'Enter' && !hidden) {
+    const target = [...varHits.querySelectorAll('button')][activeSearchIndex >= 0 ? activeSearchIndex : 0];
+    if (target) {
+      target.click();
+      event.preventDefault();
+    }
+    return;
+  }
+  if (event.key === 'Escape' && !hidden) {
     varSearch.focus();
     closeSearch();
     event.preventDefault();
+    return;
   }
   if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
-  if (varHits.classList.contains('hidden')) renderSearch();
+  if (hidden) renderSearch();
   const buttons = [...varHits.querySelectorAll('button')];
   if (!buttons.length) return;
-  const index = buttons.indexOf(document.activeElement);
-  const next = event.key === 'ArrowDown' ? index + 1 : index < 0 ? buttons.length - 1 : index - 1;
-  (buttons[next] || varSearch).focus();
+  const base = activeSearchIndex >= 0 ? activeSearchIndex : event.key === 'ArrowDown' ? -1 : 0;
+  const next = event.key === 'ArrowDown'
+    ? (base + 1) % buttons.length
+    : (base - 1 + buttons.length) % buttons.length;
+  setActiveSearch(buttons, next, true);
   event.preventDefault();
 });
 document.addEventListener('click', event => {
@@ -1328,18 +1444,11 @@ function setupIntroGuide() {
   if (!dialog || !trigger || typeof dialog.showModal !== 'function') return;
 
   const seenKey = 'sgm_intro_seen_v1';
-  const reopenKey = 'sgm_intro_reopen_v1';
   const hasSeen = () => {
     try { return localStorage.getItem(seenKey) === '1'; } catch { return false; }
   };
   const markSeen = () => {
     try { localStorage.setItem(seenKey, '1'); } catch {}
-  };
-  const shouldReopen = () => {
-    try { return sessionStorage.getItem(reopenKey) === '1'; } catch { return false; }
-  };
-  const clearReopen = () => {
-    try { sessionStorage.removeItem(reopenKey); } catch {}
   };
 
   const langButton = $('#introLangBtn');
@@ -1349,11 +1458,7 @@ function setupIntroGuide() {
     langButton.setAttribute('aria-label', isEn ? '切换到中文' : 'Switch to English');
     langButton.title = isEn ? '切换到中文' : 'Switch to English';
     langButton.addEventListener('click', () => {
-      const next = SGM_I18N?.lang === 'en' ? 'zh' : 'en';
-      if (next === 'zh') {
-        try { sessionStorage.setItem(reopenKey, '1'); } catch {}
-      }
-      SGM_I18N?.setLanguage(next);
+      SGM_I18N?.setLanguage(SGM_I18N?.lang === 'en' ? 'zh' : 'en');
     });
   }
 
@@ -1370,11 +1475,9 @@ function setupIntroGuide() {
   dialog.addEventListener('close', () => trigger.focus({ preventScroll: true }));
   // Show once per browser. The ! button can reopen it at any time.
   window.setTimeout(() => {
-    const reopen = shouldReopen();
-    if (!reopen && hasSeen()) return;
+    if (hasSeen()) return;
     if (dialog.open || document.querySelector('dialog[open]')) return;
     open();
-    if (reopen) clearReopen();
   }, 320);
 }
 
@@ -2254,6 +2357,47 @@ function buildCustomChart() {
   return { custom: true, variant: curVariant, r, c };
 }
 
+function applyExportLoadoutGroup(chart) {
+  const state = ensureLoadout(chart.variant);
+  state.active = Math.max(0, Math.min(state.active ?? 0, state.groups.length - 1));
+  const group = state.groups[state.active] || null;
+  exportSelection = {
+    chart,
+    name: group?.name || '当前搭配',
+    current: cardModel.exportLoadout(chart.variant, group, guideMoves, guides.movesetsByVariant),
+    recommended: cardModel.exportLoadout(chart.variant, group, guideMoves, guides.movesetsByVariant, true),
+  };
+  const tabs = $('#exportGroupTabs');
+  if (tabs) {
+    tabs.classList.toggle('hidden', state.groups.length <= 1);
+    tabs.replaceChildren(...state.groups.map((item, i) => {
+      const button = textElement('button', item.name || `搭配 ${i + 1}`);
+      button.type = 'button';
+      button.setAttribute('aria-pressed', String(i === state.active));
+      button.addEventListener('click', () => {
+        if (state.active === i) return;
+        state.active = i;
+        saveLoadouts();
+        renderMoveLoadouts();
+        syncPlanMoveLabels();
+        applyExportLoadoutGroup(chart);
+        scheduleExportPreview(40);
+      });
+      return button;
+    }));
+  }
+  $('#exportFillOption').hidden = exportSelection.recommended.filled === 0;
+  updateExportSummary();
+  updateExportHint();
+  if (typeof window.preloadBuildCardAssets === 'function') {
+    window.preloadBuildCardAssets({
+      variant: chart.variant,
+      loadout: selectedExportLoadout(),
+      movesById: guideMoves,
+    });
+  }
+}
+
 async function openExportDialog(useCustom = false) {
   const dialog = $('#exportDialog');
   if (stopRun || dialog.open || exportAction) return;
@@ -2275,25 +2419,8 @@ async function openExportDialog(useCustom = false) {
   await ensureGuidesReady();
   if ((!chart.custom && lastChart !== chart) || stopRun || dialog.open || exportAction) return;
 
-  const state = ensureLoadout(chart.variant);
-  const group = state.groups[state.active ?? 0] || null;
-  exportSelection = {
-    chart,
-    name: group?.name || '当前搭配',
-    current: cardModel.exportLoadout(chart.variant, group, guideMoves, guides.movesetsByVariant),
-    recommended: cardModel.exportLoadout(chart.variant, group, guideMoves, guides.movesetsByVariant, true),
-  };
-  $('#exportFillOption').hidden = exportSelection.recommended.filled === 0;
   $('#exportFillRecommended').checked = false;
-  updateExportSummary();
-  updateExportHint();
-  if (typeof window.preloadBuildCardAssets === 'function') {
-    window.preloadBuildCardAssets({
-      variant: chart.variant,
-      loadout: selectedExportLoadout(),
-      movesById: guideMoves,
-    });
-  }
+  applyExportLoadoutGroup(chart);
   const preview = $('#exportPreviewCanvas');
   preview.getContext('2d').clearRect(0, 0, preview.width, preview.height);
   $('#exportPreviewNote').textContent = '预览生成中…';
@@ -2507,6 +2634,7 @@ $('#customClearBtn')?.addEventListener('click', () => {
     sel.value = '';
     sel.dispatchEvent(new Event('change', { bubbles: true }));
   });
+  document.querySelectorAll('#movesBox .mv').forEach(syncMoveRowState);
   if ($('#customStatus')) $('#customStatus').textContent = '已清空所有自定义词条。';
 });
 $('#exportGo').addEventListener('click', () => exportChart('download'));
@@ -2520,11 +2648,40 @@ $('#ladder').addEventListener('click', event => {
   renderRetake(+button.dataset.tier);
   $('#ladder').querySelector('[aria-pressed=true]')?.focus();
 });
+$('#ladder').addEventListener('keydown', event => {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+  const buttons = [...$('#ladder').querySelectorAll('button[data-tier]:not(:disabled)')];
+  if (!buttons.length) return;
+  const current = $('#ladder').querySelector('[aria-pressed=true]');
+  let index = buttons.indexOf(current);
+  if (event.key === 'Home') index = 0;
+  else if (event.key === 'End') index = buttons.length - 1;
+  else if (event.key === 'ArrowLeft') index = index <= 0 ? buttons.length - 1 : index - 1;
+  else index = index < 0 || index >= buttons.length - 1 ? 0 : index + 1;
+  const target = buttons[index];
+  if (!target) return;
+  renderRetake(+target.dataset.tier);
+  $('#ladder').querySelector('[aria-pressed=true]')?.focus();
+  event.preventDefault();
+});
+for (const type of ['input', 'change']) {
+  $('#retakeTolerance').addEventListener(type, () => {
+    const input = $('#retakeTolerance');
+    if (planMode !== 'retake' || !lastRetake || $('#out').classList.contains('stale') || !input.validity.valid) return;
+    lastRetake.c.tolerance = +input.value;
+    renderRetake();
+  });
+}
 function onSolverInput(event) {
   const input = event.target;
   if (input.classList.contains('mv-pick')) return;
+  if (input.id === 'retakeTolerance') return;
   if (!input.matches('select,input[type=number],input[type=checkbox]') ||
       !input.closest('#fighterStats,#movesBox,#conditionPanel,#moveOptions')) return;
+  if (planMode === 'custom') {
+    scheduleCustomLivePreview();
+    return;
+  }
   invalidateResult();
 }
 document.addEventListener('input', onSolverInput);
@@ -2611,6 +2768,7 @@ function restoreCustomAutoForVariant() {
     el.querySelectorAll('.cur').forEach((sel, j) => {
       sel.value = STAT_IDS.includes(row.cur?.[j]) ? row.cur[j] : '';
     });
+    syncMoveRowState(el);
   });
 }
 
@@ -2648,7 +2806,7 @@ function updateCustomLivePreview() {
 
 $('#movesBox')?.addEventListener('input', scheduleCustomLivePreview);
 $('#movesBox')?.addEventListener('change', scheduleCustomLivePreview);
-for (const sel of ['#tree', '#noCrit', '#precision', '#deadeye', '#deathMark', '#useEB', '#enemyDef', '#combatAtk', '#enrage', '#enemyPierce', '#enemyCR', '#enemyCD', '#resTarget', '#useAccuracy', '#noCritRes', '#accTarget', '#reqCooldown', '#reqTagCooldown', '#reqAccuracy', '#reqMeter', '#allowOverflow']) {
+for (const sel of ['#tree', '#noCrit', '#precision', '#deadeye', '#deathMark', '#useEB', '#enemyDef', '#combatAtk', '#enrage', '#enemyPierce', '#enemyCR', '#enemyCD', '#resTarget', '#useAccuracy', '#noCritRes', '#accTarget', '#reqCooldown', '#reqTagCooldown', '#reqAccuracy', '#reqMeter', '#allowOverflow', '#crCust', '#pieCust', '#crStrict']) {
   $(sel)?.addEventListener('input', scheduleCustomLivePreview);
   $(sel)?.addEventListener('change', scheduleCustomLivePreview);
 }
@@ -2671,23 +2829,19 @@ function persistSavedBuilds() {
 }
 
 function snapshotCurrentBuild(name) {
+  const settings = Object.fromEntries(SHARE_FIELDS.map(id => {
+    const el = $('#' + id);
+    return [id, el.type === 'checkbox' ? el.checked : el.tagName === 'SELECT' ? el.value : +el.value];
+  }));
   return {
+    version: 2,
     name,
     savedAt: Date.now(),
     objective,
     mode: planMode,
-    tree: $('#tree').checked,
-    noCrit: $('#noCrit').checked,
-    guestOn: $('#guestOn').checked,
-    resTarget: +$('#resTarget').value || 0,
-    useAccuracy: $('#useAccuracy').checked,
-    accTarget: +$('#accTarget').value || 50,
-    noCritRes: $('#noCritRes').checked,
-    reqCooldown: +$('#reqCooldown').value || 0,
-    reqAccuracy: +$('#reqAccuracy').value || 0,
-    reqMeter: +$('#reqMeter').value || 0,
-    reqTagCooldown: +$('#reqTagCooldown').value || 0,
-    allowOverflow: $('#allowOverflow').checked,
+    crMode,
+    pieMode,
+    ...settings,
     moves: [...document.querySelectorAll('.mv')].map(el => ({
       pts: [...el.querySelectorAll('.pt')].map(i => +i.value || 0),
       locks: [null, null, null],
@@ -2708,17 +2862,21 @@ function applyBuildSnapshot(snap) {
     const topMode = savedMode === 'custom' ? 'custom' : 'fixed';
     $(`#modeSeg button[data-v="${topMode}"]`)?.click();
   }
-  if (typeof snap.tree === 'boolean') $('#tree').checked = snap.tree;
-  if (typeof snap.noCrit === 'boolean') $('#noCrit').checked = snap.noCrit;
-  if (typeof snap.guestOn === 'boolean') $('#guestOn').checked = snap.guestOn;
-  if (typeof snap.resTarget === 'number') $('#resTarget').value = snap.resTarget;
-  if (typeof snap.useAccuracy === 'boolean') $('#useAccuracy').checked = snap.useAccuracy;
-  if (typeof snap.accTarget === 'number') $('#accTarget').value = snap.accTarget;
-  if (typeof snap.noCritRes === 'boolean') $('#noCritRes').checked = snap.noCritRes;
-  for (const field of ATTACK_REQUIREMENT_FIELDS) {
-    if (typeof snap[field] === 'number') $('#' + field).value = snap[field];
+  const modes = ['full', 'none', 'custom'];
+  if (modes.includes(snap.crMode)) $(`#crSeg button[data-v="${snap.crMode}"]`)?.click();
+  if (modes.includes(snap.pieMode)) $(`#pieSeg button[data-v="${snap.pieMode}"]`)?.click();
+  for (const field of SHARE_FIELDS) {
+    if (!Object.prototype.hasOwnProperty.call(snap, field)) continue;
+    const el = $('#' + field);
+    if (!el) continue;
+    const value = snap[field];
+    if (el.type === 'checkbox') {
+      if (typeof value === 'boolean') el.checked = value;
+    } else if (el.tagName === 'SELECT') {
+      if ([...el.options].some(option => option.value === value)) el.value = value;
+    } else if (typeof value === 'number' && Number.isFinite(value) && value >= +el.min &&
+        (!el.max || value <= +el.max)) el.value = value;
   }
-  if (typeof snap.allowOverflow === 'boolean') $('#allowOverflow').checked = snap.allowOverflow;
   if (Array.isArray(snap.moves)) {
     document.querySelectorAll('.mv').forEach((el, i) => {
       const m = snap.moves[i];
@@ -2735,12 +2893,14 @@ function applyBuildSnapshot(snap) {
           setHardLock(lockBtn, !lockBtn.disabled && m.hard?.[j] === true);
         }
       });
-      el.dispatchEvent(new Event('change'));
+      syncMoveRowState(el);
+      el.dispatchEvent(new Event('change', { bubbles: true }));
     });
   }
   updateBase();
   syncAccuracy();
-  if (planMode === 'custom') scheduleCustomLivePreview();
+  syncAttackEffects();
+  planMode === 'custom' ? scheduleCustomLivePreview() : invalidateResult();
 }
 
 function refreshPresetDropdown() {
@@ -2815,16 +2975,27 @@ $('#presetFile')?.addEventListener('change', async event => {
   if (!file) return;
   try {
     const data = JSON.parse(await file.text());
-    if (data.savedBuilds && typeof data.savedBuilds === 'object') {
-      Object.assign(savedBuilds, data.savedBuilds);
+    const isPlainObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
+    const safeEntries = source => isPlainObject(source)
+      ? Object.entries(source).filter(([key]) => !['__proto__', 'constructor', 'prototype'].includes(key))
+      : [];
+    if (isPlainObject(data.savedBuilds)) {
+      for (const [key, list] of safeEntries(data.savedBuilds)) {
+        if (!Array.isArray(list)) continue;
+        savedBuilds[key] = list.filter(item => isPlainObject(item) && typeof item.name === 'string');
+      }
       persistSavedBuilds();
     }
-    if (data.customAutoStore && typeof data.customAutoStore === 'object') {
-      Object.assign(customAutoStore, data.customAutoStore);
+    if (isPlainObject(data.customAutoStore)) {
+      for (const [key, value] of safeEntries(data.customAutoStore)) {
+        if (isPlainObject(value)) customAutoStore[key] = value;
+      }
       try { localStorage.setItem(CUSTOM_AUTOSAVE_KEY, JSON.stringify(customAutoStore)); } catch {}
     }
-    if (data.loadoutStore && typeof data.loadoutStore === 'object') {
-      Object.assign(loadoutStore, data.loadoutStore);
+    if (isPlainObject(data.loadoutStore)) {
+      for (const [key, value] of safeEntries(data.loadoutStore)) {
+        if (isPlainObject(value)) loadoutStore[key] = value;
+      }
       saveLoadouts();
       renderMoveLoadouts();
       syncPlanMoveLabels();
@@ -2838,6 +3009,31 @@ $('#presetFile')?.addEventListener('change', async event => {
 });
 
 refreshPresetDropdown();
+
+/* --- 就地切换语言（不刷新页面） --- */
+window.addEventListener('sgm:langchange', () => {
+  if (curVariant) {
+    $('#mobileVariantName').textContent = SGM_I18N.variantName(curVariant);
+    $('#mobileFighterName').textContent = SGM_I18N.charName(curVariant.ch);
+    $('#openFighter')?.setAttribute('aria-label',
+      `${SGM_I18N.variantName(curVariant)} · ${SGM_I18N.charName(curVariant.ch)}`);
+  }
+  applyTheme();
+  updateBase();
+  updateVariantLabels();
+  renderMoveLoadouts();
+  syncPlanMoveLabels();
+  refreshPresetDropdown();
+  document.querySelectorAll('.mv').forEach(syncMoveRowState);
+  updateExportControls();
+  updateExportHint();
+  if (!$('#guideView').hidden) renderGuide();
+  if ($('#out').style.display === 'block' && !$('#out').classList.contains('stale')) {
+    if (lastRetake) renderRetake(lastRetake.selected);
+    else if (lastChart?.custom) updateCustomLivePreview();
+    else if (lastChart) render(lastChart.r, lastChart.c);
+  }
+});
 
 /* --- PWA 离线缓存注册 --- */
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
@@ -2883,6 +3079,7 @@ document.addEventListener('keydown', event => {
     const search = $('#varSearch');
     if (search && !document.querySelector('dialog[open]')) {
       event.preventDefault();
+      if (mobileLayout.matches && document.body.dataset.page !== 'guide') $('#fighterSheet')?.showModal();
       search.focus();
       search.select();
     }
