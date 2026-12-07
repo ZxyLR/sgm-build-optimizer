@@ -219,6 +219,12 @@
     '严格达成暴击率': 'Enforce Crit Rate',
     '（有效方案的面板暴击率必须达到目标）': '(valid builds must reach the target panel Crit Rate)',
     '穿透目标': 'Piercing Target',
+    '额外属性要求': 'Extra Stat Targets',
+    '（至少）': '(minimum)',
+    '填 0 表示不限。至少达到这些数值，再最大化输出；三项同时填写会多花一点计算时间。': 'Set 0 for no minimum. The solver meets these values first, then maximizes damage; filling all three takes a little longer.',
+    '特招冷却 %': 'Special Cooldown %',
+    '准度 %': 'Accuracy %',
+    '充条率 %': 'Meter Gain %',
     '满 50%': '50%',
     '% （按比例削减对方防御）': '% (reduces enemy Defense proportionally)',
     '对手防御 DEF（决定每点穿透的减伤收益）': 'Enemy Defense (determines value per point of Piercing)',
@@ -685,6 +691,14 @@
     if ((m = core.match(/^(\d+)\s*步$/))) return `${m[1]} steps`;
     if ((m = core.match(/^(\d+)\s*层$/))) return `${m[1]} stacks`;
     if ((m = core.match(/^(.+?)\s*[x×]\s*(\d+)$/))) return `${m[1]} ×${m[2]}`;
+    if ((m = core.match(/^(特招冷却|准度|充条率)（目标 ≥([\d.]+)%）$/))) {
+      const label = { '特招冷却': 'Special Cooldown', '准度': 'Accuracy', '充条率': 'Meter Gain' }[m[1]];
+      return `${label} (target ≥${m[2]}%)`;
+    }
+    if ((m = core.match(/^(特招冷却|准度|充条率) ([\d.]+)%，低于额外要求 ([\d.]+)%。$/))) {
+      const label = { '特招冷却': 'Special Cooldown', '准度': 'Accuracy', '充条率': 'Meter Gain' }[m[1]];
+      return `${label} ${m[2]}% is below the extra target ${m[3]}%.`;
+    }
     return '';
   }
 

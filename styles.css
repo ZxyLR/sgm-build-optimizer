@@ -374,6 +374,12 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
 .attack-effects{display:flex;flex-wrap:wrap;gap:0 16px;margin:0 0 12px;padding:0;border:0}
 .attack-effects legend{margin-bottom:4px;color:var(--n-ink-2);font-size:13px;font-weight:600}
 .attack-effects .chk{margin:0}
+.extra-requirements{margin:0 0 12px;padding:10px 0 0;border:0;border-top:1px solid var(--line)}
+.extra-requirements legend{color:var(--n-ink-2);font-size:13px;font-weight:600;padding:0}
+.extra-requirements legend .wide-label{font-weight:400;color:var(--ink3)}
+.extra-requirements .note{margin:3px 0 7px;color:var(--ink3);font-size:11.5px;line-height:1.45}
+.extra-requirements .row3{gap:8px}
+.extra-requirements input{width:100%}
 .chk.combat-advantage{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;align-items:flex-start}
 .scene-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
 .loadout-summary{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px 12px;margin:0 0 12px;color:var(--n-ink-2);font-size:13px}

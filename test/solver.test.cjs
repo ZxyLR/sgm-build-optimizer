@@ -377,3 +377,26 @@ test('attack mode allowOverflow: true falls back gracefully when points cannot c
   assert.equal(res.feasible, true);
   assert.ok(res.crPct >= 100 || res.piercePct >= 50, `expected at least one cap reached, got CR=${res.crPct} PIE=${res.piercePct}`);
 });
+
+test('attack mode can require special cooldown, accuracy and meter gain', () => {
+  const moves = [
+    { pts: [5, 5, 4], locks: [null, null, null] },
+    { pts: [5, 5, 4], locks: [null, null, null] },
+    { pts: [5, 5, 4], locks: [null, null, null] },
+    { pts: [5, 5, 4], locks: [null, null, null] },
+    { pts: [5, 5, 4], locks: [null, null, null] },
+  ];
+  const base = { ...attack, allowOverflow: true };
+  const constrained = solve(moves, null, {
+    ...base, reqCooldown: 25, reqAccuracy: 50, reqMeter: 30,
+  });
+  assert.ok(constrained);
+  assert.equal(constrained.feasible, true);
+  assert.ok(constrained.cooldownPct >= 25, `cooldown ${constrained.cooldownPct}`);
+  assert.ok(constrained.accuracyPct >= 50, `accuracy ${constrained.accuracyPct}`);
+  assert.ok(constrained.meterPct >= 30, `meter ${constrained.meterPct}`);
+
+  const free = solve(moves, null, base);
+  assert.ok(free);
+  assert.ok(constrained.damage < free.damage, 'utility requirements should cost some damage');
+});

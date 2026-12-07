@@ -387,8 +387,11 @@ function collect() {
   if (!Number.isSafeInteger(maximumTotal)) throw new Error('招式总点数超出了可精确计算的数值范围。');
   const defense = objective === 'defense';
   const useAccuracy = $('#useAccuracy').checked;
+  const reqCooldown = Math.max(0, +$('#reqCooldown').value || 0);
+  const reqAccuracy = Math.max(0, +$('#reqAccuracy').value || 0);
+  const reqMeter = Math.max(0, +$('#reqMeter').value || 0);
   const inputs = defense ? ['#enemyPierce', '#enemyCR', '#enemyCD', '#resTarget']
-    : ['#combatAtk', '#enrage'];
+    : ['#combatAtk', '#enrage', '#reqCooldown', '#reqAccuracy', '#reqMeter'];
   if (defense && useAccuracy) inputs.push('#accTarget');
   if (!defense && !precision && crMode === 'custom') inputs.push('#crCust');
   if (!defense && !deadeye) {
@@ -407,6 +410,7 @@ function collect() {
     requireRetakeTargets: defense || $('#requireRetakeTargets').checked,
     tolerance: +$('#retakeTolerance').value,
     combatAtk: +$('#combatAtk').value, enrage: +$('#enrage').value,
+    reqCooldown, reqAccuracy, reqMeter,
   };
 }
 
@@ -458,10 +462,19 @@ function run() {
   $('#exportPng').disabled = true;
   $('#cancelCalc').classList.remove('hidden');
   $('#planStatus').textContent = '';
+  const started = performance.now();
+  const hasUtility = c.reqCooldown > 0 || c.reqAccuracy > 0 || c.reqMeter > 0;
+  if (hasUtility) status.textContent = '正在搜索满足额外属性要求的方案，可能需要十几秒…';
+  const progressTimer = setInterval(() => {
+    if (!btn.disabled) return;
+    const seconds = Math.floor((performance.now() - started) / 1000);
+    btn.textContent = `计算中… ${seconds}s`;
+  }, 500);
 
   let worker;
   function cancel() {
     stopRun = null;
+    clearInterval(progressTimer);
     if (worker) worker.terminate();
     btn.disabled = false;
     btn.textContent = '计算最优分配';
@@ -472,6 +485,7 @@ function run() {
   function finish(result, error) {
     if (stopRun !== cancel) return;
     cancel();
+    status.textContent = '';
     if (result?.baseline) {
       lastRetake = { result, c, selected: -1 };
       renderRetake();
@@ -749,6 +763,19 @@ function render(r, c) {
     { k: '暴击率 Crit Rate', v: r.crPct, cap: crCapUsed > 0 ? crCapUsed : 0, color: 'var(--cr)' },
   ];
   if (r.ebPct > 0) bars.push({ k: '元素增益 Element Bonus', v: r.ebPct, cap: null, color: 'var(--eb)' });
+  const utilityBars = [
+    ['特招冷却', r.cooldownPct, c.reqCooldown],
+    ['准度', r.accuracyPct, c.reqAccuracy],
+    ['充条率', r.meterPct, c.reqMeter],
+  ];
+  for (const [label, value, target] of utilityBars) {
+    if (target > 0 || value > 0) {
+      bars.push({
+        k: target > 0 ? `${label}（目标 ≥${fmt1(target)}%）` : label,
+        v: value, cap: null, color: 'var(--ink3)',
+      });
+    }
+  }
   renderBars(bars);
 
   $('#dmgAtk').textContent = fmt(r.finalAtk);
@@ -766,6 +793,11 @@ function render(r, c) {
   if (!c.precision && c.crTarget > 0 && r.crPct < c.crTarget - crTolerance) {
     warns.push(`面板暴击率 ${fmt1(r.crPct)}%，低于 ${fmt1(c.crTarget)}% 的目标。`);
   }
+  for (const [label, value, target] of utilityBars) {
+    if (target > 0 && value < target - .001) {
+      warns.push(`${label} ${fmt1(value)}%，低于额外要求 ${fmt1(target)}%。`);
+    }
+  }
   if (r.unconstrained && r.unconstrained.damage > r.damage * 1.002) {
     const diff = (r.unconstrained.damage / r.damage - 1) * 100;
     warns.push(`放开配装目标后，模型期望伤害可提升 ${fmt1(diff)}%。`);
@@ -776,6 +808,9 @@ function render(r, c) {
     c.deadeye ? '死亡之眼（无视防御）' : `目标穿透 ${fmt1(pieCapUsed)}% · 对手 DEF ${fmt1(c.enemyDef)}%`,
     c.deathMark ? '死亡标记（暴击伤害 ×1.5）' : '',
     `局内 ATK +${fmt1(c.combatAtk)}%`, `激怒 ${c.enrage} 层`, c.useEB ? '属性克制' : '中性属性',
+    [c.reqCooldown > 0 ? `特招冷却 ≥${fmt1(c.reqCooldown)}%` : '',
+      c.reqAccuracy > 0 ? `准度 ≥${fmt1(c.reqAccuracy)}%` : '',
+      c.reqMeter > 0 ? `充条率 ≥${fmt1(c.reqMeter)}%` : ''].filter(Boolean).join(' · '),
   ];
   $('#noteBox').textContent = [
     c.deadeye ? `死亡之眼 · 对手有效防御 ${fmt1(r.effectiveDef)}%` : `有效穿透 ${fmt1(r.effectivePierce)}%`,
@@ -847,10 +882,12 @@ function renderDefense(r, c, rows) {
 
 const DEFENSE_FIELDS = ['enemyPierce', 'enemyCR', 'enemyCD', 'resTarget', 'useAccuracy', 'accTarget'];
 const ATTACK_EFFECT_FIELDS = ['precision', 'deadeye', 'deathMark'];
+const ATTACK_REQUIREMENT_FIELDS = ['reqCooldown', 'reqAccuracy', 'reqMeter'];
 const SHARE_FIELDS = [
   'tree', 'noCrit', 'guestOn', 'useEB', 'crStrict', 'allowOverflow',
   'crCust', 'pieCust', 'enemyDef', 'combatAtk', 'enrage',
   'costMetric', 'retakeTolerance', 'keepGuest', 'requireRetakeTargets', ...DEFENSE_FIELDS, ...ATTACK_EFFECT_FIELDS,
+  ...ATTACK_REQUIREMENT_FIELDS,
 ];
 
 function configLink() {
@@ -883,7 +920,8 @@ function restoreConfig(raw = new URLSearchParams(location.hash.slice(1)).get('cf
     planSource = restoredMode === 'retake' ? 'existing' : 'scratch';
     for (const field of SHARE_FIELDS) {
       const el = $('#' + field);
-      const restoreDefault = DEFENSE_FIELDS.includes(field) || ATTACK_EFFECT_FIELDS.includes(field) || field === 'allowOverflow';
+      const restoreDefault = DEFENSE_FIELDS.includes(field) || ATTACK_EFFECT_FIELDS.includes(field) ||
+        ATTACK_REQUIREMENT_FIELDS.includes(field) || field === 'allowOverflow';
       const value = settings[field] ?? (restoreDefault ? el.type === 'checkbox' ? el.defaultChecked : +el.defaultValue : undefined);
       if (el.type === 'checkbox') {
         if (typeof value === 'boolean') el.checked = value;
@@ -2638,7 +2676,7 @@ function updateCustomLivePreview() {
 
 $('#movesBox')?.addEventListener('input', scheduleCustomLivePreview);
 $('#movesBox')?.addEventListener('change', scheduleCustomLivePreview);
-for (const sel of ['#tree', '#noCrit', '#precision', '#deadeye', '#deathMark', '#useEB', '#enemyDef', '#combatAtk', '#enrage', '#enemyPierce', '#enemyCR', '#enemyCD', '#resTarget', '#useAccuracy', '#accTarget', '#allowOverflow']) {
+for (const sel of ['#tree', '#noCrit', '#precision', '#deadeye', '#deathMark', '#useEB', '#enemyDef', '#combatAtk', '#enrage', '#enemyPierce', '#enemyCR', '#enemyCD', '#resTarget', '#useAccuracy', '#accTarget', '#reqCooldown', '#reqAccuracy', '#reqMeter', '#allowOverflow']) {
   $(sel)?.addEventListener('input', scheduleCustomLivePreview);
   $(sel)?.addEventListener('change', scheduleCustomLivePreview);
 }
@@ -2672,6 +2710,9 @@ function snapshotCurrentBuild(name) {
     resTarget: +$('#resTarget').value || 0,
     useAccuracy: $('#useAccuracy').checked,
     accTarget: +$('#accTarget').value || 50,
+    reqCooldown: +$('#reqCooldown').value || 0,
+    reqAccuracy: +$('#reqAccuracy').value || 0,
+    reqMeter: +$('#reqMeter').value || 0,
     allowOverflow: $('#allowOverflow').checked,
     moves: [...document.querySelectorAll('.mv')].map(el => ({
       pts: [...el.querySelectorAll('.pt')].map(i => +i.value || 0),
@@ -2699,6 +2740,9 @@ function applyBuildSnapshot(snap) {
   if (typeof snap.resTarget === 'number') $('#resTarget').value = snap.resTarget;
   if (typeof snap.useAccuracy === 'boolean') $('#useAccuracy').checked = snap.useAccuracy;
   if (typeof snap.accTarget === 'number') $('#accTarget').value = snap.accTarget;
+  for (const field of ATTACK_REQUIREMENT_FIELDS) {
+    if (typeof snap[field] === 'number') $('#' + field).value = snap[field];
+  }
   if (typeof snap.allowOverflow === 'boolean') $('#allowOverflow').checked = snap.allowOverflow;
   if (Array.isArray(snap.moves)) {
     document.querySelectorAll('.mv').forEach((el, i) => {
