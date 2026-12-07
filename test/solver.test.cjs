@@ -506,6 +506,16 @@ test('element bonus total is capped at 50% in results and damage', () => {
   assert.ok(free.ebRawPct <= 50, `solver allocated over-cap EB ${free.ebRawPct}`);
 });
 
+test('no-crit branch only loses 16 ATK, 15 crit rate and 15 crit damage', () => {
+  const { critBase, cooldownBase, tagCooldownBase } = require('../src/solver.js');
+  assert.deepEqual(critBase(true, false), [20, 35]);
+  assert.deepEqual(critBase(true, true), [5, 20]);
+  assert.deepEqual(critBase(false, true), [5, 20]);
+  // The cooldown reductions belong to the full tree and are unchanged by the no-crit branch.
+  assert.equal(cooldownBase(true), 15);
+  assert.equal(tagCooldownBase(true), 15);
+});
+
 test('full skill tree contributes 15% base special cooldown to targets and results', () => {
   const { cooldownBase } = require('../src/solver.js');
   assert.equal(cooldownBase(true), 15);

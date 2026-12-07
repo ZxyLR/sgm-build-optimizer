@@ -39,6 +39,16 @@ test('card panel reports totals and the standard elemental, tag and block values
   assert.equal(byName['格挡效率+'].value, 0);
 });
 
+test('no-crit card panel keeps the full-tree cooldown bases and only drops ATK/CR/CD', () => {
+  const card = panelStats({ plan: [], guest: null }, { ...options, noCritTree: true });
+  const byName = Object.fromEntries(card.rows.flat().map(row => [row.label, row]));
+  assert.equal(byName['暴击率'].value, 5);
+  assert.equal(byName['暴击伤害'].value, 20);
+  assert.equal(byName['特别招式冷却时间'].value, -15);
+  assert.equal(byName['换人冷却时间'].value, -15);
+  assert.equal(card.meta.tagBase, -15);
+});
+
 test('tag cooldown rolls appear as negative cooldown in the export panel', () => {
   const result = { plan: [[[13, 2]]], guest: null };
   const card = panelStats(result, options);
