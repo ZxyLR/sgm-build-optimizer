@@ -11,6 +11,9 @@ function createSolverEngine() {
   const MODELED_STATS = 9;
   const DAMAGE_STATS = 5;
   const PIERCE_CAP = 50;
+  // Element Bonus includes the 20% elemental-advantage baseline. The game
+  // caps the total at 50%, so any moved/current bonus above 30 points is wasted.
+  const ELEMENT_CAP = 50;
   const EPSILON = 1e-7;
 
   // Reusable engine-level open-addressed hash memo pool (avoids per-solve Map & TypedArray allocation)
@@ -86,6 +89,11 @@ function createSolverEngine() {
   // 满技能树自带 15% 特招冷却缩减。求解器内部把它作为基础值，
   // 额外属性要求只计算还需要从词条/点数补足的差额。
   function cooldownBase(tree) {
+    return tree ? 15 : 0;
+  }
+
+  // Full skill tree also grants 15% Tag Cooldown reduction as a base stat.
+  function tagCooldownBase(tree) {
     return tree ? 15 : 0;
   }
 
@@ -282,11 +290,16 @@ function createSolverEngine() {
     return frontier;
   }
 
+  function elementTotal(baseEB, e) {
+    const total = baseEB + e;
+    return total < ELEMENT_CAP ? total : ELEMENT_CAP;
+  }
+
   function damageFactor(a, p, d, c, e, ctx) {
     return (100 + ctx.combatAtk + a) *
       (100 - ctx.enemyDef * (1 - (p < ctx.pierceCap ? p : ctx.pierceCap) / 100)) *
       (1 + critSlope(c, ctx) * (ctx.baseCD + d)) *
-      (100 + ctx.baseEB + e);
+      (100 + elementTotal(ctx.baseEB, e));
   }
 
   function critSlope(cr, ctx) {
@@ -549,8 +562,9 @@ function createSolverEngine() {
     const reqAccuracy = Math.max(0, opt.reqAccuracy || 0);
     const reqTagCooldown = Math.max(0, opt.reqTagCooldown || 0);
     const cooldownFromTree = defense ? 0 : cooldownBase(opt.tree);
+    const tagCooldownFromTree = defense ? 0 : tagCooldownBase(opt.tree);
     const reqCooldownGear = Math.max(0, reqCooldown - cooldownFromTree);
-    const reqTagCooldownGear = reqTagCooldown;
+    const reqTagCooldownGear = Math.max(0, reqTagCooldown - tagCooldownFromTree);
     const defMatters = rawDefTarget > 0 || guard.enemyPierce < 100;
     const resMatters = rawResTarget > 0;
     const accMatters = rawAccTarget > 0;
@@ -601,7 +615,7 @@ function createSolverEngine() {
       ? Math.max(0, Math.ceil(ctx.pierceCap))
       : Math.max(0, Math.ceil(ctx.pierceCap - (opt.pierceStrict ? .001 : 3.001)));
     const noLimits = [Infinity, Infinity, Infinity, Infinity, Infinity, Infinity, Infinity, Infinity, Infinity];
-    const upperLimits = !noOverflow ? noLimits : (defense
+    const upperLimits = (!noOverflow ? noLimits : (defense
       ? [
           defMatters ? Math.max(0, 50 - guard.baseDef) : Infinity,
           critResMatters ? Math.min(100, guard.enemyCR) : Infinity,
@@ -615,9 +629,13 @@ function createSolverEngine() {
           ctx.pierceCap > 0 ? ctx.pierceCap : Infinity,
           Infinity,
           !opt.precision && critTarget > 0 ? Math.max(0, critTarget - ctx.baseCR) : Infinity,
-          Infinity,
+          ctx.baseEB ? Math.max(0, ELEMENT_CAP - ctx.baseEB) : Infinity,
           Infinity, Infinity, Infinity, Infinity,
-        ]);
+        ])).slice();
+    // Element Bonus is a hard damage cap in every mode, not only strict mode.
+    // Keep raw over-cap values for display, but never search allocations above
+    // the point where they stop increasing damage.
+    if (!defense && ctx.baseEB) upperLimits[4] = Math.max(0, ELEMENT_CAP - ctx.baseEB);
     const critResNeed = preferFull && critResMatters ? Math.min(100, guard.enemyCR) : 0;
     const requirements = defense
       ? [defNeed, critResNeed, 0, resNeed, accNeed, 0, 0, 0, 0]
@@ -1341,8 +1359,10 @@ function createSolverEngine() {
         effectiveCR: Math.min(ctx.critCap, ctx.baseCR + cr),
         effectivePierce: Math.min(PIERCE_CAP, ctx.pierceCap, piercePct),
         effectiveDef: ctx.enemyDef * (1 - Math.min(PIERCE_CAP, ctx.pierceCap, piercePct) / 100),
-        ebPct: opt.useEB ? ctx.baseEB + eb : 0,
-        cooldownPct: cooldownPct + cooldownFromTree, meterPct, accuracyPct, tagCooldownPct,
+        ebPct: opt.useEB ? elementTotal(ctx.baseEB, eb) : 0,
+        ebRawPct: opt.useEB ? ctx.baseEB + eb : 0,
+        cooldownPct: cooldownPct + cooldownFromTree, meterPct, accuracyPct,
+        tagCooldownPct: tagCooldownPct + tagCooldownFromTree,
         ...kit, finalAtk: opt.baseAtk * atkMult,
       };
     }
@@ -1437,7 +1457,7 @@ function createSolverEngine() {
     };
   }
 
-  return { solve, genConfigs, linePercent, critBase, cooldownBase, retakeChanges, GUARD, STAT_IDS };
+  return { solve, genConfigs, linePercent, critBase, cooldownBase, tagCooldownBase, retakeChanges, GUARD, STAT_IDS };
 }
 
 if (typeof module !== 'undefined') module.exports = createSolverEngine();

@@ -239,6 +239,7 @@
       if (label === '暴击率' && meta.crBase != null) return meta.crBase;
       if (label === '暴击伤害' && meta.cdBase != null) return meta.cdBase;
       if (label === '特别招式冷却时间' && meta.spBase != null) return meta.spBase;
+      if ((label === '换人冷却时间' || label === '换人冷却') && meta.tagBase != null) return meta.tagBase;
     }
     return DEFAULT_STAT_BASE[label] ?? 0;
   }

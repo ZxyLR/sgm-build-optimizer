@@ -93,8 +93,8 @@ function updateBase() {
   $('#treeDetails').textContent = !tree
     ? '未启用技能树'
     : defense
-      ? '生命 +50% · 防御 +15% · 特招冷却 -15%'
-      : '攻 +50% · 暴击 20% · 暴伤 35% · 特招冷却 -15%';
+      ? '生命 +50% · 防御 +15% · 特招/换人冷却 -15%'
+      : '攻 +50% · 暴击 20% · 暴伤 35% · 特招/换人冷却 -15%';
   $('#baseLbl').textContent = defense
     ? `基础面板 · ${tree ? '满技能树' : '无技能树'}`
     : !tree
@@ -848,7 +848,9 @@ function render(r, c) {
     { k: '暴击伤害 Crit DMG', v: r.cdPct, cap: null, color: 'var(--cd)' },
     { k: '暴击率 Crit Rate', v: r.crPct, raw: r.crPct, cap: crCapUsed > 0 ? crCapUsed : 0, color: 'var(--cr)' },
   ];
-  if (r.ebPct > 0) bars.push({ k: '元素增益 Element Bonus', v: r.ebPct, cap: null, color: 'var(--eb)' });
+  if (r.ebPct > 0) {
+    bars.push({ k: '元素增益 Element Bonus', v: r.ebPct, raw: r.ebRawPct ?? r.ebPct, cap: 50, color: 'var(--eb)' });
+  }
   const utilityBars = [
     ['特招冷却', r.cooldownPct, c.reqCooldown],
     ['换人冷却', r.tagCooldownPct, c.reqTagCooldown],
@@ -856,10 +858,12 @@ function render(r, c) {
     ['充条率', r.meterPct, c.reqMeter],
   ];
   const specialBase = solverEngine.cooldownBase(c.tree);
+  const tagBase = solverEngine.tagCooldownBase(c.tree);
   for (const [label, value, target] of utilityBars) {
-    // The full-tree special cooldown is a base stat like +50% ATK; only show it
-    // when the user asked for a target or actually allocated extra cooldown.
-    const changed = label === '特招冷却' ? value > specialBase + .001 : value > 0;
+    // Full-tree cooldown reductions are base stats like +50% ATK; only show
+    // them when the user asked for a target or actually allocated extra rolls.
+    const base = label === '特招冷却' ? specialBase : label === '换人冷却' ? tagBase : 0;
+    const changed = value > base + .001;
     if (target > 0 || changed) {
       bars.push({
         k: target > 0 ? `${label}（目标 ≥${fmt1(target)}%）` : label,
@@ -908,14 +912,14 @@ function render(r, c) {
     c.deadeye ? `死亡之眼 · 对手有效防御 ${fmt1(r.effectiveDef)}%` : `有效穿透 ${fmt1(r.effectivePierce)}%${r.piercePct > r.effectivePierce + .001 ? `（面板 ${fmt1(r.piercePct)}%）` : ''}`,
     `${c.precision ? '精准 · ' : ''}有效暴击率 ${fmt1(r.effectiveCR)}%`,
     c.deathMark ? '死亡标记 · 暴击伤害 ×1.5' : '',
-    c.useEB ? `元素增益 ${fmt1(r.ebPct)}%（含基础 20%）` : '',
+    c.useEB ? `元素增益 ${fmt1(r.ebPct)}%（含基础 20%）${r.ebRawPct > r.ebPct + .001 ? `（面板 ${fmt1(r.ebRawPct)}%）` : ''}` : '',
     c.enrage ? `激怒伤害 ×${fmt1(1 + c.enrage * .2)}` : '',
     c.allowOverflow === false ? '严格不溢出' : '允许溢出（优先满值）',
   ].filter(Boolean).join(' · ');
   lastPlan = [
     `SGM 招式配装 · ${c.variant} · ${PLAN_NAMES[c.mode]}`,
     ...(retake ? [c.costMetric === 'steps' ? `最少重洗 ${r.cost} 步（含中转）` : `变动 ${r.cost} 处`] : []),
-    c.tree ? (c.noCritTree ? '满技能树（无爆分支，含 -15% 特招冷却）' : '满技能树（含 -15% 特招冷却）') : '无技能树',
+    c.tree ? (c.noCritTree ? '满技能树（无爆分支，含 -15% 特招/换人冷却）' : '满技能树（含 -15% 特招/换人冷却）') : '无技能树',
     options.filter(Boolean).join(' · '), ...shareRows,
     `局内 ATK ${fmt(r.finalAtk)} · 期望伤害 ${fmt(r.damage)} / 次`,
   ].join('\n');
@@ -2335,7 +2339,8 @@ function buildCustomChart() {
   const piercePct = gear[1];
   const cdPct = baseCD + gear[2];
   const crPct = baseCR + gear[3];
-  const ebPct = useEB ? 20 + gear[4] : 0;
+  const ebRawPct = useEB ? 20 + gear[4] : 0;
+  const ebPct = useEB ? Math.min(50, ebRawPct) : 0;
   const effectiveCR = precision ? 100 : Math.min(100, crPct);
   const effectivePierce = deadeye ? 0 : Math.min(50, piercePct);
   const effectiveDefAtk = deadeye ? 0 : enemyDef * (1 - effectivePierce / 100);
@@ -2363,8 +2368,9 @@ function buildCustomChart() {
   const r = objective === 'defense'
     ? { plan, guest, feasible: true, baseDef, finalHp, ehp, defRaw, defPct, hpPct, critResPct, resRaw, resPct, accRaw, accPct, effectiveDef, effectiveCR: effectiveCRDef }
     : { plan, guest, feasible: true, damage, atkPct, piercePct, cdPct, crPct, effectiveCR, effectivePierce,
-        effectiveDef: effectiveDefAtk, ebPct, finalAtk: baseAtk * atkMult,
-        cooldownPct: solverEngine.cooldownBase(tree) + gear[5], tagCooldownPct: gear[13],
+        effectiveDef: effectiveDefAtk, ebPct, ebRawPct, finalAtk: baseAtk * atkMult,
+        cooldownPct: solverEngine.cooldownBase(tree) + gear[5],
+        tagCooldownPct: solverEngine.tagCooldownBase(tree) + gear[13],
         meterPct: gear[6], accuracyPct: gear[7] };
   const c = {
     objective, tree, noCritTree, baseAtk, baseHp, mode: 'custom', variant: curVariant.cn,

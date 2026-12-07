@@ -11,7 +11,7 @@ function damage([atk, pierce, critDamage, critRate, eb], options) {
   const rate = options.precision ? 1 : Math.min(100, options.crTarget, 20 + critRate) / 100;
   const defense = options.deadeye ? 0 : options.enemyDef * (1 - Math.min(options.pierceTarget, pierce) / 100);
   const critHit = (1 + (35 + critDamage) / 100) * (options.deathMark ? 1.5 : 1);
-  const element = options.useEB ? 1.2 + eb / 100 : 1;
+  const element = options.useEB ? Math.min(1.5, 1.2 + eb / 100) : 1;
   return options.baseAtk * (1 + atk / 100) * (1 - defense / 100) * ((1 - rate) + rate * critHit) * element;
 }
 
@@ -464,6 +464,48 @@ test('defense mode can opt out of crit resistance allocation', () => {
 });
 
 
+test('full skill tree contributes 15% base tag cooldown to targets and results', () => {
+  const { tagCooldownBase } = require('../src/solver.js');
+  assert.equal(tagCooldownBase(true), 15);
+  assert.equal(tagCooldownBase(false), 0);
+  const moves = Array.from({ length: 5 }, () => ({ pts: [5, 5, 4], locks: [null, null, null] }));
+  const base = { ...attack, allowOverflow: true, reqTagCooldown: 15 };
+  const withTree = solve(moves, null, { ...base, tree: true });
+  assert.ok(withTree);
+  assert.equal(withTree.tagCooldownPct, 15);
+  assert.equal(withTree.plan.flat().some(([stat]) => stat === 13), false);
+
+  const noTree = solve(moves, null, { ...base, tree: false });
+  assert.ok(noTree);
+  assert.ok(noTree.tagCooldownPct >= 15);
+  assert.equal(noTree.plan.flat().some(([stat]) => stat === 13), true);
+
+  const higher = solve(moves, null, { ...base, tree: true, reqTagCooldown: 30 });
+  assert.ok(higher);
+  assert.ok(higher.tagCooldownPct >= 30, `tag cooldown ${higher.tagCooldownPct}`);
+});
+
+test('element bonus total is capped at 50% in results and damage', () => {
+  const moves = Array.from({ length: 5 }, () => ({
+    pts: [5, 5, 4], cur: [4, 5, 6], locks: [true, true, true],
+  }));
+  const guest = { pts: [5, 5, 4], cur: [4, 5, 6], locks: [true, true, true] };
+  const result = solve(moves, guest, {
+    ...attack, mode: 'retake', tree: true, allowOverflow: true, useEB: true,
+    reqTagCooldown: 0, requireRetakeTargets: false,
+  });
+  assert.ok(result);
+  assert.equal(result.baseline.ebPct, 50);
+  assert.ok(result.baseline.ebRawPct > 50, `raw EB ${result.baseline.ebRawPct}`);
+
+  const free = solve(Array.from({ length: 5 }, () => ({ pts: [5, 5, 4], locks: [null, null, null] })), null, {
+    ...attack, tree: true, allowOverflow: true, useEB: true,
+  });
+  assert.ok(free);
+  assert.ok(free.ebPct <= 50);
+  assert.ok(free.ebRawPct <= 50, `solver allocated over-cap EB ${free.ebRawPct}`);
+});
+
 test('full skill tree contributes 15% base special cooldown to targets and results', () => {
   const { cooldownBase } = require('../src/solver.js');
   assert.equal(cooldownBase(true), 15);
@@ -765,7 +807,7 @@ test('seeded pseudo-random retake and 4-utility brute-force suites match exact o
   let bestUtilDmg = -Infinity;
   for (const r0 of rowConfigs[0]) for (const r1 of rowConfigs[1]) for (const r2 of rowConfigs[2]) {
     if (15 + r0.cd + r1.cd + r2.cd < uOpts.reqCooldown) continue;
-    if (r0.tag + r1.tag + r2.tag < uOpts.reqTagCooldown) continue;
+    if (15 + r0.tag + r1.tag + r2.tag < uOpts.reqTagCooldown) continue;
     if (r0.acc + r1.acc + r2.acc < uOpts.reqAccuracy) continue;
     if (r0.meter + r1.meter + r2.meter < uOpts.reqMeter) continue;
     const p = r0.dmg[1] + r1.dmg[1] + r2.dmg[1];

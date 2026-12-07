@@ -133,6 +133,7 @@ test('createSolverEngine.toString() executes standalone in an isolated Web Worke
   const isolatedSolver = vm.runInContext(`(${factorySource})()`, workerCtx, { filename: 'worker-blob.js' });
   assert.equal(typeof isolatedSolver.solve, 'function');
   assert.equal(isolatedSolver.cooldownBase(true), 15);
+  assert.equal(isolatedSolver.tagCooldownBase(true), 15);
 
   const moves = [
     { pts: [4, 7, 3], locks: [null, null, null] },
