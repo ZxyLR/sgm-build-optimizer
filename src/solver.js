@@ -299,7 +299,7 @@ function createSolverEngine() {
     return (100 + ctx.combatAtk + a) *
       (100 - ctx.enemyDef * (1 - (p < ctx.pierceCap ? p : ctx.pierceCap) / 100)) *
       (1 + critSlope(c, ctx) * (ctx.baseCD + d)) *
-      (100 + elementTotal(ctx.baseEB, e));
+      (100 + (ctx.useEB ? elementTotal(ctx.baseEB, e) : 0));
   }
 
   function critSlope(cr, ctx) {
@@ -547,7 +547,7 @@ function createSolverEngine() {
       // as a bonus over a normal hit keeps the search bound linear in CD.
       baseCD: baseCD + 100 - 100 / critScale,
       critScale, critCap: opt.precision ? 100 : Math.min(100, critTarget),
-      baseEB: opt.useEB ? 20 : 0, combatAtk: opt.combatAtk || 0, enemyDef,
+      baseEB: opt.useEB ? 20 : 0, useEB: !!opt.useEB, combatAtk: opt.combatAtk || 0, enemyDef,
       pierceCap: enemyDef > 0 ? Math.min(opt.pierceTarget, PIERCE_CAP) : 0,
     };
     const allowOverflow = opt.allowOverflow;
