@@ -321,9 +321,13 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
 .bars{display:flex;flex-direction:column;gap:11px;margin:4px 0 16px}
 .bar .top{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px}
 .bar .top .k{color:var(--n-ink-2);font-weight:500;display:flex;align-items:center;gap:6px}
-.bar .top .v{font-weight:600;color:var(--n-ink)}
-.bar .track{height:8px;border-radius:var(--n-r-track);background:var(--n-well);overflow:hidden}
-.bar .fill{height:100%;border-radius:var(--n-r-track);transition:width .35s cubic-bezier(.22,1,.36,1)}
+.bar .top .v{font-weight:600;color:var(--n-ink);white-space:nowrap}
+.bar .top .v .over{color:var(--n-error);font-weight:700}
+.bar .track{height:8px;border-radius:var(--n-r-track);background:var(--n-well);overflow:hidden;display:flex}
+.bar .fill{height:100%;border-radius:var(--n-r-track);transition:width .35s cubic-bezier(.22,1,.36,1);flex:none}
+.bar .fill:first-child{border-radius:var(--n-r-track) 0 0 var(--n-r-track)}
+.bar .fill:last-child{border-radius:0 var(--n-r-track) var(--n-r-track) 0}
+.bar .fill:only-child{border-radius:var(--n-r-track)}
 
 /* Result Hero Stat Tiles (Medium-weight figures per Native DESIGN.md) */
 .dmgbox{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0;background:transparent}

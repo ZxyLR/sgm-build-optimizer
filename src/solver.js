@@ -749,11 +749,12 @@ function createSolverEngine() {
       };
       if (defense) {
         const [def, critRes, hpPct, res, acc] = totals;
+        const defRaw = guard.baseDef + def;
         return {
           ...kit, baseDef: guard.baseDef, finalHp: opt.baseHp * (1 + hpPct / 100),
           ehp: opt.baseHp * defenseFactor(def, critRes, hpPct, guard) / 100,
-          defPct: Math.min(50, guard.baseDef + def), hpPct, critResPct: critRes,
-          resPct: Math.min(50, res), accPct: Math.min(50, acc),
+          defRaw, defPct: Math.min(50, defRaw), hpPct, critResPct: critRes,
+          resRaw: res, resPct: Math.min(50, res), accRaw: acc, accPct: Math.min(50, acc),
           effectiveDef: effectiveDefense(def, guard), effectiveCR: Math.max(0, guard.enemyCR - critRes),
         };
       }

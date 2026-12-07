@@ -763,9 +763,9 @@ function render(r, c) {
   const crCapUsed = c.precision ? 0 : Math.min(c.crTarget, 100);
   const bars = [
     { k: '攻击 ATK%', v: r.atkPct, cap: null, color: 'var(--atk)' },
-    { k: '穿透 Piercing（有效）', v: r.effectivePierce, cap: pieCapUsed > 0 ? pieCapUsed : 0, color: 'var(--pie)' },
+    { k: '穿透 Piercing（有效）', v: r.effectivePierce, raw: r.piercePct, cap: pieCapUsed > 0 ? pieCapUsed : 0, color: 'var(--pie)' },
     { k: '暴击伤害 Crit DMG', v: r.cdPct, cap: null, color: 'var(--cd)' },
-    { k: '暴击率 Crit Rate', v: r.crPct, cap: crCapUsed > 0 ? crCapUsed : 0, color: 'var(--cr)' },
+    { k: '暴击率 Crit Rate', v: r.crPct, raw: r.crPct, cap: crCapUsed > 0 ? crCapUsed : 0, color: 'var(--cr)' },
   ];
   if (r.ebPct > 0) bars.push({ k: '元素增益 Element Bonus', v: r.ebPct, cap: null, color: 'var(--eb)' });
   const utilityBars = [
@@ -835,14 +835,20 @@ function render(r, c) {
 }
 
 function renderBars(bars) {
-  const maxRef = Math.max(100, ...bars.map(bar => bar.v));
+  const maxRef = Math.max(100, ...bars.map(bar => bar.raw ?? bar.v));
   $('#barsBox').innerHTML = bars.map(b => {
-    const w = Math.min(100, b.v / maxRef * 100);
-    const over = b.cap != null && (b.cap > 0 ? b.v > b.cap + 3.01 : false);
+    const cap = b.cap != null && b.cap > 0 ? b.cap : null;
+    const raw = b.raw ?? b.v;
+    const shown = cap == null ? b.v : Math.min(b.v, cap);
+    const overflow = cap == null ? 0 : Math.max(0, raw - cap);
+    const baseW = Math.min(100, shown / maxRef * 100);
+    const overW = Math.min(100 - baseW, overflow / maxRef * 100);
+    const overLabel = overflow > .001
+      ? ` <span class="over">+${fmt1(overflow)}%</span>` : '';
     return `<div class="bar">
       <div class="top"><span class="k"><i style="width:7px;height:7px;border-radius:50%;background:${b.color};display:inline-block"></i>${b.k}</span>
-      <span class="v" style="color:${over ? 'var(--warn)' : 'var(--ink)'}">${fmt1(b.v)}%${over ? ' ⚠' : ''}</span></div>
-      <div class="track"><div class="fill" style="width:${w}%;background:${b.color}"></div></div>
+      <span class="v" style="color:var(--ink)">${fmt1(shown)}%${overLabel}</span></div>
+      <div class="track"><div class="fill" style="width:${baseW}%;background:${b.color}"></div>${overW > .001 ? `<div class="fill overflow" style="width:${overW}%;background:var(--n-error)"></div>` : ''}</div>
     </div>`;
   }).join('');
 }
@@ -850,11 +856,11 @@ function renderBars(bars) {
 function renderDefense(r, c, rows) {
   const bars = [
     { k: '生命 HP%', v: r.hpPct, color: STAT_COLOR[GUARD.HP] },
-    { k: '面板防御 DEF', v: r.defPct, color: STAT_COLOR[GUARD.DEF] },
+    { k: '面板防御 DEF', v: r.defPct, raw: r.defRaw ?? r.defPct, cap: 50, color: STAT_COLOR[GUARD.DEF] },
   ];
-  if (!c.noCritRes) bars.push({ k: '招式暴击抗性', v: r.critResPct, color: STAT_COLOR[GUARD.CR_RES] });
-  if (c.resTarget || r.resPct) bars.push({ k: 'Debuff 抗性', v: r.resPct, color: STAT_COLOR[GUARD.RES] });
-  if (c.useAccuracy || r.accPct) bars.push({ k: '准度', v: r.accPct, color: STAT_COLOR[GUARD.ACC] });
+  if (!c.noCritRes) bars.push({ k: '招式暴击抗性', v: r.critResPct, raw: r.critResPct, cap: 100, color: STAT_COLOR[GUARD.CR_RES] });
+  if (c.resTarget || r.resPct) bars.push({ k: 'Debuff 抗性', v: r.resPct, raw: r.resRaw ?? r.resPct, cap: 50, color: STAT_COLOR[GUARD.RES] });
+  if (c.useAccuracy || r.accPct) bars.push({ k: '准度', v: r.accPct, raw: r.accRaw ?? r.accPct, cap: 50, color: STAT_COLOR[GUARD.ACC] });
   renderBars(bars);
   $('#dmgAtk').textContent = fmt(r.finalHp);
   $('#dmgDps').textContent = fmt(r.ehp);
@@ -2264,11 +2270,14 @@ function buildCustomChart() {
     * ((1 - effectiveCR / 100) + (effectiveCR / 100) * critHit) * (useEB ? (1 + ebPct / 100) : 1);
 
   const baseDef = tree ? 15 : 0;
-  const defPct = Math.min(50, baseDef + gear[GUARD.DEF]);
+  const defRaw = baseDef + gear[GUARD.DEF];
+  const defPct = Math.min(50, defRaw);
   const hpPct = gear[GUARD.HP];
   const critResPct = gear[GUARD.CR_RES];
-  const resPct = Math.min(50, gear[GUARD.RES]);
-  const accPct = Math.min(50, gear[GUARD.ACC]);
+  const resRaw = gear[GUARD.RES];
+  const resPct = Math.min(50, resRaw);
+  const accRaw = gear[GUARD.ACC];
+  const accPct = Math.min(50, accRaw);
   const effectiveDef = defPct * (1 - Math.min(100, Math.max(0, enemyPierce)) / 100);
   const effectiveCRDef = Math.max(0, enemyCR - critResPct);
   const finalHp = baseHp * (1 + hpPct / 100);
@@ -2276,7 +2285,7 @@ function buildCustomChart() {
 
   const movesMeta = MOVE_DEFS.filter(d => !d.guest || $('#guestOn').checked).map(d => ({ label: d.label, guest: !!d.guest }));
   const r = objective === 'defense'
-    ? { plan, guest, feasible: true, baseDef, finalHp, ehp, defPct, hpPct, critResPct, resPct, accPct, effectiveDef, effectiveCR: effectiveCRDef }
+    ? { plan, guest, feasible: true, baseDef, finalHp, ehp, defRaw, defPct, hpPct, critResPct, resRaw, resPct, accRaw, accPct, effectiveDef, effectiveCR: effectiveCRDef }
     : { plan, guest, feasible: true, damage, atkPct, piercePct, cdPct, crPct, effectiveCR, effectivePierce, effectiveDef: effectiveDefAtk, ebPct, finalAtk: baseAtk * atkMult };
   const c = {
     objective, tree, noCritTree, baseAtk, baseHp, mode: 'custom', variant: curVariant.cn,
