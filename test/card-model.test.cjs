@@ -32,7 +32,7 @@ test('card panel reports totals and the standard elemental, tag and block values
   assert.deepEqual(byName['暴击率'], { label: '暴击率', value: 98 });
   assert.deepEqual(byName['暴击伤害'], { label: '暴击伤害', value: 110 });
   assert.deepEqual(byName['防御'], { label: '防御', value: 15 });
-  assert.equal(byName['特别招式冷却时间'].value, 0);
+  assert.equal(byName['特别招式冷却时间'].value, -15);
   assert.equal(byName['元素增益值'].value, 20);
   assert.equal(byName['元素减益值'].value, -20);
   assert.equal(byName['换人冷却时间'].value, 0);
@@ -103,4 +103,14 @@ test('special moves may repeat, while blockbusters stay unique', () => {
   const duplicateBB3 = exportLoadout(variant, { slots: ['selected', 'otherBB3'] }, moves, guides);
   assert.deepEqual(duplicateBB3.slots, ['selected', null, null, null, null]);
   assert.equal(duplicateBB3.bb3, 1);
+});
+
+
+test('card panel adds the full-tree special cooldown base once', () => {
+  const result = { plan: [[[5, 2]]], guest: null };
+  const withTree = panelStats(result, { ...options, tree: true });
+  const withoutTree = panelStats(result, { ...options, tree: false });
+  const row = card => card.rows.flat().find(item => item.label === '特别招式冷却时间').value;
+  assert.equal(row(withTree), -24);
+  assert.equal(row(withoutTree), -9);
 });

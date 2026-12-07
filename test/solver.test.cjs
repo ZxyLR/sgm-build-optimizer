@@ -433,3 +433,25 @@ test('defense mode can opt out of crit resistance allocation', () => {
   assert.equal(noRes.effectiveCR, 100);
   assert.ok(noRes.ehp < withRes.ehp);
 });
+
+
+test('full skill tree contributes 15% base special cooldown to targets and results', () => {
+  const { cooldownBase } = require('../src/solver.js');
+  assert.equal(cooldownBase(true), 15);
+  assert.equal(cooldownBase(false), 0);
+  const moves = Array.from({ length: 5 }, () => ({ pts: [5, 5, 4], locks: [null, null, null] }));
+  const base = { ...attack, allowOverflow: true, reqCooldown: 15 };
+  const withTree = solve(moves, null, { ...base, tree: true });
+  assert.ok(withTree);
+  assert.equal(withTree.cooldownPct, 15);
+  assert.equal(withTree.plan.flat().some(([stat]) => stat === 5), false);
+
+  const noTree = solve(moves, null, { ...base, tree: false });
+  assert.ok(noTree);
+  assert.ok(noTree.cooldownPct >= 15);
+  assert.equal(noTree.plan.flat().some(([stat]) => stat === 5), true);
+
+  const higher = solve(moves, null, { ...base, tree: true, reqCooldown: 25 });
+  assert.ok(higher);
+  assert.ok(higher.cooldownPct >= 25, `cooldown ${higher.cooldownPct}`);
+});

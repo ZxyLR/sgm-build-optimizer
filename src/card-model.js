@@ -1,4 +1,4 @@
-function createExportCardModel({ STAT_IDS, GUARD, linePercent, critBase }) {
+function createExportCardModel({ STAT_IDS, GUARD, linePercent, critBase, cooldownBase = tree => tree ? 15 : 0 }) {
   const MOVE_SLOTS = 5;
   const BB3_LIMIT = 1;
   const STAT_ROWS = [
@@ -28,7 +28,7 @@ function createExportCardModel({ STAT_IDS, GUARD, linePercent, critBase }) {
     values[GUARD.DEF] = result.defPct ?? Math.min(50, (options.tree ? 15 : 0) + gear[GUARD.DEF]);
     values[GUARD.RES] = result.resPct ?? Math.min(50, gear[GUARD.RES]);
     values[GUARD.ACC] = result.accPct ?? Math.min(50, gear[GUARD.ACC]);
-    values[5] = gear[5] ? -gear[5] : 0;
+    values[5] = -(cooldownBase(options.tree) + gear[5]);
 
     return {
       headline: [

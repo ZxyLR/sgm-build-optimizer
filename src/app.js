@@ -90,8 +90,11 @@ function updateBase() {
   const defense = objective === 'defense';
   $('#baseDefV').textContent = tree ? '15%' : '0%';
   $('#baseDefBox').classList.toggle('hidden', !defense);
-  $('#treeDetails').textContent = defense
-    ? '生命 +50% · 防御 +15%' : '攻 +50% · 暴击 20% · 暴伤 35%';
+  $('#treeDetails').textContent = !tree
+    ? '未启用技能树'
+    : defense
+      ? '生命 +50% · 防御 +15% · 特招冷却 -15%'
+      : '攻 +50% · 暴击 20% · 暴伤 35% · 特招冷却 -15%';
   $('#baseLbl').textContent = defense
     ? `基础面板 · ${tree ? '满技能树' : '无技能树'}`
     : !tree
@@ -825,7 +828,7 @@ function render(r, c) {
   lastPlan = [
     `SGM 招式配装 · ${c.variant} · ${PLAN_NAMES[c.mode]}`,
     ...(retake ? [c.costMetric === 'steps' ? `最少重洗 ${r.cost} 步（含中转）` : `变动 ${r.cost} 处`] : []),
-    c.tree ? (c.noCritTree ? '满技能树（无爆分支）' : '满技能树') : '无技能树',
+    c.tree ? (c.noCritTree ? '满技能树（无爆分支，含 -15% 特招冷却）' : '满技能树（含 -15% 特招冷却）') : '无技能树',
     options.filter(Boolean).join(' · '), ...shareRows,
     `局内 ATK ${fmt(r.finalAtk)} · 期望伤害 ${fmt(r.damage)} / 次`,
   ].join('\n');

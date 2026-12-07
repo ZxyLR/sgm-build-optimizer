@@ -26,6 +26,12 @@ function createSolverEngine() {
     return tree && !noCritTree ? [20, 35] : [5, 20];
   }
 
+  // 满技能树自带 15% 特招冷却缩减。求解器内部把它作为基础值，
+  // 额外属性要求只计算还需要从词条/点数补足的差额。
+  function cooldownBase(tree) {
+    return tree ? 15 : 0;
+  }
+
   function retakeChanges(current, arr) {
     const edges = new Map();
     arr.forEach(([stat], i) => {
@@ -275,13 +281,15 @@ function createSolverEngine() {
     const reqCooldown = Math.max(0, opt.reqCooldown || 0);
     const reqMeter = Math.max(0, opt.reqMeter || 0);
     const reqAccuracy = Math.max(0, opt.reqAccuracy || 0);
+    const cooldownFromTree = defense ? 0 : cooldownBase(opt.tree);
+    const reqCooldownGear = Math.max(0, reqCooldown - cooldownFromTree);
     const defMatters = rawDefTarget > 0 || guard.enemyPierce < 100;
     const resMatters = rawResTarget > 0;
     const accMatters = rawAccTarget > 0;
     const critResMatters = !opt.noCritRes && guard.enemyCR > 0 && guard.enemyCD > 0;
     const active = defense ? [defMatters, critResMatters, true, resMatters, accMatters]
       : [true, ctx.pierceCap > 0, ctx.critCap > 0, critTarget > 0, !!opt.useEB,
-          reqCooldown > 0, reqMeter > 0, reqAccuracy > 0];
+          reqCooldownGear > 0, reqMeter > 0, reqAccuracy > 0];
     const valueOf = defense ? (a, p, d) => defenseFactor(a, p, d, guard)
       : (a, p, d, c, e) => damageFactor(a, p, d, c, e, ctx);
     const retake = opt.mode === 'retake';
@@ -313,7 +321,7 @@ function createSolverEngine() {
             row.locks?.some((lock, slot) => lock && row.cur?.[slot] == null)) return [];
       }
       return genConfigs(row, pool, isGuest, active, metric, defense ? GUARD_DIMENSIONS : null,
-        defense ? null : [reqCooldown, reqMeter, reqAccuracy]);
+        defense ? null : [reqCooldownGear, reqMeter, reqAccuracy]);
     });
     if (groups.some(group => !group.length)) return null;
 
@@ -405,9 +413,9 @@ function createSolverEngine() {
     const critResNeed = preferFull && critResMatters ? Math.min(100, guard.enemyCR) : 0;
     const requirements = defense
       ? [defNeed, critResNeed, 0, resNeed, accNeed, 0, 0, 0]
-      : [0, pReq, 0, crReq, 0, reqCooldown, reqMeter, reqAccuracy];
+      : [0, pReq, 0, crReq, 0, reqCooldownGear, reqMeter, reqAccuracy];
     const noRequirements = Array(MODELED_STATS).fill(0);
-    const withUtility = need => [...need, reqCooldown, reqMeter, reqAccuracy];
+    const withUtility = need => [...need, reqCooldownGear, reqMeter, reqAccuracy];
     const meets = (plan, need, limits = upperLimits) =>
       plan && need.every((goal, dim) => plan.totals[dim] >= goal) &&
       limits.every((lim, dim) => plan.totals[dim] <= lim);
@@ -759,7 +767,7 @@ function createSolverEngine() {
         effectivePierce: Math.min(PIERCE_CAP, ctx.pierceCap, piercePct),
         effectiveDef: ctx.enemyDef * (1 - Math.min(PIERCE_CAP, ctx.pierceCap, piercePct) / 100),
         ebPct: opt.useEB ? ctx.baseEB + eb : 0,
-        cooldownPct, meterPct, accuracyPct,
+        cooldownPct: cooldownPct + cooldownFromTree, meterPct, accuracyPct,
         ...kit, finalAtk: opt.baseAtk * atkMult,
       };
     }
@@ -832,7 +840,7 @@ function createSolverEngine() {
     };
   }
 
-  return { solve, genConfigs, linePercent, critBase, retakeChanges, GUARD, STAT_IDS };
+  return { solve, genConfigs, linePercent, critBase, cooldownBase, retakeChanges, GUARD, STAT_IDS };
 }
 
 if (typeof module !== 'undefined') module.exports = createSolverEngine();
