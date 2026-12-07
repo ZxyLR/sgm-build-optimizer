@@ -151,18 +151,17 @@ async function buildMoves() {
       if (!guest && item.tier !== 2) continue;
       const name = en[item.title];
       const translated = cn[item.title];
-      const pts = guest ? 0 : item.cost;
-      if (typeof name !== 'string' || !name || !item.base || !Number.isSafeInteger(pts) || pts < 0) continue;
+      if (typeof name !== 'string' || !name || !item.base) continue;
       const id = guest ? slug(key) : `${item.base}_${slug(name)}`;
       const entry = {
         ch: item.base,
         en: guest && en[item.name] ? `${en[item.name]} · ${name}` : name,
         cn: guest && cn[item.name] ? `${cn[item.name]} · ${translated || name}` : translated || name,
-        type, pts,
+        type,
         icon: /^[a-z0-9_.-]+\.png$/i.test(item.icon) ? item.icon : '',
       };
       // Use a stable representative for gold entries that share the same localized title.
-      if (!moves.has(id) || entry.pts > moves.get(id).pts) moves.set(id, entry);
+      if (!moves.has(id)) moves.set(id, entry);
     }
   }
   add(specials, () => 'SM');

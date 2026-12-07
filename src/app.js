@@ -141,7 +141,6 @@ function buildMoves() {
           ? '<input type="checkbox" id="guestOn" checked aria-label="支援嘉宾"><span class="wide-label">支援嘉宾</span><span class="mobile-only">嘉宾</span>'
           : m.label}</label>
         <span class="mv-type-pill"></span>
-        <div class="sum"></div>
       </div>
       <div class="mv-skill" data-slot="${m.guest ? 'guest' : idx}">
         <select class="mv-pick" aria-label="${m.guest ? '支援嘉宾技能' : `${m.label}技能`}"></select>
@@ -168,13 +167,8 @@ function buildMoves() {
         </div>
       </dialog>`;
     box.appendChild(el);
-    const inputs = el.querySelectorAll('.pt');
     const currentStats = [...el.querySelectorAll('.cur')];
-    const sumEl = el.querySelector('.sum');
     const upd = () => {
-      const sum = [...inputs].reduce((a, i) => a + (+i.value || 0), 0);
-      sumEl.textContent = sum + ' 点';
-      sumEl.style.color = max != null && sum > max ? 'var(--warn)' : 'var(--ink3)';
       el.classList.toggle('has-entered-stats', currentStats.some(sel => sel.value !== ''));
     };
     const slots = [...el.querySelectorAll('.slot-input')];
@@ -1110,11 +1104,11 @@ const SCENE_NAMES = {
   'Rift Battles Offense Moveset': '裂隙进攻',
 };
 const SAMPLE_MOVES = {
-  bd_death_pendulum: { cn: '死亡钟摆', en: 'Death Pendulum', type: 'SM', pts: 2, icon: 'blackdahlia_sm8_deathpendulum.png' },
-  bd_empower: { cn: '大号弹药', en: 'Empower', type: 'BB1', pts: 4, icon: 'blackdahlia_bb3_empower.png' },
-  bd_stage_hazard: { cn: '墙角油桶', en: 'Stage Hazard', type: 'BB1', pts: 3, icon: 'blackdahlia_bb2_stagehazard.png' },
-  bd_medici_mousetrap: { cn: '梅迪希捕鼠器', en: 'Medici Mousetrap', type: 'SM', pts: 2, icon: 'blackdahlia_sm7_medicimousetrap.png' },
-  bd_last_call: { cn: '最后招待', en: 'Last Call', type: 'BB3', pts: 7, icon: 'blackdahlia_bb6_lastcall.png' },
+  bd_death_pendulum: { cn: '死亡钟摆', en: 'Death Pendulum', type: 'SM', icon: 'blackdahlia_sm8_deathpendulum.png' },
+  bd_empower: { cn: '大号弹药', en: 'Empower', type: 'BB1', icon: 'blackdahlia_bb3_empower.png' },
+  bd_stage_hazard: { cn: '墙角油桶', en: 'Stage Hazard', type: 'BB1', icon: 'blackdahlia_bb2_stagehazard.png' },
+  bd_medici_mousetrap: { cn: '梅迪希捕鼠器', en: 'Medici Mousetrap', type: 'SM', icon: 'blackdahlia_sm7_medicimousetrap.png' },
+  bd_last_call: { cn: '最后招待', en: 'Last Call', type: 'BB3', icon: 'blackdahlia_bb6_lastcall.png' },
 };
 const SAMPLE_GUIDES = {
   combosByChar: {
@@ -1583,7 +1577,7 @@ function ensureLoadout(variant) {
 }
 function moveSummary(move) {
   if (!move) return '';
-  return `${MOVE_TYPES[move.type] || move.type} · ${move.pts} 点`;
+  return MOVE_TYPES[move.type] || move.type;
 }
 function renderMoveLoadouts() {
   const barWrap = $('#loadoutBar');
@@ -1673,19 +1667,10 @@ function renderMoveLoadouts() {
   const summary = document.createElement('div');
   summary.className = 'loadout-summary';
   summary.setAttribute('role', 'status');
-  const moves = group.slots.map(id => guideMoves[id]).filter(Boolean);
-  if (group.guest && guideMoves[group.guest]) moves.push(guideMoves[group.guest]);
-  const total = moves.reduce((sum, move) => sum + (move.pts || 0), 0);
   const bb3Count = group.slots.filter(id => guideMoves[id]?.type === 'BB3').length;
-  const points = textElement('strong', `装备点数 ${total} / 50${group.slots.includes(null) ? ' · 有未选技能' : ''}`);
-  points.dataset.invalid = total > 50;
-  const progress = document.createElement('progress');
-  progress.max = 50;
-  progress.value = Math.min(total, 50);
-  progress.setAttribute('aria-label', '装备点数');
   const bb3 = textElement('span', `BB3 ${bb3Count} / 1${bb3Count > 1 ? ' · 超限' : ''}`);
   bb3.dataset.invalid = bb3Count > 1;
-  summary.append(points, progress, bb3);
+  summary.append(bb3);
   if (guideStatus === 'sample') {
     summary.append(textElement('span', '完整攻略暂不可用，已加载内置样例。', 'note'));
   }
@@ -1721,7 +1706,7 @@ function renderMoveLoadouts() {
         optgroup.label = SGM_I18N?.translateText ? SGM_I18N.translateText(typeLabel) : typeLabel;
         for (const item of list) {
           if (usedByOther.has(item.id) || (item.type === 'BB3' && bb3InOthers)) continue;
-          optgroup.append(new Option(`${item.cn} · ${item.pts} 点`, item.id));
+          optgroup.append(new Option(item.cn, item.id));
         }
         if (optgroup.children.length) select.append(optgroup);
       }
@@ -2151,13 +2136,12 @@ function updateExportSummary() {
   const loadout = selectedExportLoadout();
   const groupBox = $('#exportGroups');
   const slots = loadout.slots.filter(Boolean).length;
-  const overLimit = loadout.points > loadout.equipmentLimit || loadout.bb3 > loadout.bb3Limit;
+  const overLimit = loadout.bb3 > loadout.bb3Limit;
   groupBox.dataset.invalid = overLimit;
   groupBox.replaceChildren(
     textElement('strong', exportSelection.name),
     textElement('small', [
       `${slots} / 5 技能`,
-      `${loadout.points} / ${loadout.equipmentLimit} 装备点`,
       `BB3 ${loadout.bb3} / ${loadout.bb3Limit}`,
       loadout.filled ? `补入 ${loadout.filled} 招` : '',
       overLimit ? '超限' : '',

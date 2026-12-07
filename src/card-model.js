@@ -1,6 +1,5 @@
 function createExportCardModel({ STAT_IDS, GUARD, linePercent, critBase }) {
   const MOVE_SLOTS = 5;
-  const EQUIPMENT_LIMIT = 50;
   const BB3_LIMIT = 1;
   const STAT_ROWS = [
     [['穿透', 1], ['防御', GUARD.DEF]],
@@ -76,7 +75,6 @@ function createExportCardModel({ STAT_IDS, GUARD, linePercent, critBase }) {
     });
     const guestId = group?.guest;
     const guest = Object.hasOwn(moves, guestId) && moves[guestId].type === 'GUEST' ? guestId : null;
-    let points = slots.reduce((sum, id) => sum + (moves[id]?.pts ?? 0), 0);
     let filled = 0;
 
     if (fillRecommended && slots.includes(null)) {
@@ -94,17 +92,16 @@ function createExportCardModel({ STAT_IDS, GUARD, linePercent, critBase }) {
         if (id !== null) continue;
         const preferred = sources.flatMap(set => [ordered(set)[i], ...(set.alternatives?.[i] || [])]);
         const selected = [...preferred, ...candidates].find(candidate =>
-          owns(candidate) && !slots.includes(candidate) && points + moves[candidate].pts <= EQUIPMENT_LIMIT &&
+          owns(candidate) && !slots.includes(candidate) &&
           (moves[candidate].type !== 'BB3' || bb3 < BB3_LIMIT));
         if (!selected) continue;
         slots[i] = selected;
-        points += moves[selected].pts;
         if (moves[selected].type === 'BB3') bb3++;
         filled++;
       }
     }
 
-    return { slots, guest, points, bb3, filled, equipmentLimit: EQUIPMENT_LIMIT, bb3Limit: BB3_LIMIT };
+    return { slots, guest, bb3, filled, bb3Limit: BB3_LIMIT };
   }
 
   return { panelStats, skillAllocation, exportLoadout };

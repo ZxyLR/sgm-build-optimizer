@@ -9,14 +9,14 @@ const options = {
 };
 const variant = { id: 'variant', ch: 'rf' };
 const moves = {
-  selected: { ch: 'rf', type: 'BB3', pts: 9 },
-  otherBB3: { ch: 'rf', type: 'BB3', pts: 8 },
-  one: { ch: 'rf', type: 'BB1', pts: 3 },
-  two: { ch: 'rf', type: 'BB2', pts: 4 },
-  special: { ch: 'rf', type: 'SM', pts: 2 },
-  stranger: { ch: 'bd', type: 'SM', pts: 1 },
-  guest: { ch: 'an', type: 'GUEST', pts: 0 },
-  expensive: { ch: 'rf', type: 'BB2', pts: 45 },
+  selected: { ch: 'rf', type: 'BB3' },
+  otherBB3: { ch: 'rf', type: 'BB3' },
+  one: { ch: 'rf', type: 'BB1' },
+  two: { ch: 'rf', type: 'BB2' },
+  special: { ch: 'rf', type: 'SM' },
+  stranger: { ch: 'bd', type: 'SM' },
+  guest: { ch: 'an', type: 'GUEST' },
+  expensive: { ch: 'rf', type: 'BB2' },
 };
 const guides = {
   variant: [{ slotOrder: ['one', 'otherBB3', 'selected', 'stranger', 'expensive'], alternatives: { 1: ['special'] } }],
@@ -78,16 +78,14 @@ test('export keeps explicit empty slots and the selected guest by default', () =
   const current = exportLoadout(variant, group, moves, guides);
   assert.deepEqual(current.slots, group.slots);
   assert.equal(current.guest, 'guest');
-  assert.equal(current.points, 12);
   assert.equal(current.filled, 0);
 });
 
-test('opt-in recommendations honor BB3, equipment points, and existing slot positions', () => {
+test('opt-in recommendations honor BB3 and existing slot positions', () => {
   const group = { slots: ['selected', null, null, null, 'one'], guest: null };
   const filled = exportLoadout(variant, group, moves, guides, true);
-  assert.deepEqual(filled.slots, ['selected', 'special', 'two', null, 'one']);
+  assert.deepEqual(filled.slots, ['selected', 'special', 'expensive', 'two', 'one']);
   assert.equal(filled.bb3, 1);
-  assert.equal(filled.points, 18);
   assert.equal(filled.guest, null);
   assert.deepEqual(group.slots, ['selected', null, null, null, 'one']);
   const manuallyOverLimit = exportLoadout(variant, { slots: ['selected', 'otherBB3'] }, moves, guides, true);
@@ -101,7 +99,6 @@ test('opt-in recommendations honor BB3, equipment points, and existing slot posi
 test('special moves may repeat, while blockbusters stay unique', () => {
   const repeatedSpecial = exportLoadout(variant, { slots: ['special', 'special'] }, moves, guides);
   assert.deepEqual(repeatedSpecial.slots, ['special', 'special', null, null, null]);
-  assert.equal(repeatedSpecial.points, 4);
   assert.equal(repeatedSpecial.bb3, 0);
   const duplicateBB3 = exportLoadout(variant, { slots: ['selected', 'otherBB3'] }, moves, guides);
   assert.deepEqual(duplicateBB3.slots, ['selected', null, null, null, null]);

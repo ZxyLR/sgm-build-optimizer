@@ -234,12 +234,6 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
   font-size:15px;font-weight:600;border-radius:10px;
   background:var(--n-seg-active);
 }
-.mv .sum{
-  margin-left:auto;flex:none;
-  font-size:12px;font-weight:600;color:var(--n-ink-2);
-  padding:2px 8px;border-radius:var(--n-r-full);background:var(--n-glass);
-  min-width:44px;text-align:center;
-}
 .mv.guest:has(#guestOn:not(:checked)) :is(.mv-frame-btn,.mv-type-pill,.mv-skill,.pts){opacity:.5}
 
 /* Primary Capsule Button — Native Glow #F2C97A with Ink #111113 label */
@@ -383,7 +377,6 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
 .chk.combat-advantage{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;align-items:flex-start}
 .scene-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
 .loadout-summary{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px 12px;margin:0 0 12px;color:var(--n-ink-2);font-size:13px}
-.loadout-summary progress{width:96px;height:8px;accent-color:var(--n-tint)}
 .loadout-summary [data-invalid="true"]{color:var(--caution-ink);font-weight:600}
 .move-icon{position:relative;display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:10px;overflow:hidden;background:var(--n-seg-active);color:var(--n-tint)}
 .move-icon svg,.move-icon img{width:100%;height:100%;grid-area:1/1}
@@ -544,7 +537,6 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
 
   .mv{padding:12px;gap:6px 10px;border-radius:var(--n-r-tile)}
   .mv .nm{font-size:15px}
-  .mv .sum{font-size:12.5px;padding:3px 10px}
   .mv .pts{gap:8px}
   .mv .pts input{min-height:44px;font-size:16px !important;border-radius:12px}
 

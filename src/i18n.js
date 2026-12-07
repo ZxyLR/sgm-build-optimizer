@@ -314,7 +314,6 @@
     '移除': 'Remove',
     '点上面的卡片加入动作，按 ◀ ▶ 调整顺序': 'Click a card above to add an action; use ◀ ▶ to reorder',
     '全角色通用动作': 'Universal Actions',
-    '装备点数': 'Gear Points',
     '改动自动保存在本机': 'Changes are saved locally',
     '未选择': 'Not selected',
     '不选择': 'None',
@@ -617,13 +616,13 @@
     if ((m = core.match(/^难度\s*(\d+)$/))) return `Difficulty ${m[1]}`;
     if ((m = core.match(/^(\d+)\s*条\s*\/\s*(\d+)\s*类$/))) return `${m[1]} combos / ${m[2]} categories`;
     if ((m = core.match(/^(\d+)\s*\/\s*5\s*技能$/))) return `${m[1]} / 5 Moves`;
-    if ((m = core.match(/^(\d+)\s*\/\s*5\s*技能\s*·\s*([\d,]+)\s*\/\s*50\s*装备点(?:\s*·\s*BB3\s*(\d+)\s*\/\s*1)?(.*)$/))) {
-      return `${m[1]} / 5 Moves · ${m[2]} / 50 Gear Points${m[3] != null ? ` · BB3 ${m[3]} / 1` : ''}${m[4] || ''}`;
+    if ((m = core.match(/^(\d+)\s*\/\s*5\s*技能\s*·\s*BB3\s*(\d+)\s*\/\s*1(.*)$/))) {
+      const tail = (m[3] || '').replace('· 超限', ' · Over limit').replace(/· 补入 (\d+) 招/, ' · +$1 moves');
+      return `${m[1]} / 5 Moves · BB3 ${m[2]} / 1${tail}`;
     }
     if ((m = core.match(/^有效穿透\s*([\d.]+)%\s*·\s*有效暴击率\s*([\d.]+)%\s*·\s*(允许溢出（优先满值）|严格不溢出)$/))) {
       return `Effective Piercing ${m[1]}% · Effective Crit Rate ${m[2]}% · ${m[3] === '严格不溢出' ? 'Strict no overflow' : 'Allow overflow'}`;
     }
-    if ((m = core.match(/^装备点数\s*([\d,]+)\s*\/\s*50(.*)$/))) return `Gear Points ${m[1]} / 50${m[2] ? m[2].replace('· 有未选技能', ' · Missing moves') : ''}`;
     if ((m = core.match(/^BB3\s*(\d+)\s*\/\s*1(.*)$/))) return `BB3 ${m[1]} / 1${m[2] ? m[2].replace('· 超限', ' · Over limit') : ''}`;
     if ((m = core.match(/^补入\s*(\d+)\s*招$/))) return `+${m[1]} moves`;
     if ((m = core.match(/^改动\s*(\d+)\s*处$/))) return `${m[1]} changes`;
