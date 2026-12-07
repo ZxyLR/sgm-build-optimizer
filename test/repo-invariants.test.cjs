@@ -121,3 +121,56 @@ test('no unreferenced dead JS modules remain in src/', () => {
   const unreferenced = srcFiles.filter(f => !combined.includes(f));
   assert.deepEqual(unreferenced, [], `Unreferenced dead JS files in src/: ${unreferenced.join(', ')}`);
 });
+
+test('createSolverEngine.toString() executes standalone in an isolated Web Worker-like VM context', () => {
+  const solverSrc = readText('src/solver.js');
+  const hostCtx = vm.createContext({});
+  vm.runInContext(solverSrc, hostCtx, { filename: 'src/solver.js' });
+  const factorySource = hostCtx.createSolverEngine.toString();
+
+  // Execute extracted createSolverEngine source with zero Node/outer globals, mirroring Blob Worker in src/app.js
+  const workerCtx = vm.createContext({});
+  const isolatedSolver = vm.runInContext(`(${factorySource})()`, workerCtx, { filename: 'worker-blob.js' });
+  assert.equal(typeof isolatedSolver.solve, 'function');
+  assert.equal(isolatedSolver.cooldownBase(true), 15);
+
+  const moves = [
+    { pts: [4, 7, 3], locks: [null, null, null] },
+    { pts: [4, 5, 2], locks: [null, null, null] },
+    { pts: [6, 5, 6], locks: [null, null, null] },
+    { pts: [0, 3, 6], locks: [null, null, null] },
+    { pts: [0, 7, 6], locks: [null, null, null] },
+  ];
+  const res = isolatedSolver.solve(moves, null, {
+    objective: 'attack', mode: 'fixed', tree: true, baseAtk: 10_000,
+    enemyDef: 50, pierceTarget: 50, crTarget: 100, reqCooldown: 20, reqTagCooldown: 9,
+  });
+  assert.ok(res && res.feasible && res.damage > 0 && res.cooldownPct >= 20 && res.tagCooldownPct >= 9);
+});
+
+test('fused loadout/optimizer UI contract and dead-code guardrails hold', () => {
+  const indexHtml = readText('index.html');
+  for (const requiredId of ['id="loadoutBar"', 'id="movesBox"', 'id="comboPanel"', 'id="reqTagCooldown"', 'id="noCritRes"']) {
+    assert.ok(indexHtml.includes(requiredId), `index.html must contain ${requiredId}`);
+  }
+  for (const removedId of ['id="loadoutPanel"', 'id="guideTabs"']) {
+    assert.ok(!indexHtml.includes(removedId), `index.html must not contain removed ${removedId}`);
+  }
+
+  const stylesCss = readText('styles.css');
+  const mobileCss = readText('mobile-workspace.css');
+  for (const deadSelector of ['.move-icon', '.scene-tabs', '#loadoutPanel', '#guideTabs']) {
+    assert.ok(!stylesCss.includes(deadSelector), `styles.css must not contain dead selector ${deadSelector}`);
+    assert.ok(!mobileCss.includes(deadSelector), `mobile-workspace.css must not contain dead selector ${deadSelector}`);
+  }
+  assert.ok(!mobileCss.includes('.mobile-inactive'), 'mobile-workspace.css must not contain dead .mobile-inactive');
+  assert.ok(mobileCss.includes('.mobile-tabs'), 'mobile-workspace.css must keep active .mobile-tabs styles for #conditionTabs');
+
+  const appSrc = readText('src/app.js');
+  assert.ok(!/function\s+moveIcon\b/.test(appSrc), 'src/app.js must not contain dead function moveIcon');
+  assert.ok(!/\bconst\s+SCENE_NAMES\b/.test(appSrc), 'src/app.js must not contain dead SCENE_NAMES');
+
+  const cardSrc = readText('src/card.js');
+  assert.ok(!/\btintedFrameCache\b/.test(cardSrc), 'src/card.js must not contain dead tintedFrameCache');
+  assert.ok(!/\bouterFrameCache\b/.test(cardSrc), 'src/card.js must not contain dead outerFrameCache');
+});

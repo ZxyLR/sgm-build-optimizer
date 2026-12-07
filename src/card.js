@@ -51,8 +51,6 @@
   };
   const grainTileCache = new Map();
   const portraitCrispCache = new WeakMap();
-  const tintedFrameCache = new Map();
-  const outerFrameCache = new Map();
   const caScratchCache = { canvas: null };
   const CARD_BASE = 'data/art/card/';
   const PORTRAIT_BASE = 'data/art/portraits/';

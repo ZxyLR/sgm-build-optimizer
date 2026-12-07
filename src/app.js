@@ -1155,10 +1155,6 @@ const REMOTE_ICON_BASE = 'https://raw.githubusercontent.com/Krazete/sgm/main/ima
 const ICON_BASE_KEY = 'sgm_icon_base_v2';
 const MOVE_TYPES = { SM: '特招', BB1: '一级必杀', BB2: '二级必杀', BB3: '三级必杀', GUEST: '支援嘉宾' };
 const STEP_TYPES = { normal: '基础攻击', cancel: '移动 / 取消', sm: '特招', bb: '必杀', bb3: '三级必杀' };
-const SCENE_NAMES = {
-  'Preferred Moveset': '通用推荐', 'Offensive Moveset': '进攻', 'Defensive Moveset': '防守',
-  'Rift Battles Offense Moveset': '裂隙进攻',
-};
 const SAMPLE_MOVES = {
   bd_death_pendulum: { cn: '死亡钟摆', en: 'Death Pendulum', type: 'SM', icon: 'blackdahlia_sm8_deathpendulum.png' },
   bd_empower: { cn: '大号弹药', en: 'Empower', type: 'BB1', icon: 'blackdahlia_bb3_empower.png' },
@@ -1409,55 +1405,6 @@ try {
   const saved = localStorage.getItem(ICON_BASE_KEY) ?? (legacyBase === REMOTE_ICON_BASE ? null : legacyBase);
   if (saved) iconBase = validatedIconBase(saved);
 } catch {}
-
-function moveIcon(move) {
-  const box = document.createElement('span');
-  box.className = 'move-icon';
-  box.setAttribute('aria-hidden', 'true');
-  const ns = 'http://www.w3.org/2000/svg';
-  const badge = document.createElementNS(ns, 'svg');
-  badge.setAttribute('viewBox', '0 0 44 44');
-  const line = document.createElementNS(ns, 'path');
-  line.setAttribute('d', 'M22 3L39 13V31L22 41L5 31V13Z');
-  line.setAttribute('fill', 'none');
-  line.setAttribute('stroke', 'currentColor');
-  line.setAttribute('opacity', '.55');
-  const label = document.createElementNS(ns, 'text');
-  label.setAttribute('x', '22');
-  label.setAttribute('y', '26');
-  label.setAttribute('text-anchor', 'middle');
-  label.setAttribute('font-size', '10');
-  label.setAttribute('font-weight', '700');
-  label.setAttribute('fill', 'currentColor');
-  label.textContent = move?.type || '—';
-  badge.append(line, label);
-  box.append(badge);
-
-  if (/^[a-z0-9_.-]+\.png$/i.test(move?.icon || '')) {
-    const image = document.createElement('img');
-    image.width = 44;
-    image.height = 44;
-    image.alt = '';
-    image.hidden = true;
-    image.referrerPolicy = 'no-referrer';
-    let triedRemote = iconBase !== ICON_BASE;
-    image.addEventListener('load', () => {
-      image.hidden = false;
-      badge.setAttribute('hidden', '');
-    }, { once: true });
-    image.addEventListener('error', () => {
-      if (!triedRemote) {
-        triedRemote = true;
-        image.src = new URL(move.icon, REMOTE_ICON_BASE);
-        return;
-      }
-      image.remove();
-    });
-    image.src = resolveIconUrl(move.icon, iconBase);
-    box.append(image);
-  }
-  return box;
-}
 
 $('#iconSettings').addEventListener('click', () => {
   $('#iconBaseInput').value = iconBase;

@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { solve } = require('../src/solver.js');
+const { solve, retakeChanges, STAT_IDS } = require('../src/solver.js');
 
 const attack = {
   objective: 'attack', mode: 'fixed', tree: true, baseAtk: 10_000,
@@ -470,4 +470,318 @@ test('full skill tree contributes 15% base special cooldown to targets and resul
   const higher = solve(moves, null, { ...base, tree: true, reqCooldown: 25 });
   assert.ok(higher);
   assert.ok(higher.cooldownPct >= 25, `cooldown ${higher.cooldownPct}`);
+});
+
+function verifyKitStructure(moves, guest, result) {
+  const validIds = new Set(STAT_IDS);
+  const rows = [...moves, ...(guest ? [guest] : [])];
+  const plans = [...result.plan, ...(result.guest ? [result.guest.arr] : [])];
+  assert.equal(plans.length, rows.length);
+  plans.forEach((arr, idx) => {
+    const move = rows[idx];
+    assert.equal(arr.length, 3);
+    const stats = arr.map(([s]) => s);
+    assert.equal(new Set(stats).size, 3, `move ${idx} produced duplicate stats: ${stats}`);
+    for (let slot = 0; slot < 3; slot++) {
+      assert.ok(validIds.has(stats[slot]), `invalid stat id ${stats[slot]}`);
+      assert.equal(arr[slot][1], move.pts[slot]);
+      if (Array.isArray(move.locks)) {
+        if (move.locks[slot] === true && move.cur?.[slot] != null) {
+          assert.equal(stats[slot], move.cur[slot]);
+        } else if (typeof move.locks[slot] === 'number') {
+          assert.equal(stats[slot], move.locks[slot]);
+        }
+      }
+    }
+  });
+}
+
+test('retake tiers satisfy budget, cost honesty, and monotonic optimality invariants', () => {
+  const moves = [
+    { pts: [6, 5, 4], cur: [9, 10, 11], locks: [false, false, false] },
+    { pts: [7, 4, 3], cur: [0, 2, 12], locks: [true, false, false] },
+    { pts: [5, 5, 4], cur: [1, 3, 6], locks: [false, false, false] },
+    { pts: [8, 3, 3], cur: [7, 9, null], locks: [false, false, false] },
+    { pts: [6, 4, 4], cur: [5, 8, 11], locks: [false, false, false] },
+  ];
+  const guest = { pts: [8, 6, 5], cur: [9, 10, 12], locks: [false, false, false] };
+  const configs = [
+    [moves.slice(0, 3), guest, {
+      objective: 'attack', mode: 'retake', costMetric: 'steps', tree: true, baseAtk: 12_000,
+      enemyDef: 50, pierceTarget: 30, crTarget: 60, useEB: true, allowOverflow: true,
+      reqCooldown: 25, reqTagCooldown: 15, requireRetakeTargets: true,
+    }],
+    [moves, guest, {
+      objective: 'attack', mode: 'retake', costMetric: 'slots', tree: true, baseAtk: 12_000,
+      enemyDef: 50, pierceTarget: 50, crTarget: 100, useEB: true, allowOverflow: false,
+      requireRetakeTargets: true,
+    }],
+    [moves, guest, {
+      objective: 'defense', mode: 'retake', costMetric: 'steps', tree: true, baseHp: 60_000,
+      enemyPierce: 50, enemyCR: 100, enemyCD: 110, defTarget: 50, resTarget: 50,
+      useAccuracy: true, accTarget: 50, allowOverflow: false,
+    }],
+  ];
+
+  for (const [mSet, gSet, options] of configs) {
+    const field = options.objective === 'defense' ? 'ehp' : 'damage';
+    const res = solve(mSet, gSet, options);
+    assert.ok(res && res.tiers.length >= 1);
+    assert.equal(res.baseline.cost, 0);
+    verifyKitStructure(mSet, gSet, res.baseline);
+
+    let prevScore = -Infinity;
+    let firstOptIndex = -1;
+    const finalScore = res.tiers.at(-1)[field];
+    res.tiers.forEach((tier, budget) => {
+      if (!tier) return;
+      if (budget === 0) assert.equal(tier.cost, 0);
+      assert.ok(tier.cost <= budget, `tier ${budget} cost ${tier.cost} exceeded budget`);
+      verifyKitStructure(mSet, gSet, tier);
+
+      let measuredCost = 0;
+      mSet.forEach((m, i) => {
+        measuredCost += retakeChanges(m.cur || [null, null, null], tier.plan[i])[options.costMetric];
+      });
+      measuredCost += retakeChanges(gSet.cur || [null, null, null], tier.guest.arr)[options.costMetric];
+      assert.equal(measuredCost, tier.cost, `tier ${budget} reported cost ${tier.cost} != measured ${measuredCost}`);
+
+      assert.ok(tier[field] >= prevScore - 1e-7, `tier ${budget} regressed: ${tier[field]} < ${prevScore}`);
+      prevScore = Math.max(prevScore, tier[field]);
+      if (firstOptIndex < 0 && Math.abs(tier[field] - finalScore) < 1e-7) firstOptIndex = budget;
+    });
+    assert.equal(firstOptIndex, res.tiers.length - 1, 'last tier should be the cheapest budget achieving optimum');
+  }
+});
+
+test('solver is move-permutation invariant and strictly deterministic across interleaved calls', () => {
+  const baseMoves = [
+    { pts: [6, 5, 4], cur: [0, 1, 3], locks: [true, false, false] },
+    { pts: [7, 4, 3], cur: [0, 2, 3], locks: [false, false, false] },
+    { pts: [5, 5, 4], cur: [9, 10, 11], locks: [false, true, false] },
+    { pts: [8, 3, 3], cur: [0, 3, 5], locks: [false, false, false] },
+    { pts: [6, 4, 4], cur: [2, 3, 6], locks: [false, false, false] },
+  ];
+  const guest = { pts: [8, 6, 5], cur: [9, 10, 12], locks: [false, false, false] };
+  const guestFixed = { pts: guest.pts, locks: [null, null, null] };
+  const perms = [
+    [0, 1, 2, 3, 4],
+    [4, 3, 2, 1, 0],
+    [2, 0, 4, 1, 3],
+  ];
+
+  const fixedOpts = {
+    objective: 'attack', mode: 'fixed', tree: true, baseAtk: 12_000,
+    enemyDef: 50, pierceTarget: 50, crTarget: 100, useEB: true, allowOverflow: false,
+  };
+  const utilOpts = {
+    ...fixedOpts, allowOverflow: true,
+    reqCooldown: 25, reqTagCooldown: 15, reqAccuracy: 20, reqMeter: 20,
+  };
+  const utilBase = baseMoves.slice(0, 4).map(m => ({ pts: m.pts, locks: [null, null, null] }));
+  const retakeOpts = {
+    ...fixedOpts, mode: 'retake', costMetric: 'steps', requireRetakeTargets: true,
+  };
+  const defOpts = {
+    objective: 'defense', mode: 'retake', costMetric: 'steps', tree: true, baseHp: 60_000,
+    enemyPierce: 50, enemyCR: 100, enemyCD: 110, defTarget: 50, resTarget: 50,
+    useAccuracy: true, accTarget: 50, allowOverflow: true,
+  };
+
+  const fixedFirst = solve(baseMoves.map(m => ({ pts: m.pts, locks: [null, null, null] })), guestFixed, fixedOpts);
+  const utilFirst = solve(utilBase, null, utilOpts);
+  const retakeFirst = solve(baseMoves, guest, retakeOpts);
+  const defFirst = solve(baseMoves, guest, defOpts);
+
+  for (const perm of perms) {
+    const pMovesFixed = perm.map(i => ({ pts: baseMoves[i].pts, locks: [null, null, null] }));
+    const pMovesRetake = perm.map(i => baseMoves[i]);
+    const pUtilFixed = perm.filter(i => i < 4).map(i => ({ pts: baseMoves[i].pts, locks: [null, null, null] }));
+
+    const fRes = solve(pMovesFixed, guestFixed, fixedOpts);
+    equalDamage(fRes.damage, fixedFirst.damage);
+    assert.equal(fRes.feasible, fixedFirst.feasible);
+    verifyKitStructure(pMovesFixed, guestFixed, fRes);
+
+    const uRes = solve(pUtilFixed, null, utilOpts);
+    equalDamage(uRes.damage, utilFirst.damage);
+    assert.equal(uRes.feasible, utilFirst.feasible);
+    verifyKitStructure(pUtilFixed, null, uRes);
+
+    const dRes = solve(pMovesRetake, guest, defOpts);
+    assert.equal(dRes.tiers.length, defFirst.tiers.length);
+    equalDamage(dRes.tiers.at(-1).ehp, defFirst.tiers.at(-1).ehp);
+
+    const rRes = solve(pMovesRetake, guest, retakeOpts);
+    assert.equal(rRes.tiers.length, retakeFirst.tiers.length);
+    rRes.tiers.forEach((tier, k) => {
+      const refTier = retakeFirst.tiers[k];
+      assert.equal(!!tier, !!refTier);
+      if (refTier) {
+        equalDamage(tier.damage, refTier.damage);
+        assert.equal(tier.cost, refTier.cost);
+      }
+    });
+  }
+
+  assert.deepEqual(solve(baseMoves, guest, retakeOpts).tiers.map(t => t && [t.damage, t.cost]),
+    retakeFirst.tiers.map(t => t && [t.damage, t.cost]));
+  equalDamage(solve(utilBase, null, utilOpts).damage, utilFirst.damage);
+});
+
+test('seeded pseudo-random retake and 4-utility brute-force suites match exact optima', () => {
+  let rngState = 0x5f3759df;
+  const nextInt = mod => {
+    rngState ^= rngState << 13;
+    rngState ^= rngState >>> 17;
+    rngState ^= rngState << 5;
+    return (rngState >>> 0) % mod;
+  };
+  const distinctCur = () => {
+    const pool = Array.from({ length: 13 }, (_, i) => i);
+    const out = [];
+    for (let i = 0; i < 3; i++) {
+      out.push(pool.splice(nextInt(pool.length), 1)[0]);
+    }
+    return out;
+  };
+
+  function assertRetakeOrInfeasible(tiers, expected, field) {
+    if (expected.at(-1) === -Infinity) {
+      assert.equal(tiers.length, 0);
+      return;
+    }
+    const cheapestOptimum = expected.indexOf(expected.at(-1));
+    assert.equal(tiers.length, cheapestOptimum + 1);
+    tiers.forEach((tier, budget) => {
+      if (expected[budget] === -Infinity) {
+        assert.equal(tier, null, `Expected null plan at infeasible budget ${budget}`);
+        return;
+      }
+      assert.ok(tier, `Expected a plan at feasible budget ${budget}`);
+      assert.ok(tier.cost <= budget, `Plan cost ${tier.cost} exceeds budget ${budget}`);
+      assert.ok(Math.abs(tier[field] - expected[budget]) < 1e-7,
+        `Budget ${budget}: expected ${field} ${expected[budget]}, got ${tier[field]}`);
+    });
+  }
+
+  for (let tc = 0; tc < 8; tc++) {
+    const defense = tc % 2 === 1;
+    const useAccuracy = nextInt(2) === 1;
+    const costMetric = nextInt(2) === 0 ? 'steps' : 'slots';
+    const keepGuest = nextInt(2) === 1;
+    const allowOverflow = nextInt(2) === 1;
+
+    const makeMove = () => {
+      const cur = distinctCur();
+      const lockCount = nextInt(2) + 1;
+      const locks = [true, true, true];
+      for (let k = 0; k < 3 - lockCount; k++) locks[nextInt(3)] = false;
+      return { pts: [nextInt(5), nextInt(5), nextInt(5)], cur, locks };
+    };
+    const moves = [makeMove(), makeMove()];
+    const guest = makeMove();
+
+    if (defense) {
+      const options = {
+        objective: 'defense', mode: 'retake', costMetric, keepGuest, tree: true, baseHp: 50_000,
+        enemyPierce: 50, enemyCR: 100, enemyCD: 110, defTarget: 15, resTarget: 0,
+        useAccuracy, accTarget: useAccuracy ? 6 : 0, allowOverflow,
+      };
+      const expected = exhaustiveRetakeScores(moves, guest, options, ([def, critRes, hp, res, acc]) => {
+        if (allowOverflow === false) {
+          if (15 + def > 50 || critRes > 100 || res > 50 || (useAccuracy && acc > 50)) return -Infinity;
+        }
+        if (useAccuracy && acc < (allowOverflow === false ? 4 : 6)) return -Infinity;
+        const effectiveDef = Math.min(50, 15 + def) * 0.5;
+        const enemyCrit = Math.max(0, 100 - critRes) / 100;
+        return options.baseHp * (1 + hp / 100) / ((1 - effectiveDef / 100) * (1 + enemyCrit * 1.1));
+      });
+      const res = solve(moves, guest, options);
+      equalDamage(res.baseline.ehp, exhaustiveRetakeScores(moves, guest, options, ([def, critRes, hp]) => {
+        const effectiveDef = Math.min(50, 15 + def) * 0.5;
+        const enemyCrit = Math.max(0, 100 - critRes) / 100;
+        return options.baseHp * (1 + hp / 100) / ((1 - effectiveDef / 100) * (1 + enemyCrit * 1.1));
+      })[0]);
+      assertRetakeOrInfeasible(res.tiers, expected, 'ehp');
+    } else {
+      const options = {
+        ...attack, mode: 'retake', costMetric, keepGuest, allowOverflow, useEB: nextInt(2) === 1,
+        pierceTarget: 12, crTarget: 32, requireRetakeTargets: true,
+      };
+      const expected = exhaustiveRetakeScores(moves, guest, options, totals => {
+        const p = totals[1], cr = 20 + totals[3];
+        if (p < 9 || cr < 29) return -Infinity;
+        if (allowOverflow === false && (p > 12 || cr > 32)) return -Infinity;
+        return damage(totals, options);
+      });
+      const res = solve(moves, guest, options);
+      assertRetakeOrInfeasible(res.tiers, expected, 'damage');
+    }
+  }
+
+  // Brute-force check for 3 moves with all 4 attack utility targets enabled simultaneously
+  const uMoves = [
+    { pts: [4, 5, 2], locks: [null, null, null] },
+    { pts: [3, 6, 1], locks: [null, null, null] },
+    { pts: [5, 2, 4], locks: [null, null, null] },
+  ];
+  const uOpts = {
+    ...attack, pierceTarget: 20, crTarget: 38, allowOverflow: true,
+    reqCooldown: 24, reqTagCooldown: 9, reqAccuracy: 12, reqMeter: 12,
+  };
+  const uPool = [0, 1, 2, 3, 5, 6, 7, 13];
+  const rowConfigs = uMoves.map(m => {
+    const out = [];
+    for (const a of uPool) for (const b of uPool) for (const c of uPool) {
+      if (a === b || b === c || a === c) continue;
+      const dmg = [0, 0, 0, 0, 0];
+      let cd = 0, meter = 0, acc = 0, tag = 0;
+      [a, b, c].forEach((s, i) => {
+        const v = 3 * (m.pts[i] + 1) + (s === 0 ? 3 : 0);
+        if (s < 5) dmg[s] = v;
+        else if (s === 5) cd = v;
+        else if (s === 6) meter = v;
+        else if (s === 7) acc = v;
+        else if (s === 13) tag = v;
+      });
+      out.push({ dmg, cd, meter, acc, tag });
+    }
+    return out;
+  });
+  let bestUtilDmg = -Infinity;
+  for (const r0 of rowConfigs[0]) for (const r1 of rowConfigs[1]) for (const r2 of rowConfigs[2]) {
+    if (15 + r0.cd + r1.cd + r2.cd < uOpts.reqCooldown) continue;
+    if (r0.tag + r1.tag + r2.tag < uOpts.reqTagCooldown) continue;
+    if (r0.acc + r1.acc + r2.acc < uOpts.reqAccuracy) continue;
+    if (r0.meter + r1.meter + r2.meter < uOpts.reqMeter) continue;
+    const p = r0.dmg[1] + r1.dmg[1] + r2.dmg[1];
+    const cr = 20 + r0.dmg[3] + r1.dmg[3] + r2.dmg[3];
+    if (p < uOpts.pierceTarget || cr < uOpts.crTarget) continue;
+    const tot = r0.dmg.map((v, i) => v + r1.dmg[i] + r2.dmg[i]);
+    bestUtilDmg = Math.max(bestUtilDmg, damage(tot, uOpts));
+  }
+  const uRes = solve(uMoves, null, uOpts);
+  assert.ok(uRes && uRes.feasible);
+  equalDamage(uRes.damage, bestUtilDmg);
+});
+
+test('allowOverflow: false retake does not Pareto-prune smaller rolls needed to fit cap', () => {
+  const moves = [
+    { pts: [3, 0, 2], cur: [1, 0, 2], locks: [true, false, true] },
+    { pts: [1, 0, 4], cur: [3, 10, 8], locks: [true, true, false] },
+  ];
+  const guest = { pts: [3, 2, 2], cur: [5, 6, 9], locks: [false, false, true] };
+  const opts = {
+    objective: 'attack', mode: 'retake', costMetric: 'slots', keepGuest: false,
+    allowOverflow: false, tree: true, baseAtk: 10_000, enemyDef: 50,
+    pierceTarget: 12, crTarget: 32, useEB: true, requireRetakeTargets: true,
+  };
+  const expected = exhaustiveRetakeScores(moves, guest, opts, totals => {
+    const p = totals[1], cr = 20 + totals[3];
+    if (p < 9 || cr < 29 || p > 12 || cr > 32) return -Infinity;
+    return damage(totals, opts);
+  });
+  const res = solve(moves, guest, opts);
+  equalDamage(res.tiers[1].damage, expected[1]); // 8126.14656 vs buggy 585cd52's 7577.472
 });

@@ -6,7 +6,6 @@
 @media(max-width:768px), (max-width:950px) and (max-height:540px) and (pointer:coarse){
   .home-page.mobile-screen > .wrap > main{display:flex;flex:1;flex-direction:column;min-height:0}
   .mobile-screen .mobile-only{display:block}
-  .mobile-screen .mobile-inactive{display:none!important}
   .mobile-screen .wide-label{display:none}
 
   .mobile-screen .mobile-tabs{
