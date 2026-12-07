@@ -122,4 +122,6 @@ test('card panel adds the full-tree special cooldown base once', () => {
   const row = card => card.rows.flat().find(item => item.label === '特别招式冷却时间').value;
   assert.equal(row(withTree), -24);
   assert.equal(row(withoutTree), -9);
+  assert.equal(withTree.meta.spBase, -15);
+  assert.equal(withoutTree.meta.spBase, 0);
 });

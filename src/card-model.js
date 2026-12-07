@@ -43,6 +43,7 @@ function createExportCardModel({ STAT_IDS, GUARD, linePercent, critBase, cooldow
         baseAtk: Math.round(options.baseAtk),
         baseHp: Math.round(options.baseHp),
         defBase: options.tree ? 15 : 0,
+        spBase: cooldownBase(options.tree) ? -cooldownBase(options.tree) : 0,
         crBase: cr,
         cdBase: cd,
       },

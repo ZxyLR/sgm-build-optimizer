@@ -775,8 +775,12 @@ function render(r, c) {
     ['准度', r.accuracyPct, c.reqAccuracy],
     ['充条率', r.meterPct, c.reqMeter],
   ];
+  const specialBase = solverEngine.cooldownBase(c.tree);
   for (const [label, value, target] of utilityBars) {
-    if (target > 0 || value > 0) {
+    // The full-tree special cooldown is a base stat like +50% ATK; only show it
+    // when the user asked for a target or actually allocated extra cooldown.
+    const changed = label === '特招冷却' ? value > specialBase + .001 : value > 0;
+    if (target > 0 || changed) {
       bars.push({
         k: target > 0 ? `${label}（目标 ≥${fmt1(target)}%）` : label,
         v: value, cap: null, color: 'var(--ink3)',
@@ -2289,7 +2293,10 @@ function buildCustomChart() {
   const movesMeta = MOVE_DEFS.filter(d => !d.guest || $('#guestOn').checked).map(d => ({ label: d.label, guest: !!d.guest }));
   const r = objective === 'defense'
     ? { plan, guest, feasible: true, baseDef, finalHp, ehp, defRaw, defPct, hpPct, critResPct, resRaw, resPct, accRaw, accPct, effectiveDef, effectiveCR: effectiveCRDef }
-    : { plan, guest, feasible: true, damage, atkPct, piercePct, cdPct, crPct, effectiveCR, effectivePierce, effectiveDef: effectiveDefAtk, ebPct, finalAtk: baseAtk * atkMult };
+    : { plan, guest, feasible: true, damage, atkPct, piercePct, cdPct, crPct, effectiveCR, effectivePierce,
+        effectiveDef: effectiveDefAtk, ebPct, finalAtk: baseAtk * atkMult,
+        cooldownPct: solverEngine.cooldownBase(tree) + gear[5], tagCooldownPct: gear[13],
+        meterPct: gear[6], accuracyPct: gear[7] };
   const c = {
     objective, tree, noCritTree, baseAtk, baseHp, mode: 'custom', variant: curVariant.cn,
     moves: movesMeta, enemyDef, crTarget, pierceTarget, precision, deadeye, deathMark,
