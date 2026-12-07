@@ -191,7 +191,7 @@
     '招式词条': 'Move Stats',
     '采用「初始值 + 强化点数 × 每点数值」。普通招式的攻击、生命%和暴击抗性起始 6%，其余百分比词条起始 3%，每点 +3%。支援嘉宾起始 2%，每点 +2%。': 'Each stat uses "base value + points × per-point value". For regular moves, ATK, HP%, and Crit Resistance start at 6%; other percentage stats start at 3% and gain +3% per point. Guest stats start at 2% and gain +2% per point.',
     '伤害模型': 'Damage Model',
-    '以 100% 招式倍率为基准。局内 ATK% 与招式 ATK% 相加，激怒按输出乘区计算。克制时计入 20% 基础元素增益及招式加成。穿透按比例削减对手防御，不是 1:1 抵扣：50% 穿透只能把 50% 防御压到 25%。': 'Uses a 100% move scaling baseline. In-battle ATK% adds to move ATK%. Enrage is a separate damage multiplier. Elemental advantage adds 20% base Element Bonus plus move bonuses. Piercing reduces enemy Defense proportionally, not 1:1: 50% Piercing turns 50% Defense into 25%.',
+    '以 100% 招式倍率为基准。局内 ATK% 与招式 ATK% 相加，激怒按输出乘区计算。克制时计入 20% 基础元素增益及招式加成。穿透按比例削减对手防御，不是 1:1 抵扣：50% 穿透只能把 50% 防御压到 25%；有效穿透上限 50%，面板超出部分不计伤害。': 'Uses a 100% move scaling baseline. In-battle ATK% adds to move ATK%. Enrage is a separate damage multiplier. Elemental advantage adds 20% base Element Bonus plus move bonuses. Piercing reduces enemy Defense proportionally, not 1:1: 50% Piercing turns 50% Defense into 25%. Effective Piercing is capped at 50%; panel values above the cap add no damage.',
     '槽位约束': 'Slot Rules',
     '每个招式使用三种不同词条；锁定词条后，该槽位的词条与点数固定不变。': 'Each move uses three different stats. Locking a stat fixes that slot\'s stat and points.',
     '数据来源': 'Data Source',
@@ -219,6 +219,8 @@
     '严格达成暴击率': 'Enforce Crit Rate',
     '（有效方案的面板暴击率必须达到目标）': '(valid builds must reach the target panel Crit Rate)',
     '穿透目标': 'Piercing Target',
+    '穿透 Piercing（有效）': 'Piercing (effective)',
+    '穿透有效上限 50%，面板超出部分不计伤害。': 'Effective Piercing is capped at 50%; any panel value above that does not add damage.',
     '额外属性要求': 'Extra Stat Targets',
     '（至少）': '(minimum)',
     '填 0 表示不限。至少达到这些数值，再最大化输出；三项同时填写会多花一点计算时间。': 'Set 0 for no minimum. The solver meets these values first, then maximizes damage; filling all three takes a little longer.',
@@ -626,8 +628,8 @@
       const tail = (m[3] || '').replace('· 超限', ' · Over limit').replace(/· 补入 (\d+) 招/, ' · +$1 moves');
       return `${m[1]} / 5 Moves · BB3 ${m[2]} / 1${tail}`;
     }
-    if ((m = core.match(/^有效穿透\s*([\d.]+)%\s*·\s*有效暴击率\s*([\d.]+)%\s*·\s*(允许溢出（优先满值）|严格不溢出)$/))) {
-      return `Effective Piercing ${m[1]}% · Effective Crit Rate ${m[2]}% · ${m[3] === '严格不溢出' ? 'Strict no overflow' : 'Allow overflow'}`;
+    if ((m = core.match(/^有效穿透\s*([\d.]+)%\s*(?:（面板\s*([\d.]+)%）)?\s*·\s*有效暴击率\s*([\d.]+)%\s*·\s*(允许溢出（优先满值）|严格不溢出)$/))) {
+      return `Effective Piercing ${m[1]}%${m[2] ? ` (Panel ${m[2]}%)` : ''} · Effective Crit Rate ${m[3]}% · ${m[4] === '严格不溢出' ? 'Strict no overflow' : 'Allow overflow'}`;
     }
     if ((m = core.match(/^BB3\s*(\d+)\s*\/\s*1(.*)$/))) return `BB3 ${m[1]} / 1${m[2] ? m[2].replace('· 超限', ' · Over limit') : ''}`;
     if ((m = core.match(/^补入\s*(\d+)\s*招$/))) return `+${m[1]} moves`;
@@ -694,6 +696,9 @@
     if ((m = core.match(/^(特招冷却|准度|充条率)（目标 ≥([\d.]+)%）$/))) {
       const label = { '特招冷却': 'Special Cooldown', '准度': 'Accuracy', '充条率': 'Meter Gain' }[m[1]];
       return `${label} (target ≥${m[2]}%)`;
+    }
+    if ((m = core.match(/^有效穿透 ([\d.]+)%，低于 ([\d.]+)% 的目标。$/))) {
+      return `Effective Piercing ${m[1]}% is below the ${m[2]}% target.`;
     }
     if ((m = core.match(/^(特招冷却|准度|充条率) ([\d.]+)%，低于额外要求 ([\d.]+)%。$/))) {
       const label = { '特招冷却': 'Special Cooldown', '准度': 'Accuracy', '充条率': 'Meter Gain' }[m[1]];

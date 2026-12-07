@@ -9,6 +9,7 @@ function createSolverEngine() {
   // five dimensions at 0..4; the extra slots stay zero.
   const MODELED_STATS = 8;
   const DAMAGE_STATS = 5;
+  const PIERCE_CAP = 50;
   const EPSILON = 1e-7;
 
   function linePercent(stat, points, guest) {
@@ -16,6 +17,10 @@ function createSolverEngine() {
     const startsAtSix = stat === STAT.ATK || stat === GUARD.HP || stat === GUARD.CR_RES;
     return 3 * (points + 1) + (startsAtSix ? 3 : 0);
   }
+
+  // Only the first 50 points of Piercing affect damage. Keep a raw overcap
+  // tie-breaker so equal-damage plans prefer not to waste stats above it.
+  const pierceWaste = points => Math.max(0, points - PIERCE_CAP);
 
   function critBase(tree, noCritTree) {
     return tree && !noCritTree ? [20, 35] : [5, 20];
@@ -258,7 +263,7 @@ function createSolverEngine() {
       baseCD: baseCD + 100 - 100 / critScale,
       critScale, critCap: opt.precision ? 100 : Math.min(100, critTarget),
       baseEB: opt.useEB ? 20 : 0, combatAtk: opt.combatAtk || 0, enemyDef,
-      pierceCap: enemyDef > 0 ? Math.min(opt.pierceTarget, 100) : 0,
+      pierceCap: enemyDef > 0 ? Math.min(opt.pierceTarget, PIERCE_CAP) : 0,
     };
     const allowOverflow = opt.allowOverflow;
     const noOverflow = allowOverflow === false;
@@ -461,7 +466,8 @@ function createSolverEngine() {
       const [needDef, needP, , needCR, needAcc] = need;
       const [needQ, needM, needR] = [need[5] || 0, need[6] || 0, need[7] || 0];
       const [limA, limP, , limCR, limE] = limits;
-      let best = meets(seed, need, limits) && seed.cost <= maxCost ? seed : null;
+      let best = meets(seed, need, limits) && seed.cost <= maxCost
+        ? { ...seed, waste: pierceWaste(seed.totals[1]) } : null;
       const memo = order.map(() => new Map());
       const bandLo = new Int32Array(64), bandHi = new Int32Array(64);
       const aCap = limA < Infinity ? Math.min(maxA, Math.max(aKeyCap, Math.ceil(limA))) : aKeyCap;
@@ -474,9 +480,19 @@ function createSolverEngine() {
       const numericKeys = !utilityActive && Number.isSafeInteger((aCap + 1) * (pCap + 1) * (crKeyCap + 1) * (eCap + 1));
       const CostTable = suffix[0].max[2] <= 0x7fffffff ? Int32Array : Float64Array;
 
-      function competitive(value, minCost) {
-        return !best || value > best.value + EPSILON ||
-          (minCost < best.cost && value >= best.value - EPSILON);
+      function competitive(value, minCost, waste = null) {
+        if (!best) return true;
+        if (value > best.value + EPSILON) return true;
+        if (value < best.value - EPSILON) {
+          return minCost < best.cost && value >= best.value - EPSILON;
+        }
+        if (minCost < best.cost - EPSILON) return true;
+        if (minCost > best.cost + EPSILON) return false;
+        if (waste != null) {
+          if (waste < (best.waste || 0) - EPSILON) return true;
+          if (waste > (best.waste || 0) + EPSILON) return false;
+        }
+        return false;
       }
 
       function canBeat(i, a, p, d, c, e, q, m, r, minCost, bounds) {
@@ -485,7 +501,8 @@ function createSolverEngine() {
         if (q + max[5] < needQ || m + max[6] < needM || r + max[7] < needR) return false;
         if (a + min[0] > limA || p + min[1] > limP || c + min[3] > limCR || e + min[4] > limE) return false;
         if (!best) return true;
-        if (!competitive(valueOf(a + max[0], p + max[1], d + max[2], c + max[3], e + max[4]), minCost)) return false;
+        if (!competitive(valueOf(a + max[0], p + max[1], d + max[2], c + max[3], e + max[4]), minCost,
+          pierceWaste(p + min[1]))) return false;
         // Utility targets already change the feasible region enough; the fine
         // damage balance bound is expensive and adds little pruning here.
         if (utilityActive) return true;
@@ -556,8 +573,9 @@ function createSolverEngine() {
           if (p < needP || c < needCR || a < needDef || e < needAcc ||
               q < needQ || m < needM || r < needR) return;
           const value = valueOf(a, p, d, c, e);
-          if (competitive(value, usedCost)) {
-            best = { value, totals: [a, p, d, c, e, q, m, r], configs: path.slice(), cost: usedCost };
+          if (competitive(value, usedCost, pierceWaste(p))) {
+            best = { value, totals: [a, p, d, c, e, q, m, r], configs: path.slice(), cost: usedCost,
+              waste: pierceWaste(p) };
           }
           return;
         }
@@ -601,9 +619,10 @@ function createSolverEngine() {
             if (fa > limA || fp > limP || fc > limCR || fe > limE) continue;
             const value = valueOf(fa, fp, fd, fc, fe);
             const totalCost = usedCost + cfg.cost;
-            if (competitive(value, totalCost)) {
+            if (competitive(value, totalCost, pierceWaste(fp))) {
               path[i] = cfg;
-              best = { value, totals: [fa, fp, fd, fc, fe, fq, fm, fr], configs: path.slice(), cost: totalCost };
+              best = { value, totals: [fa, fp, fd, fc, fe, fq, fm, fr], configs: path.slice(), cost: totalCost,
+                waste: pierceWaste(fp) };
             }
           }
           return;
@@ -737,8 +756,8 @@ function createSolverEngine() {
         damage: opt.baseAtk * enrageMult * result.value / 1e6,
         atkPct, piercePct, cdPct: baseCD + cd, crPct: baseCR + cr,
         effectiveCR: Math.min(ctx.critCap, ctx.baseCR + cr),
-        effectivePierce: Math.min(ctx.pierceCap, piercePct),
-        effectiveDef: ctx.enemyDef * (1 - Math.min(ctx.pierceCap, piercePct) / 100),
+        effectivePierce: Math.min(PIERCE_CAP, ctx.pierceCap, piercePct),
+        effectiveDef: ctx.enemyDef * (1 - Math.min(PIERCE_CAP, ctx.pierceCap, piercePct) / 100),
         ebPct: opt.useEB ? ctx.baseEB + eb : 0,
         cooldownPct, meterPct, accuracyPct,
         ...kit, finalAtk: opt.baseAtk * atkMult,

@@ -754,11 +754,11 @@ function render(r, c) {
     return;
   }
 
-  const pieCapUsed = c.deadeye ? 0 : Math.min(c.pierceTarget, 100);
+  const pieCapUsed = c.deadeye ? 0 : Math.min(c.pierceTarget, 50);
   const crCapUsed = c.precision ? 0 : Math.min(c.crTarget, 100);
   const bars = [
     { k: '攻击 ATK%', v: r.atkPct, cap: null, color: 'var(--atk)' },
-    { k: '穿透 Piercing', v: r.piercePct, cap: pieCapUsed > 0 ? pieCapUsed : 0, color: 'var(--pie)' },
+    { k: '穿透 Piercing（有效）', v: r.effectivePierce, cap: pieCapUsed > 0 ? pieCapUsed : 0, color: 'var(--pie)' },
     { k: '暴击伤害 Crit DMG', v: r.cdPct, cap: null, color: 'var(--cd)' },
     { k: '暴击率 Crit Rate', v: r.crPct, cap: crCapUsed > 0 ? crCapUsed : 0, color: 'var(--cr)' },
   ];
@@ -787,8 +787,8 @@ function render(r, c) {
   }
   const crTolerance = (c.crStrict || c.allowOverflow) ? .001 : 3.001;
   const pieTolerance = c.allowOverflow ? .001 : 3.001;
-  if (pieCapUsed > 0 && r.piercePct < pieCapUsed - pieTolerance) {
-    warns.push(`面板穿透 ${fmt1(r.piercePct)}%，低于 ${fmt1(pieCapUsed)}% 的目标。`);
+  if (pieCapUsed > 0 && r.effectivePierce < pieCapUsed - pieTolerance) {
+    warns.push(`有效穿透 ${fmt1(r.effectivePierce)}%，低于 ${fmt1(pieCapUsed)}% 的目标。`);
   }
   if (!c.precision && c.crTarget > 0 && r.crPct < c.crTarget - crTolerance) {
     warns.push(`面板暴击率 ${fmt1(r.crPct)}%，低于 ${fmt1(c.crTarget)}% 的目标。`);
@@ -813,7 +813,7 @@ function render(r, c) {
       c.reqMeter > 0 ? `充条率 ≥${fmt1(c.reqMeter)}%` : ''].filter(Boolean).join(' · '),
   ];
   $('#noteBox').textContent = [
-    c.deadeye ? `死亡之眼 · 对手有效防御 ${fmt1(r.effectiveDef)}%` : `有效穿透 ${fmt1(r.effectivePierce)}%`,
+    c.deadeye ? `死亡之眼 · 对手有效防御 ${fmt1(r.effectiveDef)}%` : `有效穿透 ${fmt1(r.effectivePierce)}%${r.piercePct > r.effectivePierce + .001 ? `（面板 ${fmt1(r.piercePct)}%）` : ''}`,
     `${c.precision ? '精准 · ' : ''}有效暴击率 ${fmt1(r.effectiveCR)}%`,
     c.deathMark ? '死亡标记 · 暴击伤害 ×1.5' : '',
     c.useEB ? `元素增益 ${fmt1(r.ebPct)}%（含基础 20%）` : '',

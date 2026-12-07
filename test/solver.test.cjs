@@ -127,7 +127,7 @@ function assertRetakeTiers(tiers, best, field) {
   });
 }
 
-test('fixed mode finds the optimum when 51% piercing is needed to reach the 50% cap', () => {
+test('fixed mode finds the optimum when 51% panel piercing is needed to reach the 50% effective cap', () => {
   const moves = [
     { pts: [4, 7, 3], locks: [5, null, null] },
     { pts: [4, 5, 2], locks: [5, null, null] },
@@ -399,4 +399,21 @@ test('attack mode can require special cooldown, accuracy and meter gain', () => 
   const free = solve(moves, null, base);
   assert.ok(free);
   assert.ok(constrained.damage < free.damage, 'utility requirements should cost some damage');
+});
+
+test('piercing effectiveness is hard-capped at 50% even with a custom target', () => {
+  const moves = [
+    { pts: [4, 7, 3], locks: [5, null, null] },
+    { pts: [4, 5, 2], locks: [5, null, null] },
+    { pts: [6, 5, 6], locks: [null, 5, null] },
+    { pts: [0, 3, 6], locks: [5, null, null] },
+    { pts: [0, 7, 6], locks: [null, 5, null] },
+  ];
+  const capped = solve(moves, null, { ...attack, pierceTarget: 50 });
+  const custom = solve(moves, null, { ...attack, pierceTarget: 100 });
+  assert.ok(capped && custom);
+  assert.ok(capped.effectivePierce <= 50, `expected effective pierce <= 50, got ${capped.effectivePierce}`);
+  assert.equal(custom.effectivePierce, 50);
+  assert.equal(custom.effectiveDef, 25);
+  assert.equal(custom.damage, capped.damage);
 });
