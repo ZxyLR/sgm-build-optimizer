@@ -464,7 +464,7 @@ function run() {
   $('#planStatus').textContent = '';
   const started = performance.now();
   const hasUtility = c.reqCooldown > 0 || c.reqAccuracy > 0 || c.reqMeter > 0;
-  if (hasUtility) status.textContent = '正在搜索满足额外属性要求的方案，可能需要十几秒…';
+  if (hasUtility) status.textContent = '正在搜索满足额外属性要求的方案，请稍候…';
   const progressTimer = setInterval(() => {
     if (!btn.disabled) return;
     const seconds = Math.floor((performance.now() - started) / 1000);
