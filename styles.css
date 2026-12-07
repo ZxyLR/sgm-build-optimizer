@@ -722,3 +722,56 @@ dialog[open]::backdrop{animation:n-fade 200ms ease-out both}
     scroll-behavior:auto!important;
   }
 }
+
+/* Optimizer workspace: a single alignment rail from the header to the cards. */
+.home-page > .wrap{max-width:1160px}
+.home-page #optimizerView{max-width:none}
+.home-page .ui-glyph{
+  display:block;flex:none;width:1.1rem;height:1.1rem;fill:none;stroke:currentColor;
+  stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;
+}
+.var-search-box > .ui-glyph{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--n-ink-2);pointer-events:none}
+.home-page #varSearch{padding-left:38px}
+.home-page .work-panel h2{color:var(--n-ink);line-height:1.3}
+.home-page #movesPanel .moves-head h2{margin:0}
+.home-page :is(.head-tools,.site-nav) svg{display:block}
+.home-page :is(.row,.row3,.row4) > div:has(> label.f){display:flex;flex-direction:column;min-width:0}
+.home-page :is(.row,.row3,.row4) > div > label.f{flex:1}
+.home-page :is(.seg,.loadout-groups,.mv-head) button{font-family:inherit}
+.home-page .var-hits button > *{min-width:0}
+.home-page #sourceHint,.home-page #pointsHint{line-height:1.55}
+.home-page .extra-requirements{margin-top:14px}
+.home-page .extra-requirements .note{font-size:12px;line-height:1.5}
+.home-page .intro-list{gap:7px}
+.home-page .intro-list li{align-items:start}
+.home-page .intro-list strong{font-size:14px}
+.home-page .intro-list span{font-size:13px}
+.home-page .intro-foot .note{font-size:12px}
+.home-page .help-btn{color:var(--n-ink-2);border-color:currentColor}
+.home-page .help-btn:hover{color:var(--n-ink);border-color:var(--n-glow)}
+/* Make desktop move rows readable in both languages: no clipped type badges,
+   and much more room for long official names than the old two-tile grid. */
+@media(min-width:769px){
+  .home-page:not(.mobile-screen) .work-panel h2{font-size:17px;font-weight:680;letter-spacing:-.01em}
+  .home-page:not(.mobile-screen) #movesPanel{container-type:inline-size}
+  .home-page:not(.mobile-screen) #movesBox{grid-template-columns:minmax(0,1fr);gap:7px}
+  .home-page:not(.mobile-screen) #movesBox .mv{
+    grid-template-columns:46px minmax(0,1fr);grid-template-rows:auto auto auto;
+    padding:10px 12px;gap:3px 10px;border-radius:14px;
+  }
+  .home-page:not(.mobile-screen) #movesBox .mv-frame-btn{width:46px;height:46px}
+  .home-page:not(.mobile-screen) #movesBox .mv-type-pill{max-width:15ch}
+  .home-page:not(.mobile-screen) #movesBox .mv-pts-sum{flex:none}
+  .home-page:not(.mobile-screen) #movesBox .mv > .pts{grid-column:1/-1;margin:5px 0 0}
+  .home-page:not(.mobile-screen) #movesBox .mv > .pts :is(input,select){min-height:36px}
+  .home-page:not(.mobile-screen) #workflowActions .calcbtn{margin:0}
+  .home-page:not(.mobile-screen) #out{margin-top:0}
+}
+@container (min-width:445px){
+  .home-page:not(.mobile-screen) #movesBox:not(.retake-mode):not(.custom-mode) .mv{
+    grid-template: auto auto / 46px minmax(0,1fr) clamp(124px,30%,180px);
+  }
+  .home-page:not(.mobile-screen) #movesBox:not(.retake-mode):not(.custom-mode) .mv > .pts{
+    grid-area:1/3/3/4;gap:4px;margin:0;
+  }
+}

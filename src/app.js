@@ -240,7 +240,11 @@ function buildMoves() {
       renderMoveLoadouts();
       syncPlanMoveLabels();
     });
-    el.addEventListener('input', upd);
+    // A native select emits input before change. Keep the previous stat until
+    // the change handler has used it to swap an occupied, unlocked slot.
+    el.addEventListener('input', event => {
+      if (!event.target.matches('.cur')) upd();
+    });
     el.addEventListener('change', upd);
     upd();
     bindMoveEditor(el);
@@ -332,7 +336,10 @@ function selectPlanMode(mode) {
   }
   const topMode = mode === 'custom' ? 'custom' : 'fixed';
   const actual = topMode === 'custom' ? 'custom' : planSource === 'existing' ? 'retake' : 'fixed';
-  if (planMode !== actual) $('#status').textContent = '';
+  if (planMode !== actual) {
+    stopRun?.();
+    $('#status').textContent = '';
+  }
   planMode = actual;
   document.body.dataset.planMode = actual;
   const retake = actual === 'retake';
@@ -489,13 +496,16 @@ let lastRetake = null;
 let lastPlan = '';
 let lastChart = null;
 let stopRun = null;
-function invalidateResult() {
+function invalidateResult(validationMessage) {
   stopRun?.();
   const out = $('#out');
-  if (!lastPlan || out.classList.contains('stale')) return;
+  if (!lastPlan) return;
+  if (out.classList.contains('stale') && !validationMessage) return;
   out.classList.add('stale');
-  $('#outTag').textContent = '参数已更新，请重新计算';
-  $('#resultNotice').textContent = '参数已更新，请重新计算。';
+  $('#outTag').textContent = validationMessage
+    ? SGM_I18N.t('输入有误，预览未更新', 'Invalid input · preview not updated')
+    : '参数已更新，请重新计算';
+  $('#resultNotice').textContent = validationMessage || '参数已更新，请重新计算。';
   $('#copyPlan').disabled = true;
   $('#fineTunePlan').disabled = true;
   $('#fineTunePlan').classList.add('hidden');
@@ -785,7 +795,7 @@ function render(r, c) {
   lastChart = { r, c, variant: curVariant };
   $('#ladder').inert = false;
   const retake = c.mode === 'retake';
-  $('#fineTunePlan').classList.toggle('hidden', retake);
+  $('#fineTunePlan').classList.toggle('hidden', retake || c.mode === 'custom');
   const defense = c.objective === 'defense';
   $('#primaryResultLabel').textContent = defense ? '最终生命 HP' : '局内攻击 ATK';
   $('#scoreResultLabel').textContent = defense ? '有效生命值 EHP' : '期望伤害 / 次';
@@ -1458,6 +1468,9 @@ function setupMobileWorkspace() {
     });
     dlg.addEventListener('close', () => {
       if (dlg.contains(document.activeElement)) document.activeElement.blur();
+      // If a focused input deferred a breakpoint change, finish moving the
+      // controls now; the media query won't fire again just because we closed.
+      adapt();
     });
   });
   $('#mobileCustomExport').addEventListener('click', () => openExportDialog(true));
@@ -2294,9 +2307,10 @@ function buildCustomChart() {
     const def = MOVE_DEFS[i];
     const el = moveEls[i];
     if (def.guest && !$('#guestOn').checked) continue;
-    const pts = [...el.querySelectorAll('.pt')].map(input => +input.value);
+    const points = [...el.querySelectorAll('.pt')];
+    const pts = points.map(input => +input.value);
     const cur = statValues(el, '.cur');
-    if (pts.some(v => !Number.isSafeInteger(v) || v < 0)) {
+    if (points.some(input => !input.validity.valid) || pts.some(v => !Number.isSafeInteger(v) || v < 0)) {
       throw new Error(`${def.label}的点数须为非负整数。`);
     }
     if (def.guest && pts.reduce((a, b) => a + b, 0) > 19) {
@@ -2817,6 +2831,7 @@ function updateCustomLivePreview() {
     }
     $('#out').classList.remove('hidden', 'stale');
     $('#retakeResults').classList.add('hidden');
+    lastRetake = null;
     render(chart.r, chart.c);
     $('#outTitle').textContent = '自定义面板预览';
     $('#outTag').textContent = '实时汇总';
@@ -2824,6 +2839,7 @@ function updateCustomLivePreview() {
     $('#exportPng').disabled = false;
     lastChart = chart;
   } catch (error) {
+    invalidateResult(error.message);
     if ($('#customStatus')) {
       $('#customStatus').style.color = 'var(--warn)';
       $('#customStatus').textContent = error.message;

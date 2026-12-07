@@ -301,3 +301,35 @@
     #movesPanel #movesBox{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:6px}
   }
 }
+
+/* Thumb targets and stable icon / text baselines within the compact workspace. */
+@media(max-width:768px), (max-width:950px) and (max-height:540px) and (pointer:coarse){
+  #workflowActions > :is(#openSettings,#openPresets),.points-heading #openResults{
+    display:inline-flex;align-items:center;justify-content:center;gap:5px;line-height:1.2;
+  }
+  #workflowActions > .action .ui-glyph,.points-heading #openResults .ui-glyph{
+    width:15px;height:15px;color:inherit;
+  }
+  #workflowActions :is(#openSettings,#openPresets,.calcbtn,#cancelCalc){min-height:44px}
+  #movesPanel .points-heading h2{color:var(--n-ink);font-weight:650;font-size:13px}
+  #movesPanel #openResults{min-height:36px}
+  #movesBox .mv > .mv-frame-btn{width:44px;height:44px}
+  #movesBox .mv{grid-template-columns:44px minmax(44px,auto) minmax(0,1fr);row-gap:4px}
+  #movesBox:is(.retake-mode,.custom-mode) .mv{grid-template-columns:44px minmax(44px,auto) minmax(0,1fr) 44px}
+  #movesBox .mv > .mv-skill .mv-pick{min-height:40px;font-size:16px !important;line-height:1.25}
+  #movesBox .mv > .pts .pt,#movesBox .move-edit{min-height:40px}
+  .home-page .mobile-tabs button,.home-page .sheet-head .action{min-height:40px}
+  .home-page .site-nav a{line-height:1.2}
+  .home-page .site-nav a > svg{width:19px;height:19px;flex-shrink:0}
+  .home-page .compact-head .help-btn{position:relative;width:22px;height:22px}
+  .home-page .compact-head .help-btn::after{content:"";position:absolute;inset:-6px;border-radius:50%}
+  .home-page #resultsSheet .chip{align-items:flex-start}
+  .home-page #resultsSheet .chip i{margin-top:.32em}
+  .home-page .compact-head #themeBtn::before{
+    content:"";display:block;width:18px;height:18px;background:currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.7 14.2A9 9 0 0 1 9.8 3.3 9 9 0 1 0 20.7 14.2Z' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+  }
+  .home-page .compact-head #themeBtn[aria-pressed="true"]::before{
+    mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5'/%3E%3C/svg%3E");
+  }
+}
