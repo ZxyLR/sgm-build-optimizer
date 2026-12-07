@@ -278,7 +278,7 @@ function createSolverEngine() {
     const defMatters = rawDefTarget > 0 || guard.enemyPierce < 100;
     const resMatters = rawResTarget > 0;
     const accMatters = rawAccTarget > 0;
-    const critResMatters = guard.enemyCR > 0 && guard.enemyCD > 0;
+    const critResMatters = !opt.noCritRes && guard.enemyCR > 0 && guard.enemyCD > 0;
     const active = defense ? [defMatters, critResMatters, true, resMatters, accMatters]
       : [true, ctx.pierceCap > 0, ctx.critCap > 0, critTarget > 0, !!opt.useEB,
           reqCooldown > 0, reqMeter > 0, reqAccuracy > 0];

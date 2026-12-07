@@ -240,6 +240,8 @@
     '对手暴伤 %': 'Enemy Crit Damage %',
     '最低 Debuff 抗性 %': 'Min. Debuff Resistance %',
     '加入准度目标': 'Add Accuracy Target',
+    '不要暴击抗性': 'No Crit Resistance',
+    '勾选后不分配暴击抗性词条，但对手暴击仍会照常计算。': 'When checked, no Crit Resistance rolls are allocated; enemy crits still apply.',
     '最低准度 %': 'Min. Accuracy %',
     '最低目标填 0 时由求解器按 EHP 分配。Debuff 抗性和准度用于达标筛选。': 'A minimum of 0 lets the solver allocate by EHP. Debuff Resistance and Accuracy are used for target filtering.',
     '计算最优分配': 'Calculate Best Build',
@@ -675,10 +677,10 @@
     if ((m = core.match(/^放开配装目标后，模型期望伤害可提升 ([\d.]+)%。$/))) return `Relaxing the build targets could raise expected damage by ${m[1]}%.`;
     if ((m = core.match(/^放开最低词条目标后，EHP 可再提升 ([\d.]+)%。$/))) return `Relaxing the minimum stat targets could raise EHP by ${m[1]}%.`;
     if ((m = core.match(/^对手穿透 ([\d.]+)% · 暴击率 ([\d.]+)% · 暴伤 ([\d.]+)%$/))) return `Enemy Piercing ${m[1]}% · Crit Rate ${m[2]}% · Crit Damage ${m[3]}%`;
-    if ((m = core.match(/^最低 Debuff 抗性 ([\d.]+)%(?: · 准度 ([\d.]+)%)?$/))) return `Min. Debuff Resistance ${m[1]}%${m[2] ? ` · Accuracy ${m[2]}%` : ''}`;
+    if ((m = core.match(/^最低 Debuff 抗性 ([\d.]+)%(?: · 准度 ([\d.]+)%)?(?: · 不要暴击抗性)?$/))) return `Min. Debuff Resistance ${m[1]}%${m[2] ? ` · Accuracy ${m[2]}%` : ''}${core.includes('不要暴击抗性') ? ' · No Crit Resistance' : ''}`;
     if ((m = core.match(/^最终生命 ([\d,]+) · EHP ([\d,]+)$/))) return `Final HP ${m[1]} · EHP ${m[2]}`;
     if ((m = core.match(/^局内 ATK ([\d,]+) · 期望伤害 ([\d,]+) \/ 次$/))) return `In-Battle ATK ${m[1]} · Expected Damage ${m[2]} / hit`;
-    if ((m = core.match(/^有效防御 ([\d.]+)% · 对手有效暴击率 ([\d.]+)% · 技能树防御 ([\d.]+)% · (严格不溢出|允许溢出（优先满值）)$/))) return `Effective Defense ${m[1]}% · Enemy Effective Crit Rate ${m[2]}% · Skill Tree Defense ${m[3]}% · ${m[4] === '严格不溢出' ? 'Strict no overflow' : 'Allow overflow'}`;
+    if ((m = core.match(/^有效防御 ([\d.]+)% · 对手有效暴击率 ([\d.]+)% · 技能树防御 ([\d.]+)% · (严格不溢出|允许溢出（优先满值）)(?: · 不堆暴击抗性)?$/))) return `Effective Defense ${m[1]}% · Enemy Effective Crit Rate ${m[2]}% · Skill Tree Defense ${m[3]}% · ${m[4] === '严格不溢出' ? 'Strict no overflow' : 'Allow overflow'}${core.includes('不堆暴击抗性') ? ' · No Crit Resistance' : ''}`;
     if ((m = core.match(/^锁定词条（(\d+)）$/))) return `Lock Stats (${m[1]})`;
     if ((m = core.match(/^已存方案（(\d+)）$/))) return `Saved Builds (${m[1]})`;
     if ((m = core.match(/^缩略预览 · (高清版|超清版)$/))) return `Preview · ${m[1] === '高清版' ? 'HD' : 'UHD'}`;

@@ -417,3 +417,19 @@ test('piercing effectiveness is hard-capped at 50% even with a custom target', (
   assert.equal(custom.effectiveDef, 25);
   assert.equal(custom.damage, capped.damage);
 });
+
+test('defense mode can opt out of crit resistance allocation', () => {
+  const moves = Array.from({ length: 5 }, () => ({ pts: [7, 5, 2], locks: [null, null, null] }));
+  const base = {
+    objective: 'defense', mode: 'fixed', tree: true, baseAtk: 10_000, baseHp: 50_000,
+    enemyPierce: 50, enemyCR: 100, enemyCD: 110, defTarget: 0, resTarget: 0,
+    useAccuracy: false, allowOverflow: true,
+  };
+  const withRes = solve(moves, null, base);
+  const noRes = solve(moves, null, { ...base, noCritRes: true });
+  assert.ok(withRes && noRes);
+  assert.ok(withRes.critResPct > 0);
+  assert.equal(noRes.critResPct, 0);
+  assert.equal(noRes.effectiveCR, 100);
+  assert.ok(noRes.ehp < withRes.ehp);
+});

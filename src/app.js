@@ -387,6 +387,7 @@ function collect() {
   if (!Number.isSafeInteger(maximumTotal)) throw new Error('招式总点数超出了可精确计算的数值范围。');
   const defense = objective === 'defense';
   const useAccuracy = $('#useAccuracy').checked;
+  const noCritRes = $('#noCritRes').checked;
   const reqCooldown = Math.max(0, +$('#reqCooldown').value || 0);
   const reqAccuracy = Math.max(0, +$('#reqAccuracy').value || 0);
   const reqMeter = Math.max(0, +$('#reqMeter').value || 0);
@@ -405,6 +406,7 @@ function collect() {
     enemyDef, crTarget, pierceTarget, precision, deadeye, deathMark, moves, variant: curVariant.cn,
     enemyPierce: +$('#enemyPierce').value, enemyCR: +$('#enemyCR').value, enemyCD: +$('#enemyCD').value,
     defTarget: 0, resTarget: +$('#resTarget').value, useAccuracy, accTarget: +$('#accTarget').value,
+    noCritRes,
     useEB: $('#useEB').checked, mode: planMode, crStrict: $('#crStrict').checked, allowOverflow: $('#allowOverflow').checked,
     costMetric: $('#costMetric').value, keepGuest: $('#keepGuest').checked,
     requireRetakeTargets: defense || $('#requireRetakeTargets').checked,
@@ -846,8 +848,8 @@ function renderDefense(r, c, rows) {
   const bars = [
     { k: '生命 HP%', v: r.hpPct, color: STAT_COLOR[GUARD.HP] },
     { k: '面板防御 DEF', v: r.defPct, color: STAT_COLOR[GUARD.DEF] },
-    { k: '招式暴击抗性', v: r.critResPct, color: STAT_COLOR[GUARD.CR_RES] },
   ];
+  if (!c.noCritRes) bars.push({ k: '招式暴击抗性', v: r.critResPct, color: STAT_COLOR[GUARD.CR_RES] });
   if (c.resTarget || r.resPct) bars.push({ k: 'Debuff 抗性', v: r.resPct, color: STAT_COLOR[GUARD.RES] });
   if (c.useAccuracy || r.accPct) bars.push({ k: '准度', v: r.accPct, color: STAT_COLOR[GUARD.ACC] });
   renderBars(bars);
@@ -868,19 +870,19 @@ function renderDefense(r, c, rows) {
     warns.push(`放开最低词条目标后，EHP 可再提升 ${fmt1((r.unconstrained.ehp / r.ehp - 1) * 100)}%。`);
   }
   $('#warnBox').innerHTML = warns.map(w => `<div class="warn">${w}</div>`).join('');
-  $('#noteBox').textContent = `有效防御 ${fmt1(r.effectiveDef)}% · 对手有效暴击率 ${fmt1(r.effectiveCR)}% · 技能树防御 ${r.baseDef}% · ${c.allowOverflow === false ? '严格不溢出' : '允许溢出（优先满值）'}`;
+  $('#noteBox').textContent = `有效防御 ${fmt1(r.effectiveDef)}% · 对手有效暴击率 ${fmt1(r.effectiveCR)}% · 技能树防御 ${r.baseDef}% · ${c.allowOverflow === false ? '严格不溢出' : '允许溢出（优先满值）'}${c.noCritRes ? ' · 不堆暴击抗性' : ''}`;
   const cost = c.costMetric === 'steps' ? `最少重洗 ${r.cost} 步（含中转）` : `变动 ${r.cost} 处`;
   lastPlan = [
     `SGM 防御配装 · ${c.variant} · ${PLAN_NAMES[c.mode]}`,
     ...(c.mode === 'retake' ? [cost] : []),
     `对手穿透 ${fmt1(c.enemyPierce)}% · 暴击率 ${fmt1(c.enemyCR)}% · 暴伤 ${fmt1(c.enemyCD)}%`,
-    `最低 Debuff 抗性 ${fmt1(c.resTarget)}%${c.useAccuracy ? ` · 准度 ${fmt1(c.accTarget)}%` : ''}`,
+    `最低 Debuff 抗性 ${fmt1(c.resTarget)}%${c.useAccuracy ? ` · 准度 ${fmt1(c.accTarget)}%` : ''}${c.noCritRes ? ' · 不要暴击抗性' : ''}`,
     ...rows,
     `最终生命 ${fmt(r.finalHp)} · EHP ${fmt(r.ehp)}`,
   ].join('\n');
 }
 
-const DEFENSE_FIELDS = ['enemyPierce', 'enemyCR', 'enemyCD', 'resTarget', 'useAccuracy', 'accTarget'];
+const DEFENSE_FIELDS = ['enemyPierce', 'enemyCR', 'enemyCD', 'resTarget', 'useAccuracy', 'accTarget', 'noCritRes'];
 const ATTACK_EFFECT_FIELDS = ['precision', 'deadeye', 'deathMark'];
 const ATTACK_REQUIREMENT_FIELDS = ['reqCooldown', 'reqAccuracy', 'reqMeter'];
 const SHARE_FIELDS = [
@@ -2277,6 +2279,7 @@ function buildCustomChart() {
     objective, tree, noCritTree, baseAtk, baseHp, mode: 'custom', variant: curVariant.cn,
     moves: movesMeta, enemyDef, crTarget, pierceTarget, precision, deadeye, deathMark,
     enemyPierce, enemyCR, enemyCD, defTarget: 0, resTarget, useAccuracy, accTarget,
+    noCritRes: $('#noCritRes').checked,
     useEB, combatAtk, enrage, crStrict: $('#crStrict').checked, allowOverflow: $('#allowOverflow').checked,
   };
   return { custom: true, variant: curVariant, r, c };
@@ -2676,7 +2679,7 @@ function updateCustomLivePreview() {
 
 $('#movesBox')?.addEventListener('input', scheduleCustomLivePreview);
 $('#movesBox')?.addEventListener('change', scheduleCustomLivePreview);
-for (const sel of ['#tree', '#noCrit', '#precision', '#deadeye', '#deathMark', '#useEB', '#enemyDef', '#combatAtk', '#enrage', '#enemyPierce', '#enemyCR', '#enemyCD', '#resTarget', '#useAccuracy', '#accTarget', '#reqCooldown', '#reqAccuracy', '#reqMeter', '#allowOverflow']) {
+for (const sel of ['#tree', '#noCrit', '#precision', '#deadeye', '#deathMark', '#useEB', '#enemyDef', '#combatAtk', '#enrage', '#enemyPierce', '#enemyCR', '#enemyCD', '#resTarget', '#useAccuracy', '#noCritRes', '#accTarget', '#reqCooldown', '#reqAccuracy', '#reqMeter', '#allowOverflow']) {
   $(sel)?.addEventListener('input', scheduleCustomLivePreview);
   $(sel)?.addEventListener('change', scheduleCustomLivePreview);
 }
@@ -2710,6 +2713,7 @@ function snapshotCurrentBuild(name) {
     resTarget: +$('#resTarget').value || 0,
     useAccuracy: $('#useAccuracy').checked,
     accTarget: +$('#accTarget').value || 50,
+    noCritRes: $('#noCritRes').checked,
     reqCooldown: +$('#reqCooldown').value || 0,
     reqAccuracy: +$('#reqAccuracy').value || 0,
     reqMeter: +$('#reqMeter').value || 0,
@@ -2740,6 +2744,7 @@ function applyBuildSnapshot(snap) {
   if (typeof snap.resTarget === 'number') $('#resTarget').value = snap.resTarget;
   if (typeof snap.useAccuracy === 'boolean') $('#useAccuracy').checked = snap.useAccuracy;
   if (typeof snap.accTarget === 'number') $('#accTarget').value = snap.accTarget;
+  if (typeof snap.noCritRes === 'boolean') $('#noCritRes').checked = snap.noCritRes;
   for (const field of ATTACK_REQUIREMENT_FIELDS) {
     if (typeof snap[field] === 'number') $('#' + field).value = snap[field];
   }
