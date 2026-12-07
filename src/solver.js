@@ -18,8 +18,24 @@ function createSolverEngine() {
   const HASH_SIZE = 1 << HASH_BITS;
   const HASH_MASK = HASH_SIZE - 1;
   const MAX_PROBE = 8;
+  // Memoization must never grow without bound: a pathological search used to
+  // fill the overflow Map until V8 threw "Map maximum size exceeded".
+  // Keep the fast open-addressed table, but cap its overflow cache and avoid
+  // allocating the full retake budget array when the budget is large.
+  const MEMO_OVERFLOW_LIMIT = 30_000;
+  const MEMO_RETAKE_OVERFLOW_LIMIT = 8_000;
+  const MEMO_ARRAY_MAX_COST = 24;
+  const MEMO_ARRAY_VALUE_MAX = 32767;
   const memoPool = [];
   let globalStamp = 1;
+
+  function memoSet(cache, key, value, limit) {
+    if (cache.size >= limit && !cache.has(key)) {
+      const oldest = cache.keys().next();
+      if (!oldest.done) cache.delete(oldest.value);
+    }
+    cache.set(key, value);
+  }
 
   function acquireMemo(depths, arrayMemo, stride) {
     globalStamp = (globalStamp + 1) | 0;
@@ -44,7 +60,9 @@ function createSolverEngine() {
       if (arrayMemo && m.retakeStride < stride) {
         let cap = m.retakeStride || 24;
         while (cap < stride) cap <<= 1;
-        m.retakeVals = new Int32Array(HASH_SIZE * cap);
+        // Int16 keeps the per-depth budget table compact on mobile; values
+        // are percentage totals and are bounded before array mode is chosen.
+        m.retakeVals = new Int16Array(HASH_SIZE * cap);
         m.retakeStride = cap;
       }
     }
@@ -829,19 +847,25 @@ function createSolverEngine() {
       return false;
     }
 
-    function checkAndRecordMemo(depth, keyLo, keyHi, d, usedCost, maxCost, arrayMemo, stamp, useFlat) {
+    function checkAndRecordMemo(depth, keyLo, keyHi, d, usedCost, maxCost, arrayMemo, stamp, useFlat, costKeyed = false) {
       const m = memoPool[depth];
+      const overflowLimit = arrayMemo ? MEMO_RETAKE_OVERFLOW_LIMIT : MEMO_OVERFLOW_LIMIT;
       if (!useFlat) {
         const cache = m.overflow;
-        const sk = `${keyLo}:${keyHi}`;
+        const sk = costKeyed ? `${keyLo}:${keyHi}:${usedCost}` : `${keyLo}:${keyHi}`;
         if (arrayMemo) {
           let bestD = cache.get(sk);
           if (bestD && bestD[usedCost] >= d) return false;
-          if (!bestD) { bestD = new Float64Array(maxCost + 1).fill(-1); cache.set(sk, bestD); }
+          if (!bestD) {
+            bestD = new Float64Array(maxCost + 1).fill(-1);
+            memoSet(cache, sk, bestD, overflowLimit);
+          } else {
+            cache.set(sk, bestD);
+          }
           for (let k = usedCost; k <= maxCost && bestD[k] < d; k++) bestD[k] = d;
         } else {
           if ((cache.get(sk) ?? -1) >= d) return false;
-          cache.set(sk, d);
+          memoSet(cache, sk, d, overflowLimit);
         }
         return true;
       }
@@ -880,15 +904,22 @@ function createSolverEngine() {
         idx = (idx + 1) & HASH_MASK;
       }
       const cache = m.overflow;
-      const sk = keyHi === 0 ? keyLo : `${keyLo}:${keyHi}`;
+      const sk = costKeyed
+        ? `${keyLo}:${keyHi}:${usedCost}`
+        : (keyHi === 0 ? keyLo : `${keyLo}:${keyHi}`);
       if (arrayMemo) {
         let bestD = cache.get(sk);
         if (bestD && bestD[usedCost] >= d) return false;
-        if (!bestD) { bestD = new Int32Array(maxCost + 1).fill(-1); cache.set(sk, bestD); }
+        if (!bestD) {
+          bestD = new Int32Array(maxCost + 1).fill(-1);
+          memoSet(cache, sk, bestD, overflowLimit);
+        } else {
+          cache.set(sk, bestD);
+        }
         for (let k = usedCost; k <= maxCost && bestD[k] < d; k++) bestD[k] = d;
       } else {
         if ((cache.get(sk) ?? -1) >= d) return false;
-        cache.set(sk, d);
+        memoSet(cache, sk, d, overflowLimit);
       }
       return true;
     }
@@ -910,8 +941,14 @@ function createSolverEngine() {
       const hasUtil = needQ > 0 || needM > 0 || needR > 0 || needT > 0;
       const damageNumeric = Number.isSafeInteger((aCap + 1) * pMul * crMul * eMul);
       const utilNumeric = !hasUtil || Number.isSafeInteger(qMul * mMul * rMul * tMul);
-      const useFlat = damageNumeric && utilNumeric && suffix[0].max[2] <= 0x7fffffff;
-      const arrayMemo = retake && maxCost > 0;
+      // A full retake budget array is fast but costs O(HASH_SIZE * budget)
+      // memory per depth. With many current affixes that can be hundreds of
+      // megabytes on a phone, so switch to an exact (state, usedCost) sparse
+      // memo instead. The sparse form is less powerful, never larger.
+      const arrayMemo = retake && maxCost > 0 && maxCost <= MEMO_ARRAY_MAX_COST &&
+        suffix[0].max[2] <= MEMO_ARRAY_VALUE_MAX;
+      const costKeyed = retake && maxCost > 0 && !arrayMemo;
+      const useFlat = !costKeyed && damageNumeric && utilNumeric && suffix[0].max[2] <= 0x7fffffff;
       const stamp = acquireMemo(count, arrayMemo, arrayMemo ? maxCost + 1 : 1);
 
       function boxFeasible(bound, a, p, d, c, e, q, m, r, tag, minCost) {
@@ -970,7 +1007,7 @@ function createSolverEngine() {
         const keyHi = utilNumeric
           ? (hasUtil ? (((cappedQ * mMul + cappedM) * rMul + cappedR) * tMul + cappedT) : 0)
           : `${cappedQ},${cappedM},${cappedR},${cappedT}`;
-        if (!checkAndRecordMemo(i, keyLo, keyHi, d, usedCost, maxCost, arrayMemo, stamp, useFlat)) return;
+        if (!checkAndRecordMemo(i, keyLo, keyHi, d, usedCost, maxCost, arrayMemo, stamp, useFlat, costKeyed)) return;
 
         if (i === count - 1) {
           const slot = order[i], grp = slot.group;
@@ -1048,8 +1085,10 @@ function createSolverEngine() {
       const hasUtil = needQ > 0 || needM > 0 || needR > 0 || needT > 0;
       const damageNumeric = Number.isSafeInteger((aCap + 1) * pMul * crMul * eMul);
       const utilNumeric = !hasUtil || Number.isSafeInteger(qMul * mMul * rMul * tMul);
-      const useFlat = damageNumeric && utilNumeric && suffix[0].max[2] <= 0x7fffffff;
-      const arrayMemo = maxBudget > 0;
+      const arrayMemo = maxBudget > 0 && maxBudget <= MEMO_ARRAY_MAX_COST &&
+        suffix[0].max[2] <= MEMO_ARRAY_VALUE_MAX;
+      const costKeyed = maxBudget > 0 && !arrayMemo;
+      const useFlat = !costKeyed && damageNumeric && utilNumeric && suffix[0].max[2] <= 0x7fffffff;
       const stamp = acquireMemo(count, arrayMemo, arrayMemo ? maxBudget + 1 : 1);
 
       function recordLeaf(value, fa, fp, fd, fc, fe, fq, fm, fr, ft, totalCost, waste) {
@@ -1116,7 +1155,7 @@ function createSolverEngine() {
         const keyHi = utilNumeric
           ? (hasUtil ? (((cappedQ * mMul + cappedM) * rMul + cappedR) * tMul + cappedT) : 0)
           : `${cappedQ},${cappedM},${cappedR},${cappedT}`;
-        if (!checkAndRecordMemo(i, keyLo, keyHi, d, usedCost, maxBudget, arrayMemo, stamp, useFlat)) return;
+        if (!checkAndRecordMemo(i, keyLo, keyHi, d, usedCost, maxBudget, arrayMemo, stamp, useFlat, costKeyed)) return;
 
         if (i === count - 1) {
           const slot = order[i], grp = slot.group;

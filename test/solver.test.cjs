@@ -222,6 +222,19 @@ test('defense retake preserves out-of-pool existing accuracy roll and matches br
   }
 });
 
+test('many existing affixes with four utility targets stays bounded', () => {
+  const stats = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [9, 10, 11], [12, 13, 0]];
+  const moves = stats.map(cur => ({ pts: [5, 5, 4], cur, locks: [null, null, null] }));
+  const guest = { pts: [5, 5, 4], cur: [12, 13, 0], locks: [null, null, null] };
+  const result = solve(moves, guest, {
+    ...attack, mode: 'retake', allowOverflow: true, requireRetakeTargets: true,
+    reqCooldown: 25, reqAccuracy: 50, reqMeter: 30, reqTagCooldown: 25,
+  });
+  assert.equal(result.baseline.cost, 0);
+  assert.ok(Array.isArray(result.tiers) && result.tiers.length > 0);
+  assert.ok(result.states > 0);
+});
+
 test('attack effects override combat rates and mark only the critical part of expected damage', () => {
   const moves = [{ pts: [0, 0, 0], locks: [5, 6, 8] }];
   const options = { ...attack, pierceTarget: 0 };

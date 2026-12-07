@@ -533,9 +533,11 @@ function run() {
   }, 500);
 
   let worker;
+  let hardTimer = null;
   function cancel() {
     stopRun = null;
     clearInterval(progressTimer);
+    if (hardTimer) { clearTimeout(hardTimer); hardTimer = null; }
     if (worker) worker.terminate();
     btn.disabled = false;
     btn.textContent = '计算最优分配';
@@ -547,6 +549,12 @@ function run() {
     if (stopRun !== cancel) return;
     cancel();
     status.textContent = '';
+    if (error && /Map maximum size exceeded/i.test(error)) {
+      error = SGM_I18N?.t(
+        '搜索数据量超出浏览器上限，已停止。请减少已选词条或锁定数量后重试。',
+        'The search exceeded the browser limit and was stopped. Reduce selected or locked stats and try again.'
+      ) || error;
+    }
     if (result?.baseline) {
       lastRetake = { result, c, selected: -1 };
       renderRetake();
@@ -585,9 +593,20 @@ function run() {
     worker.onmessage = ({ data }) => finish(data.result, data.error);
     worker.onerror = event => {
       event.preventDefault();
-      finish(null, '后台计算失败，请检查参数后重试。');
+      finish(null, SGM_I18N?.t('后台计算失败，请检查参数后重试。', 'Background calculation failed. Check the inputs and try again.'));
     };
     worker.postMessage([normal, guest, c]);
+    // The solver is synchronous inside the worker. If a pathological search
+    // ignores the memo caps and runs far too long, fail with an actionable
+    // message instead of leaving the mobile button stuck on “计算中…” forever.
+    hardTimer = setTimeout(() => {
+      if (!btn.disabled) return;
+      worker?.terminate();
+      finish(null, SGM_I18N?.t(
+        '计算超时：已选词条或锁定数量过多。请减少后重试。',
+        'Calculation timed out: too many selected or locked stats. Reduce them and try again.'
+      ));
+    }, 60_000);
   } catch {
     finish(null, '无法启动后台计算，请使用支持 Web Worker 的浏览器。');
   } finally {
