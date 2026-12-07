@@ -186,7 +186,7 @@
     '攻击': 'Attack', '生命': 'HP', '血量': 'HP', '穿透': 'Piercing', '防御': 'Defense',
     '准度': 'Accuracy', '抗性': 'Resistance', '元素增益值': 'Element Bonus', '元素减益值': 'Element Penalty',
     '元素增效值': 'Element Bonus', '元素减效值': 'Element Penalty',
-    '换人冷却时间': 'Tag Cooldown', '特别招式冷却时间': 'Special Cooldown',
+    '换人冷却时间': 'Tag Cooldown', '换人冷却': 'Tag Cooldown', '特别招式冷却时间': 'Special Cooldown',
     '格挡效率+': 'Block Proficiency', '充条率': 'Meter Gain', '暴击率': 'Crit Rate',
     '暴击抗性': 'Crit Resistance', '暴击伤害': 'Crit Damage', '生命%': 'HP%',
     '攻击%': 'ATK%', 'Debuff 抗性': 'Debuff Resistance', '暴伤': 'Crit Damage',
@@ -211,7 +211,7 @@
   };
   const ALLOC_EN = {
     '生命%': 'HP%', '生命': 'HP', 'Debuff 抗性': 'Debuff Res', '暴击抗性': 'Crit Res',
-    '暴伤': 'Crit DMG', '攻击%': 'ATK%', '元素增益值': 'Elem Bonus', '特别招式冷却时间': 'Sp. CD',
+    '暴伤': 'Crit DMG', '攻击%': 'ATK%', '元素增益值': 'Elem Bonus', '特别招式冷却时间': 'Sp. CD', '换人冷却': 'Tag CD',
   };
   const statLabel = label => isEN() ? (CARD_STAT_EN[label] || label) : label;
   const hudMeta = label => {
@@ -1003,6 +1003,7 @@
     '攻击%': '攻击',
     '元素增益值': '元素增益',
     '特别招式冷却时间': '特招冷却',
+    '换人冷却': '换人冷却',
   };
 
   function buildHudBars(panel, allocation, variant) {

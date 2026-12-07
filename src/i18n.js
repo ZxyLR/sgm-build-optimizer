@@ -223,8 +223,9 @@
     '穿透有效上限 50%，面板超出部分不计伤害。': 'Effective Piercing is capped at 50%; any panel value above that does not add damage.',
     '额外属性要求': 'Extra Stat Targets',
     '（至少）': '(minimum)',
-    '填 0 表示不限。至少达到这些数值，再最大化输出；三项同时填写会多花一点计算时间。': 'Set 0 for no minimum. The solver meets these values first, then maximizes damage; filling all three takes a little longer.',
+    '填 0 表示不限。至少达到这些数值，再最大化输出；四项同时填写会多花一点计算时间。': 'Set 0 for no minimum. The solver meets these values first, then maximizes damage; filling all four takes a little longer.',
     '特招冷却 %': 'Special Cooldown %',
+    '换人冷却 %': 'Tag Cooldown %',
     '准度 %': 'Accuracy %',
     '充条率 %': 'Meter Gain %',
     '满 50%': '50%',
@@ -700,15 +701,15 @@
     if ((m = core.match(/^(\d+)\s*步$/))) return `${m[1]} steps`;
     if ((m = core.match(/^(\d+)\s*层$/))) return `${m[1]} stacks`;
     if ((m = core.match(/^(.+?)\s*[x×]\s*(\d+)$/))) return `${m[1]} ×${m[2]}`;
-    if ((m = core.match(/^(特招冷却|准度|充条率)（目标 ≥([\d.]+)%）$/))) {
-      const label = { '特招冷却': 'Special Cooldown', '准度': 'Accuracy', '充条率': 'Meter Gain' }[m[1]];
+    if ((m = core.match(/^(特招冷却|准度|充条率|换人冷却)（目标 ≥([\d.]+)%）$/))) {
+      const label = { '特招冷却': 'Special Cooldown', '准度': 'Accuracy', '充条率': 'Meter Gain', '换人冷却': 'Tag Cooldown' }[m[1]];
       return `${label} (target ≥${m[2]}%)`;
     }
     if ((m = core.match(/^有效穿透 ([\d.]+)%，低于 ([\d.]+)% 的目标。$/))) {
       return `Effective Piercing ${m[1]}% is below the ${m[2]}% target.`;
     }
-    if ((m = core.match(/^(特招冷却|准度|充条率) ([\d.]+)%，低于额外要求 ([\d.]+)%。$/))) {
-      const label = { '特招冷却': 'Special Cooldown', '准度': 'Accuracy', '充条率': 'Meter Gain' }[m[1]];
+    if ((m = core.match(/^(特招冷却|准度|充条率|换人冷却) ([\d.]+)%，低于额外要求 ([\d.]+)%。$/))) {
+      const label = { '特招冷却': 'Special Cooldown', '准度': 'Accuracy', '充条率': 'Meter Gain', '换人冷却': 'Tag Cooldown' }[m[1]];
       return `${label} ${m[2]}% is below the extra target ${m[3]}%.`;
     }
     return '';

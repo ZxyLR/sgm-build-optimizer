@@ -1,8 +1,8 @@
 const solverEngine = createSolverEngine();
 const { linePercent, retakeChanges, GUARD, STAT_IDS } = solverEngine;
 const cardModel = createExportCardModel(solverEngine);
-const STAT_COLOR = ['var(--atk)', 'var(--pie)', 'var(--cd)', 'var(--cr)', 'var(--eb)', 'var(--ink3)', 'var(--ink3)', 'var(--ink3)', 'var(--ink3)', '#149166', '#3366b5', '#8b5cf6', '#927024'];
-const STAT_NAME = ['攻击', '穿透', '暴伤', '暴击率', '元素增益', '特招冷却', '充条率', '准度', '其他功能', '生命%', '防御', '暴击抗性', 'Debuff 抗性'];
+const STAT_COLOR = ['var(--atk)', 'var(--pie)', 'var(--cd)', 'var(--cr)', 'var(--eb)', 'var(--ink3)', 'var(--ink3)', 'var(--ink3)', 'var(--ink3)', '#149166', '#3366b5', '#8b5cf6', '#927024', '#a3e635'];
+const STAT_NAME = ['攻击', '穿透', '暴伤', '暴击率', '元素增益', '特招冷却', '充条率', '准度', '其他功能', '生命%', '防御', '暴击抗性', 'Debuff 抗性', '换人冷却'];
 
 /* ================= UI ================= */
 const $ = s => document.querySelector(s);
@@ -394,8 +394,9 @@ function collect() {
   const reqCooldown = Math.max(0, +$('#reqCooldown').value || 0);
   const reqAccuracy = Math.max(0, +$('#reqAccuracy').value || 0);
   const reqMeter = Math.max(0, +$('#reqMeter').value || 0);
+  const reqTagCooldown = Math.max(0, +$('#reqTagCooldown').value || 0);
   const inputs = defense ? ['#enemyPierce', '#enemyCR', '#enemyCD', '#resTarget']
-    : ['#combatAtk', '#enrage', '#reqCooldown', '#reqAccuracy', '#reqMeter'];
+    : ['#combatAtk', '#enrage', '#reqCooldown', '#reqTagCooldown', '#reqAccuracy', '#reqMeter'];
   if (defense && useAccuracy) inputs.push('#accTarget');
   if (!defense && !precision && crMode === 'custom') inputs.push('#crCust');
   if (!defense && !deadeye) {
@@ -415,7 +416,7 @@ function collect() {
     requireRetakeTargets: defense || $('#requireRetakeTargets').checked,
     tolerance: +$('#retakeTolerance').value,
     combatAtk: +$('#combatAtk').value, enrage: +$('#enrage').value,
-    reqCooldown, reqAccuracy, reqMeter,
+    reqCooldown, reqAccuracy, reqMeter, reqTagCooldown,
   };
 }
 
@@ -468,7 +469,7 @@ function run() {
   $('#cancelCalc').classList.remove('hidden');
   $('#planStatus').textContent = '';
   const started = performance.now();
-  const hasUtility = c.reqCooldown > 0 || c.reqAccuracy > 0 || c.reqMeter > 0;
+  const hasUtility = c.reqCooldown > 0 || c.reqAccuracy > 0 || c.reqMeter > 0 || c.reqTagCooldown > 0;
   if (hasUtility) status.textContent = '正在搜索满足额外属性要求的方案，请稍候…';
   const progressTimer = setInterval(() => {
     if (!btn.disabled) return;
@@ -770,6 +771,7 @@ function render(r, c) {
   if (r.ebPct > 0) bars.push({ k: '元素增益 Element Bonus', v: r.ebPct, cap: null, color: 'var(--eb)' });
   const utilityBars = [
     ['特招冷却', r.cooldownPct, c.reqCooldown],
+    ['换人冷却', r.tagCooldownPct, c.reqTagCooldown],
     ['准度', r.accuracyPct, c.reqAccuracy],
     ['充条率', r.meterPct, c.reqMeter],
   ];
@@ -815,7 +817,8 @@ function render(r, c) {
     `局内 ATK +${fmt1(c.combatAtk)}%`, `激怒 ${c.enrage} 层`, c.useEB ? '属性克制' : '中性属性',
     [c.reqCooldown > 0 ? `特招冷却 ≥${fmt1(c.reqCooldown)}%` : '',
       c.reqAccuracy > 0 ? `准度 ≥${fmt1(c.reqAccuracy)}%` : '',
-      c.reqMeter > 0 ? `充条率 ≥${fmt1(c.reqMeter)}%` : ''].filter(Boolean).join(' · '),
+      c.reqMeter > 0 ? `充条率 ≥${fmt1(c.reqMeter)}%` : '',
+      c.reqTagCooldown > 0 ? `换人冷却 ≥${fmt1(c.reqTagCooldown)}%` : ''].filter(Boolean).join(' · '),
   ];
   $('#noteBox').textContent = [
     c.deadeye ? `死亡之眼 · 对手有效防御 ${fmt1(r.effectiveDef)}%` : `有效穿透 ${fmt1(r.effectivePierce)}%${r.piercePct > r.effectivePierce + .001 ? `（面板 ${fmt1(r.piercePct)}%）` : ''}`,
@@ -893,7 +896,7 @@ function renderDefense(r, c, rows) {
 
 const DEFENSE_FIELDS = ['enemyPierce', 'enemyCR', 'enemyCD', 'resTarget', 'useAccuracy', 'accTarget', 'noCritRes'];
 const ATTACK_EFFECT_FIELDS = ['precision', 'deadeye', 'deathMark'];
-const ATTACK_REQUIREMENT_FIELDS = ['reqCooldown', 'reqAccuracy', 'reqMeter'];
+const ATTACK_REQUIREMENT_FIELDS = ['reqCooldown', 'reqAccuracy', 'reqMeter', 'reqTagCooldown'];
 const SHARE_FIELDS = [
   'tree', 'noCrit', 'guestOn', 'useEB', 'crStrict', 'allowOverflow',
   'crCust', 'pieCust', 'enemyDef', 'combatAtk', 'enrage',
@@ -2231,7 +2234,7 @@ function buildCustomChart() {
     if (def.guest) guest = { arr };
     else plan.push(arr);
   }
-  const gear = Array(13).fill(0);
+  const gear = Array(STAT_IDS.length).fill(0);
   for (const arr of plan) {
     for (const [stat, pts] of arr) gear[stat] += solverEngine.linePercent(stat, pts, false);
   }
@@ -2691,7 +2694,7 @@ function updateCustomLivePreview() {
 
 $('#movesBox')?.addEventListener('input', scheduleCustomLivePreview);
 $('#movesBox')?.addEventListener('change', scheduleCustomLivePreview);
-for (const sel of ['#tree', '#noCrit', '#precision', '#deadeye', '#deathMark', '#useEB', '#enemyDef', '#combatAtk', '#enrage', '#enemyPierce', '#enemyCR', '#enemyCD', '#resTarget', '#useAccuracy', '#noCritRes', '#accTarget', '#reqCooldown', '#reqAccuracy', '#reqMeter', '#allowOverflow']) {
+for (const sel of ['#tree', '#noCrit', '#precision', '#deadeye', '#deathMark', '#useEB', '#enemyDef', '#combatAtk', '#enrage', '#enemyPierce', '#enemyCR', '#enemyCD', '#resTarget', '#useAccuracy', '#noCritRes', '#accTarget', '#reqCooldown', '#reqTagCooldown', '#reqAccuracy', '#reqMeter', '#allowOverflow']) {
   $(sel)?.addEventListener('input', scheduleCustomLivePreview);
   $(sel)?.addEventListener('change', scheduleCustomLivePreview);
 }
@@ -2729,6 +2732,7 @@ function snapshotCurrentBuild(name) {
     reqCooldown: +$('#reqCooldown').value || 0,
     reqAccuracy: +$('#reqAccuracy').value || 0,
     reqMeter: +$('#reqMeter').value || 0,
+    reqTagCooldown: +$('#reqTagCooldown').value || 0,
     allowOverflow: $('#allowOverflow').checked,
     moves: [...document.querySelectorAll('.mv')].map(el => ({
       pts: [...el.querySelectorAll('.pt')].map(i => +i.value || 0),

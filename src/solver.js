@@ -1,13 +1,14 @@
 function createSolverEngine() {
   /* Stats are percentage-point contributions. Entries past the damage stats are utility slots. */
   const STAT = Object.freeze({ ATK: 0, PIE: 1, CD: 2, CR: 3, EB: 4 });
-  const STAT_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  const TAG_STAT = 13;
+  const STAT_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, TAG_STAT];
   const GUARD = Object.freeze({ DEF: 10, CR_RES: 11, HP: 9, RES: 12, ACC: 7 });
   const GUARD_DIMENSIONS = Object.values(GUARD);
-  // Attack builds model five damage dimensions plus three optional utility
-  // dimensions (special cooldown, meter gain and accuracy). Defense keeps its
-  // five dimensions at 0..4; the extra slots stay zero.
-  const MODELED_STATS = 8;
+  // Attack builds model five damage dimensions plus four optional utility
+  // dimensions (special cooldown, meter gain, accuracy and tag cooldown). Defense
+  // keeps its five dimensions at 0..4; the extra slots stay zero.
+  const MODELED_STATS = 9;
   const DAMAGE_STATS = 5;
   const PIERCE_CAP = 50;
   const EPSILON = 1e-7;
@@ -62,9 +63,9 @@ function createSolverEngine() {
     const points = move.pts.slice();
 
     // 仅保留本招式有效词条 + 现有词条 + 至多 3 个占位功能词条，大幅缩减排列数且完全等价
-    const dimOf = Array(13).fill(-1);
-    for (let s = 0; s < 13; s++) {
-      const d = dimensions ? dimensions.indexOf(s) : (s < MODELED_STATS ? s : -1);
+    const dimOf = Array(STAT_IDS.length).fill(-1);
+    for (let s = 0; s < STAT_IDS.length; s++) {
+      const d = dimensions ? dimensions.indexOf(s) : (s === TAG_STAT ? 8 : s < 8 ? s : -1);
       if (d >= 0 && active[d]) dimOf[s] = d;
     }
     let localPool = pool;
@@ -90,7 +91,7 @@ function createSolverEngine() {
         if (d >= 0) totals[d] += linePercent(stats[i], points[i], guest);
       }
       if (utilityCaps) {
-        for (let d = 0; d < 3; d++) totals[DAMAGE_STATS + d] = Math.min(totals[DAMAGE_STATS + d], utilityCaps[d]);
+        for (let d = 0; d < utilityCaps.length; d++) totals[DAMAGE_STATS + d] = Math.min(totals[DAMAGE_STATS + d], utilityCaps[d]);
       }
       const key = totals.join(',');
       const arr = [[stats[0], points[0]], [stats[1], points[1]], [stats[2], points[2]]];
@@ -115,13 +116,13 @@ function createSolverEngine() {
     }
 
     assign(0);
-    // 同 (a, p, c, e, 特冷, 充条, 准度) 下 Pareto 剪枝：若另一方案 d >= 当前 d
+    // 同 (a, p, c, e, 特冷, 充条, 准度, 换人冷却) 下 Pareto 剪枝：若另一方案 d >= 当前 d
     // 且 cost <= 当前 cost，则严格占优。utility 必须参与 key，否则会错误地
     // 用伤害更高的方案覆盖掉满足额外属性要求的方案。
     const byAPCE = new Map();
     for (const cfg of configs.values()) {
       const t = cfg.totals;
-      const pk = `${t[0]},${t[1]},${t[3]},${t[4]},${t[5]},${t[6]},${t[7]}`;
+      const pk = `${t[0]},${t[1]},${t[3]},${t[4]},${t[5]},${t[6]},${t[7]},${t[8]}`;
       let list = byAPCE.get(pk);
       if (!list) { byAPCE.set(pk, [cfg]); continue; }
       let dominated = false;
@@ -281,25 +282,32 @@ function createSolverEngine() {
     const reqCooldown = Math.max(0, opt.reqCooldown || 0);
     const reqMeter = Math.max(0, opt.reqMeter || 0);
     const reqAccuracy = Math.max(0, opt.reqAccuracy || 0);
+    const reqTagCooldown = Math.max(0, opt.reqTagCooldown || 0);
     const cooldownFromTree = defense ? 0 : cooldownBase(opt.tree);
     const reqCooldownGear = Math.max(0, reqCooldown - cooldownFromTree);
+    const reqTagCooldownGear = reqTagCooldown;
     const defMatters = rawDefTarget > 0 || guard.enemyPierce < 100;
     const resMatters = rawResTarget > 0;
     const accMatters = rawAccTarget > 0;
     const critResMatters = !opt.noCritRes && guard.enemyCR > 0 && guard.enemyCD > 0;
     const active = defense ? [defMatters, critResMatters, true, resMatters, accMatters]
       : [true, ctx.pierceCap > 0, ctx.critCap > 0, critTarget > 0, !!opt.useEB,
-          reqCooldownGear > 0, reqMeter > 0, reqAccuracy > 0];
+          reqCooldownGear > 0, reqMeter > 0, reqAccuracy > 0, reqTagCooldownGear > 0];
     const valueOf = defense ? (a, p, d) => defenseFactor(a, p, d, guard)
       : (a, p, d, c, e) => damageFactor(a, p, d, c, e, ctx);
     const retake = opt.mode === 'retake';
     const metric = retake ? (opt.costMetric === 'slots' ? 'slots' : 'steps') : null;
     // Include utility and inactive stats so existing lines and zero-cost plans
     // remain representable even when those stats have no value in the model.
+    const tagMatters = reqTagCooldownGear > 0;
     const pool = retake
-      ? STAT_IDS.filter(stat => !defense || stat !== GUARD.ACC || accMatters)
-      : (defense ? GUARD_DIMENSIONS : STAT_IDS).filter((_, dim) => active[dim]);
-    for (const stat of [5, 6, 8]) {
+      ? STAT_IDS.filter(stat => (!defense || stat !== GUARD.ACC || accMatters) &&
+          (stat !== TAG_STAT || tagMatters))
+      : (defense ? GUARD_DIMENSIONS : STAT_IDS).filter(stat => {
+          const dim = defense ? GUARD_DIMENSIONS.indexOf(stat) : (stat === TAG_STAT ? 8 : stat < 8 ? stat : -1);
+          return active[dim];
+        });
+    for (const stat of [5, 6]) {
       if (pool.length >= 3) break;
       pool.push(stat);
     }
@@ -321,7 +329,7 @@ function createSolverEngine() {
             row.locks?.some((lock, slot) => lock && row.cur?.[slot] == null)) return [];
       }
       return genConfigs(row, pool, isGuest, active, metric, defense ? GUARD_DIMENSIONS : null,
-        defense ? null : [reqCooldownGear, reqMeter, reqAccuracy]);
+        defense ? null : [reqCooldownGear, reqMeter, reqAccuracy, reqTagCooldownGear]);
     });
     if (groups.some(group => !group.length)) return null;
 
@@ -387,7 +395,7 @@ function createSolverEngine() {
     const pReq = preferFull
       ? Math.max(0, Math.ceil(ctx.pierceCap))
       : Math.max(0, Math.ceil(ctx.pierceCap - (opt.pierceStrict ? .001 : 3.001)));
-    const noLimits = [Infinity, Infinity, Infinity, Infinity, Infinity, Infinity, Infinity, Infinity];
+    const noLimits = [Infinity, Infinity, Infinity, Infinity, Infinity, Infinity, Infinity, Infinity, Infinity];
     const upperLimits = !noOverflow ? noLimits : (defense
       ? [
           defMatters ? Math.max(0, 50 - guard.baseDef) : Infinity,
@@ -395,7 +403,7 @@ function createSolverEngine() {
           Infinity,
           resMatters ? 50 : Infinity,
           accMatters ? 50 : Infinity,
-          Infinity, Infinity, Infinity,
+          Infinity, Infinity, Infinity, Infinity,
         ]
       : [
           Infinity,
@@ -403,7 +411,7 @@ function createSolverEngine() {
           Infinity,
           !opt.precision && critTarget > 0 ? Math.max(0, critTarget - ctx.baseCR) : Infinity,
           Infinity,
-          Infinity, Infinity, Infinity,
+          Infinity, Infinity, Infinity, Infinity,
         ]);
     const pKeyCap = defense ? Math.min(maxP, critResMatters ? guard.enemyCR : 0)
       : Math.min(maxP, Math.max(pReq, Math.ceil(ctx.pierceCap)));
@@ -413,9 +421,9 @@ function createSolverEngine() {
     const critResNeed = preferFull && critResMatters ? Math.min(100, guard.enemyCR) : 0;
     const requirements = defense
       ? [defNeed, critResNeed, 0, resNeed, accNeed, 0, 0, 0]
-      : [0, pReq, 0, crReq, 0, reqCooldownGear, reqMeter, reqAccuracy];
+      : [0, pReq, 0, crReq, 0, reqCooldownGear, reqMeter, reqAccuracy, reqTagCooldownGear];
     const noRequirements = Array(MODELED_STATS).fill(0);
-    const withUtility = need => [...need, reqCooldownGear, reqMeter, reqAccuracy];
+    const withUtility = need => [...need, reqCooldownGear, reqMeter, reqAccuracy, reqTagCooldownGear];
     const meets = (plan, need, limits = upperLimits) =>
       plan && need.every((goal, dim) => plan.totals[dim] >= goal) &&
       limits.every((lim, dim) => plan.totals[dim] <= lim);
@@ -472,7 +480,7 @@ function createSolverEngine() {
 
     function search(need, seed, maxCost = maxRetakeCost, limits = upperLimits) {
       const [needDef, needP, , needCR, needAcc] = need;
-      const [needQ, needM, needR] = [need[5] || 0, need[6] || 0, need[7] || 0];
+      const [needQ, needM, needR, needT] = [need[5] || 0, need[6] || 0, need[7] || 0, need[8] || 0];
       const [limA, limP, , limCR, limE] = limits;
       let best = meets(seed, need, limits) && seed.cost <= maxCost
         ? { ...seed, waste: pierceWaste(seed.totals[1]) } : null;
@@ -484,7 +492,7 @@ function createSolverEngine() {
         ? Math.max(resNeed, limCR < Infinity ? Math.ceil(limCR) : 0)
         : Math.max(needCR, Math.ceil(ctx.critCap - ctx.baseCR), limCR < Infinity ? Math.ceil(limCR) : 0, 0));
       const eCap = limE < Infinity ? Math.min(maxE, Math.max(eKeyCap, Math.ceil(limE))) : eKeyCap;
-      const utilityActive = needQ > 0 || needM > 0 || needR > 0;
+      const utilityActive = needQ > 0 || needM > 0 || needR > 0 || needT > 0;
       const numericKeys = !utilityActive && Number.isSafeInteger((aCap + 1) * (pCap + 1) * (crKeyCap + 1) * (eCap + 1));
       const CostTable = suffix[0].max[2] <= 0x7fffffff ? Int32Array : Float64Array;
 
@@ -503,10 +511,10 @@ function createSolverEngine() {
         return false;
       }
 
-      function canBeat(i, a, p, d, c, e, q, m, r, minCost, bounds) {
+      function canBeat(i, a, p, d, c, e, q, m, r, tag, minCost, bounds) {
         const { min, max, budget } = bounds;
         if (p + max[1] < needP || c + max[3] < needCR || a + max[0] < needDef || e + max[4] < needAcc) return false;
-        if (q + max[5] < needQ || m + max[6] < needM || r + max[7] < needR) return false;
+        if (q + max[5] < needQ || m + max[6] < needM || r + max[7] < needR || tag + max[8] < needT) return false;
         if (a + min[0] > limA || p + min[1] > limP || c + min[3] > limCR || e + min[4] > limE) return false;
         if (!best) return true;
         if (!competitive(valueOf(a + max[0], p + max[1], d + max[2], c + max[3], e + max[4]), minCost,
@@ -572,17 +580,17 @@ function createSolverEngine() {
         return false;
       }
 
-      function visit(i, a, p, d, c, e, q, m, r, usedCost) {
+      function visit(i, a, p, d, c, e, q, m, r, tag, usedCost) {
         const minCost = usedCost + suffixMinCost[i];
         if (minCost > maxCost) return;
         if (a > limA || p > limP || c > limCR || e > limE) return;
 
         if (i === count) {
           if (p < needP || c < needCR || a < needDef || e < needAcc ||
-              q < needQ || m < needM || r < needR) return;
+              q < needQ || m < needM || r < needR || tag < needT) return;
           const value = valueOf(a, p, d, c, e);
           if (competitive(value, usedCost, pierceWaste(p))) {
-            best = { value, totals: [a, p, d, c, e, q, m, r], configs: path.slice(), cost: usedCost,
+            best = { value, totals: [a, p, d, c, e, q, m, r, tag], configs: path.slice(), cost: usedCost,
               waste: pierceWaste(p) };
           }
           return;
@@ -597,9 +605,10 @@ function createSolverEngine() {
         const cappedQ = Math.min(needQ, q);
         const cappedM = Math.min(needM, m);
         const cappedR = Math.min(needR, r);
+        const cappedT = Math.min(needT, tag);
         const key = numericKeys
           ? ((cappedA * (pCap + 1) + cappedP) * (crKeyCap + 1) + cappedCR) * (eCap + 1) + cappedE
-          : `${cappedA},${cappedP},${cappedCR},${cappedE},${cappedQ},${cappedM},${cappedR}`;
+          : `${cappedA},${cappedP},${cappedCR},${cappedE},${cappedQ},${cappedM},${cappedR},${cappedT}`;
         const cache = memo[i];
         if (retake) {
           let bestD = cache.get(key);
@@ -621,24 +630,24 @@ function createSolverEngine() {
             if (retake && cfg.cost > maxLocal) continue;
             const t = cfg.totals;
             const fa = a + t[0], fp = p + t[1], fd = d + t[2], fc = c + t[3], fe = e + t[4];
-            const fq = q + t[5], fm = m + t[6], fr = r + t[7];
+            const fq = q + t[5], fm = m + t[6], fr = r + t[7], ft = tag + t[8];
             if (fp < needP || fc < needCR || fa < needDef || fe < needAcc ||
-                fq < needQ || fm < needM || fr < needR) continue;
+                fq < needQ || fm < needM || fr < needR || ft < needT) continue;
             if (fa > limA || fp > limP || fc > limCR || fe > limE) continue;
             const value = valueOf(fa, fp, fd, fc, fe);
             const totalCost = usedCost + cfg.cost;
             if (competitive(value, totalCost, pierceWaste(fp))) {
               path[i] = cfg;
-              best = { value, totals: [fa, fp, fd, fc, fe, fq, fm, fr], configs: path.slice(), cost: totalCost,
+              best = { value, totals: [fa, fp, fd, fc, fe, fq, fm, fr, ft], configs: path.slice(), cost: totalCost,
                 waste: pierceWaste(fp) };
             }
           }
           return;
         }
         const boundNow = retake ? suffixByCost[i][maxCost - usedCost] : suffix[i];
-        if (!boundNow || !canBeat(i, a, p, d, c, e, q, m, r, minCost, boundNow)) return;
+        if (!boundNow || !canBeat(i, a, p, d, c, e, q, m, r, tag, minCost, boundNow)) return;
         if (!defense && attackBounds[i].length > 1 && !attackBounds[i].some(bound =>
-          canBeat(i, a, p, d, c, e, q, m, r, minCost, bound))) return;
+          canBeat(i, a, p, d, c, e, q, m, r, tag, minCost, bound))) return;
         states++;
         const grp = order[i].group;
         const maxLocalCost = maxCost - usedCost - suffixMinCost[i + 1];
@@ -648,11 +657,11 @@ function createSolverEngine() {
           const t = cfg.totals;
           path[i] = cfg;
           visit(i + 1, a + t[0], p + t[1], d + t[2], c + t[3], e + t[4],
-            q + t[5], m + t[6], r + t[7], usedCost + cfg.cost);
+            q + t[5], m + t[6], r + t[7], tag + t[8], usedCost + cfg.cost);
         }
       }
 
-      visit(0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+      visit(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
       return best;
     }
 
@@ -660,7 +669,7 @@ function createSolverEngine() {
     // Correctness relies on the bounds above, not on this initial candidate.
     function seed(need, limits = upperLimits, budgetCost = maxRetakeCost, baseConfigs = null) {
       const [needDef, needP, , needCR, needAcc] = need;
-      const [needQ, needM, needR] = [need[5] || 0, need[6] || 0, need[7] || 0];
+      const [needQ, needM, needR, needT] = [need[5] || 0, need[6] || 0, need[7] || 0, need[8] || 0];
       const [limA, limP, , limCR, limE] = limits;
       const configs = baseConfigs
         ? baseConfigs.slice()
@@ -677,10 +686,11 @@ function createSolverEngine() {
         for (let stat = 0; stat < MODELED_STATS; stat++) totals[stat] += cfg.totals[stat];
       }
       const penalty = valueOf(...suffix[0].max.slice(0, DAMAGE_STATS)) + 1;
-      function rank(a, p, d, c, e, q, m, r, cost) {
+      function rank(a, p, d, c, e, q, m, r, tag, cost) {
         const missing = Math.max(0, needP - p) + Math.max(0, needCR - c) +
           Math.max(0, needDef - a) + Math.max(0, needAcc - e) +
-          Math.max(0, needQ - q) + Math.max(0, needM - m) + Math.max(0, needR - r);
+          Math.max(0, needQ - q) + Math.max(0, needM - m) + Math.max(0, needR - r) +
+          Math.max(0, needT - tag);
         const overflow = Math.max(0, a - limA) + Math.max(0, p - limP) +
           Math.max(0, c - limCR) + Math.max(0, e - limE);
         const overCost = retake ? Math.max(0, cost - budgetCost) : 0;
@@ -692,14 +702,15 @@ function createSolverEngine() {
           const old = configs[i];
           const a = totals[0] - old.totals[0], p = totals[1] - old.totals[1],
                 d = totals[2] - old.totals[2], c = totals[3] - old.totals[3], e = totals[4] - old.totals[4],
-                q = totals[5] - old.totals[5], m = totals[6] - old.totals[6], r = totals[7] - old.totals[7];
+                q = totals[5] - old.totals[5], m = totals[6] - old.totals[6], r = totals[7] - old.totals[7],
+                tag = totals[8] - old.totals[8];
           const baseC = curCost - old.cost;
           let best = old;
-          let bestRank = rank(totals[0], totals[1], totals[2], totals[3], totals[4], totals[5], totals[6], totals[7], curCost);
+          let bestRank = rank(totals[0], totals[1], totals[2], totals[3], totals[4], totals[5], totals[6], totals[7], totals[8], curCost);
           for (const cfg of order[i].group) {
             const t = cfg.totals;
             const score = rank(a + t[0], p + t[1], d + t[2], c + t[3], e + t[4],
-              q + t[5], m + t[6], r + t[7], baseC + cfg.cost);
+              q + t[5], m + t[6], r + t[7], tag + t[8], baseC + cfg.cost);
             if (score > bestRank + EPSILON) {
               best = cfg;
               bestRank = score;
@@ -720,7 +731,7 @@ function createSolverEngine() {
         const scores = new Map(group.map(cfg => [cfg, rank(
           rest[0] + cfg.totals[0], rest[1] + cfg.totals[1], rest[2] + cfg.totals[2],
           rest[3] + cfg.totals[3], rest[4] + cfg.totals[4], rest[5] + cfg.totals[5],
-          rest[6] + cfg.totals[6], rest[7] + cfg.totals[7], restCost + cfg.cost)]));
+          rest[6] + cfg.totals[6], rest[7] + cfg.totals[7], rest[8] + cfg.totals[8], restCost + cfg.cost)]));
         group.sort((a, b) => scores.get(b) - scores.get(a));
       });
       return {
@@ -737,7 +748,7 @@ function createSolverEngine() {
         const guest = index === moves.length;
         plan[index] = arr;
         for (const [stat, pts] of arr) {
-          const dim = defense ? GUARD_DIMENSIONS.indexOf(stat) : stat;
+          const dim = defense ? GUARD_DIMENSIONS.indexOf(stat) : stat === TAG_STAT ? 8 : stat < 8 ? stat : -1;
           if (dim >= 0 && dim < MODELED_STATS) totals[dim] += linePercent(stat, pts, guest);
         }
       });
@@ -758,7 +769,7 @@ function createSolverEngine() {
           effectiveDef: effectiveDefense(def, guard), effectiveCR: Math.max(0, guard.enemyCR - critRes),
         };
       }
-      const [atkPct, piercePct, cd, cr, eb, cooldownPct, meterPct, accuracyPct] = totals;
+      const [atkPct, piercePct, cd, cr, eb, cooldownPct, meterPct, accuracyPct, tagCooldownPct] = totals;
       const atkMult = 1 + (atkPct + ctx.combatAtk) / 100;
       const enrageMult = 1 + .2 * (opt.enrage || 0);
       return {
@@ -768,7 +779,7 @@ function createSolverEngine() {
         effectivePierce: Math.min(PIERCE_CAP, ctx.pierceCap, piercePct),
         effectiveDef: ctx.enemyDef * (1 - Math.min(PIERCE_CAP, ctx.pierceCap, piercePct) / 100),
         ebPct: opt.useEB ? ctx.baseEB + eb : 0,
-        cooldownPct: cooldownPct + cooldownFromTree, meterPct, accuracyPct,
+        cooldownPct: cooldownPct + cooldownFromTree, meterPct, accuracyPct, tagCooldownPct,
         ...kit, finalAtk: opt.baseAtk * atkMult,
       };
     }

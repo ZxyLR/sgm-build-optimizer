@@ -39,6 +39,15 @@ test('card panel reports totals and the standard elemental, tag and block values
   assert.equal(byName['格挡效率+'].value, 0);
 });
 
+test('tag cooldown rolls appear as negative cooldown in the export panel', () => {
+  const result = { plan: [[[13, 2]]], guest: null };
+  const card = panelStats(result, options);
+  const byName = Object.fromEntries(card.rows.flat().map(row => [row.label, row]));
+  assert.equal(byName['换人冷却时间'].value, -9);
+  const statNames = ['攻击', '穿透', '暴伤', '暴击率', '元素增益', '特招冷却', '充条率', '准度', '其他功能', '生命%', '防御', '暴击抗性', 'Debuff 抗性', '换人冷却'];
+  assert.deepEqual(skillAllocation(result, statNames)[1], [{ label: '换人冷却', value: -9, points: 2 }]);
+});
+
 test('elemental gear adds to the panel base even when battle advantage is off', () => {
   const result = { plan: [[[4, 6]]], guest: { arr: [[4, 2]] }, ebPct: 0 };
   const card = panelStats(result, { ...options, useEB: false });

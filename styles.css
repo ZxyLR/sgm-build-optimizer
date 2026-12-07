@@ -118,6 +118,7 @@ select:focus,input:focus{
 select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline-offset:2px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.row4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 
 /* Base Stat Box — Native Stat Tile feel */
 .basebox{
@@ -382,7 +383,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
 .extra-requirements legend{color:var(--n-ink-2);font-size:13px;font-weight:600;padding:0}
 .extra-requirements legend .wide-label{font-weight:400;color:var(--ink3)}
 .extra-requirements .note{margin:3px 0 7px;color:var(--ink3);font-size:11.5px;line-height:1.45}
-.extra-requirements .row3{gap:8px}
+.extra-requirements .row3,.extra-requirements .row4{gap:8px}
 .extra-requirements input{width:100%}
 .chk.combat-advantage{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;align-items:flex-start}
 .scene-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
@@ -543,6 +544,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
   .card{padding:18px 16px;border-radius:var(--n-r-panel)}
   .row{grid-template-columns:1fr;gap:10px}
   .row3{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .row4{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .row3 label.f{font-size:12px}
 
   .mv{padding:12px;gap:6px 10px;border-radius:var(--n-r-tile)}

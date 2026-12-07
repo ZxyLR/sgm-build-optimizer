@@ -404,6 +404,19 @@ test('attack mode can require special cooldown, accuracy and meter gain', () => 
   assert.ok(constrained.damage < free.damage, 'utility requirements should cost some damage');
 });
 
+test('attack mode can require tag cooldown alongside damage and other utility', () => {
+  const moves = Array.from({ length: 5 }, () => ({ pts: [5, 5, 4], locks: [null, null, null] }));
+  const base = { ...attack, allowOverflow: true };
+  const res = solve(moves, null, { ...base, reqTagCooldown: 25 });
+  assert.ok(res);
+  assert.equal(res.feasible, true);
+  assert.ok(res.tagCooldownPct >= 25, `tag cooldown ${res.tagCooldownPct}`);
+  assert.equal(res.plan.flat().some(([stat]) => stat === 13), true);
+  const free = solve(moves, null, base);
+  assert.ok(free);
+  assert.ok(res.damage < free.damage, 'tag cooldown requirement should cost some damage');
+});
+
 test('piercing effectiveness is hard-capped at 50% even with a custom target', () => {
   const moves = [
     { pts: [4, 7, 3], locks: [5, null, null] },
