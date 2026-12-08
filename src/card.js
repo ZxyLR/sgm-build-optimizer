@@ -6,6 +6,7 @@
   const SLOT_FRAME_SIZE = 172;
   const BB_FRAME_SIZE = 194;
   const SLOT_ICON_SIZE = 116;
+  const SPECIAL_ICON_SIZE = 126;
   const GUEST_ICON_SIZE = 172;
   const PORTRAIT_ZOOM = 1.12;
   const FONT = '"Noto Sans SC","Noto Sans CJK SC","PingFang SC","Microsoft YaHei","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif';
@@ -155,7 +156,7 @@
   const SPRITE_RING = {
     portrait: { w: 192, h: 300, cx: 96.5, cy: 203.75, r: 62.75 },
     BB:       { w: 140, h: 140, cx: 47.5, cy: 92.5,   size: 85 },
-    SM:       { w: 140, h: 134, cx: 56.0, cy: 72.0,   size: 102 },
+    SM:       { w: 140, h: 134, cx: 56.0, cy: 72.0,   size: 94 },
   };
   const FRAMES = {
     BB1: { key: 'BB1', w: 252, h: 205, open: [56, 32, 140, 138] },
@@ -623,26 +624,31 @@
     return bounds;
   }
 
-  function drawMoveIcon(ctx, icon, holeCx, holeCy, holeSize, kind) {
+  function drawMoveIcon(ctx, icon, holeCx, holeCy, holeSize, kind, alignBottom = null) {
     if (!icon || !icon.naturalWidth) return;
     const spec = SPRITE_RING[kind];
     ctx.save();
     ctx.shadowColor = 'rgba(3,8,20,.72)';
     ctx.shadowBlur = 12;
     ctx.shadowOffsetY = 5;
-    if (spec && Math.abs(icon.naturalWidth - spec.w) <= 4 && Math.abs(icon.naturalHeight - spec.h) <= 4) {
-      // 用原生对齐线定位，允许招式主体延伸到外框上。
+    const matchesSpec = spec && Math.abs(icon.naturalWidth / icon.naturalHeight - spec.w / spec.h) < 0.015;
+    if (matchesSpec) {
+      // 按比例识别 1× / 2× 官方白膜，统一缩放到同一视觉尺寸。
       const scale = holeSize / spec.size;
-      const drawW = icon.naturalWidth * scale;
-      const drawH = icon.naturalHeight * scale;
-      ctx.drawImage(icon, holeCx - spec.cx * scale, holeCy - spec.cy * scale, drawW, drawH);
+      ctx.drawImage(icon, 0, 0, icon.naturalWidth, icon.naturalHeight,
+        holeCx - spec.cx * scale, holeCy - spec.cy * scale, spec.w * scale, spec.h * scale);
     } else {
       const bounds = iconBounds(icon);
       if (bounds) {
         const { left, top, w, h } = bounds;
-        const scale = (kind === 'Assist' ? GUEST_ICON_SIZE : SLOT_ICON_SIZE) / Math.max(w, h);
+        const iconSize = kind === 'Assist' ? GUEST_ICON_SIZE : kind === 'SM' ? SPECIAL_ICON_SIZE : SLOT_ICON_SIZE;
+        const scale = iconSize / Math.max(w, h);
         const width = w * scale, height = h * scale;
-        ctx.drawImage(icon, left, top, w, h, holeCx - width / 2, holeCy - height / 2, width, height);
+        // 嘉宾白膜底边贴住 Assist 内框底边，而不是外框底边。
+        const drawY = kind === 'Assist' && Number.isFinite(alignBottom)
+          ? alignBottom - height
+          : holeCy - height / 2;
+        ctx.drawImage(icon, left, top, w, h, holeCx - width / 2, drawY, width, height);
       }
     }
     ctx.restore();
@@ -1335,7 +1341,6 @@
     ctx.fillRect(-3.5, -3.5, 7, 7);
     ctx.restore();
     text(ctx, tr('词条增益总览', 'STAT BONUSES'), x + 34, y + 20, 15, COLORS.gold, { weight: 750 });
-    text(ctx, isEN() ? `${allBars.length} Active` : `${allBars.length} 项生效`, x + w - 20, y + 20, 14, COLORS.quiet, { align: 'right', weight: 600 });
     line(ctx, x + 16, y + headH, x + w - 16, y + headH, 'rgba(148,180,220,0.18)');
 
     const twoCol = allBars.length > 5;
@@ -1617,8 +1622,8 @@
       drawNumberWithUnit(ctx, numPart, rawPct.endsWith('%') ? '%' : '', right - (isEN() ? 48 : 47), y, isEN() ? 17 : 19, valColor, {
         weight: pts >= 6 ? 800 : 720, unitScale: 0.76, unitColor, shadow: pts >= 5, gap: 0.8,
       });
-      drawNumberWithUnit(ctx, fmt.format(points), isEN() ? 'p' : '点', right - 10, y, isEN() ? 15 : 17, pts >= 7 ? '#d7e6fa' : COLORS.quiet, {
-        weight: 650, unitScale: 0.78, unitColor: 'rgba(176,196,222,0.62)', shadow: false, gap: 0.5,
+      text(ctx, fmt.format(points), right - 10, y, isEN() ? 15 : 17, pts >= 7 ? '#d7e6fa' : COLORS.quiet, {
+        align: 'right', weight: 650, shadow: false,
       });
     });
   }
@@ -1659,7 +1664,7 @@
     else tile(ctx, x, y, width, height, 8, 'rgba(14,25,43,.20)', COLORS.gold);
     ctx.restore();
 
-    return { x: holeCx, y: holeCy, width: bw, kind: guest ? 'Assist' : special ? 'SM' : 'BB' };
+    return { x: holeCx, y: holeCy, width: bw, bottom: by + bh, kind: guest ? 'Assist' : special ? 'SM' : 'BB' };
   }
 
   function drawSkills(ctx, kit, moves, loadout, allocation, theme, elemIcon) {
@@ -1699,7 +1704,7 @@
       const emptyName = guest ? tr('未选嘉宾', 'No Guest') : tr(`技能 ${index} · 空槽`, `Move ${index} · Empty slot`);
       let name = emptyName;
       if (opening) {
-        drawMoveIcon(ctx, move.icon, opening.x, opening.y, opening.width, opening.kind);
+        drawMoveIcon(ctx, move.icon, opening.x, opening.y, opening.width, opening.kind, opening.bottom);
         name = guest ? guestLabel(move, emptyName) : tr(move.cn || move.en || emptyName, move.en || move.cn || emptyName);
       }
       drawMoveName(ctx, name, centers[index], 1312);
@@ -1988,10 +1993,9 @@
     }
   }
 
-  async function renderBuildCard({ variant, panel, allocation, loadout, movesById, watermark, quality = 'hd', clarity = false }) {
+  async function renderBuildCard({ variant, panel, allocation, loadout, movesById, watermark, quality = 'hd' }) {
     const preset = EXPORT_PRESETS[quality] || EXPORT_PRESETS.hd;
     const fast = !!preset.fast;
-    const clarityMode = !!clarity && !fast;
     const assetTimeout = fast ? 2500 : 7000;
     const loadAsset = src => loadImage(src, assetTimeout);
     const theme = resolveTheme(variant);
@@ -2042,7 +2046,7 @@
     drawLightBlend(ctx, theme);
     drawOuterFrame(ctx);
     drawCornerWeathering(ctx, theme);
-    if (!fast && !clarityMode) applyFilmPostFX(canvas, preset);
+    if (!fast) applyFilmPostFX(canvas, preset);
     // 头像本体与底部元素图腾置于最上层，完全不受胶片颗粒与色相差影响
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     drawPortraitTop(ctx, portrait, elemIcon, 200, 814, 137, fast);
@@ -2132,7 +2136,7 @@
     else tile(ctx, x, y, width, height, 8, 'rgba(14,25,43,.20)', COLORS.gold);
     ctx.restore();
 
-    if (iconImg) drawMoveIcon(ctx, iconImg, holeCx, holeCy, bw, guest ? 'Assist' : special ? 'SM' : 'BB');
+    if (iconImg) drawMoveIcon(ctx, iconImg, holeCx, holeCy, bw, guest ? 'Assist' : special ? 'SM' : 'BB', guest ? by + bh : null);
   }
 
   async function renderSkillSlotBadge(canvas, { move = null, guest = false, iconSrc = null, fallbackIconSrc = null, size = 58 } = {}) {

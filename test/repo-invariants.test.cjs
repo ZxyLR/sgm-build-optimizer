@@ -133,6 +133,12 @@ test('HD export frames and move icons exist for every exported asset', () => {
   assert.deepEqual(missingIcons, [], `Missing HD move icons: ${missingIcons.join(', ')}`);
 });
 
+test('export card omits slot point suffixes and the active-count label', () => {
+  const cardSrc = readText('src/card.js');
+  assert.doesNotMatch(cardSrc, /项生效/);
+  assert.doesNotMatch(cardSrc, /isEN\(\) \? 'p' : '点'/);
+});
+
 test('no unreferenced dead JS modules remain in src/', () => {
   const htmlAll = ['index.html', 'modifiers.html', 'raid.html'].map(readText).join('\n');
   const testAll = fs.readdirSync(path.join(ROOT, 'test'))

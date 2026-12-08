@@ -85,7 +85,6 @@
     '标清版': 'SD',
     '最高 1596×1710 · JPG 不超过 1.5 MB。': 'Up to 1596×1710 · JPG up to 1.5 MB.',
     '最高 1916×2052 · PNG 超过 8 MB 自动缩小。': 'Up to 1916×2052 · PNG scales down above 8 MB.',
-    '清晰优先（关闭胶片颗粒与色差）': 'Clarity first (no film grain or chromatic aberration)',
     '2554×2736 · PNG，保留完整分辨率和胶片质感。': '2554×2736 · Full-resolution PNG with film grain.',
     '生成 JPG': 'Generate JPG',
     '复制 PNG': 'Copy PNG',

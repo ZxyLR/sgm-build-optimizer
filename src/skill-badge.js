@@ -8,6 +8,7 @@
   const SLOT_FRAME_SIZE = 172;
   const BB_FRAME_SIZE = 194;
   const SLOT_ICON_SIZE = 116;
+  const SPECIAL_ICON_SIZE = 126;
   const GUEST_ICON_SIZE = 172;
   const COLORS = { gold: '#d6b47c', quiet: '#8fa2bb' };
   const FRAMES = {
@@ -22,7 +23,7 @@
   };
   const SPRITE_RING = {
     BB: { w: 140, h: 140, cx: 47.5, cy: 92.5, size: 85 },
-    SM: { w: 140, h: 134, cx: 56.0, cy: 72.0, size: 102 },
+    SM: { w: 140, h: 134, cx: 56.0, cy: 72.0, size: 94 },
   };
   const GUEST_ELEMENT = { a: '风', d: '暗', f: '火', l: '光', n: '无', w: '水' };
   const GUEST_BACKDROP = {
@@ -157,24 +158,29 @@
     return bounds;
   }
 
-  function drawMoveIcon(ctx, icon, holeCx, holeCy, holeSize, kind) {
+  function drawMoveIcon(ctx, icon, holeCx, holeCy, holeSize, kind, alignBottom = null) {
     if (!icon || !icon.naturalWidth) return;
     const spec = SPRITE_RING[kind];
     ctx.save();
     ctx.shadowColor = 'rgba(3,8,20,.72)';
     ctx.shadowBlur = 12;
     ctx.shadowOffsetY = 5;
-    if (spec && Math.abs(icon.naturalWidth - spec.w) <= 4 && Math.abs(icon.naturalHeight - spec.h) <= 4) {
+    const matchesSpec = spec && Math.abs(icon.naturalWidth / icon.naturalHeight - spec.w / spec.h) < 0.015;
+    if (matchesSpec) {
       const scale = holeSize / spec.size;
-      ctx.drawImage(icon, holeCx - spec.cx * scale, holeCy - spec.cy * scale,
-        icon.naturalWidth * scale, icon.naturalHeight * scale);
+      ctx.drawImage(icon, 0, 0, icon.naturalWidth, icon.naturalHeight,
+        holeCx - spec.cx * scale, holeCy - spec.cy * scale, spec.w * scale, spec.h * scale);
     } else {
       const bounds = iconBounds(icon);
       if (bounds) {
         const { left, top, w, h } = bounds;
-        const scale = (kind === 'Assist' ? GUEST_ICON_SIZE : SLOT_ICON_SIZE) / Math.max(w, h);
+        const iconSize = kind === 'Assist' ? GUEST_ICON_SIZE : kind === 'SM' ? SPECIAL_ICON_SIZE : SLOT_ICON_SIZE;
+        const scale = iconSize / Math.max(w, h);
         const width = w * scale, height = h * scale;
-        ctx.drawImage(icon, left, top, w, h, holeCx - width / 2, holeCy - height / 2, width, height);
+        const drawY = kind === 'Assist' && Number.isFinite(alignBottom)
+          ? alignBottom - height
+          : holeCy - height / 2;
+        ctx.drawImage(icon, left, top, w, h, holeCx - width / 2, drawY, width, height);
       }
     }
     ctx.restore();
@@ -312,7 +318,7 @@
     else tile(ctx, x, y, width, height, 8, 'rgba(14,25,43,.20)', COLORS.gold);
     ctx.restore();
 
-    if (iconImg) drawMoveIcon(ctx, iconImg, holeCx, holeCy, bw, guest ? 'Assist' : special ? 'SM' : 'BB');
+    if (iconImg) drawMoveIcon(ctx, iconImg, holeCx, holeCy, bw, guest ? 'Assist' : special ? 'SM' : 'BB', guest ? by + bh : null);
   }
 
   async function renderSkillSlotBadge(canvas, { move = null, guest = false, iconSrc = null, fallbackIconSrc = null, size = 58 } = {}) {

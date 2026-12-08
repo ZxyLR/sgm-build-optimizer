@@ -218,11 +218,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(summary, '搭配 1');
     assert.doesNotMatch(summary, /5 \/ 5 技能|BB3/);
     assert.match(await page.locator('#exportQualityDesc').textContent(), /8 MB/);
-    const clarity = page.locator('#exportClarity');
-    assert.equal(await clarity.isChecked(), false, 'clarity mode should default off');
-    await clarity.check();
-    assert.equal(await clarity.isChecked(), true, 'clarity mode should toggle on');
-    assert.equal(await page.evaluate(() => localStorage.getItem('sgm_export_clarity')), '1');
+    assert.equal(await page.locator('#exportClarity').count(), 0, 'clarity option should be removed');
   });
 
   await t.test('language toggle translates the live workspace and restores Chinese', async t => {
