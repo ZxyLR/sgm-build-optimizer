@@ -143,7 +143,9 @@ function buildMoves() {
         <canvas class="mv-frame-canvas" width="116" height="116"></canvas>
       </button>
       <div class="mv-head">
-        ${m.guest ? '' : '<span class="mv-drag-handle" aria-hidden="true" title="长按拖拽换位"><svg viewBox="0 0 12 16" width="10" height="14" fill="currentColor"><circle cx="3.5" cy="3" r="1.3"/><circle cx="8.5" cy="3" r="1.3"/><circle cx="3.5" cy="8" r="1.3"/><circle cx="8.5" cy="8" r="1.3"/><circle cx="3.5" cy="13" r="1.3"/><circle cx="8.5" cy="13" r="1.3"/></svg></span>'}
+        ${m.guest
+          ? '<span class="mv-drag-spacer" aria-hidden="true"></span>'
+          : `<button type="button" class="mv-drag-handle" aria-label="拖动调整顺序" title="拖动调整顺序" aria-describedby="pointsHint"><svg viewBox="0 0 12 16" width="11" height="15" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="3.5" cy="3" r="1.3"/><circle cx="8.5" cy="3" r="1.3"/><circle cx="3.5" cy="8" r="1.3"/><circle cx="8.5" cy="8" r="1.3"/><circle cx="3.5" cy="13" r="1.3"/><circle cx="8.5" cy="13" r="1.3"/></svg></button>`}
         <label class="nm">${m.guest
           ? '<input type="checkbox" id="guestOn" checked aria-label="支援嘉宾"><span class="wide-label">支援嘉宾</span><span class="mobile-only">嘉宾</span>'
           : m.label}</label>
@@ -317,45 +319,110 @@ function reorderMoveSlot(fromIdx, toIdx) {
 function bindMoveSlotDrag(box) {
   if (!box || box.dataset.dragBound === '1') return;
   box.dataset.dragBound = '1';
-  const HOLD_MS = 220;
-  const HANDLE_HOLD_MS = 70;
+  const ROW_HOLD_MS = 280;
+  const HANDLE_MOVE_PX = 3;
+  const ROW_MOVE_PX = 8;
   let drag = null;
 
+  function slotRows() {
+    return [...box.querySelectorAll('.mv:not(.guest)')];
+  }
+
   function clearTarget() {
-    box.querySelectorAll('.mv.is-drop-target').forEach(el => el.classList.remove('is-drop-target'));
+    box.querySelectorAll('.mv.is-drop-target').forEach(el => {
+      el.classList.remove('is-drop-target', 'is-drop-before', 'is-drop-after');
+    });
+  }
+
+  function positionLabel(index) {
+    return window.SGM_I18N?.lang === 'en' ? `Slot ${index + 1}` : `第 ${index + 1} 位`;
   }
 
   function finishDrag(commit) {
     if (!drag) return;
-    clearTimeout(drag.timer);
-    const { row, fromIdx, targetIdx, active, pointerId } = drag;
+    const state = drag;
     drag = null;
-    if (active) {
-      try { row.releasePointerCapture(pointerId); } catch {}
-      row.classList.remove('is-dragging');
-      row.style.transform = '';
-      box.classList.remove('is-reordering');
-      clearTarget();
-      row.dataset.suppressClick = '1';
-      setTimeout(() => { delete row.dataset.suppressClick; }, 260);
-      if (commit && targetIdx != null && targetIdx !== fromIdx) {
-        reorderMoveSlot(fromIdx, targetIdx);
+    clearTimeout(state.timer);
+    if (!state.active) return;
+    try { state.row.releasePointerCapture(state.pointerId); } catch {}
+    state.row.classList.remove('is-dragging');
+    state.row.style.transform = '';
+    delete state.row.dataset.dropLabel;
+    box.classList.remove('is-reordering');
+    clearTarget();
+    state.rows.forEach(row => {
+      if (row !== state.row) row.style.transform = '';
+    });
+    // Keep the transition class for one beat so rows glide back if the drag is
+    // cancelled; remove it afterwards to avoid animating future layout changes.
+    setTimeout(() => {
+      state.rows.forEach(row => row.classList.remove('is-drag-shift'));
+    }, 180);
+    state.row.dataset.suppressClick = '1';
+    setTimeout(() => { delete state.row.dataset.suppressClick; }, 260);
+    if (commit && state.targetIdx != null && state.targetIdx !== state.fromIdx) {
+      const changed = reorderMoveSlot(state.fromIdx, state.targetIdx);
+      if (changed) {
+        const message = '已调整技能顺序';
+        showToast(window.SGM_I18N?.translateText?.(message) || message);
       }
     }
   }
 
   function activateDrag() {
     if (!drag || drag.active) return;
+    const rows = slotRows();
+    const rects = rows.map(row => row.getBoundingClientRect());
+    if (rects.length !== 5) return;
+    const step = rects[1].top - rects[0].top;
+    if (!Number.isFinite(step) || step <= 0) return;
     drag.active = true;
+    drag.rows = rows;
+    drag.rects = rects;
+    drag.step = step;
     drag.row.classList.add('is-dragging');
+    rows.forEach(row => {
+      if (row !== drag.row) row.classList.add('is-drag-shift');
+    });
     box.classList.add('is-reordering');
     try { drag.row.setPointerCapture(drag.pointerId); } catch {}
-    try { navigator.vibrate?.(12); } catch {}
+    try { navigator.vibrate?.(8); } catch {}
+  }
+
+  function setTarget(index) {
+    if (!drag?.active) return;
+    const bounded = Math.max(0, Math.min(4, index));
+    if (bounded === drag.targetIdx) return;
+    clearTarget();
+    drag.targetIdx = bounded;
+    if (bounded === drag.fromIdx) {
+      delete drag.row.dataset.dropLabel;
+    } else {
+      drag.row.dataset.dropLabel = positionLabel(bounded);
+      const target = drag.rows[bounded];
+      target?.classList.add('is-drop-target', bounded < drag.fromIdx ? 'is-drop-before' : 'is-drop-after');
+    }
+    drag.rows.forEach((row, i) => {
+      if (row === drag.row) return;
+      let shift = 0;
+      if (bounded > drag.fromIdx && i > drag.fromIdx && i <= bounded) shift = -drag.step;
+      else if (bounded < drag.fromIdx && i >= bounded && i < drag.fromIdx) shift = drag.step;
+      row.style.transform = shift ? `translate3d(0, ${shift}px, 0)` : '';
+    });
+  }
+
+  function slotAt(clientY) {
+    if (!drag) return 0;
+    let hit = 0;
+    for (let i = 0; i < drag.rects.length; i += 1) {
+      if (clientY >= drag.rects[i].top) hit = i;
+    }
+    return hit;
   }
 
   box.addEventListener('pointerdown', e => {
     if (e.button != null && e.button !== 0) return;
-    if (e.target.closest('select, input, option, .hard, .move-edit, dialog')) return;
+    if (e.target.closest('select, input, option, textarea, button:not(.mv-drag-handle), .hard, .move-edit, dialog')) return;
     const row = e.target.closest('.mv:not(.guest)');
     if (!row || !box.contains(row)) return;
     const fromIdx = Number(row.dataset.slotIndex);
@@ -370,43 +437,39 @@ function bindMoveSlotDrag(box) {
       startY: e.clientY,
       active: false,
       onHandle,
-      timer: setTimeout(activateDrag, onHandle ? HANDLE_HOLD_MS : HOLD_MS),
+      rows: [],
+      rects: [],
+      step: 0,
+      timer: null,
     };
+    // The handle is an explicit drag affordance: no long-press wait. Keep the
+    // long-press fallback for the rest of the card so existing users are not
+    // forced to hit the small grip.
+    if (!onHandle) drag.timer = setTimeout(activateDrag, ROW_HOLD_MS);
   });
 
   box.addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.pointerId) return;
     const dx = e.clientX - drag.startX;
     const dy = e.clientY - drag.startY;
+    const distance = Math.hypot(dx, dy);
     if (!drag.active) {
-      if (drag.onHandle && Math.hypot(dx, dy) > 4) {
-        clearTimeout(drag.timer);
+      if (drag.onHandle) {
+        if (distance <= HANDLE_MOVE_PX) return;
         activateDrag();
-      } else if (Math.hypot(dx, dy) > 8) {
-        finishDrag(false);
-        return;
       } else {
+        if (distance > ROW_MOVE_PX) {
+          finishDrag(false);
+          return;
+        }
         return;
       }
     }
+    if (!drag.active) return;
     e.preventDefault();
     drag.row.style.transform = `translate3d(0, ${dy}px, 0)`;
-    const rows = [...box.querySelectorAll('.mv:not(.guest)')];
-    let hit = drag.fromIdx;
-    for (const candidate of rows) {
-      const rect = candidate.getBoundingClientRect();
-      if (e.clientY >= rect.top && e.clientY <= rect.bottom) {
-        hit = Number(candidate.dataset.slotIndex);
-        break;
-      }
-    }
-    if (hit !== drag.targetIdx) {
-      clearTarget();
-      drag.targetIdx = hit;
-      if (hit !== drag.fromIdx) {
-        rows[hit]?.classList.add('is-drop-target');
-      }
-    }
+    const hit = slotAt(e.clientY);
+    if (hit !== drag.targetIdx) setTarget(hit);
   }, { passive: false });
 
   box.addEventListener('pointerup', e => {
@@ -414,6 +477,22 @@ function bindMoveSlotDrag(box) {
   });
   box.addEventListener('pointercancel', e => {
     if (drag && e.pointerId === drag.pointerId) finishDrag(false);
+  });
+
+  box.addEventListener('keydown', e => {
+    if (!e.target.closest('.mv-drag-handle')) return;
+    const direction = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+    if (!direction) return;
+    const row = e.target.closest('.mv:not(.guest)');
+    const fromIdx = Number(row?.dataset.slotIndex);
+    if (!row || !Number.isInteger(fromIdx)) return;
+    const toIdx = fromIdx + direction;
+    if (toIdx < 0 || toIdx >= 5) return;
+    e.preventDefault();
+    if (!reorderMoveSlot(fromIdx, toIdx)) return;
+    const message = '已调整技能顺序';
+    showToast(window.SGM_I18N?.translateText?.(message) || message);
+    box.querySelector(`.mv[data-slot-index="${toIdx}"] .mv-drag-handle`)?.focus();
   });
 }
 

@@ -44,6 +44,39 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await page.locator('#move-m1 [aria-invalid="true"]').count(), 0);
   });
 
+  await t.test('grip drag previews a gap and reorders equipped moves on drop', async t => {
+    const page = await workspace(t);
+    await page.locator('#movesBox').scrollIntoViewIfNeeded();
+    const before = await page.locator('#movesBox .mv-pick').evaluateAll(els => els.map(el => el.value));
+    const handle = await page.locator('#move-m1 .mv-drag-handle').boundingBox();
+    const target = await page.locator('#move-m3').boundingBox();
+    assert.ok(handle && target);
+    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2 + 8, { steps: 4 });
+    await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 10 });
+    await page.waitForTimeout(220);
+    assert.equal(await page.locator('#move-m1').evaluate(el => el.classList.contains('is-dragging')), true);
+    assert.equal(await page.locator('#move-m1').getAttribute('data-drop-label'), '第 3 位');
+    assert.equal(await page.locator('#move-m3').evaluate(el => el.classList.contains('is-drop-target')), true);
+    await page.mouse.up();
+    await page.waitForFunction(() => !document.querySelector('#move-m1').classList.contains('is-dragging'));
+    const after = await page.locator('#movesBox .mv-pick').evaluateAll(els => els.map(el => el.value));
+    assert.deepEqual(after, [before[1], before[2], before[0], before[3], before[4], before[5]]);
+  });
+
+  await t.test('mobile grip sits in the row header without squeezing the move picker', async t => {
+    const page = await workspace(t, 390);
+    await page.locator('#movesBox').scrollIntoViewIfNeeded();
+    const row = await page.locator('#move-m1').boundingBox();
+    const handle = await page.locator('#move-m1 .mv-drag-handle').boundingBox();
+    const picker = await page.locator('#move-m1 .mv-pick').boundingBox();
+    assert.ok(row && handle && picker);
+    assert.ok(handle.x >= row.x && handle.x + handle.width <= row.x + row.width);
+    assert.ok(handle.y >= row.y && handle.y + handle.height <= row.y + row.height);
+    assert.ok(picker.width >= 120, `move picker is only ${picker.width}px wide`);
+  });
+
   await t.test('a running solver cannot overwrite a custom preview', async t => {
     // Controlled slow worker: finishes only if the test sends a late message.
     const page = await workspace(t,1280,() => {

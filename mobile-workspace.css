@@ -69,33 +69,38 @@
 
   #movesPanel #movesBox{grid-template-columns:minmax(0,1fr);gap:4px;margin-top:0}
   #movesBox .mv{
-    grid-template:auto auto / 40px minmax(44px,auto) minmax(0,1fr);
-    gap:4px 6px;min-height:0;padding:5px 7px;border-radius:10px;
+    grid-template:auto auto / 22px 40px minmax(44px,auto) minmax(0,1fr) 42px;
+    gap:4px 4px;min-height:0;padding:5px 7px;border-radius:10px;
     background:color-mix(in srgb,var(--n-well) 52%,transparent);
   }
   #movesBox .mv.guest{margin-top:1px;background:linear-gradient(90deg,var(--guest-top),var(--guest-bottom))}
   #movesBox .mv.guest:has(#guestOn:not(:checked)) > :is(.mv-frame-btn,.mv-skill,.pts){opacity:.55}
-  #movesBox .mv > .mv-frame-btn{grid-area:1 / 1;width:40px;height:40px}
+  #movesBox .mv .mv-drag-handle{grid-area:1 / 1;width:22px;height:32px;margin:0;align-self:center;justify-self:center}
+  #movesBox .mv .mv-drag-spacer{grid-area:1 / 1;width:22px;height:32px}
+  #movesBox .mv > .mv-frame-btn{grid-area:1 / 2;width:40px;height:40px}
   #movesBox .mv > .mv-head{display:contents}
-  #movesBox .mv .nm{grid-area:1 / 2;gap:4px;min-width:0;font-size:12px;line-height:1.25;white-space:nowrap}
+  #movesBox .mv .nm{grid-area:1 / 3;gap:4px;min-width:0;font-size:12px;line-height:1.25;white-space:nowrap}
   #movesBox .mv .mv-type-pill{display:none}
   #movesBox .mv .mv-pts-sum{display:none}
   #guestOn{margin:0}
   #movesBox .mv > .mv-skill{
-    grid-area:1 / 3;display:block;min-width:0;
+    grid-area:1 / 4;display:block;min-width:0;
   }
   #movesBox .mv > .mv-skill .mv-pick{
     min-height:32px;padding:3px 24px 3px 8px;font-size:12.5px !important;border-radius:8px;
     background-color:var(--n-seg-active);
   }
   #movesBox .mv > .pts{
-    grid-area:2 / 1 / 3 / 4;margin-top:0;gap:4px;grid-template-columns:repeat(3,minmax(0,1fr));
+    grid-area:2 / 1 / 3 / 5;margin-top:0;gap:4px;grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+  #movesBox:not(.retake-mode):not(.custom-mode) .mv > .pts{
+    grid-area:2 / 1 / 3 / 6;
   }
   #movesBox:is(.retake-mode,.custom-mode) .mv{
-    grid-template-columns:40px minmax(44px,auto) minmax(0,1fr) 42px;
+    grid-template-columns:22px 40px minmax(44px,auto) minmax(0,1fr) 42px;
   }
   #movesBox:is(.retake-mode,.custom-mode) .mv > .pts{
-    grid-area:2 / 1 / 3 / 4;
+    grid-area:2 / 1 / 3 / 5;
   }
   #movesBox .mv > .pts .slot-input{display:block}
   #movesBox .mv > .pts .slot-input :is(.cur,.hard){display:none}
@@ -107,7 +112,7 @@
   #movesBox .mv > .pts .pt::-webkit-inner-spin-button{appearance:none;margin:0}
   #movesBox .mv > .pts .pt:focus{border-color:var(--n-tint);background:var(--field-focus)}
   #movesBox .move-edit{
-    grid-area:2 / 4;min-height:34px;min-width:42px;padding:2px 6px;border-radius:7px;
+    grid-area:2 / 5;min-height:34px;min-width:42px;padding:2px 6px;border-radius:7px;
     border:1px solid var(--n-rim);background:var(--n-glass);font-size:11px;
   }
   #movesBox:not(.retake-mode):not(.custom-mode) .move-edit{display:none}
@@ -314,8 +319,8 @@
   #movesPanel .points-heading h2{color:var(--n-ink);font-weight:650;font-size:13px}
   #movesPanel #openResults{min-height:36px}
   #movesBox .mv > .mv-frame-btn{width:44px;height:44px}
-  #movesBox .mv{grid-template-columns:44px minmax(44px,auto) minmax(0,1fr);row-gap:4px}
-  #movesBox:is(.retake-mode,.custom-mode) .mv{grid-template-columns:44px minmax(44px,auto) minmax(0,1fr) 44px}
+  #movesBox .mv{grid-template-columns:22px 44px minmax(44px,auto) minmax(0,1fr) 44px;row-gap:4px}
+  #movesBox:is(.retake-mode,.custom-mode) .mv{grid-template-columns:22px 44px minmax(44px,auto) minmax(0,1fr) 44px}
   #movesBox .mv > .mv-skill .mv-pick{min-height:40px;font-size:16px !important;line-height:1.25}
   #movesBox .mv > .pts .pt,#movesBox .move-edit{min-height:40px}
   .home-page .mobile-tabs button,.home-page .sheet-head .action{min-height:40px}
