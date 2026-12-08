@@ -20,7 +20,7 @@
   {
     "id": "autoblock",
     "type": "buff",
-    "en": "AUTO BLOCK",
+    "en": "AUTO-BLOCK",
     "zh": "自动格挡",
     "jp": "自動ガード",
     "icon": "data/icons/modifiers/autoblock.jpg",
@@ -249,7 +249,7 @@
       "压制范围包括反伤、受击获得增益、死亡触发（含复活）。",
       "只有精准带来的暴击有此效果，普通暴击没有。"
     ],
-    "users": ["Ageless Wonder", "Materia Girl", "Star Shine", "Dragon Brawler", "Pickle Baller", "Vintage Virtuoso", "Golden Gunner", "Hex Caliber", "Heavy Handed", "Myst-Match", "Blue Streak", "Windswept", "Splitting Image", "Gravedigger", "Mad Malice", "Feline Lucky", "Fortune Cookie", "Furmidable", "Hack N' Splash", "Hellcat", "Just Kitten", "Meow & Furever", "Ms. Trial", "Rogue Agent", "Freaky Friday", "Summer Salt", "Dream Catcher", "That's All Folks!", "Head Hunter", "Overclocked", "Persona Assistant", "Purrminator", "X-Bot", "Mana Flow", "Eager Deceiver", "Oh Mai"]
+    "users": ["Ageless Wonder", "Materia Girl", "Star Shine", "Dragon Brawler", "Pickle Baller", "Vintage Virtuoso", "Golden Gunner", "Hex Caliber", "Heavy Handed", "Myst-Match", "Blue Streak", "Windswept", "Splitting Image", "Gravedigger", "Mad Malice", "Feline Lucky", "Fortune Cookie", "Furmidable", "Hack n' Splash", "Hellcat", "Just Kitten", "Meow & Furever", "Ms. Trial", "Rogue Agent", "Freaky Friday", "Summer Salt", "Dream Catcher", "That's All Folks!", "Head Hunter", "Overclocked", "Persona Assistant", "Purrminator", "X-Bot", "Mana Flow", "Eager Deceiver", "Oh Mai"]
   },
   {
     "id": "regen",

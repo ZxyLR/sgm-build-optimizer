@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": 1,
-    "updatedAt": "2026-12-07",
+    "updatedAt": "2026-12-08",
     "counts": {
       "total": 39,
       "buff": 17,
@@ -139,7 +139,7 @@
     {
       "id": "autoblock",
       "type": "buff",
-      "en": "AUTO BLOCK",
+      "en": "AUTO-BLOCK",
       "zh": "自动格挡",
       "jp": "自動ガード",
       "icon": "data/icons/modifiers/autoblock.jpg",
@@ -1613,7 +1613,7 @@
           "zh": "望喵生畏"
         },
         {
-          "en": "Hack N' Splash",
+          "en": "Hack n' Splash",
           "zh": "抓挠喷溅"
         },
         {
@@ -2067,7 +2067,7 @@
           "zh": "雨中影"
         },
         {
-          "en": "Hack N' Splash",
+          "en": "Hack n' Splash",
           "zh": "抓挠喷溅"
         },
         {
@@ -2253,7 +2253,7 @@
           "zh": "头硬"
         },
         {
-          "en": "Hack N' Splash",
+          "en": "Hack n' Splash",
           "zh": "抓挠喷溅"
         },
         {
@@ -2724,13 +2724,13 @@
       "jp": "ガードブレイク",
       "icon": "data/icons/modifiers/guard_break.jpg",
       "desc": "格挡时有 10% 概率格挡失败，最多叠 5 层。获得时移除自动格挡。",
-      "descEn": "10% chance while BLOCKING for the block to fail. Removes AUTO BLOCK upon activation. Can stack up to 5 times.",
+      "descEn": "10% chance while BLOCKING for the block to fail. Removes AUTO-BLOCK upon activation. Can stack up to 5 times.",
       "stack": 5,
       "replacedBy": [
         {
           "id": "autoblock",
           "zh": "自动格挡",
-          "en": "AUTO BLOCK"
+          "en": "AUTO-BLOCK"
         }
       ],
       "counteredBy": [],

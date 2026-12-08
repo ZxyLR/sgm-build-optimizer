@@ -337,7 +337,7 @@
     const raw = isES() || isExtra() ? (window.SGM_I18N?.moveName(move) || move.en || move.cn || fallback)
       : isEN() ? (move.en || move.cn || fallback) : (move.cn || move.en || fallback);
     const parts = raw.split(/\s*·\s*/);
-    const title = parts.length > 1 ? parts[parts.length - 1] : raw;
+    const title = window.SGM_I18N?.guestTitle?.(move) || (parts.length > 1 ? parts[parts.length - 1] : raw);
     const m = typeof move.id === 'string' ? move.id.match(/_([adflnw])\d*$/i) : null;
     const elem = m ? (isES() || isExtra() ? (window.SGM_I18N?.elementName(m[1].toLowerCase()) || '')
       : isEN() ? (window.SGM_I18N?.elementName(m[1].toLowerCase()) || '') : GUEST_ELEMENT[m[1].toLowerCase()]) : '';
@@ -716,9 +716,13 @@
     ctx.fillStyle = base;
     ctx.fillRect(0, 0, CARD_W, CARD_H);
 
-    // 官方角色图腾底纹（斜向错落平铺暗纹 + 中段大号主图腾水印）
+    // 角色图腾仅保留在外围底纹；名称周围不叠加符号。
     if (charTotem) {
       ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, CARD_W, CARD_H);
+      ctx.rect(390, 645, 430, 270);
+      ctx.clip('evenodd');
       ctx.globalCompositeOperation = 'screen';
       ctx.globalAlpha = 0.062;
       ctx.translate(CARD_W / 2, CARD_H / 2);
@@ -734,15 +738,6 @@
       }
       ctx.restore();
 
-      // 中右大号官方角色图腾主水印
-      ctx.save();
-      ctx.globalCompositeOperation = 'screen';
-      ctx.globalAlpha = 0.095;
-      ctx.translate(680, 810);
-      ctx.rotate(-0.14);
-      const heroSize = 460;
-      ctx.drawImage(charTotem, -heroSize / 2, -heroSize / 2, heroSize, heroSize);
-      ctx.restore();
     }
 
     // 1920s Dark Deco 剧场放射聚光束 + 漫画半调网点（仅作用于中段角色舞台区）
@@ -1235,7 +1230,7 @@
     }
   }
 
-  function drawProfile(ctx, variant, theme, kit, elemIcon) {
+  function drawProfile(ctx, variant, theme) {
     const left = 408;
     const charLabel = isIntl() ? (window.SGM_I18N?.charName(variant.ch) || variant.chCN) : variant.chCN;
     const title = isES() || isExtra() ? (window.SGM_I18N?.variantName(variant) || variant.en || variant.cn)
@@ -1266,20 +1261,12 @@
       });
     }
 
-    ctx.save();
-    ctx.fillStyle = theme.border;
-    ctx.translate(left + 4, 840);
-    ctx.rotate(Math.PI / 4);
-    ctx.fillRect(-3, -3, 6, 6);
-    ctx.restore();
-    ctx.save();
-    const accentRule = ctx.createLinearGradient(left + 12, 0, left + 206, 0);
+    const accentRule = ctx.createLinearGradient(left, 0, left + 206, 0);
     accentRule.addColorStop(0, theme.border);
     accentRule.addColorStop(0.55, theme.glow);
     accentRule.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = accentRule;
-    ctx.fillRect(left + 12, 838.8, 194, 2.4);
-    ctx.restore();
+    ctx.fillRect(left, 838.8, 206, 2.4);
 
     const tierLabels = isExtra() ? [0,1,2,3].map(window.SGM_I18N.tierName) : isES() ? ['Bronce', 'Plata', 'Oro', 'Diamante'] : isEN() ? ['Bronze', 'Silver', 'Gold', 'Diamond'] : ['原铜', '原银', '原金', '自然钻'];
     const tiers = tierLabels.map((label, i) => [
@@ -1308,21 +1295,7 @@
     decoBox(ctx, left + 224, 860, pillW, 50, 7, tierBg, tInfo.edge, 'rgba(255,255,255,0.12)', true, false);
     text(ctx, tInfo.label, left + 224 + pillW / 2, 885, isLatin() ? 20 : 23, tInfo.ink, { align: 'center', weight: 750, shadow: true });
 
-    // 原版星级徽记（官方 Star 素材点缀在角色名牌左侧元素带旁，强化原版角色卡辨识度）
-    if (kit?.Star) {
-      const starCount = Math.max(1, Math.min(4, (variant?.tier ?? 3) + 1));
-      const starSize = 19;
-      const starGap = 2;
-      const sx0 = left + 216;
-      const sy = 840 - starSize / 2;
-      ctx.save();
-      ctx.shadowColor = theme.glow;
-      ctx.shadowBlur = 8;
-      for (let s = 0; s < starCount; s++) {
-        ctx.drawImage(kit.Star, sx0 + s * (starSize + starGap), sy, starSize, starSize);
-      }
-      ctx.restore();
-    }
+
   }
 
   const HUD_META = {
@@ -2098,8 +2071,6 @@
   const EDITION_PATTERNS = ['rays','ripple','lattice','sparks','weave','orbits'];
   const EDITION_PREFERRED = { parasol:'lattice', comet:'rays', clock:'orbits', hat:'weave', wave:'ripple',
     thread:'weave', orbit:'orbits', bolt:'rays', star:'sparks', snow:'lattice', gem:'lattice', drop:'ripple' };
-  const EDITION_LABEL = {zh:'典藏印记', en:'Collector’s mark', es:'Sello de colección', 'pt-br':'Selo de coleção',
-    ja:'コレクション印', ko:'컬렉션 인장', fr:'Sceau de collection', de:'Sammlersiegel', ru:'Знак коллекции'};
   const editionPaths = new Map();
   let editionCatalogPromise;
   function editionCatalog() {
@@ -2141,17 +2112,19 @@
     const isChinese = langKey === 'zh' || langKey.startsWith('zh-');
     const localized = captions && Object.hasOwn(captions,langKey) ? captions[langKey] : null;
     const phrase = direct
-      ? (isChinese ? captions?.zh : row.originalText || row.signature || (row.name?.en && row.status !== 'original' ? row.name.en : localized || row.name?.en) || captions?.en)
+      ? (isChinese ? captions?.zh : row.originalText || row.signature || localized || captions?.en)
       : localized;
     const cleanText = (value,max) => typeof value === 'string'
       ? Array.from(value.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/gu,' ').trim()).slice(0,max).join('') : '';
     const clean = cleanText(phrase,100);
-    const serial = editionHash(id).toString(16).toUpperCase().padStart(8,'0');
-    const label = Object.hasOwn(EDITION_LABEL,langKey) ? EDITION_LABEL[langKey] : EDITION_LABEL.en;
-    // Name the work independently of the line; never present a speculative source as fact.
-    const source = ['confirmed','documented'].includes(row?.status) ? cleanText(row.sourceTag ||
-      row.references?.find(ref => ref.kind !== 'roster' && ref.work && !/^Skullgirls Mobile(?: update|$)/i.test(ref.work))?.work,72) : '';
-    return { mark, accent, seed, pattern, caption: clean || label+' · '+serial.slice(-5), source };
+    // Only a separately edited credit belongs on the small second line.
+    // The bibliography can include conflicting theories and research notes;
+    // neither it nor the credit is a fallback for a missing clue.
+    const credits = row?.credit;
+    const creditKey = isChinese ? 'zh' : langKey;
+    const pickCredit = key => credits && Object.hasOwn(credits,key) ? cleanText(credits[key],120) : '';
+    const credit = clean && direct ? pickCredit(creditKey) || pickCredit('en') : '';
+    return { mark, accent, seed, pattern, caption: clean, credit };
   }
   function drawEditionGlyph(ctx, mark, x, y, size, thickness = 1.55) {
     if (!editionPaths.has(mark)) editionPaths.set(mark,new Path2D(EDITION_MARKS[mark] || EDITION_MARKS.generic));
@@ -2183,33 +2156,36 @@
         ctx.moveTo(x+10,642);ctx.lineTo(x-(e.pattern==='weave'?154:105),805); }
     }
     ctx.stroke();
-    ctx.strokeStyle=e.mark === 'redring' ? '#ff484d' : theme.nameGrad[0]; ctx.globalAlpha=.12;
-    drawEditionGlyph(ctx,e.mark,rx-3,ry+8,111,.75);
-    // A second, explicitly art-directed symbol is allowed only on supported
-    // origins and original palettes. Keep it off the tiny readable name signet.
-    if (e.accent) {
-      ctx.globalAlpha=.22;
-      drawEditionGlyph(ctx,e.accent,rx-63,ry+31,31,1.25);
-    }
     ctx.restore();
   }
   function drawEditionImprint(ctx, e, theme) {
+    if (!e.caption) return;
     const x=429,y=942;
     ctx.save();
     // A clipped-corner brass signet echoes the existing frame but is separate
-    // from the elemental crest and the official rarity stars.
+    // from the elemental crest and the uncluttered nameplate.
     chamferPath(ctx,x-21,y-18,42,36,7);
     ctx.fillStyle='#152437'; ctx.fill(); ctx.strokeStyle='#a8997f';ctx.lineWidth=1.35;ctx.stroke();
     ctx.strokeStyle=e.mark === 'redring' ? '#ff484d' : theme.nameGrad[0];
-    drawEditionGlyph(ctx,e.mark,x,y,26);
+    drawEditionGlyph(ctx,e.mark,x-(e.accent?3:0),y,26);
+    if (e.accent) {
+      ctx.globalAlpha=.64;
+      drawEditionGlyph(ctx,e.accent,x+12,y+6,11,1.25);
+      ctx.globalAlpha=1;
+    }
     const notches=1+(e.seed>>>24)%4;
     for(let i=0;i<notches;i++) line(ctx,x-12+4*i,y+15,x-10+4*i,y+15,'rgba(236,214,166,.75)',1);
     ctx.restore();
-    const quoteSize=fitTextSize(ctx,e.caption,24,349,720,16);
-    text(ctx,e.caption,462,e.source?y-7:y,quoteSize,'#f0e7d5',{weight:720,maxWidth:349,shadow:true});
-    if (e.source) {
-      const sourceSize=fitTextSize(ctx,e.source,17,349,640,13);
-      text(ctx,e.source,462,y+13,sourceSize,'#aaa18d',{weight:640,maxWidth:349,shadow:true});
+    const quoteSize=fitTextSize(ctx,e.caption,26,349,720,16);
+    text(ctx,e.caption,462,e.credit ? y-5 : y,quoteSize,'#f0e7d5',{weight:720,maxWidth:349,shadow:true});
+    if (e.credit) {
+      // The stats panel ends at y=950 and the move divider begins at y=973.
+      // Use their full-width gutter rather than squeezing long work titles
+      // into the narrow quote column or wrapping into the move slots.
+      const width = 753;
+      const creditMax = Math.min(19,quoteSize-3);
+      const size = fitTextSize(ctx,e.credit,creditMax,width,520,Math.min(15,creditMax));
+      text(ctx,e.credit,462,962,size,'#a0a9ba',{weight:520,maxWidth:width});
     }
   }
 
@@ -2287,7 +2263,7 @@
     drawEditionFoil(ctx,edition,theme);
     drawPanel(ctx, panel, kit, variant);
     drawPortraitFrame(ctx, kit.portraitFrame, theme, 200, 814, 137);
-    drawProfile(ctx, variant, theme, kit, elemIcon);
+    drawProfile(ctx, variant, theme);
     drawBonusHud(ctx, panel, allocation, variant);
     drawSkills(ctx, kit, moves, loadout, allocation, theme, elemIcon);
     drawLightBlend(ctx, theme);

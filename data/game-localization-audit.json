@@ -1,0 +1,52 @@
+{
+  "source": "Krazete/sgm client-string mirror",
+  "commit": "e93dc10bf8d03b2eaa95c237aff771c4134cee4c",
+  "sourceUrl": "https://github.com/Krazete/sgm/tree/e93dc10bf8d03b2eaa95c237aff771c4134cee4c/data",
+  "coverage": {
+    "characters": 18,
+    "variants": 311,
+    "regularMoves": 246,
+    "guestMoves": 60,
+    "bosses": 3,
+    "raidAbilities": 15
+  },
+  "excludedNonPlayableVariants": [
+    "crittyKitty",
+    "elizaRaidBoss",
+    "goku"
+  ],
+  "displayLevels": {
+    "crittyKitty": [
+      1,
+      4,
+      3,
+      2,
+      1
+    ],
+    "elizaRaidBoss": [
+      1,
+      3,
+      3,
+      1,
+      1
+    ],
+    "goku": [
+      5,
+      1,
+      3,
+      1,
+      2
+    ]
+  },
+  "localeHashes": {
+    "zh": "a699053543506b965a8ed4d740edc385fd68aea6c5f5868c2d8733cc5345ba33",
+    "en": "8e99a30eb3ee87d319385f753e97c57a4fc9c35d9cd21c67767c236212804008",
+    "es": "3de2a104387cee1ad0f27a98c1a37b22fad6971acec20c9a8dfdb5309fbbbfa4",
+    "ja": "b4baa24dbea3ef38c3ff6b81385da29deae8e773a743887f24dc3a3448555406",
+    "ko": "f99378b149f056bfce009a4d91a8db50ac31e1909589448625afb4c5f6df1b06",
+    "fr": "a428a8056f698ba9d96bfb4097dc92b3979ab966e18bcf70ac87b5a3ff83bbe9",
+    "de": "344fc9e61103d0b3aaecd13b331dcdf29ee85f130bbc762778785575f4b821ed",
+    "ru": "3389224b35d7471996c7bd3f9781692494567157ae7f5be49eb0458f34ce7bcd",
+    "pt-br": "639229b5ba46f5980504a56a58aa226af2c074995e0d73fe7dd47aa28eee5a7b"
+  }
+}

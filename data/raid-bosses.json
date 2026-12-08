@@ -3,7 +3,30 @@
     "gameVersion": "9.0",
     "updatedAt": "2026-12-06",
     "source": "Krazete/sgm",
-    "sourceUrl": "https://github.com/Krazete/sgm"
+    "sourceUrl": "https://github.com/Krazete/sgm/tree/e93dc10bf8d03b2eaa95c237aff771c4134cee4c/data",
+    "abilityLevels": {
+      "crittyKitty": [
+        1,
+        4,
+        3,
+        2,
+        1
+      ],
+      "elizaRaidBoss": [
+        1,
+        3,
+        3,
+        1,
+        1
+      ],
+      "goku": [
+        5,
+        1,
+        3,
+        1,
+        2
+      ]
+    }
   },
   "bosses": [
     {
@@ -47,8 +70,8 @@
         "zh": [
           "任意格斗家的暴击会施加持续 5 秒的出血，并分别施加持续 10 秒的削弱和死亡标记。",
           "当任意格斗家打出非飞弹暴击时，其攻击力将永久提高 5%。",
-          "幸运猫女的暴击会永久提高其暴击伤害 10%，且若对手正受到死亡标记影响，则有 25% 的几率将其立刻击败。",
-          "当对手命中一次非暴击攻击时，幸运猫女在连招结束前获得 5% 暴击抗性，且对手失去其最大生命值的 3%。当幸运猫女被击倒时，当前格斗家分别获得持续 15 秒的 25% 暴击率与 75% 暴击伤害。",
+          "迷失猫的暴击会永久提高其暴击伤害 10% ，且若对手正受到死亡标记影响，则有 25% 的几率将其立刻击败。",
+          "当对手命中一次非暴击攻击时，迷失猫在连招结束前获得 5% 暴击抗性，且对手失去其最大生命值的 3%。当迷失猫被击倒时，当前格斗家分别获得持续 15 秒的 25% 暴击率与 75% 暴击伤害。",
           "当对手命中一次非暴击攻击时，其将受到持续 10 秒的能量激荡效果。对手的非飞弹攻击会因任意一名格斗家身上的每个增益效果或减益效果而额外造成 15% 伤害。"
         ],
         "en": [
@@ -61,7 +84,7 @@
         "es": [
           "Los GOLPES CRÍTICOS de cualquiera de los dos peleadores infligen SANGRADO por 5 segundos y LISIADO y MARCA MORTAL por 10 segundos cada uno.",
           "Cuando cualquiera de los dos peleadores conecta un GOLPE CRÍTICO que no sea proyectil, su ATAQUE aumenta permanentemente en 5%.",
-          "Los GOLPES CRÍTICOS de Ms. Fortune aumentan permanentemente su DAÑO CRÍTICO en 10% y tienen un 25 % de probabilidad de derrotar al instante al oponente si está sufriendo MARCA MORTAL.",
+          "Los GOLPES CRÍTICOS de Ms. Fortune aumentan permanentemente su DAÑO CRÍTICO en 10% y tienen un 25% de probabilidad de derrotar al instante al oponente si está sufriendo MARCA MORTAL.",
           "Cuando el oponente conecta un GOLPE NO CRÍTICO, Ms. Fortune obtiene 5% de RESISTENCIA A CRÍTICOS hasta que termine el COMBO y el oponente pierde 3% de su VIDA MÁXIMA. Cuando Ms. Fortune es DERRIBADA, el peleador activo obtiene 25% de PROB. DE CRÍTICO y 75% de DAÑO CRÍTICO por 15 segundos cada uno.",
           "Cuando el oponente conecta un GOLPE NO CRÍTICO, sufre SOBRECARGA durante 10 segundos. Los GOLPES que no sean proyectil del oponente infligen 15% más daño por cada MEJORA o DESVENTAJA aplicada a cualquiera de los dos peleadores."
         ]
@@ -88,8 +111,8 @@
       "element": {
         "key": "wind",
         "zh": "风",
-        "en": "Wind",
-        "es": "Viento"
+        "en": "Air",
+        "es": "Aire"
       },
       "tier": {
         "zh": "钻石",
