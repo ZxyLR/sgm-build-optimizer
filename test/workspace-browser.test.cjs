@@ -536,6 +536,39 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.deepEqual(bad,[]);
   });
 
+  await t.test('all eight audited credits reach the exported card as plain names or archetypes', async t => {
+    const page=await workspace(t);
+    const catalog=require('../data/variant-easter-eggs.json').variants;
+    const ids=['xMorph','bigSister','clock','aSent','pPride','wSwept','iFiber','goldG'];
+    await page.evaluate(() => {
+      const original=CanvasRenderingContext2D.prototype.fillText;
+      window.auditedInk=[];
+      CanvasRenderingContext2D.prototype.fillText=function(value,x,y){
+        if(this.canvas.width===480) window.auditedInk.push({value:String(value),y});
+        return original.apply(this,arguments);
+      };
+    });
+    for (const id of ids) {
+      const row=catalog[id];
+      await page.locator('#charSel').selectOption(row.fighter);
+      await page.locator('#varSel').selectOption(id);
+      await page.locator('#calcBtn').click();
+      await page.waitForFunction(key=>lastChart?.variant?.id===key && !document.querySelector('#exportPng').disabled,id,{timeout:60000});
+      await page.evaluate(()=>{window.auditedInk.length=0;});
+      await page.locator('#exportPng').click();
+      await page.waitForFunction(([name,credit])=>window.auditedInk.some(i=>i.value===name&&i.y<800)
+        && window.auditedInk.some(i=>i.value===credit&&i.y===910),[row.name.zh,row.characterCredit.zh],{timeout:15000});
+      assert.deepEqual(await page.evaluate(()=>[...new Set(window.auditedInk.filter(x=>x.y===910).map(x=>x.value))]),[row.characterCredit.zh]);
+      if(process.env.SGM_AUDITED_CARD_DIR){
+        await page.waitForFunction(()=>document.querySelector('#exportPreviewNote').textContent==='缩略预览');
+        const img=await page.locator('#exportPreviewCanvas').evaluate(c=>c.toDataURL('image/png').split(',')[1]);
+        await fs.writeFile(path.join(process.env.SGM_AUDITED_CARD_DIR,id+'.png'),Buffer.from(img,'base64'));
+      }
+      await page.keyboard.press('Escape');
+      await page.locator('#exportDialog').waitFor({state:'hidden'});
+    }
+  });
+
   await t.test('language picker switches English, Spanish and Chinese on the live workspace', async t => {
     const page = await workspace(t);
     await page.keyboard.press('Tab');

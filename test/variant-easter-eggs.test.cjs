@@ -122,7 +122,7 @@ test('exported clues conceal identified origins while keeping official roster na
   assert.equal(editionFor({id:'sOut'},variants,'zh').credit,'DIO');
   assert.equal(editionFor({id:'rNerv'},variants,'zh').credit,'EVA 初号机');
   assert.equal(editionFor({id:'rNerv'},variants,'ja').credit,'EVA Unit-01');
-  for (const id of ['iHot','pPride','pWeave','rBlight']) assert.equal(variants[id].characterCredit,null,id);
+  for (const id of ['iHot','pWeave','rBlight','dHeat','fFly']) assert.equal(variants[id].characterCredit,null,id);
   assert.equal(editionFor({id:'gDanger'},variants,'zh').mark,'grassBlock');
   assert.match(variants.gDanger.characterCredit.zh,/僵尸.*末影龙/);
   assert.equal(editionFor({id:'rNerv'},variants,'zh').caption,'不能逃避，不能逃避，不能逃避！');
@@ -137,4 +137,25 @@ test('the mastery emblem is the only identity-stage texture, not a nameplate dec
   assert.doesNotMatch(s,/drawEditionFoil/);
   assert.doesNotMatch(background,/ctx\.rotate|ctx\.moveTo|ctx\.lineTo/);
   assert.match(background,/drawImage\(charTotem, GRID\.identityCenter/);
+});
+
+test('v77 attributes only four evidenced archetypes and four original in-game quote speakers',()=>{
+  for (const id of ['xMorph','aSent','clock','bigSister']) {
+    const row=variants[id];
+    assert.equal(row.characterCreditBasis,'archetype',id);
+    assert(row.characterCredit.en&&row.characterCredit.zh,id);
+  }
+  for (const id of ['pPride','wSwept','iFiber','goldG']) {
+    const row=variants[id];
+    assert.equal(row.characterCreditBasis,'original-game-quote',id);
+    assert(row.characterCredit.en&&row.characterCredit.zh,id);
+  }
+  assert.equal(variants.xMorph.characterCredit.en,'Xenomorph');
+  assert.equal(variants.bigSister.characterCredit.en,'Big Sister');
+  assert.equal(variants.pPride.characterCredit.en,'Westley');
+  assert.equal(variants.wSwept.characterCredit.en,'Patches O’Houlihan');
+  assert.equal(variants.iFiber.characterCredit.en,'Satsuki Kiryūin');
+  assert.equal(variants.goldG.characterCredit.en,'Francisco Scaramanga');
+  assert.equal(variants.fFly.caption.en,'Burn the land and boil the sea');
+  assert.equal(Object.values(variants).filter(v=>!v.characterCredit).length,63);
 });

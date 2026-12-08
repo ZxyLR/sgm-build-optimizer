@@ -164,9 +164,21 @@
           "work": "Au Sable",
           "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
           "kind": "community"
+        },
+        {
+          "title": "作者发布页：没有为玩家角色给出名称",
+          "work": "Au Sable",
+          "url": "https://enkida-iva.itch.io/ausable",
+          "kind": "official"
+        },
+        {
+          "title": "资料库中的 Athena 推测",
+          "work": "Au Sable",
+          "url": "https://www.mobygames.com/game/44914/au-sable/",
+          "kind": "community"
         }
       ],
-      "note": "取自独立恐怖游戏《Au Sable》的红发女孩，不将游戏名当成人物姓名。",
+      "note": "配色出处可定位到《Au Sable》的红发女主角。手游 Wiki 称她未有姓名，论坛配色表曾简写为 Sable，MobyGames 以推测语气写作 Athena；原作者的发行介绍不确认主角名。本卡用红发林影，不印任一未经证实的姓名。",
       "mark": "fForestFlare",
       "pattern": "sparks",
       "motif": "折角林木夹住一簇火苗，不为无名主角添名",
@@ -1404,9 +1416,15 @@
           "work": "Alien",
           "url": "https://skullgirlsmobile.fandom.com/wiki/Xenomorph",
           "kind": "community"
+        },
+        {
+          "title": "发行方影片资料",
+          "work": "Alien",
+          "url": "https://www.20thcenturystudios.com/movies/alien",
+          "kind": "official"
         }
       ],
-      "note": "The alien creature, rather than a human character or a spacecraft, supplies the palette.",
+      "note": "手游 Wiki 将异形生物列为配色参照；使用原作类称，不指定 Big Chap 或其他个体。卡面大字是电影宣传语，不把它当作异形说出的台词。",
       "mark": "binnerjaw",
       "pattern": "lattice",
       "motif": "长颅弧线下伸出一副独立内颚",
@@ -1416,8 +1434,12 @@
       },
       "originalText": "In space no one can hear you scream.",
       "originalSource": "https://www.impawards.com/1979/alien.html",
-      "characterCredit": null,
-      "markVector": "M2 10Q3 4 11 3Q20 2 22 7L20 11L15 12L16 15H22L21 18H15L11 14L7 15L4 20M4 11Q9 7 17 8M15 12L16 10L18 11"
+      "characterCredit": {
+        "en": "Xenomorph",
+        "zh": "异形"
+      },
+      "markVector": "M2 10Q3 4 11 3Q20 2 22 7L20 11L15 12L16 15H22L21 18H15L11 14L7 15L4 20M4 11Q9 7 17 8M15 12L16 10L18 11",
+      "characterCreditBasis": "archetype"
     },
     "rBlight": {
       "fighter": "do",
@@ -1574,9 +1596,21 @@
           "work": "Kill la Kill",
           "url": "https://skullgirlsmobile.fandom.com/wiki/Immoral_Fiber",
           "kind": "community"
+        },
+        {
+          "title": "动画原作第 1 集",
+          "work": "Kill la Kill",
+          "url": "https://www.crunchyroll.com/watch/GR0975M0R/if-only-i-had-thorns-like-a-thistle",
+          "kind": "official"
+        },
+        {
+          "title": "第 1 集台词记录：说话者鬼龙院皋月",
+          "work": "Kill la Kill",
+          "url": "https://www.springfieldspringfield.co.uk/view_episode_scripts.php?episode=s01e01&tv-show=kill-la-kill-2013",
+          "kind": "community"
         }
       ],
-      "note": "The parasitic fibers themselves are the reference, not a named human fighter.",
+      "note": "手游英文题词的两句口号与动画第 1 集对白吻合，说话者是鬼龙院皋月。配色和徽章指有机生命纤维，不是皋月或鲜血的造型。",
       "mark": "blifefibers",
       "pattern": "weave",
       "motif": "弯折的生命纤维聚成线束，再分出散开的末梢",
@@ -1586,8 +1620,12 @@
       },
       "signature": "Fear is freedom!",
       "originalText": "恐怖こそが自由！",
-      "characterCredit": null,
-      "markVector": "M2 3Q7 3 8 9L16 15Q18 17 22 16M2 7Q6 7 7 12L15 18Q18 21 21 20M5 2Q9 3 10 8L17 12L22 12M4 12L8 15L10 21M13 8L18 7L21 3"
+      "characterCredit": {
+        "en": "Satsuki Kiryūin",
+        "zh": "鬼龙院皋月"
+      },
+      "markVector": "M2 3Q7 3 8 9L16 15Q18 17 22 16M2 7Q6 7 7 12L15 18Q18 21 21 20M5 2Q9 3 10 8L17 12L22 12M4 12L8 15L10 21M13 8L18 7L21 3",
+      "characterCreditBasis": "original-game-quote"
     },
     "cHabit": {
       "fighter": "do",
@@ -4340,9 +4378,15 @@
           "work": "The Legend of Zelda: Tears of the Kingdom",
           "url": "https://skullgirlsmobile.fandom.com/wiki/Buffer_Zone",
           "kind": "community"
+        },
+        {
+          "title": "6.1 官方公告帖下的玩家配色考据",
+          "work": "The Legend of Zelda: Tears of the Kingdom",
+          "url": "https://forum.skullgirlsmobile.com/threads/official-6-1-update-notes-maries-full-release.21223/page-3",
+          "kind": "community"
         }
       ],
-      "note": "配色指向左纳乌魔像；本卡不把泛用魔像认成某个唯一角色。",
+      "note": "手游 Wiki 与 6.1 公告下的玩家考据均指向左纳乌魔像。公告帖里的玩家回复不是开发者确认；手游 Wiki 另把原卡台词归于管家魔像；这不证明配色只指该一型。",
       "mark": "ezonaieye",
       "pattern": "orbits",
       "motif": "左纳乌魔像的单眼与悬浮石节",
@@ -4350,8 +4394,12 @@
         "en": "Stone joints awaken",
         "zh": "石节苏醒"
       },
-      "characterCredit": null,
-      "markVector": "M4.2 9.8L8 5.6H16L19.8 9.8 16 14H8ZM13.8 9.8A1.8 1.8 0 1 1 10.2 9.8A1.8 1.8 0 1 1 13.8 9.8ZM7 16.7H17L15.7 18.3H8.3ZM9.5 20.7H14.5M12 2.5V4"
+      "characterCredit": {
+        "en": "Zonai Construct",
+        "zh": "左纳乌魔像"
+      },
+      "markVector": "M4.2 9.8L8 5.6H16L19.8 9.8 16 14H8ZM13.8 9.8A1.8 1.8 0 1 1 10.2 9.8A1.8 1.8 0 1 1 13.8 9.8ZM7 16.7H17L15.7 18.3H8.3ZM9.5 20.7H14.5M12 2.5V4",
+      "characterCreditBasis": "archetype"
     },
     "blueS": {
       "fighter": "rf",
@@ -4538,9 +4586,21 @@
           "work": "Phantasy Star Online",
           "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
           "kind": "community"
+        },
+        {
+          "title": "授权模型：RAcaseal 黄色版",
+          "work": "Phantasy Star Online",
+          "url": "https://www.kotobukiya.co.jp/product/detail/p4934054104703/",
+          "kind": "official"
+        },
+        {
+          "title": "授权模型：特定个体 Elenor",
+          "work": "Phantasy Star Online",
+          "url": "https://www.kotobukiya.co.jp/en/product/detail/p4934054073641/",
+          "kind": "official"
         }
       ],
-      "note": "配色对应 RAcaseal 女性机器人游侠职业；不把职业当作唯一一个具名人物。",
+      "note": "配色考据对应 RAcaseal 女性机器人游侠；授权模型资料证实这一类称下有不同造型和具名个体。没有证据指定为 Elenor、Shino 或某一台机体。手游原题词另有指向开发者 Liam 的社区考据，不与机器人类称混写。",
       "mark": "efreezetrap",
       "pattern": "orbits",
       "motif": "冰冻陷阱的圆盘发射面升起一颗霜晶",
@@ -4552,8 +4612,12 @@
       "originalSource": "https://www.manualslib.com/manual/318251/Sega-Pso-Episode-I.html?page=29",
       "signature": "Freeze Trap",
       "signatureSource": "https://www.manualslib.com/manual/318251/Sega-Pso-Episode-I.html?page=29",
-      "characterCredit": null,
-      "markVector": "M3 17L6 14.7H18L21 17V19.3Q12 23 3 19.3ZM3.7 17.4Q12 19.8 20.3 17.4M12 3V12.7M7.6 5.4L16.4 10.5M7.6 10.5L16.4 5.4"
+      "characterCredit": {
+        "en": "RAcaseal",
+        "zh": "RAcaseal"
+      },
+      "markVector": "M3 17L6 14.7H18L21 17V19.3Q12 23 3 19.3ZM3.7 17.4Q12 19.8 20.3 17.4M12 3V12.7M7.6 5.4L16.4 10.5M7.6 10.5L16.4 5.4",
+      "characterCreditBasis": "archetype"
     },
     "tMystic": {
       "fighter": "ma",
@@ -7106,18 +7170,30 @@
           "work": "Firefly",
           "url": "https://skullgirlsmobile.fandom.com/wiki/Firefly",
           "kind": "community"
+        },
+        {
+          "title": "客户端原题词（所存镜像）",
+          "work": "Skullgirls Mobile",
+          "url": "https://github.com/Krazete/sgm/blob/e93dc10bf8d03b2eaa95c237aff771c4134cee4c/data/en.json",
+          "kind": "community"
+        },
+        {
+          "title": "旧站题签所属剧集《Safe》：只用于辨别两条引文",
+          "work": "Firefly",
+          "url": "https://www.fireflywiki.org/Firefly/Safe",
+          "kind": "community"
         }
       ],
-      "note": "社区配色表对应船身；手游图鉴也把变体名称对应到这部太空西部剧。",
+      "note": "配色参照是宁静号飞船，客户端原卡文案取自主题歌。旧版本站曾换用佐伊在《Safe》一集的对白，那不是手游原卡文案；这次恢复游戏原句，不把飞船署成佐伊、马尔或某个船员。",
       "mark": "dfireflyship",
       "pattern": "rays",
       "motif": "鹅颈驾驶舱、两侧短舱和膨起的尾腹勾出宁静号。",
       "caption": {
-        "en": "Big damn heroes, sir.",
-        "zh": "了不起的大英雄，长官。"
+        "en": "Burn the land and boil the sea",
+        "zh": "烧尽大地，煮沸海洋。"
       },
-      "signature": "Big damn heroes, sir.",
-      "signatureSource": "https://www.fireflywiki.org/Firefly/Safe",
+      "signature": "Burn the land and boil the sea",
+      "signatureSource": "https://github.com/Krazete/sgm/blob/e93dc10bf8d03b2eaa95c237aff771c4134cee4c/data/en.json",
       "characterCredit": null,
       "markVector": "M4 8L8 5 13 6 15 9 12 10 10 9 8 11L11 14 17 12Q22 11 22 15Q22 19 16 19L10 18 6 19 3 17 5 15 3 12ZM11 13L8 10 11 9 15 12M12 18L15 21H19L17 18M18 14L21 13M19 16L22 15"
     },
@@ -7669,9 +7745,21 @@
           "work": "Skullgirls",
           "url": "https://skullgirls.fandom.com/wiki/Filia",
           "kind": "community"
+        },
+        {
+          "title": "TNT 发布的原片训练片段",
+          "work": "DodgeBall: A True Underdog Story",
+          "url": "https://www.youtube.com/watch?v=xePnV7VKQAU",
+          "kind": "official"
+        },
+        {
+          "title": "台词逐字与说话者",
+          "work": "DodgeBall: A True Underdog Story",
+          "url": "https://clip.cafe/dodgeball-2004/then-youve-got-learn-the-five-ds-of-dodgeball/",
+          "kind": "community"
         }
       ],
-      "note": "配色为本作原创；社区条目将原卡文案归给躲避球喜剧，而非某个电影角色的颜色。",
+      "note": "手游英文题词取电影中的躲避球五要诀。TNT 发布的原片段和片段台词均定位到教练帕奇斯；菲莉娅的配色仍为本作原创。",
       "mark": "cDodgeball",
       "pattern": "ripple",
       "motif": "带着两道弹跳轨迹的橡胶躲避球",
@@ -7681,8 +7769,12 @@
       },
       "signature": "Dodge, duck, dip, dive, and… dodge.",
       "signatureSource": "https://github.com/Krazete/sgm/blob/main/data/en.json",
-      "characterCredit": null,
-      "markVector": "M21 10A6 6 0 1 1 9 10A6 6 0 1 1 21 10ZM10 7Q16 9 17 15M14 4Q13 8 20 11M2 17L6 14M4 21L10 17"
+      "characterCredit": {
+        "en": "Patches O’Houlihan",
+        "zh": "帕奇斯·奥胡利汉"
+      },
+      "markVector": "M21 10A6 6 0 1 1 9 10A6 6 0 1 1 21 10ZM10 7Q16 9 17 15M14 4Q13 8 20 11M2 17L6 14M4 21L10 17",
+      "characterCreditBasis": "original-game-quote"
     },
     "dLocks": {
       "fighter": "fi",
@@ -9185,9 +9277,21 @@
           "work": "Skullgirls",
           "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
           "kind": "community"
+        },
+        {
+          "title": "拍摄剧本：韦斯利的决斗对白",
+          "work": "The Princess Bride",
+          "url": "https://imsdb.com/scripts/Princess-Bride%2C-The.html",
+          "kind": "community"
+        },
+        {
+          "title": "原片片段：决斗",
+          "work": "The Princess Bride",
+          "url": "https://www.youtube.com/watch?v=wUJccK4lV74",
+          "kind": "community"
         }
       ],
-      "note": "致敬《公主新娘》的是名字和卡面文字，配色在社区色表中记为原创；不认定具体角色。",
+      "note": "手游英文客户端题词与片中决斗对白吻合。电影片段及威廉·戈德曼拍摄剧本都指向韦斯利；配色仍是原创，不能据名认作公主或按韦斯利着色。",
       "mark": "erapierpages",
       "pattern": "weave",
       "motif": "决斗细剑从童话书的两页之间穿过",
@@ -9197,8 +9301,12 @@
       },
       "signature": "To the pain!",
       "signatureSource": "https://skullgirlsmobile.fandom.com/wiki/Princess_Pride",
-      "characterCredit": null,
-      "markVector": "M2.7 13.8Q7.4 12.5 12 15.1Q16.8 12.5 21.3 13.8V20.1Q17 19 12 21.3Q7 19 2.7 20.1ZM12 15.2V20.7M7.7 13.8L17.4 3 15.8 7.7 10.1 14.3M6.8 10.8L11.5 14.9"
+      "characterCredit": {
+        "en": "Westley",
+        "zh": "韦斯利"
+      },
+      "markVector": "M2.7 13.8Q7.4 12.5 12 15.1Q16.8 12.5 21.3 13.8V20.1Q17 19 12 21.3Q7 19 2.7 20.1ZM12 15.2V20.7M7.7 13.8L17.4 3 15.8 7.7 10.1 14.3M6.8 10.8L11.5 14.9",
+      "characterCreditBasis": "original-game-quote"
     },
     "iDom": {
       "fighter": "pa",
@@ -9343,9 +9451,15 @@
           "work": "BioShock 2",
           "url": "https://skullgirlsmobile.fandom.com/wiki/Iron_Matron",
           "kind": "community"
+        },
+        {
+          "title": "2K 产品页：敌人类称 Big Sisters",
+          "work": "BioShock 2",
+          "url": "https://store.2k.com/game/buy-bioshock-2?drm=Playstation",
+          "kind": "official"
         }
       ],
-      "note": "配色是守护小妹妹的 Big Sister，不把她混为 Big Daddy。",
+      "note": "手游 Wiki 对应大姐姐；2K 用复数 Big Sisters 称呼这些敌人。卡片采用原作类称，不指定为埃莉诺或某名守卫。",
       "mark": "diving",
       "pattern": "ripple",
       "motif": "取全封闭潜水盔与正中单舷窗；不把守卫类别当成唯一人物",
@@ -9353,7 +9467,11 @@
         "en": "A porthole in the deep",
         "zh": "深水里的独眼"
       },
-      "characterCredit": null
+      "characterCredit": {
+        "en": "Big Sister",
+        "zh": "大姐姐"
+      },
+      "characterCreditBasis": "archetype"
     },
     "prime": {
       "fighter": "pa",
@@ -9589,9 +9707,21 @@
           "work": "The Man with the Golden Gun",
           "url": "https://forum.skullgirlsmobile.com/threads/official-5-2-update-notes-black-dahlias-debut.19263/page-3",
           "kind": "community"
+        },
+        {
+          "title": "手游官方变体展示与题词",
+          "work": "Skullgirls Mobile",
+          "url": "https://www.youtube.com/watch?v=PlJTII6f35w",
+          "kind": "official"
+        },
+        {
+          "title": "007 官网：斯卡拉曼加与单发决斗",
+          "work": "The Man with the Golden Gun",
+          "url": "https://www.007.com/the-man-with-the-golden-gun-2/",
+          "kind": "official"
         }
       ],
-      "note": "Original palette. A community annotator matches the fighter caption to Scaramanga, not the costume.",
+      "note": "手游官方展示和英文客户端都采用单发即足够的台词。玩家逐幕对照指向斯卡拉曼加，007 官网原片决斗和设定印证这一用语；角色小字仅标台词出处，不把原创金色配色改判为他的服饰。",
       "mark": "bsinglecartridge",
       "pattern": "sparks",
       "motif": "金色弹药盒的天鹅绒里单放一枚金弹；不把台词出处写成配色角色",
@@ -9601,8 +9731,12 @@
       },
       "originalText": "I only need one.",
       "originalSource": "https://www.youtube.com/watch?v=H6gjc3-wt1g",
-      "characterCredit": null,
-      "markVector": "M2 7L17 3L22 8V17L7 21L2 17ZM2 7L7 11L22 8M7 11V21M9 15L14 13Q17 12 19 13L15 16L10 18ZM11 15L12 17"
+      "characterCredit": {
+        "en": "Francisco Scaramanga",
+        "zh": "斯卡拉曼加"
+      },
+      "markVector": "M2 7L17 3L22 8V17L7 21L2 17ZM2 7L7 11L22 8M7 11V21M9 15L14 13Q17 12 19 13L15 16L10 18ZM11 15L12 17",
+      "characterCreditBasis": "original-game-quote"
     },
     "lethalW": {
       "fighter": "bd",
