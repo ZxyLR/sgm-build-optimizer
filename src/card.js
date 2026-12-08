@@ -12,6 +12,7 @@
   const FONT = '"Noto Sans SC","Noto Sans CJK SC","PingFang SC","Microsoft YaHei","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif';
   const DEFAULT_WATERMARK_EN = 'SGM Build Optimizer · zxylr.github.io';
   const DEFAULT_WATERMARK_ZH = 'SGM 招式配点优化器 · zxylr.github.io';
+  const DEFAULT_WATERMARK_ES = 'Optimizador de builds de SGM · zxylr.github.io';
   const MAX_WATERMARK_CHARS = 28;
   const EXPORT_PRESETS = {
     preview: {
@@ -179,8 +180,18 @@
   const loadedImages = new Map();
   const iconBoundsCache = new WeakMap();
   const isEN = () => window.SGM_I18N?.lang === 'en';
-  const tr = (zh, en) => isEN() ? en : zh;
-  const fmt = new Intl.NumberFormat(isEN() ? 'en-US' : 'zh-CN', { maximumFractionDigits: 1 });
+  const isES = () => window.SGM_I18N?.lang === 'es';
+  const isLatin = () => isEN() || isES();
+  const CARD_ES_TEXT = {
+    '词条增益总览': 'BONIFICACIONES',
+    '暂无头像': 'Sin retrato',
+    '未选嘉宾': 'Sin invitado',
+  };
+  const tr = (zh, en) => {
+    if (isES()) return CARD_ES_TEXT[zh] || window.SGM_I18N?.translateText(zh) || en;
+    return isEN() ? en : zh;
+  };
+  const fmt = new Intl.NumberFormat(isES() ? 'es-ES' : isEN() ? 'en-US' : 'zh-CN', { maximumFractionDigits: 1 });
   const percent = value => value == null ? '—' : `${fmt.format(value)}%`;
   const signedPercent = value => {
     if (value == null) return '—';
@@ -188,6 +199,15 @@
     const body = `${fmt.format(Math.abs(n))}%`;
     if (n < 0) return `-${body}`;
     return `+${body}`;
+  };
+  const CARD_STAT_ES = {
+    '攻击': 'Ataque', '生命': 'Salud', '血量': 'Salud', '穿透': 'Perforación', '防御': 'Defensa',
+    '准度': 'Precisión', '抗性': 'Resistencia', '元素增益值': 'Bonificación elemental', '元素减益值': 'Penalización elemental',
+    '元素增效值': 'Bonificación elemental', '元素减效值': 'Penalización elemental',
+    '换人冷却时间': 'Recarga de relevo', '换人冷却': 'Recarga de relevo', '特别招式冷却时间': 'Recarga de mov. especial',
+    '格挡效率+': 'Eficacia de bloqueo', '充条率': 'Ganancia de medidor', '暴击率': 'Prob. de crítico',
+    '暴击抗性': 'Resistencia a críticos', '暴击伤害': 'Daño crítico', '生命%': 'Salud%',
+    '攻击%': 'Ataque%', 'Debuff 抗性': 'Resistencia a efectos negativos', '暴伤': 'Daño crítico',
   };
   const CARD_STAT_EN = {
     '攻击': 'Attack', '生命': 'HP', '血量': 'HP', '穿透': 'Piercing', '防御': 'Defense',
@@ -197,6 +217,24 @@
     '格挡效率+': 'Block Proficiency', '充条率': 'Meter Gain', '暴击率': 'Crit Rate',
     '暴击抗性': 'Crit Resistance', '暴击伤害': 'Crit Damage', '生命%': 'HP%',
     '攻击%': 'ATK%', 'Debuff 抗性': 'Debuff Resistance', '暴伤': 'Crit Damage',
+  };
+  const HUD_ES = {
+    '攻击': { full: 'Ataque', short: 'ATQ' },
+    '生命': { full: 'Salud', short: 'SAL' },
+    '血量': { full: 'Salud', short: 'SAL' },
+    '穿透': { full: 'Perforación', short: 'Perf.' },
+    '暴击伤害': { full: 'Daño crítico', short: 'Daño crít.' },
+    '暴击率': { full: 'Prob. de crítico', short: 'Prob. crít.' },
+    '防御': { full: 'Defensa', short: 'Def.' },
+    '暴击抗性': { full: 'Resistencia a críticos', short: 'Res. crít.' },
+    '抗性': { full: 'Resistencia', short: 'Resist.' },
+    '准度': { full: 'Precisión', short: 'Precisión' },
+    '元素增益值': { full: 'Bonificación elemental', short: 'Bonif. elem.' },
+    '元素增效值': { full: 'Bonificación elemental', short: 'Bonif. elem.' },
+    '特别招式冷却时间': { full: 'Recarga de mov. especial', short: 'Rec. espec.' },
+    '充条率': { full: 'Ganancia de medidor', short: 'Medidor' },
+    '换人冷却时间': { full: 'Recarga de relevo', short: 'Rec. relevo' },
+    '格挡效率+': { full: 'Eficacia de bloqueo', short: 'Bloqueo' },
   };
   const HUD_EN = {
     '攻击': { full: 'Attack', short: 'ATK' },
@@ -220,11 +258,12 @@
     '生命%': 'HP%', '生命': 'HP', 'Debuff 抗性': 'Debuff Res', '暴击抗性': 'Crit Res',
     '暴伤': 'Crit DMG', '攻击%': 'ATK%', '元素增益值': 'Elem Bonus', '特别招式冷却时间': 'Sp. CD', '换人冷却': 'Tag CD',
   };
-  const statLabel = label => isEN() ? (CARD_STAT_EN[label] || label) : label;
+  const statLabel = label => isES() ? (CARD_STAT_ES[label] || window.SGM_I18N?.statName(label) || label)
+    : isEN() ? (CARD_STAT_EN[label] || label) : label;
   const hudMeta = label => {
     const base = HUD_META[label] || { full: label, short: label, color: '#60a5fa' };
-    const en = HUD_EN[label];
-    return isEN() && en ? { ...base, ...en } : base;
+    const en = isES() ? HUD_ES[label] : HUD_EN[label];
+    return (isEN() || isES()) && en ? { ...base, ...en } : base;
   };
   function fitTextSize(ctx, value, size, maxWidth, weight = 650, minSize = 28) {
     ctx.save();
@@ -282,11 +321,13 @@
   }
   function guestLabel(move, fallback) {
     if (!move) return fallback;
-    const raw = isEN() ? (move.en || move.cn || fallback) : (move.cn || move.en || fallback);
+    const raw = isES() ? (window.SGM_I18N?.moveName(move) || move.en || move.cn || fallback)
+      : isEN() ? (move.en || move.cn || fallback) : (move.cn || move.en || fallback);
     const parts = raw.split(/\s*·\s*/);
     const title = parts.length > 1 ? parts[parts.length - 1] : raw;
     const m = typeof move.id === 'string' ? move.id.match(/_([adflnw])\d*$/i) : null;
-    const elem = m ? (isEN() ? (window.SGM_I18N?.elementName(m[1].toLowerCase()) || '') : GUEST_ELEMENT[m[1].toLowerCase()]) : '';
+    const elem = m ? (isES() ? (window.SGM_I18N?.elementName(m[1].toLowerCase()) || '')
+      : isEN() ? (window.SGM_I18N?.elementName(m[1].toLowerCase()) || '') : GUEST_ELEMENT[m[1].toLowerCase()]) : '';
     return elem ? `${elem} · ${title}` : title;
   }
 
@@ -1183,9 +1224,10 @@
 
   function drawProfile(ctx, variant, theme, kit, elemIcon) {
     const left = 408;
-    const charLabel = isEN() ? (window.SGM_I18N?.charName(variant.ch) || variant.chCN) : variant.chCN;
-    const title = isEN() ? (variant.en || variant.cn) : variant.cn;
-    const subTitle = isEN()
+    const charLabel = (isEN() || isES()) ? (window.SGM_I18N?.charName(variant.ch) || variant.chCN) : variant.chCN;
+    const title = isES() ? (window.SGM_I18N?.variantName(variant) || variant.en || variant.cn)
+      : isEN() ? (variant.en || variant.cn) : variant.cn;
+    const subTitle = isES() ? '' : isEN()
       ? (variant.cn || '').trim()
       : (variant.en || '').trim().toUpperCase();
 
@@ -1206,7 +1248,7 @@
     });
 
     if (subTitle) {
-      drawTrackedText(ctx, subTitle, left + 2, 818, isEN() ? 16 : 15.5, 'rgba(232,208,162,0.76)', isEN() ? 2 : 3.8, {
+      drawTrackedText(ctx, subTitle, left + 2, 818, isLatin() ? 16 : 15.5, 'rgba(232,208,162,0.76)', isLatin() ? 2 : 3.8, {
         weight: 700, maxWidth: 386,
       });
     }
@@ -1226,19 +1268,15 @@
     ctx.fillRect(left + 12, 838.8, 194, 2.4);
     ctx.restore();
 
-    const tiers = isEN() ? [
-      { label: 'Bronze', ink: '#f2c191', edge: 'rgba(224,158,102,.65)', bg: '#2b1c15', bg2: '#1b110d' },
-      { label: 'Silver', ink: '#e2ebf7', edge: 'rgba(196,214,238,.62)', bg: '#222d40', bg2: '#141b28' },
-      { label: 'Gold', ink: '#ffe08a', edge: 'rgba(240,198,102,.68)', bg: '#302613', bg2: '#1d160b' },
-      { label: 'Diamond', ink: '#ebd2ff', edge: 'rgba(206,158,255,.68)', bg: '#291c42', bg2: '#181029' },
-    ] : [
-      { label: '原铜', ink: '#f2c191', edge: 'rgba(224,158,102,.65)', bg: '#2b1c15', bg2: '#1b110d' },
-      { label: '原银', ink: '#e2ebf7', edge: 'rgba(196,214,238,.62)', bg: '#222d40', bg2: '#141b28' },
-      { label: '原金', ink: '#ffe08a', edge: 'rgba(240,198,102,.68)', bg: '#302613', bg2: '#1d160b' },
-      { label: '自然钻', ink: '#ebd2ff', edge: 'rgba(206,158,255,.68)', bg: '#291c42', bg2: '#181029' },
-    ];
+    const tierLabels = isES() ? ['Bronce', 'Plata', 'Oro', 'Diamante'] : isEN() ? ['Bronze', 'Silver', 'Gold', 'Diamond'] : ['原铜', '原银', '原金', '自然钻'];
+    const tiers = tierLabels.map((label, i) => [
+      { label, ink: '#f2c191', edge: 'rgba(224,158,102,.65)', bg: '#2b1c15', bg2: '#1b110d' },
+      { label, ink: '#e2ebf7', edge: 'rgba(196,214,238,.62)', bg: '#222d40', bg2: '#141b28' },
+      { label, ink: '#ffe08a', edge: 'rgba(240,198,102,.68)', bg: '#302613', bg2: '#1d160b' },
+      { label, ink: '#ebd2ff', edge: 'rgba(206,158,255,.68)', bg: '#291c42', bg2: '#181029' },
+    ][i]);
     const tInfo = tiers[variant?.tier] || tiers[3];
-    const pillW = isEN() ? (tInfo.label === 'Diamond' ? 118 : 102) : (tInfo.label.length > 2 ? 110 : 90);
+    const pillW = isLatin() ? (tInfo.label === 'Diamond' || tInfo.label === 'Diamante' ? 118 : 102) : (tInfo.label.length > 2 ? 110 : 90);
     const lvBg = ctx.createLinearGradient(left, 860, left, 910);
     lvBg.addColorStop(0, '#192d47');
     lvBg.addColorStop(1, '#101f33');
@@ -1255,7 +1293,7 @@
     tierBg.addColorStop(0, tInfo.bg);
     tierBg.addColorStop(1, tInfo.bg2);
     decoBox(ctx, left + 224, 860, pillW, 50, 7, tierBg, tInfo.edge, 'rgba(255,255,255,0.12)', true, false);
-    text(ctx, tInfo.label, left + 224 + pillW / 2, 885, isEN() ? 20 : 23, tInfo.ink, { align: 'center', weight: 750, shadow: true });
+    text(ctx, tInfo.label, left + 224 + pillW / 2, 885, isLatin() ? 20 : 23, tInfo.ink, { align: 'center', weight: 750, shadow: true });
 
     // 原版星级徽记（官方 Star 素材点缀在角色名牌左侧元素带旁，强化原版角色卡辨识度）
     if (kit?.Star) {
@@ -1504,7 +1542,7 @@
 
   function drawMoveName(ctx, name, center, baseY) {
     const maxWidth = 182;
-    if (isEN()) {
+    if (isLatin()) {
       const buildLines = (value, size) => {
         ctx.save();
         ctx.font = `650 ${size}px ${FONT}`;
@@ -1603,15 +1641,16 @@
     ctx.restore();
 
     if (!rows.length) {
-      text(ctx, tr('未分配', 'Unallocated'), center, boxY + boxH / 2, isEN() ? 17 : 20, COLORS.quiet, { align: 'center', weight: 600 });
+      text(ctx, tr('未分配', 'Unallocated'), center, boxY + boxH / 2, isLatin() ? 17 : 20, COLORS.quiet, { align: 'center', weight: 600 });
       return;
     }
     rows.forEach(({ label, value, points }, i) => {
       const y = boxY + 20 + i * 28;
       if (i > 0) line(ctx, left + 10, boxY + 6 + i * 28, right - 10, boxY + 6 + i * 28, 'rgba(221,186,127,0.11)', 0.8);
-      const shown = isEN() ? (ALLOC_EN[label] || CARD_STAT_EN[label] || label) : (ALLOC_LABEL[label] || label);
-      const lblMax = isEN() ? 78 : 76;
-      const lblSize = fitTextSize(ctx, shown, isEN() ? 16 : 19, lblMax, 650, 12.5);
+      const shown = isES() ? (CARD_STAT_ES[label] || window.SGM_I18N?.statName(label) || label)
+        : isEN() ? (ALLOC_EN[label] || CARD_STAT_EN[label] || label) : (ALLOC_LABEL[label] || label);
+      const lblMax = isLatin() ? 78 : 76;
+      const lblSize = fitTextSize(ctx, shown, isLatin() ? 16 : 19, lblMax, 650, 12.5);
       const pts = Number(points) || 0;
       const valColor = pts >= 7 ? '#a3ff78' : pts >= 5 ? COLORS.accent : '#8bc89a';
       const unitColor = pts >= 7 ? 'rgba(163,255,120,0.76)' : pts >= 5 ? 'rgba(125,242,104,0.72)' : 'rgba(139,200,154,0.68)';
@@ -1619,10 +1658,10 @@
       text(ctx, shown, left + 10, y, lblSize, lblColor, { weight: pts >= 6 ? 700 : 620 });
       const rawPct = percent(value);
       const numPart = rawPct.endsWith('%') ? rawPct.slice(0, -1) : rawPct;
-      drawNumberWithUnit(ctx, numPart, rawPct.endsWith('%') ? '%' : '', right - (isEN() ? 48 : 47), y, isEN() ? 17 : 19, valColor, {
+      drawNumberWithUnit(ctx, numPart, rawPct.endsWith('%') ? '%' : '', right - (isLatin() ? 48 : 47), y, isLatin() ? 17 : 19, valColor, {
         weight: pts >= 6 ? 800 : 720, unitScale: 0.76, unitColor, shadow: pts >= 5, gap: 0.8,
       });
-      text(ctx, fmt.format(points), right - 10, y, isEN() ? 15 : 17, pts >= 7 ? '#d7e6fa' : COLORS.quiet, {
+      text(ctx, fmt.format(points), right - 10, y, isLatin() ? 15 : 17, pts >= 7 ? '#d7e6fa' : COLORS.quiet, {
         align: 'right', weight: 650, shadow: false,
       });
     });
@@ -1701,11 +1740,14 @@
     moves.forEach((move, index) => {
       const guest = index === 0;
       const opening = openings[index];
-      const emptyName = guest ? tr('未选嘉宾', 'No Guest') : tr(`技能 ${index} · 空槽`, `Move ${index} · Empty slot`);
+      const emptyName = guest ? tr('未选嘉宾', 'No Guest')
+        : isES() ? `Movimiento ${index} · Ranura vacía` : tr(`技能 ${index} · 空槽`, `Move ${index} · Empty slot`);
       let name = emptyName;
       if (opening) {
         drawMoveIcon(ctx, move.icon, opening.x, opening.y, opening.width, opening.kind, opening.bottom);
-        name = guest ? guestLabel(move, emptyName) : tr(move.cn || move.en || emptyName, move.en || move.cn || emptyName);
+        name = guest ? guestLabel(move, emptyName)
+          : isES() ? (window.SGM_I18N?.moveName(move) || move.en || move.cn || emptyName)
+          : tr(move.cn || move.en || emptyName, move.en || move.cn || emptyName);
       }
       drawMoveName(ctx, name, centers[index], 1312);
     });
@@ -1970,10 +2012,10 @@
   }
 
   function normalizeWatermark(raw) {
-    const fallback = isEN() ? DEFAULT_WATERMARK_EN : DEFAULT_WATERMARK_ZH;
+    const fallback = isES() ? DEFAULT_WATERMARK_ES : isEN() ? DEFAULT_WATERMARK_EN : DEFAULT_WATERMARK_ZH;
     if (typeof raw !== 'string') return fallback;
     const clean = raw.replace(/[\r\n\t]+/g, ' ').trim();
-    if (!clean || clean === DEFAULT_WATERMARK_EN || clean === DEFAULT_WATERMARK_ZH) return fallback;
+    if (!clean || clean === DEFAULT_WATERMARK_EN || clean === DEFAULT_WATERMARK_ZH || clean === DEFAULT_WATERMARK_ES) return fallback;
     return Array.from(clean).slice(0, MAX_WATERMARK_CHARS).join('');
   }
 
@@ -2052,7 +2094,7 @@
     drawPortraitTop(ctx, portrait, elemIcon, 200, 814, 137, fast);
     drawPanelTail(ctx, panel);
     const rawWm = normalizeWatermark(watermark).replace(/\s*[·•|-]?\s*v\d+$/i, '').trim();
-    const isDefaultWm = !rawWm || rawWm === DEFAULT_WATERMARK_ZH || rawWm === DEFAULT_WATERMARK_EN;
+    const isDefaultWm = !rawWm || rawWm === DEFAULT_WATERMARK_ZH || rawWm === DEFAULT_WATERMARK_EN || rawWm === DEFAULT_WATERMARK_ES;
     const colophon = isDefaultWm ? (rawWm || 'SGM BUILD OPTIMIZER') : `SGM BUILD OPTIMIZER  ◆  ${rawWm}`;
     text(ctx, colophon, CARD_W - 64, CARD_H - 13, 12, 'rgba(236,214,166,0.56)', { align: 'right', weight: 650, maxWidth: 480, shadow: true });
     return canvas;

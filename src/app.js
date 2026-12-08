@@ -365,6 +365,7 @@ function bindMoveSlotDrag(box) {
   }
 
   function positionLabel(index) {
+    if (window.SGM_I18N?.lang === 'es') return `Ranura ${index + 1}`;
     return window.SGM_I18N?.lang === 'en' ? `Slot ${index + 1}` : `第 ${index + 1} 位`;
   }
 
@@ -1173,22 +1174,30 @@ function render(r, c) {
 
   const pieCapUsed = c.deadeye ? 0 : Math.min(c.pierceTarget, 50);
   const crCapUsed = c.precision ? 0 : Math.min(c.crTarget, 100);
-  const bars = [
+  const es = SGM_I18N?.lang === 'es';
+  const bars = es ? [
+    { k: 'Ataque %', v: r.atkPct, cap: null, color: 'var(--atk)' },
+    { k: 'Perforación (efectiva)', v: r.effectivePierce, raw: r.piercePct, cap: pieCapUsed > 0 ? pieCapUsed : 0, color: 'var(--pie)' },
+    { k: 'Daño crítico', v: r.cdPct, cap: null, color: 'var(--cd)' },
+    { k: 'Prob. de crítico', v: r.crPct, raw: r.crPct, cap: crCapUsed > 0 ? crCapUsed : 0, color: 'var(--cr)' },
+  ] : [
     { k: '攻击 ATK%', v: r.atkPct, cap: null, color: 'var(--atk)' },
     { k: '穿透 Piercing（有效）', v: r.effectivePierce, raw: r.piercePct, cap: pieCapUsed > 0 ? pieCapUsed : 0, color: 'var(--pie)' },
     { k: '暴击伤害 Crit DMG', v: r.cdPct, cap: null, color: 'var(--cd)' },
     { k: '暴击率 Crit Rate', v: r.crPct, raw: r.crPct, cap: crCapUsed > 0 ? crCapUsed : 0, color: 'var(--cr)' },
   ];
   if (r.ebPct > 0) {
-    bars.push({ k: '元素增益 Element Bonus', v: r.ebPct, raw: r.ebRawPct ?? r.ebPct, cap: 50, color: 'var(--eb)' });
+    bars.push({ k: es ? 'Bonificación elemental' : '元素增益 Element Bonus', v: r.ebPct, raw: r.ebRawPct ?? r.ebPct, cap: 50, color: 'var(--eb)' });
   }
   const utilityBars = window.SGM_RESULT_VIEW.utilityBars(r, c, {
     cooldownBase: solverEngine.cooldownBase(c.tree),
     tagCooldownBase: solverEngine.tagCooldownBase(c.tree),
   });
+  const UTIL_ES = { '特招冷却': 'Recarga de mov. especial', '换人冷却': 'Recarga de relevo', '准度': 'Precisión', '充条率': 'Ganancia de medidor' };
   for (const { label, value, target, cap } of utilityBars) {
+    const shown = es ? (UTIL_ES[label] || label) : label;
     bars.push({
-      k: target > 0 ? `${label}（目标 ≥${fmt1(target)}%）` : label,
+      k: target > 0 ? (es ? `${shown} (objetivo ≥${fmt1(target)}%)` : `${label}（目标 ≥${fmt1(target)}%）`) : shown,
       v: value, raw: value, cap, color: 'var(--ink3)',
     });
   }
@@ -1255,13 +1264,14 @@ function renderBars(bars) {
 }
 
 function renderDefense(r, c, rows) {
+  const es = SGM_I18N?.lang === 'es';
   const bars = [
-    { k: '生命 HP%', v: r.hpPct, color: STAT_COLOR[GUARD.HP] },
-    { k: '面板防御 DEF', v: r.defPct, raw: r.defRaw ?? r.defPct, cap: 50, color: STAT_COLOR[GUARD.DEF] },
+    { k: es ? 'Salud %' : '生命 HP%', v: r.hpPct, color: STAT_COLOR[GUARD.HP] },
+    { k: es ? 'Defensa del panel' : '面板防御 DEF', v: r.defPct, raw: r.defRaw ?? r.defPct, cap: 50, color: STAT_COLOR[GUARD.DEF] },
   ];
-  if (!c.noCritRes) bars.push({ k: '招式暴击抗性', v: r.critResPct, raw: r.critResPct, cap: 100, color: STAT_COLOR[GUARD.CR_RES] });
-  if (c.resTarget || r.resPct) bars.push({ k: 'Debuff 抗性', v: r.resPct, raw: r.resRaw ?? r.resPct, cap: 50, color: STAT_COLOR[GUARD.RES] });
-  if (c.useAccuracy || r.accPct) bars.push({ k: '准度', v: r.accPct, raw: r.accRaw ?? r.accPct, cap: 50, color: STAT_COLOR[GUARD.ACC] });
+  if (!c.noCritRes) bars.push({ k: es ? 'Resistencia a críticos del movimiento' : '招式暴击抗性', v: r.critResPct, raw: r.critResPct, cap: 100, color: STAT_COLOR[GUARD.CR_RES] });
+  if (c.resTarget || r.resPct) bars.push({ k: es ? 'Resistencia a efectos negativos' : 'Debuff 抗性', v: r.resPct, raw: r.resRaw ?? r.resPct, cap: 50, color: STAT_COLOR[GUARD.RES] });
+  if (c.useAccuracy || r.accPct) bars.push({ k: es ? 'Precisión' : '准度', v: r.accPct, raw: r.accRaw ?? r.accPct, cap: 50, color: STAT_COLOR[GUARD.ACC] });
   renderBars(bars);
   $('#dmgAtk').textContent = fmt(r.finalHp);
   $('#dmgDps').textContent = fmt(r.ehp);
@@ -1376,12 +1386,15 @@ function restoreConfig(raw = new URLSearchParams(location.hash.slice(1)).get('cf
 }
 
 async function copy(text, label, status = $('#status')) {
-  const output = SGM_I18N?.lang === 'en' ? SGM_I18N.translateText(text) : text;
-  const shownLabel = SGM_I18N?.lang === 'en' ? SGM_I18N.translateText(label) : label;
+  const localized = SGM_I18N?.lang !== 'zh';
+  const output = localized ? SGM_I18N.translateText(text) : text;
+  const shownLabel = localized ? SGM_I18N.translateText(label) : label;
+  const copiedText = localized ? SGM_I18N.translateText('已复制。') : '已复制。';
+  const manualText = localized ? SGM_I18N.translateText('请手动复制以下内容。') : '请手动复制以下内容。';
   try {
     if (!navigator.clipboard?.writeText) throw new Error();
     await navigator.clipboard.writeText(output);
-    status.textContent = SGM_I18N?.lang === 'en' ? `${shownLabel} copied.` : `${label}已复制。`;
+    status.textContent = localized ? `${shownLabel}: ${copiedText}` : `${label}已复制。`;
   } catch {
     const field = document.createElement('textarea');
     field.value = output;
@@ -1393,10 +1406,10 @@ async function copy(text, label, status = $('#status')) {
     try { copied = document.execCommand('copy'); } catch {}
     if (copied) {
       field.remove();
-      status.textContent = SGM_I18N?.lang === 'en' ? `${shownLabel} copied.` : `${label}已复制。`;
+      status.textContent = localized ? `${shownLabel}: ${copiedText}` : `${label}已复制。`;
     } else {
       field.style.cssText = 'width:100%;min-height:7em;';
-      status.replaceChildren(SGM_I18N?.lang === 'en' ? 'Please copy the following manually.' : '请手动复制以下内容。', field);
+      status.replaceChildren(manualText, field);
       field.select();
     }
   }
@@ -1464,8 +1477,7 @@ $('#themeBtn').addEventListener('click', () => {
 systemTheme.addEventListener('change', applyTheme);
 applyTheme();
 $('#langBtn')?.addEventListener('click', () => {
-  const next = SGM_I18N?.lang === 'en' ? 'zh' : 'en';
-  SGM_I18N?.setLanguage(next);
+  SGM_I18N?.setLanguage(SGM_I18N?.nextLanguage(SGM_I18N?.lang));
 });
 
 /* --- 快捷搜索 --- */
@@ -1528,17 +1540,17 @@ function renderSearch() {
     return names.some(name => name.includes(query)) ? [{ v, rank: 3 }] : [];
   }).sort((a, b) => a.rank - b.rank || b.v.tier - a.v.tier).slice(0, 12);
   varHits.replaceChildren();
-  const en = SGM_I18N?.lang === 'en';
+  const localized = SGM_I18N?.lang !== 'zh';
   const buttons = [];
   for (const { v } of matches) {
     const button = document.createElement('button');
     button.type = 'button';
     button.setAttribute('role', 'option');
     button.append(
-      textElement('span', en
+      textElement('span', localized
         ? `${SGM_I18N.variantName(v)} · ${SGM_I18N.charName(v.ch)}`
         : `${v.cn} · ${v.chCN}`),
-      textElement('small', en
+      textElement('small', localized
         ? `${SGM_I18N.elementName(v.element)} · ${SGM_I18N.tierName(v.tier)}`
         : `${SEARCH_ELEMENT_ZH[v.element] || ''} · ${SEARCH_TIER_ZH[v.tier]} · ${v.en}`),
     );
@@ -1794,12 +1806,8 @@ function setupIntroGuide() {
 
   const langButton = $('#introLangBtn');
   if (langButton) {
-    const isEn = SGM_I18N?.lang === 'en';
-    langButton.textContent = isEn ? '中文' : 'EN';
-    langButton.setAttribute('aria-label', isEn ? '切换到中文' : 'Switch to English');
-    langButton.title = isEn ? '切换到中文' : 'Switch to English';
     langButton.addEventListener('click', () => {
-      SGM_I18N?.setLanguage(SGM_I18N?.lang === 'en' ? 'zh' : 'en');
+      SGM_I18N?.setLanguage(SGM_I18N?.nextLanguage(SGM_I18N?.lang));
     });
   }
 
@@ -2917,7 +2925,8 @@ function updateExportHint() {
   const meta = QUALITY_META[exportQuality];
   const fighter = SGM_I18N.charName(variant.ch);
   const name = SGM_I18N.variantName(variant);
-  const label = SGM_I18N.lang === 'en' ? meta.enLabel : meta.label;
+  const label = SGM_I18N.lang === 'en' ? meta.enLabel
+    : SGM_I18N.lang === 'es' ? SGM_I18N.translateText(meta.label) : meta.label;
   $('#exportHint').textContent = `${fighter} · ${name} · ${label} ${meta.format}`;
 }
 
@@ -2987,7 +2996,8 @@ async function exportChart(action) {
       await Promise.all([navigator.clipboard.write([new ClipboardItem({ [mime]: image })]), image]);
     } else {
       const variantName = SGM_I18N.variantName(chart.variant);
-      const tag = SGM_I18N.lang === 'en' ? meta.enLabel : meta.suffix;
+      const tag = SGM_I18N.lang === 'en' ? meta.enLabel
+        : SGM_I18N.lang === 'es' ? SGM_I18N.translateText(meta.suffix) : meta.suffix;
       const date = new Date().toISOString().slice(0, 10);
       name = `SGM_${variantName}_${tag}_${date}.${meta.format.toLowerCase()}`;
       downloadBlob(await image, name);
@@ -3351,13 +3361,11 @@ $('#presetSel')?.addEventListener('change', () => {
 
 $('#presetSave')?.addEventListener('click', () => {
   if (!curVariant) return;
-  const en = SGM_I18N?.lang === 'en';
-  const variant = en ? (curVariant.en || curVariant.cn) : curVariant.cn;
-  const modeName = en
-    ? (objective === 'defense' ? 'Defense Build' : 'Offense Build')
-    : (objective === 'defense' ? '防御方案' : '进攻方案');
+  const localized = SGM_I18N?.lang !== 'zh';
+  const variant = localized ? SGM_I18N.variantName(curVariant) : curVariant.cn;
+  const modeName = SGM_I18N.t(objective === 'defense' ? '防御方案' : '进攻方案', objective === 'defense' ? 'Defense Build' : 'Offense Build');
   const defName = `${variant} ${modeName}`;
-  const name = (prompt(en ? 'Enter a build name:' : '请输入配装方案名称：', defName) || '').trim();
+  const name = (prompt(SGM_I18N.t('请输入配装方案名称：', 'Enter a build name:'), defName) || '').trim();
   if (!name) return;
   const list = savedBuilds[curVariant.id] || [];
   const existIdx = list.findIndex(x => x.name === name);
@@ -3387,7 +3395,7 @@ $('#presetExport')?.addEventListener('click', () => {
   const payload = { version: 1, exportedAt: new Date().toISOString(), savedBuilds, customAutoStore, loadoutStore };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const date = new Date().toISOString().slice(0, 10);
-  const label = SGM_I18N?.lang === 'en' ? 'builds_backup' : '配装备份';
+  const label = SGM_I18N?.lang !== 'zh' ? 'builds_backup' : '配装备份';
   downloadBlob(blob, `SGM_${label}_${date}.json`);
   $('#presetStatus').textContent = '已导出本地配装 JSON 备份。';
 });

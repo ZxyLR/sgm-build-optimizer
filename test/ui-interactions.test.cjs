@@ -180,7 +180,7 @@ const setHardLock = (button, locked) => {
 
 /* ---------- 1. src/i18n.js in-place bidirectional switching ---------- */
 
-function makeI18nHarness() {
+function makeI18nHarness({ withEs = false } = {}) {
   const body = new FakeElement('body');
   const input = new FakeElement('input');
   input.setAttribute('placeholder', '搜索角色或变体');
@@ -266,6 +266,10 @@ function makeI18nHarness() {
   };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
+  if (withEs) {
+    vm.runInContext(readText('data/i18n/es.js'), sandbox, { filename: 'data/i18n/es.js' });
+    vm.runInContext(readText('src/i18n-es.js'), sandbox, { filename: 'src/i18n-es.js' });
+  }
   vm.runInContext(i18nSrc, sandbox, { filename: 'src/i18n.js' });
   return { sandbox, api: sandbox.SGM_I18N, body, input, groupTabs, pointSum, statBadge, meta, events, historyCalls, getHrefWrites: () => hrefWrites };
 }
@@ -307,6 +311,36 @@ test('i18n setLanguage translates and restores text, attributes and meta in plac
   assert.equal(h.events.length, 2);
   assert.equal(h.events[1].detail.lang, 'zh');
   assert.equal(h.getHrefWrites(), 0, 'setLanguage must not navigate');
+  assert.doesNotMatch(h.historyCalls.at(-1), /lang=/);
+});
+
+test('i18n Spanish translates UI, attributes and meta and restores Chinese', () => {
+  const h = makeI18nHarness({ withEs: true });
+  const { api } = h;
+  assert.equal(api.nextLanguage('zh'), 'en');
+  assert.equal(api.nextLanguage('en'), 'es');
+  assert.equal(api.nextLanguage('es'), 'zh');
+
+  api.setLanguage('es');
+
+  assert.equal(api.lang, 'es');
+  assert.equal(h.sandbox.document.documentElement.lang, 'es');
+  assert.equal(h.input.getAttribute('placeholder'), 'Buscar personaje o variante');
+  assert.equal(h.input.getAttribute('aria-label'), 'Borrar búsqueda');
+  assert.equal(h.groupTabs.getAttribute('aria-label'), 'Cambiar combinación de exportación');
+  assert.equal(h.pointSum.textContent, '19 / 19 pts');
+  assert.equal(h.statBadge.textContent, 'Estadísticas 2/3🔒');
+  assert.match(h.meta.getAttribute('content'), /^Optimizador de builds de SGM/);
+  assert.equal(api.translateText('方式一：'), 'Método 1:');
+  assert.equal(api.t('防御方案', 'Defense Build'), 'Build defensiva');
+  assert.match(h.historyCalls.at(-1), /lang=es/);
+
+  api.setLanguage('zh');
+
+  assert.equal(h.input.getAttribute('placeholder'), '搜索角色或变体');
+  assert.equal(h.input.getAttribute('aria-label'), '清空搜索');
+  assert.equal(h.pointSum.textContent, '19 / 19 点');
+  assert.equal(h.statBadge.textContent, '词条 2/3🔒');
   assert.doesNotMatch(h.historyCalls.at(-1), /lang=/);
 });
 

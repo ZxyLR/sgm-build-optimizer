@@ -6,13 +6,16 @@
   'use strict';
 
   const STORAGE_KEY = 'sgm_lang';
+  const LANGS = ['zh', 'en', 'es'];
   const params = new URLSearchParams(location.search);
   const requested = params.get('lang');
+  const ES_DATA = global.SGM_ES_DATA || null;
+  const UI_ES = global.SGM_ES_UI || {};
   let lang = 'zh';
   try {
-    const saved = requested === 'en' || requested === 'zh' ? requested : localStorage.getItem(STORAGE_KEY);
-    if (saved === 'en') lang = 'en';
-    if (requested === 'en' || requested === 'zh') localStorage.setItem(STORAGE_KEY, requested);
+    const saved = LANGS.includes(requested) ? requested : localStorage.getItem(STORAGE_KEY);
+    if (LANGS.includes(saved)) lang = saved;
+    if (LANGS.includes(requested)) localStorage.setItem(STORAGE_KEY, requested);
   } catch {}
 
   const CHAR_EN = {
@@ -27,6 +30,8 @@
   };
   const TIER_EN = ['Bronze', 'Silver', 'Gold', 'Diamond'];
   const TIER_ZH = ['铜', '银', '金', '钻'];
+  const ELEMENT_ES = ES_DATA?.elements || {};
+  const TIER_ES = ES_DATA?.tiers || ['Bronce', 'Plata', 'Oro', 'Diamante'];
 
   /* Interface copy. Game names are deliberately not listed here: they come from
      the official localization registry below. */
@@ -39,9 +44,12 @@
     '快速上手': 'Quick start',
     '选择配装方式': 'Pick a build method',
     '先选角色和变体，再按你已有的数据选择模式。': 'Choose your fighter and variant, then pick the method that matches what you have.',
-    '只知道点数？输入每招的三个强化点数，由系统分配词条。': 'Know the points but not the stats? Enter three upgrade values per move and let the optimizer assign the stats.',
-    '想少洗几次？录入当前词条，锁定要保留的槽位，再比较重洗方案。': 'Keeping part of a build? Enter its current stats, lock the slots to keep, then compare retake plans.',
-    '已经配好？手动填入词条和点数，不用计算即可导出配装卡。': 'Already have a finished build? Enter its stats and points to export a card without running the optimizer.',
+    '方式一：': 'Method 1:',
+    '输入每个招式的三个强化点数，由系统分配最优词条。': 'Enter three upgrade points for each move and let the system assign the best stats.',
+    '方式二：': 'Method 2:',
+    '录入招式词条及点数，锁定要保留的槽位，再比较重洗方案。': 'Enter move stats and points, lock the slots you want to keep, then compare retake plans.',
+    '方式三：': 'Method 3:',
+    '自定义招式词条及点数，然后导出你最强大的卡片用于分享。': 'Customize move stats and points, then export your strongest card to share.',
     '可随时点标题旁的问号查看本说明。': 'Reopen this guide with the question mark beside the title.',
     '开始配点': 'Start building',
     '基础面板 · 无技能树': 'Base Stats · No Tree',
@@ -74,7 +82,7 @@
     '不堆穿透时，对手防御全额减伤。': 'Without Piercing, enemy DEF applies in full.',
     '属性克制': 'Elemental Advantage',
     '（基础元素增益 +20%）': '(+20% Base Element Bonus)',
-    '（每层 +20%）': '(+20% each)',
+    '（每层 +20%）': ' (+20% each)',
     '最低抗性填 0 表示不限，分配仍以有效生命值为目标。': 'Set minimum Resistance to 0 for no threshold. The solver still optimizes EHP.',
     '缩略预览': 'Preview',
     '导出画质': 'Export Quality',
@@ -540,9 +548,25 @@
   const TERM_PAIRS = Object.entries(UI_EN)
     .filter(([zh]) => zh.length > 1)
     .sort((a, b) => b[0].length - a[0].length);
+  const TERM_PAIRS_ES = Object.entries(UI_ES)
+    .filter(([zh]) => zh.length > 1)
+    .sort((a, b) => b[0].length - a[0].length);
 
   const namePairs = new Map();
   let sortedNames = [];
+  const esNamePairs = new Map();
+  let sortedEsNames = [];
+
+  function addEsName(zh, es) {
+    if (typeof zh !== 'string' || typeof es !== 'string') return;
+    const key = zh.trim();
+    const value = es.trim();
+    if (!key || !value || key === value) return;
+    esNamePairs.set(key, value);
+  }
+  function rebuildEsNames() {
+    sortedEsNames = [...esNamePairs.entries()].sort((a, b) => b[0].length - a[0].length);
+  }
 
   function addName(zh, en) {
     if (typeof zh !== 'string' || typeof en !== 'string') return;
@@ -559,14 +583,18 @@
     for (const v of variants) {
       addName(v.chCN, CHAR_EN[v.ch]);
       addName(v.cn, v.en);
+      addEsName(v.chCN, ES_DATA?.characters?.[v.ch] || CHAR_EN[v.ch]);
+      addEsName(v.cn, ES_DATA?.variants?.[v.id] || v.en);
     }
     rebuildNames();
+    rebuildEsNames();
   }
   function registerMoves(moves) {
     if (!moves || typeof moves !== 'object') return;
-    for (const move of Object.values(moves)) {
+    for (const [id, move] of Object.entries(moves)) {
       if (!move || typeof move !== 'object') continue;
       addName(move.cn, move.en);
+      addEsName(move.cn, ES_DATA?.moves?.[id] || move.en);
       if (move.type === 'GUEST' && typeof move.cn === 'string') {
         for (const part of move.cn.split('·')) addName(part, null);
       }
@@ -583,33 +611,44 @@
       }
     }
     rebuildNames();
+    rebuildEsNames();
   }
 
   function variantsList() {
     try { return typeof VARIANTS !== 'undefined' ? VARIANTS : global.VARIANTS; } catch { return global.VARIANTS; }
   }
   function charName(ch) {
-    return lang === 'en' ? (CHAR_EN[ch] || ch) : (variantsList()?.find(v => v.ch === ch)?.chCN || ch);
+    if (lang === 'en') return CHAR_EN[ch] || ch;
+    if (lang === 'es') return ES_DATA?.characters?.[ch] || CHAR_EN[ch] || ch;
+    return variantsList()?.find(v => v.ch === ch)?.chCN || ch;
   }
   function variantName(variant) {
     if (!variant) return '';
-    return lang === 'en' ? (variant.en || variant.cn) : variant.cn;
+    if (lang === 'en') return variant.en || variant.cn;
+    if (lang === 'es') return ES_DATA?.variants?.[variant.id] || variant.en || variant.cn;
+    return variant.cn;
   }
   function moveName(move) {
     if (!move) return '';
-    return lang === 'en' ? (move.en || move.cn) : move.cn;
+    if (lang === 'en') return move.en || move.cn;
+    if (lang === 'es') return ES_DATA?.moves?.[move.id] || move.en || move.cn;
+    return move.cn;
   }
   function elementName(value) {
-    if (lang !== 'en') return value;
-    return ELEMENT_EN[value] || ELEMENT_EN[String(value || '').toLowerCase()] || value || '';
+    if (lang === 'zh') return value;
+    const table = lang === 'es' ? ELEMENT_ES : ELEMENT_EN;
+    return table[value] || table[String(value || '').toLowerCase()] || value || '';
   }
   function tierName(tier) {
+    if (lang === 'es') return TIER_ES[tier] || '';
     return lang === 'en' ? (TIER_EN[tier] || '') : (TIER_ZH[tier] || '');
   }
   function statName(zh) {
+    if (lang === 'es') return UI_ES[zh] || zh;
     return lang === 'en' ? (UI_EN[zh] || zh) : zh;
   }
   function t(zh, en) {
+    if (lang === 'es') return UI_ES[zh] || en;
     return lang === 'en' ? en : zh;
   }
 
@@ -620,6 +659,14 @@
     if (!found) return '';
     if (lang === 'zh') return core;
     return `${found.en || m[3]} (${TIER_EN[TIER_ZH.indexOf(m[2])] || 'Diamond'})`;
+  }
+
+  function translateVariantLabelES(core) {
+    const m = core.match(/^(.+?)（([铜银金钻])·(.+?)）$/);
+    if (!m) return '';
+    const found = variantsList()?.find(v => v.cn === m[1] || v.en === m[3]);
+    if (!found) return '';
+    return `${ES_DATA?.variants?.[found.id] || found.en || m[3]} (${TIER_ES[TIER_ZH.indexOf(m[2])] || 'Diamante'})`;
   }
 
   function translateGuidePattern(core) {
@@ -727,9 +774,95 @@
     return '';
   }
 
-  function translateCore(core) {
+  const ES_PHRASES = [
+    ['Situational / Corner Combo', 'Combo situacional / en esquina'],
+    ['1/3 Screen Wall Bounce', 'Rebote de pared a 1/3 de pantalla'],
+    ['Saved Builds', 'Builds guardadas'],
+    ['Empty', 'Vacío'],
+    ['current stat', 'estadística actual'],
+    ['lock stats', 'bloquear estadísticas'],
+    ['Lock Stats', 'Bloquear estadísticas'],
+    ['Effective Crit Rate', 'Prob. de crítico efectiva'],
+    ['Enemy Effective Crit Rate', 'Prob. de crítico efectiva del rival'],
+    ['Effective Piercing', 'Perforación efectiva'],
+    ['Effective Defense', 'Defensa efectiva'],
+    ['Skill Tree Defense', 'Defensa del árbol de habilidades'],
+    ['No Crit Branch', 'Sin rama de crítico'],
+    ['Strict no overflow', 'Sin exceso (estricto)'],
+    ['Allow overflow', 'Permitir exceso'],
+    ['Standard Combo', 'Combo estándar'],
+    ['Corner Combo', 'Combo en esquina'],
+    ['Star Power Combo', 'Combo de Star Power'],
+    ['Reset (Oki Pressure)', 'Reset (presión al levantarse)'],
+    ['Midscreen Combo', 'Combo a media pantalla'],
+    ['Unverified Combo', 'Combo por verificar'],
+    ['Head-On Combo', 'Combo con cabeza'],
+    ['Headless Combo', 'Combo sin cabeza'],
+    ['Basic Route', 'Ruta básica'],
+    ['Standard Route', 'Ruta estándar'],
+    ['In-Battle ATK', 'Ataque en combate'],
+    ['Expected Damage', 'Daño esperado'],
+    ['Final HP', 'Salud final'],
+    ['Panel Piercing', 'Perforación del panel'],
+    ['Crit Rate target', 'Objetivo de prob. de crítico'],
+    ['Piercing target', 'Objetivo de perforación'],
+    ['Enemy DEF', 'Defensa del rival'],
+    ['Element Bonus', 'Bonificación elemental'],
+    ['Enrage damage', 'Daño de ira'],
+    ['Over limit', 'Sobre el límite'],
+    ['retake steps', 'pasos de reajuste'],
+    ['transfer steps', 'pasos de traslado'],
+    ['Locked stats exceed the caps; the solver relaxed the no-overflow limit to find a build.', 'Las estadísticas bloqueadas superan los límites; el solver relajó el límite de exceso para encontrar una build.'],
+    ['Relaxing the build targets could raise expected damage by', 'Relajar los objetivos de la build podría aumentar el daño esperado un'],
+    ['Relaxing the minimum stat targets could raise EHP by', 'Relajar los objetivos mínimos de estadísticas podría aumentar la EHP un'],
+    ['Unfilled stats are treated as 0 changes; current', 'Las estadísticas vacías se tratan como 0 cambios; la'],
+    ['Crit Rate', 'Prob. de crítico'],
+    ['Crit Damage', 'Daño crítico'],
+    ['Crit Resistance', 'Resistencia a críticos'],
+    ['Meter Gain', 'Ganancia de medidor'],
+    ['Tag Cooldown', 'Recarga de relevo'],
+    ['Special Cooldown', 'Recarga de mov. especial'],
+    ['Block Proficiency', 'Eficacia de bloqueo'],
+    ['Debuff Resistance', 'Resistencia a efectos negativos'],
+    ['Damage', 'Daño'],
+    ['Defense', 'Defensa'],
+    ['Health', 'Salud'],
+    ['Attack', 'Ataque'],
+    ['Accuracy', 'Precisión'],
+    ['Resistance', 'Resistencia'],
+    ['Piercing', 'Perforación'],
+    ['Guest', 'Invitado'],
+    ['Moves', 'Movimientos'],
+    ['Move', 'Movimiento'],
+    ['Loadout', 'Combinación'],
+    ['Fighter', 'Personaje'],
+    ['Difficulty', 'Dificultad'],
+    ['Stats', 'Estadísticas'],
+    ['Points', 'Puntos'],
+    ['Point', 'Punto'],
+    ['Slot', 'Ranura'],
+    ['steps', 'pasos'],
+    ['changes', 'cambios'],
+    ['stacks', 'cargas'],
+    ['copied', 'copiado'],
+    ['per hit', 'por golpe'],
+  ].sort((a, b) => b[0].length - a[0].length);
+
+  const ELEMENT_EN_TO_ES = {
+    Wind: 'Viento', Dark: 'Oscuridad', Fire: 'Fuego', Light: 'Luz', Neutral: 'Neutral', Water: 'Agua',
+    wind: 'Viento', dark: 'Oscuridad', fire: 'Fuego', light: 'Luz', neutral: 'Neutral', water: 'Agua',
+  };
+
+  function translateEnglishPhrases(text) {
+    let out = text;
+    for (const [en, es] of ES_PHRASES) {
+      if (out.includes(en)) out = out.split(en).join(es);
+    }
+    return out;
+  }
+
+  function translateCoreEN(core) {
     if (!core) return core;
-    if (lang !== 'en') return core;
     if (Object.prototype.hasOwnProperty.call(UI_EN, core)) return UI_EN[core];
 
     const variant = translateVariantLabel(core);
@@ -761,28 +894,84 @@
     return out;
   }
 
-  function translateText(value) {
-    if (lang !== 'en' || typeof value !== 'string' || !value) return value;
+  function translateCoreES(core) {
+    if (!core) return core;
+    if (Object.prototype.hasOwnProperty.call(UI_ES, core)) return UI_ES[core];
+
+    const variant = translateVariantLabelES(core);
+    if (variant) return variant;
+
+    let out = translateGuidePattern(core) || translateDynamicPattern(core) || '';
+    if (!out) {
+      const en = translateCoreEN(core);
+      out = en !== core ? en : core;
+    }
+    out = translateEnglishPhrases(out);
+    out = out.replace(/(^|·\s*)([风暗火光水无])(?=\s*·)/gu, (_, pre, e) => `${pre}${ELEMENT_ES[e] || e}`);
+    out = out.replace(/(^|·\s*)(Wind|Dark|Fire|Light|Neutral|Water)(?=\s*·)/gi,
+      (_, pre, e) => `${pre}${ELEMENT_EN_TO_ES[e] || e}`);
+    for (const [zh, es] of sortedEsNames) {
+      const en = namePairs.get(zh);
+      if (en && en.length > 2 && out.includes(en)) out = out.split(en).join(es);
+      if (out.includes(zh)) out = out.split(zh).join(es);
+    }
+    for (const [zh, es] of TERM_PAIRS_ES) {
+      if (out.includes(zh)) out = out.split(zh).join(es);
+    }
+    out = out
+      .replace(/(\d+)\s*点/g, '$1 pts')
+      .replace(/(\d+)\s*步/g, '$1 pasos')
+      .replace(/(\d+)\s*处/g, '$1 cambios')
+      .replace(/(\d+)\s*层/g, '$1 cargas')
+      .replace(/(\d+)\s*条/g, '$1 entradas')
+      .replace(/\s*·\s*/g, ' · ')
+      .replace(/（/g, ' (')
+      .replace(/）/g, ')')
+      .replace(/：/g, ': ')
+      .replace(/，/g, ', ')
+      .replace(/、/g, ', ')
+      .replace(/\s{2,}/g, ' ');
+    return out;
+  }
+
+  function translateCore(core, target = lang) {
+    if (!core) return core;
+    if (target === 'en') return translateCoreEN(core);
+    if (target === 'es') return translateCoreES(core);
+    return core;
+  }
+
+  function translateText(value, target = lang) {
+    if (target === 'zh' || typeof value !== 'string' || !value) return value;
     const leading = value.match(/^\s*/)[0];
     const trailing = value.match(/\s*$/)[0];
     const core = value.trim();
     if (!core) return value;
-    const translated = translateCore(core);
+    const translated = translateCore(core, target);
     if (translated === core) return value;
     return leading + translated + trailing;
   }
 
-  function translateAttr(value) {
-    if (lang !== 'en' || !value) return value;
+  function translateAttr(value, target = lang) {
+    if (target === 'zh' || !value) return value;
     const moveSkill = value.match(/^(技能\s*\d+)技能$/);
-    if (moveSkill) return `${translateText(moveSkill[1])} move`;
+    if (moveSkill) return `${translateText(moveSkill[1], target)} ${target === 'es' ? 'movimiento' : 'move'}`;
     const moveStats = value.match(/^(技能\s*\d+|支援嘉宾)词条$/);
-    if (moveStats) return `${translateText(moveStats[1])} stats`;
+    if (moveStats) return `${translateText(moveStats[1], target)} ${target === 'es' ? 'estadísticas' : 'stats'}`;
     const m = value.match(/^(技能|支援嘉宾)(?:\s*(\d+))?\s*槽位\s*(\d+)\s*(当前词条|点数|锁定词条|锁定)$/);
     if (m) {
-      const move = m[1] === '技能' ? `Move${m[2] ? ` ${m[2]}` : ''}` : 'Guest';
-      const kind = m[4] === '当前词条' ? 'current stat' : m[4] === '点数' ? 'points' : m[4] === '锁定' ? 'lock' : 'lock stats';
-      return `${move} slot ${m[3]} ${kind}`;
+      const es = target === 'es';
+      const move = m[1] === '技能'
+        ? `${es ? 'Movimiento' : 'Move'}${m[2] ? ` ${m[2]}` : ''}`
+        : (es ? 'Invitado' : 'Guest');
+      const kind = m[4] === '当前词条'
+        ? (es ? 'estadística actual' : 'current stat')
+        : m[4] === '点数'
+        ? (es ? 'puntos' : 'points')
+        : m[4] === '锁定'
+        ? (es ? 'bloqueo' : 'lock')
+        : (es ? 'bloquear estadísticas' : 'lock stats');
+      return `${move} ${es ? 'ranura' : 'slot'} ${m[3]} ${kind}`;
     }
     return translateText(value);
   }
@@ -803,7 +992,9 @@
     const old = node.nodeValue;
     const next = translateText(old);
     if (next !== old) {
-      if (!origText.has(node) || origText.get(node).en !== old) origText.set(node, { zh: old, en: next });
+      const entry = origText.get(node);
+      if (!entry || !Object.values(entry).includes(old)) origText.set(node, { zh: old, [lang]: next });
+      else entry[lang] = next;
       node.nodeValue = next;
     }
   }
@@ -822,14 +1013,17 @@
         origAttrs.set(el, cache);
       }
       const entry = cache[attr];
-      if (!entry || entry.en !== old) cache[attr] = { zh: old, en: next };
+      if (!entry || !Object.values(entry).includes(old)) cache[attr] = { zh: old, [lang]: next };
+      else entry[lang] = next;
       el.setAttribute(attr, next);
     }
   }
 
   function restoreTextNode(node) {
     const entry = origText.get(node);
-    if (entry && node.nodeValue === entry.en) node.nodeValue = entry.zh;
+    if (!entry) return;
+    if (entry.en && node.nodeValue === entry.en) node.nodeValue = entry.zh;
+    else if (entry.es && node.nodeValue === entry.es) node.nodeValue = entry.zh;
   }
 
   function restoreElement(el) {
@@ -837,7 +1031,10 @@
     if (!cache) return;
     for (const attr of ATTRS) {
       const entry = cache[attr];
-      if (entry && el.getAttribute(attr) === entry.en) el.setAttribute(attr, entry.zh);
+      if (!entry) continue;
+      if ((entry.en && el.getAttribute(attr) === entry.en) || (entry.es && el.getAttribute(attr) === entry.es)) {
+        el.setAttribute(attr, entry.zh);
+      }
     }
   }
 
@@ -858,7 +1055,7 @@
   }
 
   function localizeTree(root = document.body) {
-    if (!root || lang !== 'en') return;
+    if (!root || lang === 'zh') return;
     if (root.nodeType === 3) { localizeTextNode(root); return; }
     if (root.nodeType === 1) localizeElement(root);
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
@@ -876,7 +1073,7 @@
 
   let scheduled = false;
   function scheduleLocalize(root) {
-    if (lang !== 'en' || scheduled) return;
+    if (lang === 'zh' || scheduled) return;
     scheduled = true;
     requestAnimationFrame(() => {
       scheduled = false;
@@ -884,38 +1081,54 @@
     });
   }
 
+  function nextLanguage(value) {
+    return value === 'zh' ? 'en' : value === 'en' ? 'es' : 'zh';
+  }
+  function languageChrome(value) {
+    if (value === 'en') return { label: 'ES', aria: 'Cambiar a español' };
+    if (value === 'es') return { label: '中文', aria: '切换到中文' };
+    return { label: 'EN', aria: 'Switch to English' };
+  }
+
   function applyChrome() {
-    document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+    document.documentElement.lang = lang === 'es' ? 'es' : lang === 'en' ? 'en' : 'zh-CN';
     document.documentElement.dataset.lang = lang;
-    document.title = lang === 'en' ? 'SGM Build Optimizer' : 'SGM 招式配点优化器';
+    document.title = lang === 'es'
+      ? 'Optimizador de builds de SGM'
+      : lang === 'en' ? 'SGM Build Optimizer' : 'SGM 招式配点优化器';
+    const chrome = languageChrome(lang);
     const btn = document.getElementById('langBtn');
     if (btn) {
       const label = btn.querySelector('#langLabel');
-      if (label) label.textContent = lang === 'en' ? '中文' : 'EN';
-      btn.setAttribute('aria-pressed', String(lang === 'en'));
-      btn.setAttribute('aria-label', lang === 'en' ? 'Switch to Chinese' : '切换到英文');
-      btn.setAttribute('title', lang === 'en' ? 'Switch to Chinese' : '切换到英文');
+      if (label) label.textContent = chrome.label;
+      btn.setAttribute('aria-pressed', String(lang !== 'zh'));
+      btn.setAttribute('aria-label', chrome.aria);
+      btn.setAttribute('title', chrome.aria);
     }
     const introLang = document.getElementById('introLangBtn');
     if (introLang) {
-      introLang.textContent = lang === 'en' ? '中文' : 'EN';
-      introLang.setAttribute('aria-label', lang === 'en' ? '切换到中文' : 'Switch to English');
-      introLang.title = lang === 'en' ? '切换到中文' : 'Switch to English';
+      introLang.textContent = chrome.label;
+      introLang.setAttribute('aria-label', chrome.aria);
+      introLang.title = chrome.aria;
     }
     document.querySelectorAll('meta[name="description"]').forEach(meta => {
-      meta.setAttribute('content', lang === 'en'
+      meta.setAttribute('content', lang === 'es'
+        ? 'Optimizador de builds de SGM: reparto óptimo de estadísticas, invitados, builds defensivas y cartas para compartir.'
+        : lang === 'en'
         ? 'SGM build optimizer for move stats, guest support, optimization and export cards.'
         : 'SGM 招式配点优化器：最优配点（从零或基于现有词条）、完全自定义、支援嘉宾、防御配装与导出卡。');
     });
   }
 
   function setLanguage(next) {
-    const value = next === 'en' ? 'en' : 'zh';
+    const value = LANGS.includes(next) ? next : 'zh';
     try { localStorage.setItem(STORAGE_KEY, value); } catch {}
     const url = new URL(location.href);
-    if (value === 'en') url.searchParams.set('lang', 'en');
-    else url.searchParams.delete('lang');
+    if (value === 'zh') url.searchParams.delete('lang');
+    else url.searchParams.set('lang', value);
     try { history.replaceState(null, '', url.href); } catch {}
+    stopObserver();
+    if (lang !== 'zh') restoreTree(document.body);
     lang = value;
     const dispatch = detail => {
       const event = typeof CustomEvent === 'function'
@@ -923,18 +1136,12 @@
         : { type: 'sgm:langchange', detail };
       global.dispatchEvent?.(event);
     };
-    if (value === 'en') {
-      applyChrome();
+    applyChrome();
+    dispatch({ lang: value });
+    if (value !== 'zh') {
       localizeTree(document.body);
       startObserver();
-      dispatch({ lang: 'en' });
       localizeTree(document.body);
-    } else {
-      stopObserver();
-      applyChrome();
-      restoreTree(document.body);
-      dispatch({ lang: 'zh' });
-      restoreTree(document.body);
     }
   }
 
@@ -945,7 +1152,7 @@
   }
 
   function startObserver() {
-    if (lang !== 'en' || !document.body || typeof MutationObserver === 'undefined') return;
+    if (lang === 'zh' || !document.body || typeof MutationObserver === 'undefined') return;
     stopObserver();
     observer = new MutationObserver(mutations => {
       for (const mutation of mutations) {
@@ -967,7 +1174,7 @@
   function boot() {
     registerVariants(variantsList());
     applyChrome();
-    if (lang === 'en') {
+    if (lang !== 'zh') {
       // The app has already rendered its first Chinese pass by DOMContentLoaded.
       localizeTree(document.body);
       startObserver();
@@ -976,7 +1183,8 @@
 
   global.SGM_I18N = {
     get lang() { return lang; },
-    CHAR_EN, ELEMENT_EN, TIER_EN, UI_EN,
+    CHAR_EN, ELEMENT_EN, TIER_EN, UI_EN, UI_ES, ES_DATA,
+    nextLanguage,
     charName, variantName, moveName, elementName, tierName, statName, t,
     translateText, translateCore, translateAttr,
     registerVariants, registerMoves,

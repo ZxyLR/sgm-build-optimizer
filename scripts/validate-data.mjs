@@ -133,6 +133,15 @@ for (const boss of raid?.bosses || []) {
 }
 check(bossIds.size === (raid?.bosses || []).length, 'raid bosses 存在重复 id');
 
+/* Spanish presentation data is generated from Krazete/sgm's official es.json.
+   Keep the ID coverage in lockstep with the local character/variant/move tables. */
+const esSource = fs.readFileSync(path.join(ROOT, 'data/i18n/es.js'), 'utf8');
+const esData = new Function('window', `${esSource}; return window.SGM_ES_DATA;`)({});
+check(isRecord(esData), 'data/i18n/es.js 缺少 SGM_ES_DATA');
+for (const ch of chars) check(typeof esData?.characters?.[ch] === 'string' && esData.characters[ch].trim(), `西语数据缺少角色 ${ch}`);
+for (const variant of variants) check(typeof esData?.variants?.[variant.id] === 'string' && esData.variants[variant.id].trim(), `西语数据缺少变体 ${variant.id}`);
+for (const id of moveIds) check(typeof esData?.moves?.[id] === 'string' && esData.moves[id].trim(), `西语数据缺少招式 ${id}`);
+
 const latestDates = [guides?.meta?.updatedAt, modifiers?.meta?.updatedAt, raid?.meta?.updatedAt]
   .filter(Boolean).map(value => Date.parse(value)).filter(value => !Number.isNaN(value));
 if (latestDates.length) {

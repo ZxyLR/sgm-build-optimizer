@@ -222,7 +222,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await page.locator('#exportClarity').count(), 0, 'clarity option should be removed');
   });
 
-  await t.test('language toggle translates the live workspace and restores Chinese', async t => {
+  await t.test('language toggle cycles English, Spanish and Chinese on the live workspace', async t => {
     const page = await workspace(t);
     await page.keyboard.press('Tab');
     assert.equal(await page.evaluate(() => document.activeElement?.className), 'skip-link');
@@ -232,7 +232,12 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.waitForFunction(() => document.querySelector('#copyLink').textContent === 'Copy Config Link');
     assert.equal(await page.locator('.skip-link').textContent(), 'Skip to build inputs');
     await page.locator('#langBtn').click();
-    await page.waitForFunction(() => document.documentElement.lang !== 'en');
+    await page.waitForFunction(() => document.documentElement.lang === 'es');
+    assert.equal(await page.locator('h1').textContent(), 'Optimizador de builds de SGM');
+    await page.waitForFunction(() => document.querySelector('#copyLink').textContent === 'Copiar enlace de configuración');
+    assert.equal(await page.locator('.skip-link').textContent(), 'Saltar a los puntos de la build');
+    await page.locator('#langBtn').click();
+    await page.waitForFunction(() => document.documentElement.lang === 'zh-CN');
     await page.waitForFunction(() => document.querySelector('#copyLink').textContent === '复制配置链接');
     assert.equal(await page.locator('.skip-link').textContent(), '跳到配点输入');
   });

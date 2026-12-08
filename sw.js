@@ -1,8 +1,9 @@
 const CACHE_PREFIX = 'sgm-optimizer-';
-const CACHE_NAME = CACHE_PREFIX + 'v64';
+const CACHE_NAME = CACHE_PREFIX + 'v65';
 const CORE_ASSETS = [
   './',
   './index.html',
+  './es.html',
   './modifiers.html',
   './raid.html',
   './tokens.css',
@@ -13,6 +14,7 @@ const CORE_ASSETS = [
   './data/art/app-icon-192.png',
   './data/art/app-icon-512.png',
   './src/i18n.js',
+  './src/i18n-es.js',
   './src/solver.js',
   './src/card-model.js',
   './src/default-loadout.js',
@@ -21,6 +23,7 @@ const CORE_ASSETS = [
   './src/card-encode.js',
   './src/app.js',
   './src/site-nav.js',
+  './data/i18n/es.js',
   './data/variants.js',
   './data/guides-core.json',
   './data/moves.json',
