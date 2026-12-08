@@ -23,10 +23,10 @@ test('an unverified attribution is not printed; neutral and missing catalog case
   assert.equal(entry('b').accent,null); assert.equal(entry('b').mark,'generic'); assert.equal(entry('b').caption,'Red velvet');
   assert.equal(entry('c').mark,'generic'); assert.doesNotMatch(entry('c').caption,/crossover|parasol/);
   for (const key of ['zh','en','es','de','fr','ru','ko','ja','pt-br']) {
-    assert.ok(entry('missing',key,null).caption); assert.equal(entry('missing',key,null).mark,'generic');
+    assert.equal(entry('missing',key,null).caption,''); assert.equal(entry('missing',key,null).mark,'generic');
   }
   assert.notEqual(entry('first').seed,entry('second').seed);
-  assert.notEqual(entry('first').caption,entry('second').caption);
+  assert.equal(entry('first').caption,entry('second').caption);
 });
 test('only an explicit, distinct, allowlisted secondary motif is rendered on the foil', () => {
   const item=accentMark=>entry('x','en',{x:{status:'documented',mark:'parasol',accentMark}});
@@ -65,8 +65,21 @@ test('recognizable shorthand can travel across locales without exposing tentativ
   assert.equal(entry('a','zh',catalog).caption,'砸！瓦鲁多！');
   assert.equal(entry('a','zh-CN',catalog).caption,'砸！瓦鲁多！');
   for(const lang of ['en','es','fr','de','pt-br','ru','ja','ko']) assert.equal(entry('a',lang,catalog).caption,'ザ・ワールド！',lang);
-  assert.equal(entry('a','zh',catalog).source,'DIO / JOJO');
-  assert.equal(entry('b','en',catalog).source,'');
+  assert(!Object.hasOwn(entry('a','zh',catalog),'source'));
+  assert(!Object.hasOwn(entry('b','en',catalog),'source'));
   assert.equal(entry('b','zh',catalog).caption,'原创短句');
   assert.doesNotMatch(entry('b','pt-br',catalog).caption,/Unproven alias/);
+});
+
+
+test('the collector never falls back to variant names, origin names or serials', () => {
+  const c={v:{status:'documented',name:{en:'Official Variant',zh:'正式变体名'},sourceTag:'Source Character',
+    references:[{title:'Source Character',work:'Source Franchise'}],caption:{en:'Recognizable prop'}}};
+  assert.equal(entry('v','ko',c).caption,'Recognizable prop');
+  c.v.caption={};
+  for(const locale of ['zh','en','es','de','fr','ru','ko','ja','pt-br']){
+    const e=entry('v',locale,c);
+    assert.equal(e.caption,'');
+    assert(!Object.hasOwn(e,'source'));
+  }
 });

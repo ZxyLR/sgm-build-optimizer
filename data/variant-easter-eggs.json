@@ -125,11 +125,11 @@
       "pattern": "lattice",
       "motif": "让拳套击断连击线；指赛事名",
       "caption": {
-        "en": "Combo Breaker",
-        "zh": "COMBO BREAKER"
+        "en": "Will it kill!?",
+        "zh": "这能斩杀吗！？"
       },
-      "signature": "Combo Breaker",
-      "signatureSource": "https://forum.skullgirlsmobile.com/threads/official-2-4-update-notes-live.3170/",
+      "signature": "Will it kill!?",
+      "signatureSource": "https://github.com/Krazete/sgm/blob/main/data/en.json",
       "accentMark": "glove"
     },
     "dHeat": {
@@ -188,11 +188,13 @@
       "pattern": "ripple",
       "motif": "两道并排轮迹从一道涂鸦弯钩滑出",
       "caption": {
-        "en": "Wet paint, clean wheels",
-        "zh": "涂鸦小子 · Gum"
+        "en": "Grind the rails, tag Shibuya",
+        "zh": "涩谷町滑栏涂鸦"
       },
-      "originalText": "ジェットセットラジオ · ガム",
-      "originalSource": "https://sonic.sega.jp/SonicAllStarRacing/chara.html"
+      "originalText": "シブヤチョウでグラインド",
+      "originalSource": "https://dc.sega.jp/game_jsr.html",
+      "signature": "Grind the rails, tag Shibuya",
+      "signatureSource": "https://dc.sega.jp/game_jsr.html"
     },
     "dOWint": {
       "fighter": "sq",
@@ -609,9 +611,11 @@
       "pattern": "ripple",
       "motif": "paired blue river bends",
       "caption": {
-        "en": "The river knows",
-        "zh": "河流心知"
-      }
+        "en": "This isn’t my final form!",
+        "zh": "这还不是我的最终形态！"
+      },
+      "signature": "This isn’t my final form!",
+      "signatureSource": "https://github.com/Krazete/sgm/blob/main/data/en.json"
     },
     "nShade": {
       "fighter": "el",
@@ -633,13 +637,13 @@
       "pattern": "weave",
       "motif": "骨白王冠和空洞剪影",
       "caption": {
-        "en": "Queen of the Dead",
-        "zh": "冥界女王奥黛特"
+        "en": "Throne of the Netherworld",
+        "zh": "死之国的王座"
       },
-      "signature": "Queen of the Dead",
-      "signatureSource": "https://odinsphere.fandom.com/wiki/Queen_Odette",
+      "signature": "Throne of the Netherworld",
+      "signatureSource": "https://atlus-vanillaware.jp/osl/news/special/page/4/",
       "accentMark": "skull",
-      "originalText": "死の国の女王オデット",
+      "originalText": "死の国エンデルフィア",
       "originalSource": "https://atlus-vanillaware.jp/osl/news/special/page/4/"
     },
     "gloom": {
@@ -841,9 +845,11 @@
       "pattern": "ripple",
       "motif": "three drops running into one pool",
       "caption": {
-        "en": "One red tide",
-        "zh": "一池绯潮"
-      }
+        "en": "This is, in fact, my final form.",
+        "zh": "这其实就是我的最终形态。"
+      },
+      "signature": "This is, in fact, my final form.",
+      "signatureSource": "https://github.com/Krazete/sgm/blob/main/data/en.json"
     },
     "rVelvet": {
       "fighter": "el",
@@ -943,8 +949,7 @@
       "signature": "THE WORLD",
       "signatureSource": "https://jojo-portal.com/anime/sc/character/07/",
       "originalText": "ザ・ワールド！",
-      "originalSource": "https://jojo-portal.com/anime/sc/character/07/",
-      "sourceTag": "DIO / JOJO"
+      "originalSource": "https://jojo-portal.com/anime/sc/character/07/"
     },
     "Draccy": {
       "fighter": "el",
@@ -992,13 +997,13 @@
       "pattern": "weave",
       "motif": "霓虹织线区别于另一张生命战维卡",
       "caption": {
-        "en": "Life Fibers · Ragyo",
-        "zh": "生命战维"
+        "en": "Reweave the world in red",
+        "zh": "以红丝线重织世界"
       },
-      "signature": "Life Fibers · Ragyo",
-      "signatureSource": "https://www.kill-la-kill-game.jp/pdf/onlinemanual/en/ps4.pdf",
+      "signature": "Reweave the world in red",
+      "signatureSource": "https://www.kill-la-kill.jp/story/03.html",
       "accentMark": "prism",
-      "originalText": "生命戦維",
+      "originalText": "赤い糸で世界を織り直す",
       "originalSource": "https://www.kill-la-kill.jp/story/03.html"
     },
     "kTime": {
@@ -1027,11 +1032,11 @@
       "pattern": "orbits",
       "motif": "月牙和计时轮廓",
       "caption": {
-        "en": "Death to Chronos.",
-        "zh": "克洛诺斯必须死。"
+        "en": "Vengeance for my family.",
+        "zh": "为我的家人复仇。"
       },
-      "signature": "Death to Chronos.",
-      "signatureSource": "https://www.youtube.com/watch?v=fNracXPHEic",
+      "signature": "Vengeance for my family.",
+      "signatureSource": "https://github.com/Krazete/sgm/blob/main/data/en.json",
       "accentMark": "clock"
     },
     "pIcon": {
@@ -1113,9 +1118,11 @@
       "pattern": "weave",
       "motif": "Three parallel scoops share one melting droplet",
       "caption": {
-        "en": "Three scoops, one shadow",
-        "zh": "三球共一影"
-      }
+        "en": "Are you eating it… or is it eating you?",
+        "zh": "是你吃它，还是它吃你？"
+      },
+      "signature": "Are you eating it… or is it eating you?",
+      "signatureSource": "https://github.com/Krazete/sgm/blob/main/data/en.json"
     },
     "sSin": {
       "fighter": "do",
@@ -1137,13 +1144,13 @@
       "pattern": "orbits",
       "motif": "闭合的蛇形圆环，不复刻纹身",
       "caption": {
-        "en": "Envy’s Ouroboros",
-        "zh": "嫉妒之恩维"
+        "en": "The ouroboros on the left thigh",
+        "zh": "左腿上的衔尾蛇"
       },
-      "signature": "Envy’s Ouroboros",
-      "signatureSource": "https://fullmetalalchemistusa.com/character/",
+      "signature": "The ouroboros on the left thigh",
+      "signatureSource": "https://www.hagaren.jp/fa/characters/index01.html",
       "accentMark": "eye",
-      "originalText": "「嫉妬」のホムンクルス",
+      "originalText": "左太もものウロボロス",
       "originalSource": "https://www.hagaren.jp/fa/characters/index01.html"
     },
     "dLicious": {
@@ -1172,9 +1179,11 @@
       "pattern": "ripple",
       "motif": "Twin bubble outlines, one just beginning to burst",
       "caption": {
-        "en": "Two bubbles, one pop",
-        "zh": "双泡一响"
-      }
+        "en": "Double your pain, double my fun.",
+        "zh": "双倍痛苦，双倍乐趣！"
+      },
+      "signature": "Double your pain, double my fun.",
+      "signatureSource": "https://github.com/Krazete/sgm/blob/main/data/en.json"
     },
     "mMatch": {
       "fighter": "do",
@@ -1222,14 +1231,14 @@
       "pattern": "ripple",
       "motif": "水流中悬一枚几何核心",
       "caption": {
-        "en": "MORPHA",
-        "zh": "水栖核细胞·莫尔法"
+        "en": "Hook the core!",
+        "zh": "用长钩抓出核心！"
       },
-      "signature": "MORPHA",
+      "signature": "Hook the core!",
       "signatureSource": "https://skullgirlsmobile.fandom.com/wiki/Temple_Tyrant",
       "accentMark": "orbit",
-      "originalText": "水棲核細胞モーファ",
-      "originalSource": "https://www.zeldadungeon.net/forum/threads/fierces-boss-gauntlet-guide-the-ultimate-fight.19797/"
+      "originalText": "ロングフック",
+      "originalSource": "https://skullgirlsmobile.fandom.com/wiki/Temple_Tyrant"
     },
     "xMorph": {
       "fighter": "do",
@@ -1348,11 +1357,11 @@
       "pattern": "orbits",
       "motif": "An open eye floating in concentric, displaced void rings",
       "caption": {
-        "en": "Before the first shape",
-        "zh": "原初混沌"
+        "en": "Cosmic Egg",
+        "zh": "宇宙之卵"
       },
-      "originalText": "Primordial Chaos",
-      "originalSource": "https://www.supergiantgames.com/blog/hades-the-chaos-update-is-now-available/"
+      "signature": "Cosmic Egg",
+      "signatureSource": "https://www.supergiantgames.com/blog/hades-the-chaos-update-is-now-available/"
     },
     "eEvil": {
       "fighter": "do",
@@ -1380,9 +1389,11 @@
       "pattern": "sparks",
       "motif": "A dangling bell caught between two fir-needle chevrons",
       "caption": {
-        "en": "The bough rings back",
-        "zh": "枝头回铃"
-      }
+        "en": "A slaying song tonight",
+        "zh": "今晚唱一首「杀戮」歌。"
+      },
+      "signature": "A slaying song tonight",
+      "signatureSource": "https://github.com/Krazete/sgm/blob/main/data/en.json"
     },
     "iFiber": {
       "fighter": "do",
@@ -1404,13 +1415,11 @@
       "pattern": "weave",
       "motif": "三股纤维聚成一条线",
       "caption": {
-        "en": "Life Fibers",
-        "zh": "生命战维"
+        "en": "Fear is freedom!",
+        "zh": "畏惧即自由！"
       },
-      "signature": "Life Fibers",
-      "signatureSource": "https://www.kill-la-kill-game.jp/pdf/onlinemanual/KLK_manual_EN_PAD.pdf#page=5",
-      "originalText": "生命戦維",
-      "originalSource": "https://www.kill-la-kill.jp/story/24.html"
+      "signature": "Fear is freedom!",
+      "originalText": "恐怖こそが自由！"
     },
     "cHabit": {
       "fighter": "do",
@@ -1458,9 +1467,11 @@
       "pattern": "rays",
       "motif": "A flame-shaped gap cut into a dark, upright silhouette",
       "caption": {
-        "en": "Temper at boiling point",
-        "zh": "怒火到沸点"
-      }
+        "en": "Ignorant children…",
+        "zh": "无知的孩子……"
+      },
+      "signature": "Ignorant children…",
+      "signatureSource": "https://github.com/Krazete/sgm/blob/main/data/en.json"
     },
     "jBreaker": {
       "fighter": "do",
@@ -1488,11 +1499,13 @@
       "pattern": "orbits",
       "motif": "A rounded bear paw inside offset candy rings",
       "caption": {
-        "en": "Candy-coated diagnosis",
-        "zh": "空中秋千 · 伊良部一郎"
+        "en": "Vitamins first.",
+        "zh": "先来一针维生素。"
       },
-      "originalText": "空中ブランコ",
-      "originalSource": "https://lineup.toei-anim.co.jp/ja/tv/kuchu_buranko/character/"
+      "originalText": "とりあえずビタミン注射",
+      "originalSource": "https://www.toei-anim.co.jp/tv/kuchu_buranko/character/index.html",
+      "signature": "Vitamins first.",
+      "signatureSource": "https://www.toei-anim.co.jp/tv/kuchu_buranko/character/index.html"
     },
     "NBrakes": {
       "fighter": "do",
@@ -1514,12 +1527,12 @@
       "pattern": "rays",
       "motif": "人形高速拖影，不改作招财猫",
       "caption": {
-        "en": "100 km/h Granny",
-        "zh": "高速婆婆"
+        "en": "100 km/h in the tunnel",
+        "zh": "隧道限速？时速一百！"
       },
-      "signature": "100 km/h Granny",
-      "signatureSource": "https://dandadan.fandom.com/wiki/Turbo_Granny",
-      "originalText": "ターボババア",
+      "signature": "100 km/h in the tunnel",
+      "signatureSource": "https://anime-dandadan.com/character/",
+      "originalText": "トンネルを時速100キロで",
       "originalSource": "https://anime-dandadan.com/character/"
     },
     "hDarkn": {
@@ -1572,9 +1585,11 @@
       "pattern": "ripple",
       "motif": "低音谱号的双点与铜管回响",
       "caption": {
-        "en": "First note on the block",
-        "zh": "街口响起第一个低音"
-      }
+        "en": "Time for my big comeback.",
+        "zh": "是我重整旗鼓的时候了。"
+      },
+      "signature": "Time for my big comeback.",
+      "signatureSource": "https://github.com/Krazete/sgm/blob/main/data/en.json"
     },
     "bBox": {
       "fighter": "bb",
@@ -1634,11 +1649,13 @@
       "pattern": "lattice",
       "motif": "红白卡带齿口与侧边弹片",
       "caption": {
-        "en": "A cartridge clicks home",
-        "zh": "任天堂红白机"
+        "en": "Microphone on controller II",
+        "zh": "二号手柄的麦克风"
       },
-      "originalText": "ファミリーコンピュータ",
-      "originalSource": "https://www.nintendo.com/jp/famicom/kobayashi/index.html"
+      "originalText": "Ⅱコンのマイク",
+      "originalSource": "https://www.nintendo.com/jp/famicom/hardware/index.html",
+      "signature": "Microphone on controller II",
+      "signatureSource": "https://www.nintendo.com/jp/famicom/hardware/index.html"
     },
     "rEvil": {
       "fighter": "bb",
@@ -1693,9 +1710,10 @@
       "pattern": "weave",
       "motif": "电影胶片齿孔与漏光划痕",
       "caption": {
-        "en": "The projector keeps time",
-        "zh": "放映机替乐队打拍子"
-      }
+        "en": "Iris out",
+        "zh": "无声片的圈出转场"
+      },
+      "signature": "Iris out"
     },
     "rCopy": {
       "fighter": "bb",
@@ -1743,11 +1761,10 @@
       "pattern": "lattice",
       "motif": "主机卡槽周围的同心圆与方波",
       "caption": {
-        "en": "Sixteen bits of brass",
-        "zh": "世嘉 MD · 16-BIT"
+        "en": "16-BIT",
+        "zh": "卡带机上的 16-BIT 金字"
       },
-      "originalText": "16-BIT",
-      "originalSource": "https://www.sega.jp/history/hard/column/column_03.html/"
+      "signature": "16-BIT"
     },
     "pDick": {
       "fighter": "bb",
@@ -1802,9 +1819,10 @@
       "pattern": "rays",
       "motif": "窄檐帽下按亮的一次相机闪光",
       "caption": {
-        "en": "One more frame before dawn",
-        "zh": "天亮前再按一次快门"
-      }
+        "en": "After dark, on the tape recorder",
+        "zh": "深夜口述，录音带为证"
+      },
+      "signature": "After dark, on the tape recorder"
     },
     "bBaddy": {
       "fighter": "bb",
@@ -1826,11 +1844,12 @@
       "pattern": "orbits",
       "motif": "潜水头盔灯孔和气泡；称呼来自小妹妹",
       "caption": {
-        "en": "Mr. Bubbles",
-        "zh": "泡泡先生"
+        "en": "A man chooses. A slave obeys.",
+        "zh": "人做选择，奴隶服从。"
       },
-      "signature": "Mr. Bubbles",
-      "accentMark": "drop"
+      "signature": "A man chooses. A slave obeys.",
+      "accentMark": "drop",
+      "signatureSource": "https://bioshock.fandom.com/wiki/A_Man_Chooses,_A_Slave_Obeys"
     },
     "rhythm": {
       "fighter": "bb",
@@ -1885,14 +1904,14 @@
       "pattern": "weave",
       "motif": "电视屏和爪印并列，保留英文语音双关",
       "caption": {
-        "en": "Bear-sona!",
-        "zh": "小熊与金时童子"
+        "en": "Midnight Channel",
+        "zh": "深夜电视"
       },
-      "signature": "Bear-sona!",
-      "signatureSource": "https://www.siliconera.com/a-roundtable-persona-4-interview-with-atlus-usa/",
+      "signature": "Midnight Channel",
+      "signatureSource": "https://p-atlus.jp/p4u2/remastered/",
       "accentMark": "paw",
-      "originalText": "クマ＆キントキドウジ",
-      "originalSource": "https://www.sega.jp/topics/detail/260827_3/"
+      "originalText": "マヨナカテレビ",
+      "originalSource": "https://p-atlus.jp/p4u2/remastered/"
     },
     "gJazz": {
       "fighter": "bb",
@@ -1920,11 +1939,13 @@
       "pattern": "rays",
       "motif": "穹顶机体下的两条折线支架",
       "caption": {
-        "en": "Two feet shake the hangar",
-        "zh": "大扎姆 · MA-08"
+        "en": "I-Field, full power",
+        "zh": "纯净之光下的 I 力场"
       },
-      "originalText": "MA-08 ビグ・ザム",
-      "originalSource": "https://gundam-official.com/gquuuuuux/mecha/37/"
+      "originalText": "Iフィールド全開",
+      "originalSource": "https://gundam-official.com/gquuuuuux/mecha/37/",
+      "signature": "I-Field, full power",
+      "signatureSource": "https://gundam-official.com/gquuuuuux/mecha/37/"
     },
     "oUp": {
       "fighter": "bb",
@@ -1978,11 +1999,13 @@
       "pattern": "ripple",
       "motif": "王冠下的木槌落点荡出短短三圈",
       "caption": {
-        "en": "Royal encore, wooden mallet",
-        "zh": "帝帝帝大王之锤"
+        "en": "Jet Hammer",
+        "zh": "喷射锤"
       },
-      "originalText": "デデデ大王のハンマー",
-      "originalSource": "https://www.kirby.jp/ability/copy/hammer/"
+      "originalText": "ジェットハンマー",
+      "originalSource": "https://www.smashbros.com/wii/jp/characters/kingdedede.html",
+      "signature": "Jet Hammer",
+      "signatureSource": "https://www.smashbros.com/wii/jp/characters/kingdedede.html"
     },
     "hMetal": {
       "fighter": "bb",
@@ -2017,8 +2040,7 @@
       "signatureSource": "https://jojowiki.com/Star_Platinum",
       "accentMark": "star",
       "originalText": "オラオラオラオラ！",
-      "originalSource": "https://jojo-portal.com/goods/apparel/735/",
-      "sourceTag": "JOTARO / JOJO"
+      "originalSource": "https://jojo-portal.com/goods/apparel/735/"
     },
     "bBandit": {
       "fighter": "bb",
@@ -2046,11 +2068,10 @@
       "pattern": "rays",
       "motif": "夺宝游戏里的宝石掠过金色尾迹；台词不限于配色所指作",
       "caption": {
-        "en": "Wario time!",
-        "zh": "瓦力欧时间！"
+        "en": "Hurry up!",
+        "zh": "快跑！倒计时开始！"
       },
-      "signature": "Wario time!",
-      "signatureSource": "https://www.mariowiki.com/List_of_quotes_from_the_Mario_Kart_series",
+      "signature": "Hurry up!",
       "accentMark": "comet"
     },
     "rerun": {
@@ -2145,11 +2166,11 @@
       "pattern": "lattice",
       "motif": "纸牌和弧月形笑口；变体技能/漫画题名",
       "caption": {
-        "en": "The Killing Joke",
-        "zh": "致命玩笑"
+        "en": "Go with a smile!",
+        "zh": "何不大笑着死去呢？"
       },
-      "signature": "The Killing Joke",
-      "signatureSource": "https://www.dc.com/graphic-novels/batman-the-killing-joke",
+      "signature": "Go with a smile!",
+      "signatureSource": "https://github.com/Krazete/sgm/blob/main/data/en.json",
       "accentMark": "moon"
     },
     "ink": {
@@ -2261,11 +2282,10 @@
       "pattern": "ripple",
       "motif": "复古画框套层；闭幕标语",
       "caption": {
-        "en": "That’s all, folks!",
-        "zh": "各位，就到这里！"
+        "en": "Concentric rings close to black",
+        "zh": "结尾的同心圆缩回黑幕"
       },
-      "signature": "That’s all, folks!",
-      "signatureSource": "https://skullgirlsmobile.fandom.com/wiki/That%27s_All_Folks!",
+      "signature": "Concentric rings close to black",
       "accentMark": "screen"
     },
     "uViolent": {
@@ -2288,11 +2308,11 @@
       "pattern": "lattice",
       "motif": "歪斜的高礼帽与向外扭曲的栅格",
       "caption": {
-        "en": "The bars bend first",
-        "zh": "超级监狱！"
+        "en": "Death machines under a top hat",
+        "zh": "高帽下的死亡机关"
       },
-      "originalText": "Superjail!",
-      "originalSource": "https://www.adultswim.com/videos/superjail"
+      "signature": "Death machines under a top hat",
+      "signatureSource": "https://www.youtube.com/watch?v=gACKsgAIEcM"
     },
     "iono": {
       "fighter": "pe",
@@ -2314,11 +2334,11 @@
       "pattern": "ripple",
       "motif": "直播画面和电系闪光",
       "caption": {
-        "en": "Iono Zone",
+        "en": "Good morning, noon, and night!",
         "zh": "早中晚上好哈啰！"
       },
-      "signature": "Iono Zone",
-      "signatureSource": "https://press.pokemon.com/en-NZ/MEDIA-ALERT-INTRODUCING-A-NEW-GYM-LEADER-AND-A-NEW-POKEMON-DISCOVERED-",
+      "signature": "Good morning, noon, and night!",
+      "signatureSource": "https://www.pokemon.co.jp/ex/sv/ja/character/221014_01/",
       "accentMark": "screen",
       "originalText": "おはこんハロチャオ！",
       "originalSource": "https://www.pokemon.co.jp/ex/sv/ja/character/221014_01/"
@@ -2419,11 +2439,11 @@
       "pattern": "weave",
       "motif": "茶杯和折弯吸管",
       "caption": {
-        "en": "Don’t Deal with the Devil",
-        "zh": "别和魔鬼做交易"
+        "en": "Ready? WALLOP!",
+        "zh": "准备好了吗？开打！"
       },
-      "signature": "Don’t Deal with the Devil",
-      "signatureSource": "https://studiomdhr.com/press-kits/",
+      "signature": "Ready? WALLOP!",
+      "signatureSource": "https://studiomdhr.com/cuphead-goes-triple-platinum/",
       "accentMark": "ribbon"
     },
     "fFrame": {
@@ -2566,11 +2586,11 @@
       "pattern": "orbits",
       "motif": "原作电视节目和表演者的星",
       "caption": {
-        "en": "Annie of the Stars",
-        "zh": "群星安妮"
+        "en": "STAR DUST",
+        "zh": "魅力星尘"
       },
-      "signature": "Annie of the Stars",
-      "signatureSource": "https://forum.skullgirlsmobile.com/threads/official-4-4-1-update-notes-now-available.16919/",
+      "signature": "STAR DUST",
+      "signatureSource": "https://skullgirlsmobile.fandom.com/wiki/Star_Child",
       "accentMark": "screen"
     },
     "triple": {
@@ -2593,11 +2613,13 @@
       "pattern": "orbits",
       "motif": "三颗不同切面的晶粒围住一根杖尖",
       "caption": {
-        "en": "Three voices, one wand",
-        "zh": "白金·三位一体"
+        "en": "Sparkle!",
+        "zh": "闪亮登场☆"
       },
-      "originalText": "プラチナ＝ザ＝トリニティ",
-      "originalSource": "https://www.blazblue.jp/10th/characters/platinum/"
+      "originalText": "キラリン☆",
+      "originalSource": "https://www.blazblue.jp/10th/characters/platinum/",
+      "signature": "Sparkle!",
+      "signatureSource": "https://www.blazblue.jp/10th/characters/platinum/"
     },
     "ninja": {
       "fighter": "an",
@@ -2645,9 +2667,11 @@
       "pattern": "weave",
       "motif": "对称双辫垂在小白领两边",
       "caption": {
-        "en": "Braids at half-mast",
-        "zh": "双辫低垂，白领笔挺"
-      }
+        "en": "Goo Goo Muck",
+        "zh": "舞会响起《Goo Goo Muck》"
+      },
+      "signature": "Goo Goo Muck",
+      "signatureSource": "https://www.netflix.com/tudum/articles/wednesday-dance-scene"
     },
     "galaxy": {
       "fighter": "an",
@@ -2669,11 +2693,11 @@
       "pattern": "weave",
       "motif": "同时保留格鲁特翠叶与卡魔拉刀形；台词是格鲁特说的",
       "caption": {
-        "en": "I am Groot.",
-        "zh": "我是格鲁特。"
+        "en": "I’m an assassin. I don’t dance.",
+        "zh": "我是战士刺客，我不跳舞。"
       },
-      "signature": "I am Groot.",
-      "signatureSource": "https://www.youtube.com/watch?v=7hqiI8nw52U",
+      "signature": "I’m an assassin. I don’t dance.",
+      "signatureSource": "https://github.com/Krazete/sgm/blob/main/data/en.json",
       "accentMark": "blade"
     },
     "aWond": {
@@ -2811,9 +2835,11 @@
       "pattern": "ripple",
       "motif": "一股水带从腰侧水囊的圆口卷起",
       "caption": {
-        "en": "The tide fits in a flask",
-        "zh": "一壶水也能起潮"
-      }
+        "en": "I won’t turn my back on those in need.",
+        "zh": "我绝不会背弃需要我的人。"
+      },
+      "signature": "I won’t turn my back on those in need.",
+      "signatureSource": "https://github.com/Krazete/sgm/blob/main/data/en.json"
     },
     "mGirl": {
       "fighter": "an",
@@ -2897,9 +2923,11 @@
       "pattern": "lattice",
       "motif": "花瓣中央露出一小块菱形切面",
       "caption": {
-        "en": "A facet beneath the petals",
-        "zh": "花瓣底下露出一个切面"
-      }
+        "en": "You’ll be something extraordinary.",
+        "zh": "你会成为非凡的存在。"
+      },
+      "signature": "You’ll be something extraordinary.",
+      "signatureSource": "https://github.com/Krazete/sgm/blob/main/data/en.json"
     },
     "sShine": {
       "fighter": "an",
@@ -2948,11 +2976,13 @@
       "pattern": "weave",
       "motif": "泳道线的尽头舒展开一片扇形尾鳍",
       "caption": {
-        "en": "A catwalk below the tide",
-        "zh": "露璃娜与美纳斯"
+        "en": "Flood the field!",
+        "zh": "把竞技场变成汪洋大海！"
       },
-      "originalText": "ルリナ＆ミロカロス",
-      "originalSource": "https://www.pokemon.co.jp/ex/hakumei_no_tsubasa/interview_03/"
+      "originalText": "世界の果てまで流し去ります！",
+      "originalSource": "https://github.com/Krazete/sgm/blob/main/data/ja.json",
+      "signature": "Flood the field!",
+      "signatureSource": "https://github.com/Krazete/sgm/blob/main/data/ja.json"
     },
     "sBound": {
       "fighter": "an",
@@ -3115,11 +3145,11 @@
       "pattern": "lattice",
       "motif": "法典与拳套；律师身份不限定改编版本",
       "caption": {
-        "en": "Attorney at Law",
-        "zh": "超人类律师"
+        "en": "Breaking the Fourth Wall",
+        "zh": "打破第四面墙"
       },
-      "signature": "Attorney at Law",
-      "signatureSource": "https://www.marvel.com/tv-shows/she-hulk-attorney-at-law/1",
+      "signature": "Breaking the Fourth Wall",
+      "signatureSource": "https://www.marvel.com/comics/collection/99377/she-hulk_epic_collection_breaking_the_fourth_wall_trade_paperback",
       "accentMark": "glove"
     },
     "pUp": {
@@ -3594,11 +3624,11 @@
       "pattern": "rays",
       "motif": "几何反应核心；卡面引用电影说法，不改漫画配色判断",
       "caption": {
-        "en": "I am Iron Man.",
-        "zh": "我就是钢铁侠。"
+        "en": "I love you 3000.",
+        "zh": "我爱你三千遍。"
       },
-      "signature": "I am Iron Man.",
-      "signatureSource": "https://www.marvel.com/articles/movies/iron-man-kevin-feige-jon-favreau-15-anniversary-interview",
+      "signature": "I love you 3000.",
+      "signatureSource": "https://www.marvel.com/articles/movies/avengers-endgame-i-love-you-3000",
       "accentMark": "orbit"
     },
     "purr": {
@@ -3695,14 +3725,14 @@
       "pattern": "weave",
       "motif": "颈带与机械伙伴标记",
       "caption": {
-        "en": "Palladion",
-        "zh": "帕拉迪翁"
+        "en": "She protec, but she also attac.",
+        "zh": "她能保护，也能攻击。"
       },
-      "signature": "Palladion",
-      "signatureSource": "https://p3re.jp/en/",
+      "signature": "She protec, but she also attac.",
+      "signatureSource": "https://github.com/Krazete/sgm/blob/e93dc10bf8d03b2eaa95c237aff771c4134cee4c/data/en.json",
       "accentMark": "gear",
-      "originalText": "パラディオン",
-      "originalSource": "https://p3re.jp/"
+      "originalText": "彼女守りもするけど攻めもする",
+      "originalSource": "https://github.com/Krazete/sgm/blob/e93dc10bf8d03b2eaa95c237aff771c4134cee4c/data/en.json"
     },
     "dExposure": {
       "fighter": "rf",
@@ -3724,13 +3754,13 @@
       "pattern": "orbits",
       "motif": "取景框里只留红蝶",
       "caption": {
-        "en": "Crimson Butterfly",
-        "zh": "红蝶"
+        "en": "We promised to stay together…",
+        "zh": "约好了，要永远在一起……"
       },
-      "signature": "Crimson Butterfly",
-      "signatureSource": "https://www.gamecity.com.tw/zero/crimson-re/sch/story/",
+      "signature": "We promised to stay together…",
+      "signatureSource": "https://www.gamecity.ne.jp/zero/crimson-re/jp/story/",
       "accentMark": "camera",
-      "originalText": "紅い蝶",
+      "originalText": "ずっと一緒だって…",
       "originalSource": "https://www.gamecity.ne.jp/zero/crimson-re/jp/story/"
     },
     "metro": {
@@ -3759,11 +3789,11 @@
       "pattern": "rays",
       "motif": "面罩和肩球弧；与密码卡分开设计",
       "caption": {
-        "en": "Varia Suit",
-        "zh": "萨姆斯的防护服"
+        "en": "Heat-resistant suit",
+        "zh": "耐热防护服"
       },
-      "signature": "Varia Suit",
-      "signatureSource": "https://metroid.nintendo.com/dread/samus/",
+      "signature": "Heat-resistant suit",
+      "signatureSource": "https://www.nintendo.com/jp/switch/a3sda/ability/index.html",
       "accentMark": "orbit",
       "originalText": "バリアスーツ",
       "originalSource": "https://www.nintendo.com/jp/switch/a3sda/ability/index.html"
@@ -3850,11 +3880,11 @@
       "pattern": "sparks",
       "motif": "机械翼尖分解成几条故障色带",
       "caption": {
-        "en": "Static on the wing",
-        "zh": "机械云宝 R-Dash 5000"
+        "en": "Crush. Kill. Destroy. Swag.",
+        "zh": "碾碎。消灭。摧毁。耍帅。"
       },
-      "originalText": "R-Dash 5000",
-      "originalSource": "https://skullgirlsmobile.fandom.com/wiki/Blue_Screen"
+      "signature": "Crush. Kill. Destroy. Swag.",
+      "signatureSource": "https://www.youtube.com/watch?v=RQaisack_jc"
     },
     "nCrunch": {
       "fighter": "rf",
@@ -3997,11 +4027,13 @@
       "pattern": "orbits",
       "motif": "分段的机械裙甲以同心齿轮方式张开",
       "caption": {
-        "en": "Pink alloy patrol",
-        "zh": "机械女游侠 RAcaseal"
+        "en": "Freeze Trap",
+        "zh": "冰冻陷阱"
       },
-      "originalText": "レイキャシール",
-      "originalSource": "https://phantasystar.sega.jp/psp2i/special/download/guidebook/PSP2infinity_guidebook.pdf#page=9"
+      "originalText": "フリーズトラップ",
+      "originalSource": "https://www.manualslib.com/manual/318251/Sega-Pso-Episode-I.html?page=29",
+      "signature": "Freeze Trap",
+      "signatureSource": "https://www.manualslib.com/manual/318251/Sega-Pso-Episode-I.html?page=29"
     },
     "tMystic": {
       "fighter": "ma",
@@ -4181,14 +4213,14 @@
       "pattern": "ripple",
       "motif": "音乐波形和墨滴；不占用 Pearl 的卡片短句",
       "caption": {
-        "en": "Off the Hook · Marina",
-        "zh": "触手组合 · 饭田"
+        "en": "Stay off the hook!",
+        "zh": "涂墨～触手！！"
       },
-      "signature": "Off the Hook · Marina",
-      "signatureSource": "https://splatoon.nintendo.com/en/news/a-look-back-at-the-three-biggest-groups/",
+      "signature": "Stay off the hook!",
+      "signatureSource": "https://www.goodsmile.info/ja/product/10340/",
       "accentMark": "drop",
-      "originalText": "テンタクルズ・イイダ",
-      "originalSource": "https://www.nintendo.com/jp/character/splatoon/character/index.html"
+      "originalText": "ぬりたく～る…テンタクル！！",
+      "originalSource": "https://www.goodsmile.info/ja/product/10340/"
     },
     "gReaper": {
       "fighter": "ma",
@@ -4236,13 +4268,13 @@
       "pattern": "orbits",
       "motif": "同心瞳和一道斜痕",
       "caption": {
-        "en": "War Devil",
-        "zh": "战争恶魔 · 夜"
+        "en": "Super-Strong Uniform Sword!",
+        "zh": "制服强强剑！"
       },
-      "signature": "War Devil",
-      "signatureSource": "https://www.shonenjump.com/j/rensai/_list/chainsaw/index.html",
-      "originalText": "戦争の悪魔・ヨル",
-      "originalSource": "https://sp.shonenjump.com/j/rensai/_list/chainsaw/"
+      "signature": "Super-Strong Uniform Sword!",
+      "signatureSource": "https://shonenjumpplus.com/episode/316190246906981105",
+      "originalText": "制服強強剣！！",
+      "originalSource": "https://shonenjumpplus.com/episode/316190246906981105"
     },
     "gDigger": {
       "fighter": "ma",
@@ -4535,9 +4567,11 @@
       "pattern": "lattice",
       "motif": "细刻度围住一滴将落的药液",
       "caption": {
-        "en": "The last vial",
-        "zh": "最后一管药液"
-      }
+        "en": "Take my syringes…",
+        "zh": "拿好我的注射器……"
+      },
+      "signature": "Take my syringes…",
+      "signatureSource": "https://github.com/Krazete/sgm/blob/main/data/en.json"
     },
     "oMai": {
       "fighter": "va",
@@ -4612,14 +4646,14 @@
       "pattern": "ripple",
       "motif": "治疗站小徽章和吉利蛋的轮廓意象",
       "caption": {
-        "en": "Pokémon Center",
-        "zh": "宝可梦中心"
+        "en": "Five chimes and a full heal",
+        "zh": "叮、叮、叮叮叮！全员恢复！"
       },
-      "signature": "Pokémon Center",
-      "signatureSource": "https://www.pokemon.com/us/animation/seasons/9/episode-41-overjoyed",
+      "signature": "Five chimes and a full heal",
+      "signatureSource": "https://corporate.pokemon.co.jp/business/shops/",
       "accentMark": "cross",
-      "originalText": "ポケモンセンター",
-      "originalSource": "https://www.pokemon.co.jp/tv_movie/anime/pokemon.html"
+      "originalText": "回復のファンファーレ",
+      "originalSource": "https://corporate.pokemon.co.jp/business/shops/"
     },
     "sGeneral": {
       "fighter": "va",
@@ -4665,9 +4699,11 @@
       "pattern": "weave",
       "motif": "护士面罩在几道收音噪线中隐去轮廓",
       "caption": {
-        "en": "Static on the ward",
-        "zh": "病房白噪"
-      }
+        "en": "Radio static in the ward",
+        "zh": "嘘，收音机响了。"
+      },
+      "signature": "Radio static in the ward",
+      "signatureSource": "https://www.piggyback.com/en/wp-content/uploads/sites/7/2020/04/SH2_E_SamplePages.pdf#page=6"
     },
     "lHope": {
       "fighter": "va",
@@ -4751,7 +4787,6 @@
       "accentMark": "blade",
       "signature": "For Katalina",
       "signatureSource": "https://rising.granbluefantasy.jp/en/characters/detail?char=vira",
-      "sourceTag": "VIRA / GRANBLUE FANTASY",
       "originalText": "赤く咲かせてさしあげます！",
       "originalSource": "https://rising.granbluefantasy.jp/character/detail?char=vira"
     },
@@ -4804,11 +4839,13 @@
       "pattern": "rays",
       "motif": "彗尾变成跑道，末端嵌入试管刻度",
       "caption": {
-        "en": "Race the hypothesis",
+        "en": "My guinea pig!",
         "zh": "豚鼠君！"
       },
       "originalText": "モルモット君",
-      "originalSource": "https://umamusume.jp/character/agnestachyon/"
+      "originalSource": "https://umamusume.jp/character/agnestachyon/",
+      "signature": "My guinea pig!",
+      "signatureSource": "https://umamusume.jp/character/agnestachyon/"
     },
     "sSold": {
       "fighter": "va",
@@ -4886,9 +4923,13 @@
       "pattern": "orbits",
       "motif": "一枚治疗用的硬币藏在半透明小翅之间",
       "caption": {
-        "en": "Healing has a price",
-        "zh": "痊愈有价"
-      }
+        "en": "Healing for the right price!",
+        "zh": "想回血？先付钱！"
+      },
+      "signature": "Healing for the right price!",
+      "originalText": "お金次第で何でもRecover！",
+      "signatureSource": "https://github.com/Krazete/sgm/blob/e93dc10bf8d03b2eaa95c237aff771c4134cee4c/data/ja.json",
+      "originalSource": "https://github.com/Krazete/sgm/blob/e93dc10bf8d03b2eaa95c237aff771c4134cee4c/data/ja.json"
     },
     "nDeath": {
       "fighter": "va",
@@ -4939,9 +4980,13 @@
       "pattern": "weave",
       "motif": "一道孤音悬在三根不等长的琴弦上",
       "caption": {
-        "en": "A harp behind the veil",
-        "zh": "面纱后的琴音"
-      }
+        "en": "Minuet of Forest",
+        "zh": "森林小步舞曲"
+      },
+      "signature": "Minuet of Forest",
+      "originalText": "森のメヌエット",
+      "signatureSource": "https://www.nintendo.com/jp/games/switch2/aa9ja/melody/index.html",
+      "originalSource": "https://www.nintendo.com/jp/games/switch2/aa9ja/melody/index.html"
     },
     "salty": {
       "fighter": "um",
@@ -5147,9 +5192,11 @@
       "pattern": "lattice",
       "motif": "掌机屏角的像素狗耳与一格失真扫描线",
       "caption": {
-        "en": "A dog suit in the save slot",
-        "zh": "存档栏里藏着狗狗外套"
-      }
+        "en": "I’m gonna have to destroy you now.",
+        "zh": "你知道我现在得毁了你吧。"
+      },
+      "signature": "I’m gonna have to destroy you now.",
+      "signatureSource": "https://github.com/Krazete/sgm/blob/main/data/en.json"
     },
     "wunderKind": {
       "fighter": "um",
@@ -5171,9 +5218,11 @@
       "pattern": "orbits",
       "motif": "小齿轮嵌进断续的时针刻度",
       "caption": {
-        "en": "Time needed a spare part",
-        "zh": "时间也要换个零件"
-      }
+        "en": "Dual Tech: Fire Punch",
+        "zh": "双人技·火焰拳"
+      },
+      "signature": "Dual Tech: Fire Punch",
+      "originalText": "連携技：ファイアパンチ"
     },
     "LLure": {
       "fighter": "um",
@@ -5195,11 +5244,13 @@
       "pattern": "rays",
       "motif": "一只上举的猫爪在硬币上压出速度线",
       "caption": {
-        "en": "Fortune has a lead paw",
-        "zh": "高速婆婆（招财猫）"
+        "en": "The missing golden ball",
+        "zh": "消失的金球"
       },
-      "originalText": "ターボババア（招き猫）",
-      "originalSource": "https://anime-dandadan.com/goods/2746/"
+      "originalText": "消えた金の玉",
+      "originalSource": "https://anime-dandadan.com/story/ep06/",
+      "signature": "The missing golden ball",
+      "signatureSource": "https://anime-dandadan.com/story/ep06/"
     },
     "pPlunder": {
       "fighter": "um",
@@ -5343,11 +5394,11 @@
       "pattern": "orbits",
       "motif": "采集者能量滴和随行潜水盔",
       "caption": {
-        "en": "Gatherer Little Sister",
-        "zh": "采集者小妹妹"
+        "en": "It’s an angel!",
+        "zh": "看，是天使！"
       },
-      "signature": "Gatherer Little Sister",
-      "signatureSource": "https://assets.2k.com/1a6ngf98576c/44QfFXIkkvaGAIgYlRSARd/bccf98e53286dfe35bf5baceff9da93d/BIOSHOCK_PS3_MANUAL_ENG.pdf#page=14",
+      "signature": "It’s an angel!",
+      "signatureSource": "https://bioshock.fandom.com/wiki/Little_Sister/Quotes",
       "accentMark": "diving"
     },
     "gGremlin": {
@@ -5376,15 +5427,14 @@
       "pattern": "ripple",
       "motif": "炼金同心圆围绕三颗气泡；角色称号",
       "caption": {
-        "en": "The Prettiest Alchemist",
-        "zh": "最可爱的炼金术师"
+        "en": "Alchemical masterwork",
+        "zh": "炼金奥义·大作"
       },
       "accentMark": "drop",
-      "signature": "The Prettiest Alchemist",
-      "signatureSource": "https://rising.granbluefantasy.jp/en/characters/detail?char=cagliostro",
-      "sourceTag": "CAGLIOSTRO / GRANBLUE FANTASY",
-      "originalText": "The Prettiest Alchemist",
-      "originalSource": "https://rising.granbluefantasy.jp/character/detail?char=cagliostro"
+      "signature": "Alchemical masterwork",
+      "signatureSource": "https://granbluefantasy.com/ja/news/p21341/",
+      "originalText": "アルス・マグナ",
+      "originalSource": "https://granbluefantasy.com/ja/news/p21341/"
     },
     "reigningChamp": {
       "fighter": "um",
@@ -5449,8 +5499,7 @@
       },
       "accentMark": "prism",
       "signature": "Hush",
-      "signatureSource": "https://rwby.fandom.com/wiki/Hush",
-      "sourceTag": "NEOPOLITAN / RWBY"
+      "signatureSource": "https://rwby.fandom.com/wiki/Hush"
     },
     "rCopy_": {
       "fighter": "fu",
@@ -5595,11 +5644,11 @@
       "pattern": "ripple",
       "motif": "紫色抽象雨线，短签为片名和专辑名",
       "caption": {
-        "en": "Purple Rain",
-        "zh": "紫雨"
+        "en": "Wraparound roundhouse",
+        "zh": "一脚踢出屏幕，从另一头回来"
       },
-      "signature": "Purple Rain",
-      "signatureSource": "https://skullgirlsmobile.fandom.com/wiki/Rain_Shadow",
+      "signature": "Wraparound roundhouse",
+      "signatureSource": "https://mortalkombat.fandom.com/wiki/Rain",
       "accentMark": "wave"
     },
     "hBelle": {
@@ -5646,14 +5695,12 @@
       "pattern": "weave",
       "motif": "面具与艳色蔷薇",
       "caption": {
-        "en": "Panther · Carmen",
-        "zh": "卡门！"
+        "en": "omg!! We are SO awesome",
+        "zh": "天啊！我们超厉害！"
       },
-      "signature": "Panther · Carmen",
-      "signatureSource": "https://persona5.jp/sp/character/anne.html",
-      "accentMark": "rose",
-      "originalText": "カルメン",
-      "originalSource": "https://persona5.jp/sp/character/anne.html"
+      "signature": "omg!! We are SO awesome",
+      "signatureSource": "https://ws-tcg.com/deckrecipe/2357/",
+      "accentMark": "rose"
     },
     "nTerr": {
       "fighter": "fu",
@@ -5675,14 +5722,14 @@
       "pattern": "weave",
       "motif": "白织线与利刃，区别于另一变体的剪刀",
       "caption": {
-        "en": "Kamui Junketsu",
-        "zh": "神衣·纯洁"
+        "en": "The sisters trade battle uniforms",
+        "zh": "姐妹互换战衣"
       },
-      "signature": "Kamui Junketsu",
-      "signatureSource": "https://www.killlakill.com/story/21.html",
+      "signature": "The sisters trade battle uniforms",
+      "signatureSource": "https://www.kill-la-kill.jp/story/21.html",
       "accentMark": "blade",
-      "originalText": "神衣・純潔",
-      "originalSource": "https://www.kill-la-kill.jp/sp/story/22.html"
+      "originalText": "姉妹の神衣が入れ替わる",
+      "originalSource": "https://www.kill-la-kill.jp/story/21.html"
     },
     "feath": {
       "fighter": "fu",
@@ -5704,10 +5751,10 @@
       "pattern": "rays",
       "motif": "尾翼上抖出一枚飞羽；法尔科说的反讽",
       "caption": {
-        "en": "Hey, Einstein!",
-        "zh": "嘿，爱因斯坦！"
+        "en": "Don’t shoot your wingman!",
+        "zh": "别打友军！"
       },
-      "signature": "Hey, Einstein!",
+      "signature": "Don’t shoot your wingman!",
       "signatureSource": "https://starfox.fandom.com/wiki/Falco_Lombardi/Quotes",
       "accentMark": "wing"
     },
@@ -5731,11 +5778,11 @@
       "pattern": "rays",
       "motif": "花朵托起小王冠",
       "caption": {
-        "en": "Hi, I’m Daisy!",
-        "zh": "嗨，我是黛西！"
+        "en": "Flower Spiral",
+        "zh": "花之螺旋"
       },
-      "signature": "Hi, I’m Daisy!",
-      "signatureSource": "https://www.mariowiki.com/Daisy",
+      "signature": "Flower Spiral",
+      "signatureSource": "https://www.nintendo.com/my/news/article/4YSu5gxv7ecOgF44YrnR8S",
       "accentMark": "rose"
     },
     "vaporW": {
@@ -5782,12 +5829,12 @@
       "pattern": "ripple",
       "motif": "双拳互映表示模仿流派",
       "caption": {
-        "en": "Honoka Fu",
-        "zh": "穗香流"
+        "en": "Killer Stance",
+        "zh": "必杀架势"
       },
-      "signature": "Honoka Fu",
-      "signatureSource": "https://teamninja-studio.com/doa6/us/chara_honoka.html",
-      "originalText": "ほのか流",
+      "signature": "Killer Stance",
+      "signatureSource": "https://teamninja-studio.com/doa6/lastround/jp/characters/honoka.html",
+      "originalText": "必殺の構え",
       "originalSource": "https://teamninja-studio.com/doa6/lastround/jp/characters/honoka.html"
     },
     "teto": {
@@ -5846,8 +5893,7 @@
       "signature": "Chaos Control!",
       "signatureSource": "https://sonic.sega.jp/SonicChannel/character/shadow.html",
       "originalText": "カオスコントロール！",
-      "originalSource": "https://sonic.sega.jp/SonicChannel/character/shadow.html",
-      "sourceTag": "SHADOW / SONIC"
+      "originalSource": "https://sonic.sega.jp/SonicChannel/character/shadow.html"
     },
     "dDemon": {
       "fighter": "fu",
@@ -5898,11 +5944,11 @@
       "pattern": "rays",
       "motif": "镜面折出另一重身影",
       "caption": {
-        "en": "Part of You",
-        "zh": "另一个你"
+        "en": "You think you can just leave me behind?",
+        "zh": "你以为你可以就这样丢下我不管吗？"
       },
-      "signature": "Part of You",
-      "signatureSource": "https://celestegame.fandom.com/wiki/Badeline"
+      "signature": "You think you can just leave me behind?",
+      "signatureSource": "https://github.com/Krazete/sgm/blob/main/data/en.json"
     },
     "trueself": {
       "fighter": "fu",
@@ -6116,9 +6162,11 @@
       "pattern": "weave",
       "motif": "垂带之间一道细长的薙刀月刃",
       "caption": {
-        "en": "The blade outlasts the echo",
-        "zh": "回声散尽，刀影还在"
-      }
+        "en": "Shadow On Ryo Zan",
+        "zh": "暗影怨灵斩"
+      },
+      "signature": "Shadow On Ryo Zan",
+      "signatureSource": "https://www.ultra-combo.com/patch-notes-2-10/"
     },
     "bKill": {
       "fighter": "pw",
@@ -6202,10 +6250,13 @@
       "pattern": "sparks",
       "motif": "花瓣围成的点彩糖骷髅",
       "caption": {
-        "en": "Petals light the way home",
-        "zh": "亡灵节"
+        "en": "Marigolds light the way home",
+        "zh": "用万寿菊铺出归途"
       },
-      "originalText": "Día de Muertos"
+      "originalText": "Camino de cempasúchil",
+      "signature": "Marigolds light the way home",
+      "signatureSource": "https://www.gob.mx/inpi/articulos/conoces-el-significado-de-los-elementos-de-una-ofrenda-de-dia-de-muertos?idiom=es",
+      "originalSource": "https://www.gob.mx/inpi/articulos/conoces-el-significado-de-los-elementos-de-una-ofrenda-de-dia-de-muertos?idiom=es"
     },
     "fFly": {
       "fighter": "pw",
@@ -6233,11 +6284,11 @@
       "pattern": "rays",
       "motif": "飞船尾迹；使用飞船名而非主题曲",
       "caption": {
-        "en": "Serenity",
-        "zh": "宁静号"
+        "en": "Big damn heroes, sir.",
+        "zh": "了不起的大英雄，长官。"
       },
-      "signature": "Serenity",
-      "signatureSource": "https://skullgirlsmobile.fandom.com/wiki/Firefly"
+      "signature": "Big damn heroes, sir.",
+      "signatureSource": "https://www.fireflywiki.org/Firefly/Safe"
     },
     "rNerv": {
       "fighter": "pw",
@@ -6254,18 +6305,18 @@
           "kind": "community"
         }
       ],
-      "note": "社区配色表特别注明新剧场版设计；用轮廓单角与发光装甲缝表现，不移植组织徽记。",
+      "note": "社区配色表注明新剧场版设计；题签取驾驶员反复自我打气的名台词，不把它归为机体台词。暗纹保留单角与斜切荧光，不印出机体名称。",
       "mark": "bolt",
       "pattern": "rays",
       "motif": "独角和斜切荧光",
       "caption": {
-        "en": "EVA-01",
-        "zh": "EVA 初号机"
+        "en": "I mustn’t run away!",
+        "zh": "不能逃避，不能逃避，不能逃避！"
       },
-      "signature": "EVA-01",
-      "signatureSource": "https://tamashiiweb.com/item/?wo=Evangelion+&wovn=en",
-      "originalText": "エヴァンゲリオン初号機",
-      "originalSource": "https://www.eva-info.jp/works"
+      "signature": "I mustn’t run away!",
+      "signatureSource": "https://www.youtube.com/watch?v=7HdV0ahtryI",
+      "originalText": "逃げちゃダメだ、逃げちゃダメだ、逃げちゃダメだ",
+      "originalSource": "https://www.youtube.com/watch?v=7HdV0ahtryI"
     },
     "wCrawler": {
       "fighter": "pw",
@@ -6313,11 +6364,11 @@
       "pattern": "weave",
       "motif": "食人植物的唇叶与锯齿",
       "caption": {
-        "en": "Feed me, Seymour!",
-        "zh": "西摩，喂我！"
+        "en": "Feed me!",
+        "zh": "喂我！"
       },
-      "signature": "Feed me, Seymour!",
-      "signatureSource": "https://www.neptunetheatre.com/artists/little-shop-of-horrors",
+      "signature": "Feed me!",
+      "signatureSource": "https://www.mtishows.com/little-shop-of-horrors/songs/git-it-feed-me",
       "accentMark": "claw"
     },
     "nMance": {
@@ -6370,14 +6421,14 @@
       "pattern": "weave",
       "motif": "抽象链轮叠加胸前启动绳",
       "caption": {
-        "en": "Pull to Transform",
-        "zh": "电锯人"
+        "en": "Pull the starter cord.",
+        "zh": "拉下胸前的启动绳。"
       },
       "accentMark": "thread",
-      "signature": "Pull to Transform",
-      "originalText": "チェンソーマン",
+      "signature": "Pull the starter cord.",
+      "originalText": "胸のスターターロープを引く",
       "originalSource": "https://chainsawman.dog/tvseries/episodes/",
-      "sourceTag": "DENJI / CHAINSAW MAN"
+      "signatureSource": "https://chainsawman.dog/tvseries/episodes/"
     },
     "mMen": {
       "fighter": "pw",
@@ -6434,11 +6485,11 @@
       "pattern": "sparks",
       "motif": "split guitar string fraying into loose hair",
       "caption": {
-        "en": "Last string hums",
-        "zh": "理智的尽头"
+        "en": "Old habits reappear",
+        "zh": "老毛病又犯了"
       },
-      "originalText": "The Frayed Ends of Sanity",
-      "originalSource": "https://www.metallica.com/songs/the-frayed-ends-of-sanity.html"
+      "signature": "Old habits reappear",
+      "signatureSource": "https://www.metallica.com/songs/the-frayed-ends-of-sanity.html"
     },
     "bHDay": {
       "fighter": "fi",
@@ -6517,10 +6568,10 @@
       "pattern": "ripple",
       "motif": "蔷薇嵌入圆盾，侧边留石英光泽",
       "caption": {
-        "en": "Rose Quartz Shield",
-        "zh": "玫瑰石英之盾"
+        "en": "Shield from the belly gem!",
+        "zh": "从肚脐唤出盾牌！"
       },
-      "signature": "Rose Quartz Shield",
+      "signature": "Shield from the belly gem!",
       "signatureSource": "https://www.youtube.com/watch?v=9yZ6zkBJsd0",
       "accentMark": "rose"
     },
@@ -6633,13 +6684,13 @@
       "pattern": "ripple",
       "motif": "双马尾形飘带和合成音符",
       "caption": {
-        "en": "CV01 · Hatsune Miku",
+        "en": "The number one princess in the world",
         "zh": "世界第一的公主殿下"
       },
-      "signature": "CV01 · Hatsune Miku",
-      "signatureSource": "https://ec.crypton.co.jp/pages/prod/virtualsinger/cv01",
+      "signature": "The number one princess in the world",
+      "signatureSource": "https://blog.piapro.net/2025/07/w250725-1.html",
       "accentMark": "ribbon",
-      "originalText": "ワールドイズマイン",
+      "originalText": "世界でいちばんおひめさま",
       "originalSource": "https://blog.piapro.net/2025/07/w250725-1.html"
     },
     "cScout": {
@@ -6694,11 +6745,13 @@
       "pattern": "weave",
       "motif": "coiled hair enclosing a cell-like bead",
       "caption": {
-        "en": "A strand divides",
-        "zh": "寄生前夜"
+        "en": "Mitochondria awaken",
+        "zh": "线粒体觉醒"
       },
-      "originalText": "パラサイト・イヴ",
-      "originalSource": "https://www.jp.square-enix.com/game/ps/"
+      "originalText": "ミトコンドリアの覚醒",
+      "originalSource": "https://www.jp.square-enix.com/game/ps/",
+      "signature": "Mitochondria awaken",
+      "signatureSource": "https://www.jp.square-enix.com/game/ps/"
     },
     "wSwept": {
       "fighter": "fi",
@@ -6726,9 +6779,11 @@
       "pattern": "ripple",
       "motif": "ball's arc just missing a trailing lock",
       "caption": {
-        "en": "Missed by a curl",
-        "zh": "擦着发梢过"
-      }
+        "en": "Dodge, duck, dip, dive, and… dodge.",
+        "zh": "躲、闪、潜、扑，还有……躲！"
+      },
+      "signature": "Dodge, duck, dip, dive, and… dodge.",
+      "signatureSource": "https://github.com/Krazete/sgm/blob/main/data/en.json"
     },
     "dLocks": {
       "fighter": "fi",
@@ -6929,11 +6984,11 @@
       "pattern": "lattice",
       "motif": "碎石与摔角梗；只指向名字不指向配色",
       "caption": {
-        "en": "Austin 3:16",
-        "zh": "奥斯汀 3:16"
+        "en": "And that’s the bottom line!",
+        "zh": "这就是底线！"
       },
-      "signature": "Austin 3:16",
-      "signatureSource": "https://www.wwe.com/videos/playlists/austin-316-appreciation-playlist"
+      "signature": "And that’s the bottom line!",
+      "signatureSource": "https://www.wwe.com/superstars/stone-cold-steve-austin"
     },
     "uDog": {
       "fighter": "be",
@@ -6955,11 +7010,11 @@
       "pattern": "weave",
       "motif": "A paw emerging between two ring ropes",
       "caption": {
-        "en": "The ropes know my name",
-        "zh": "狼王狂热：生而嚎叫"
+        "en": "Born to Howl",
+        "zh": "让擂台听见狼嚎！"
       },
-      "originalText": "Wulfamania: Born to Howl",
-      "originalSource": "https://hub.skullgirlsmobile.com/news/updates/game-update-84-patch-notes-fatal-cut-springtime-exposure"
+      "signature": "Born to Howl",
+      "signatureSource": "https://hub.skullgirlsmobile.com/news/updates/game-update-84-patch-notes-fatal-cut-springtime-exposure"
     },
     "nOne": {
       "fighter": "be",
@@ -6981,10 +7036,10 @@
       "pattern": "orbits",
       "motif": "微斜的椅背与舰桥星点",
       "caption": {
-        "en": "The Riker Maneuver",
-        "zh": "莱克式跨椅"
+        "en": "Over the chair, never around",
+        "zh": "跨过椅背入座"
       },
-      "signature": "The Riker Maneuver",
+      "signature": "Over the chair, never around",
       "signatureSource": "https://www.startrek.com/news/frakes-answers-fans-questions-part-1",
       "accentMark": "star"
     },
@@ -7034,11 +7089,11 @@
       "pattern": "sparks",
       "motif": "A ticket-stub notch cut from an orange spotlight",
       "caption": {
-        "en": "Front row forever",
-        "zh": "狼群，准备好了吗？"
+        "en": "Are you ready to howl?",
+        "zh": "全场准备好了吗？"
       },
-      "originalText": "Are you ready, Wulfpack?",
-      "originalSource": "https://skullgirlsmobile.fandom.com/wiki/Fan_Favorite"
+      "signature": "Are you ready to howl?",
+      "signatureSource": "https://skullgirlsmobile.fandom.com/wiki/Fan_Favorite"
     },
     "hMan": {
       "fighter": "be",
@@ -7113,9 +7168,11 @@
       "pattern": "rays",
       "motif": "Asymmetric tassels flaring from two forearm bands",
       "caption": {
-        "en": "Tassels hit the ropes",
-        "zh": "流苏撞围绳"
-      }
+        "en": "Gorilla Press Slam",
+        "zh": "猩猩举摔"
+      },
+      "signature": "Gorilla Press Slam",
+      "signatureSource": "https://www.wwe.com/superstars/ultimatewarrior"
     },
     "wBane": {
       "fighter": "be",
@@ -7137,9 +7194,11 @@
       "pattern": "lattice",
       "motif": "A huge palm laid over a much smaller ring outline",
       "caption": {
-        "en": "A giant in my corner",
-        "zh": "巨人站我边"
-      }
+        "en": "Gigan Arm Sweep",
+        "zh": "巨人手臂横扫！"
+      },
+      "signature": "Gigan Arm Sweep",
+      "signatureSource": "https://github.com/Krazete/sgm/blob/main/data/en.json"
     },
     "pTalk": {
       "fighter": "be",
@@ -7161,10 +7220,10 @@
       "pattern": "ripple",
       "motif": "一封被折叠的旧信",
       "caption": {
-        "en": "Mary’s Letter",
-        "zh": "玛丽的来信"
+        "en": "In my restless dreams, I see that town.",
+        "zh": "在我不安的梦里，总会看见那座小镇。"
       },
-      "signature": "Mary’s Letter",
+      "signature": "In my restless dreams, I see that town.",
       "signatureSource": "https://www.konami.com/games/silenthill/2r/us/en/",
       "accentMark": "card"
     },
@@ -7336,10 +7395,10 @@
       "motif": "把纸箱折片与藏身者的目光叠在一起",
       "caption": {
         "en": "Cardboard Box",
-        "zh": "斯内克的纸箱"
+        "zh": "纸箱潜入"
       },
       "signature": "Cardboard Box",
-      "signatureSource": "https://metalgear.konami.net/manual/mc1/mgs3/pc/en/page22.html",
+      "signatureSource": "https://metalgear.konami.net/manual/mc1/mgs3/pc/ja/page22.html",
       "accentMark": "eye",
       "originalText": "ダンボール",
       "originalSource": "https://metalgear.konami.net/manual/mc1/mgs3/pc/ja/page22.html"
@@ -7391,11 +7450,11 @@
       "pattern": "rays",
       "motif": "夜翼与城市剪影，不画原标志",
       "caption": {
-        "en": "I’m Batman.",
-        "zh": "我是蝙蝠侠。"
+        "en": "C’mon! Let’s get nuts!",
+        "zh": "来吧！癫狂吧！"
       },
-      "signature": "I’m Batman.",
-      "signatureSource": "https://www.youtube.com/watch?v=DDcWeaI2aCo",
+      "signature": "C’mon! Let’s get nuts!",
+      "signatureSource": "https://github.com/Krazete/sgm/blob/main/data/en.json",
       "accentMark": "tower"
     },
     "uStudy": {
@@ -7418,11 +7477,11 @@
       "pattern": "rays",
       "motif": "双臂从活体帽两侧伸出",
       "caption": {
-        "en": "Vice-Versa",
-        "zh": "活体帽 Vice-Versa"
+        "en": "Time to throw YOUR weight around!",
+        "zh": "把你丢得找不着北！"
       },
-      "signature": "Vice-Versa",
-      "signatureSource": "https://skullgirls.com/guides/Skullgirls_CharacterGuide_EN_ARCADE.pdf#page=3",
+      "signature": "Time to throw YOUR weight around!",
+      "signatureSource": "https://skullgirlsmobile.fandom.com/wiki/Understudy",
       "accentMark": "glove"
     },
     "hStrong": {
@@ -7469,9 +7528,11 @@
       "pattern": "rays",
       "motif": "A sharp sunglasses bar above an oversized impact ripple",
       "caption": {
-        "en": "The shades land first",
-        "zh": "墨镜先落地"
-      }
+        "en": "Big Bad Boot",
+        "zh": "巨靴踢飞！"
+      },
+      "signature": "Big Bad Boot",
+      "signatureSource": "https://news.xbox.com/en-us/2015/08/07/gamescom-killer-instinct-season-3/"
     },
     "bTop": {
       "fighter": "ce",
@@ -7655,11 +7716,11 @@
       "pattern": "weave",
       "motif": "Two hooked peaks rise above a line of closing thorns",
       "caption": {
-        "en": "Briars take the throne",
-        "zh": "万恶女王"
+        "en": "A forest of thorns shall be your tomb.",
+        "zh": "荆棘森林将成为你的坟墓。"
       },
-      "originalText": "The mistress of all evil!",
-      "originalSource": "https://www.imdb.com/title/tt0053285/quotes/"
+      "signature": "A forest of thorns shall be your tomb.",
+      "signatureSource": "https://github.com/Krazete/sgm/blob/main/data/en.json"
     },
     "bFreeze": {
       "fighter": "ce",
@@ -7713,9 +7774,11 @@
       "pattern": "orbits",
       "motif": "Two pointe-ribbon arcs intersect a rehearsal-floor mark",
       "caption": {
-        "en": "Last mark, en pointe",
-        "zh": "踮足落位"
-      }
+        "en": "I did not break any rules.",
+        "zh": "我没有违反任何规则。"
+      },
+      "signature": "I did not break any rules.",
+      "signatureSource": "https://github.com/Krazete/sgm/blob/main/data/en.json"
     },
     "bGlam": {
       "fighter": "ce",
@@ -7772,9 +7835,10 @@
       "pattern": "sparks",
       "motif": "A lone star shedding three short, offset stripes",
       "caption": {
-        "en": "Stripes after dark",
-        "zh": "夜色挂星条"
-      }
+        "en": "Light up the night like a firework.",
+        "zh": "点亮黑夜，像一颗烟火。"
+      },
+      "signature": "Light up the night like a firework."
     },
     "mekaStar": {
       "fighter": "ce",
@@ -7959,11 +8023,11 @@
       "pattern": "weave",
       "motif": "一片尖叶的主脉分叉成长刺，缠住边框。",
       "caption": {
-        "en": "Vines hold tighter",
-        "zh": "毒藤女"
+        "en": "A deadly kiss",
+        "zh": "致命一吻"
       },
-      "originalText": "Poison Ivy",
-      "originalSource": "https://www.dc.com/characters/poison-ivy"
+      "signature": "A deadly kiss",
+      "signatureSource": "https://www.dc.com/blog/2019/04/24/brilliant-women-of-batman-poison-ivy-steals-it-with-a-kiss"
     },
     "sOps": {
       "fighter": "pa",
@@ -7985,11 +8049,11 @@
       "pattern": "orbits",
       "motif": "花心卷成暗色双角，斜长花瓣垂下如夜幕。",
       "caption": {
-        "en": "A rose kept by night",
-        "zh": "阿尔鲁娜的玫瑰"
+        "en": "A black rose hungry for souls",
+        "zh": "噬魂的黑玫瑰"
       },
-      "originalText": "Alruna’s Rose",
-      "originalSource": "https://www.gaiaonline.com/virtual-items/alruna-s-rose-12th-gen/i.2db8432432f2b410d588912c07bbc420/"
+      "signature": "A black rose hungry for souls",
+      "signatureSource": "https://www.gaiaonline.com/virtual-items/alruna-s-rose-12th-gen/i.2db8432432f2b410d588912c07bbc420/"
     },
     "nEgrets": {
       "fighter": "pa",
@@ -8132,11 +8196,11 @@
       "pattern": "rays",
       "motif": "以星形道具点出电视节目的扮装",
       "caption": {
-        "en": "Annie of the Stars · Cosplay",
-        "zh": "星之安妮 · 扮装"
+        "en": "Star Power Cancel!",
+        "zh": "星能取消！"
       },
-      "signature": "Annie of the Stars · Cosplay",
-      "signatureSource": "https://2e.skullgirls.com/",
+      "signature": "Star Power Cancel!",
+      "signatureSource": "https://forum.skullgirlsmobile.com/threads/official-4-4-1-update-notes-now-available.16919/",
       "accentMark": "screen"
     },
     "rBlonde": {
@@ -8272,11 +8336,11 @@
       "pattern": "sparks",
       "motif": "亮粉色丝带；电影问候不作为配色证据",
       "caption": {
-        "en": "Hi, Barbie!",
-        "zh": "嗨，芭比！"
+        "en": "Do you guys ever think about dying?",
+        "zh": "你们思考过死亡吗？"
       },
-      "signature": "Hi, Barbie!",
-      "signatureSource": "https://wwws.warnerbros.co.jp/barbie/barbieland/"
+      "signature": "Do you guys ever think about dying?",
+      "signatureSource": "https://github.com/Krazete/sgm/blob/main/data/en.json"
     },
     "wBorne": {
       "fighter": "pa",
@@ -8484,11 +8548,11 @@
       "pattern": "lattice",
       "motif": "双层几何三明治与开锁钥匙；梗来自 Barry",
       "caption": {
-        "en": "Jill sandwich",
-        "zh": "吉尔三明治"
+        "en": "Master of unlocking",
+        "zh": "开锁大师"
       },
-      "signature": "Jill sandwich",
-      "signatureSource": "https://residentevil.fandom.com/wiki/Jill_Sandwich",
+      "signature": "Master of unlocking",
+      "signatureSource": "https://residentevil.fandom.com/wiki/Jill_Valentine",
       "accentMark": "key"
     },
     "soulC": {
@@ -8511,13 +8575,13 @@
       "pattern": "weave",
       "motif": "靠分节的螺纹表现蛇腹剑",
       "caption": {
-        "en": "Ivy Blade",
-        "zh": "艾薇的蛇腹剑"
+        "en": "Snake Sword",
+        "zh": "蛇腹剑"
       },
-      "signature": "Ivy Blade",
-      "signatureSource": "https://en.bandainamcoent.eu/soulcalibur/news/ivy-character-announcement-trailer",
+      "signature": "Snake Sword",
+      "signatureSource": "https://sc6.soularchive.jp/character/ivy.html",
       "accentMark": "spiral",
-      "originalText": "アイヴィーブレード",
+      "originalText": "蛇腹剣",
       "originalSource": "https://sc6.soularchive.jp/character/ivy.html"
     },
     "sHuntress": {
@@ -8626,8 +8690,9 @@
       "motif": "A dark central visor dissolving into echo bands",
       "caption": {
         "en": "Phazon afterimage",
-        "zh": "残影泛着蓝光"
-      }
+        "zh": "蓝色飞增物质"
+      },
+      "signature": "Phazon afterimage"
     },
     "wildH": {
       "fighter": "bd",
@@ -8649,9 +8714,11 @@
       "pattern": "weave",
       "motif": "Hood ties crossing a small woven basket rim",
       "caption": {
-        "en": "Check the basket lining",
-        "zh": "篮底藏了什么"
-      }
+        "en": "Smile & Missile",
+        "zh": "微笑与导弹"
+      },
+      "signature": "Smile & Missile",
+      "originalText": "スマイル＆ミサイル"
     },
     "corrosive": {
       "fighter": "bd",
@@ -8700,14 +8767,12 @@
       "pattern": "weave",
       "motif": "阔檐礼帽与三道利爪，题签使用八尺夫人的原话",
       "caption": {
-        "en": "Lady Dimitrescu · 2.9 m",
-        "zh": "八尺夫人：愚蠢的男人！"
+        "en": "Stupid manthing!",
+        "zh": "愚蠢的男人！"
       },
       "accentMark": "claw",
-      "signature": "Lady Dimitrescu · 2.9 m",
-      "signatureSource": "https://x.com/RE_Games/status/1356391885816823808",
-      "originalText": "Stupid manthing!",
-      "originalSource": "https://residentevil.fandom.com/wiki/Resident_Evil_Village/Transcript"
+      "signature": "Stupid manthing!",
+      "signatureSource": "https://residentevil.fandom.com/wiki/Resident_Evil_Village/Transcript"
     },
     "hCaliber": {
       "fighter": "bd",

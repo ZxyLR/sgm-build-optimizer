@@ -275,12 +275,36 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       const prior = CanvasRenderingContext2D.prototype.fillText;
       window.originalVoice = [];
       CanvasRenderingContext2D.prototype.fillText = function (value, ...args) {
-        if (value === 'ザ・ワールド！' || value === 'DIO / JOJO') window.originalVoice.push(value);
+        window.originalVoice.push(String(value));
         return prior.call(this, value, ...args);
       };
     });
     await page.locator('#exportPng').click();
-    await page.waitForFunction(() => window.originalVoice.includes('ザ・ワールド！') && window.originalVoice.includes('DIO / JOJO'), {timeout:15_000});
+    await page.waitForFunction(() => window.originalVoice.includes('ザ・ワールド！'), {timeout:15_000});
+    assert.ok(!(await page.evaluate(() => window.originalVoice)).some(x => /DIO \/ JOJO/.test(x)));
+  });
+
+  await t.test('Raw Nerv preview includes a recognizable line but never names the original character or franchise', async t => {
+    const page=await workspace(t);
+    await page.locator('#charSel').selectOption('pw');
+    await page.locator('#varSel').selectOption('rNerv');
+    await page.locator('#calcBtn').click();
+    await page.waitForFunction(() => document.querySelectorAll('#planBox .chip').length>0,{timeout:60_000});
+    await page.evaluate(() => {
+      const prior=CanvasRenderingContext2D.prototype.fillText;
+      window.ink=[];
+      CanvasRenderingContext2D.prototype.fillText=function(text,...args){window.ink.push(String(text));return prior.call(this,text,...args);};
+    });
+    await page.locator('#exportPng').click();
+    await page.waitForFunction(() => window.ink.includes('不能逃避，不能逃避，不能逃避！'));
+    await page.waitForFunction(() => document.querySelector('#exportPreviewNote').textContent==='缩略预览');
+    const ink=await page.evaluate(()=>window.ink);
+    assert.ok(ink.includes('铁音战士'));
+    assert.ok(!ink.some(x=>/EVA|初号机|エヴァ|Evangelion/i.test(x)));
+    if(process.env.SGM_WINK_PREVIEW) {
+      const data=await page.locator('#exportPreviewCanvas').evaluate(c=>c.toDataURL('image/png').split(',')[1]);
+      await fs.writeFile(process.env.SGM_WINK_PREVIEW,Buffer.from(data,'base64'));
+    }
   });
 
   await t.test('language picker switches English, Spanish and Chinese on the live workspace', async t => {
