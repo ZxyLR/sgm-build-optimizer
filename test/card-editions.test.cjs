@@ -28,7 +28,7 @@ test('an unverified attribution is not printed; neutral and missing catalog case
   assert.notEqual(entry('first').seed,entry('second').seed);
   assert.equal(entry('first').caption,entry('second').caption);
 });
-test('only an explicit, distinct, allowlisted secondary motif is rendered on the foil', () => {
+test('only an explicit, distinct, allowlisted secondary motif is rendered in the signet', () => {
   const item=accentMark=>entry('x','en',{x:{status:'documented',mark:'parasol',accentMark}});
   assert.equal(item('diamond').accent,'gem');
   assert.equal(item('umbrella').accent,null);
@@ -59,14 +59,14 @@ test('offline data never blocks export; concurrent requests share the successful
 
 test('recognizable shorthand can travel across locales without exposing tentative lore', () => {
   const catalog = {
-    a: {status:'documented', mark:'clock', signature:'THE WORLD', originalText:'ザ・ワールド！', credit:{zh:'DIO · 星尘斗士',en:'DIO · Stardust Crusaders'}, caption:{en:'THE WORLD', zh:'砸！瓦鲁多！', ja:'英訳より原文'}},
-    b: {status:'inferred', signature:'Unproven alias', originalText:'Unproven quote', credit:{en:'False origin'}, neutralCaption:{en:'Neutral clue',zh:'原创短句'}},
+    a: {status:'documented', mark:'clock', signature:'THE WORLD', originalText:'ザ・ワールド！', characterCredit:{zh:'DIO',en:'DIO'},credit:{en:'Work name must be ignored'}, caption:{en:'THE WORLD', zh:'砸！瓦鲁多！', ja:'英訳より原文'}},
+    b: {status:'inferred', signature:'Unproven alias', originalText:'Unproven quote', characterCredit:{en:'False origin'}, neutralCaption:{en:'Neutral clue',zh:'原创短句'}},
   };
   assert.equal(entry('a','zh',catalog).caption,'砸！瓦鲁多！');
   assert.equal(entry('a','zh-CN',catalog).caption,'砸！瓦鲁多！');
   for(const lang of ['en','es','fr','de','pt-br','ru','ja','ko']) assert.equal(entry('a',lang,catalog).caption,'ザ・ワールド！',lang);
-  assert.equal(entry('a','zh-CN',catalog).credit,'DIO · 星尘斗士');
-  assert.equal(entry('a','ja',catalog).credit,'DIO · Stardust Crusaders');
+  assert.equal(entry('a','zh-CN',catalog).credit,'DIO');
+  assert.equal(entry('a','ja',catalog).credit,'DIO');
   assert.equal(entry('b','en',catalog).credit,'');
   assert.equal(entry('b','zh',catalog).caption,'原创短句');
   assert.doesNotMatch(entry('b','pt-br',catalog).caption,/Unproven alias/);
@@ -91,17 +91,17 @@ test('credit is opt-in, independently localized and never used as the large capt
   for (const status of ['original','documented','confirmed']) {
     v.status=status;
     assert.equal(entry('v','en',{v}).credit,'');
-    v.credit={en:' Origin\u202E name ',ja:'作品名'};
+    v.characterCredit={en:' Origin\u202E name ',ja:'キャラクター名'};
     assert.equal(entry('v','en',{v}).credit,'Origin  name');
-    assert.equal(entry('v','ja',{v}).credit,'作品名');
+    assert.equal(entry('v','ja',{v}).credit,'キャラクター名');
     assert.equal(entry('v','zh',{v}).credit,'Origin  name');
     const missing={...v,caption:{},name:{en:'Variant'}};
     assert.equal(entry('v','en',{v:missing}).credit,'');
     assert.equal(entry('v','en',{v:missing}).caption,'');
-    delete v.credit;
+    delete v.characterCredit;
   }
   for (const status of ['inferred','unknown','unexpected']) {
-    const row={...v,status,neutralCaption:{en:'Safe clue'},credit:{en:'Candidate'}};
+    const row={...v,status,neutralCaption:{en:'Safe clue'},characterCredit:{en:'Candidate'}};
     assert.equal(entry('v','en',{v:row}).caption,'Safe clue');
     assert.equal(entry('v','en',{v:row}).credit,'');
   }
@@ -148,4 +148,17 @@ test('a diversified build prints every bonus and its value inside the two-column
     assert.ok(name.x < amount.x && amount.x < 1241);
     assert.ok(name.y > 671 && name.y < 907);
   }
+});
+
+
+test('custom marks accept bounded SVG path data, not markup or unverified artwork', () => {
+  const mark={status:'documented',mark:'testHeraldry',markVector:'M3 3H21V21H3Z',caption:{en:'Clue'}};
+  const known=entry('v','en',{v:mark});
+  assert.equal(known.mark,'testHeraldry');
+  assert.equal(known.vector,mark.markVector);
+  for (const v of [{...mark,markVector:'<svg onload="alert(1)"/>'},{...mark,markVector:'M0 0 '+ 'L2 2 '.repeat(300)},{...mark,status:'inferred'}]) {
+    assert.equal(entry('v','en',{v}).mark,'generic');
+    assert.equal(entry('v','en',{v}).vector,undefined);
+  }
+  assert.equal(entry('v','en',{v:{...mark,mark:'grassBlock'}}).mark,'grassBlock');
 });

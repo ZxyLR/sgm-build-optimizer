@@ -7,8 +7,8 @@
   const GRID = Object.freeze({
     inset: 36, ledgerTop: 32, ledgerHead: 132, statStep: 69,
     identityCenter: 608, characterBase: 665, titleBase: 731, subtitleBase: 761,
-    ruleY: 772, badgeY: 779, signetY: 853, portraitY: 788, portraitRadius: 137,
-    hudX: 826, hudTop: 635, hudBottom: 907, cueBase: 896, creditBase: 922,
+    ruleY: 772, badgeY: 779, portraitY: 788, portraitRadius: 137,
+    hudX: 826, hudTop: 635, hudBottom: 907, cueBase: 879, creditBase: 910,
     divider: 950, allocationY: 973, slotY: 1176, moveNameBase: 1290, gutter: 12,
   });
   const PANEL_BOTTOM = GRID.ledgerHead + 7 * GRID.statStep;
@@ -2029,6 +2029,7 @@
     return h >>> 0;
   }
   function editionMark(raw) {
+    if (raw === 'grassBlock') return raw;
     const key = typeof raw === 'string' ? raw.toLowerCase() : '';
     const alias = Object.hasOwn(EDITION_ALIASES,key) ? EDITION_ALIASES[key] : key;
     return Object.hasOwn(EDITION_MARKS,alias) ? alias : null;
@@ -2037,7 +2038,12 @@
     const id = variant?.id || '?';
     const row = catalog && Object.hasOwn(catalog,id) ? catalog[id] : null;
     const direct = ['confirmed','documented','original'].includes(row?.status);
-    const mark = editionMark(direct ? row.mark : row?.neutralMark) || 'generic';
+    const rawMark = direct ? row.mark : row?.neutralMark;
+    const builtIn = editionMark(rawMark);
+    const vector = direct && !builtIn && typeof rawMark === 'string' && /^[a-z][a-z0-9]{1,40}$/i.test(rawMark)
+      && typeof row.markVector === 'string' && row.markVector.length <= 512
+      && /^M[\s\d.,+AaCcHhLlMmQqSsTtVvZzEe-]+$/.test(row.markVector) ? row.markVector : '';
+    const mark = builtIn || (vector ? rawMark : 'generic');
     const extra = direct ? editionMark(row.accentMark) : null;
     const accent = extra && extra !== mark ? extra : null;
     const motif = direct ? row.motif || '' : '';
@@ -2054,48 +2060,82 @@
     const cleanText = (value,max) => typeof value === 'string'
       ? Array.from(value.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/gu,' ').trim()).slice(0,max).join('') : '';
     const clean = cleanText(phrase,100);
-    // Only a separately edited credit belongs on the small second line.
-    // The bibliography can include conflicting theories and research notes;
-    // neither it nor the credit is a fallback for a missing clue.
-    const credits = row?.credit;
+    // Only reviewed source character names go on the second line. Works,
+    // editorial notes and non-character inspirations remain in the catalog.
+    const credits = row?.characterCredit;
     const creditKey = isChinese ? 'zh' : langKey;
     const pickCredit = key => credits && Object.hasOwn(credits,key) ? cleanText(credits[key],120) : '';
     const credit = clean && direct ? pickCredit(creditKey) || pickCredit('en') : '';
-    return { mark, accent, seed, pattern, caption: clean, credit };
+    return { mark, accent, seed, pattern, caption: clean, credit, ...(vector ? {vector} : {}) };
   }
-  function drawEditionGlyph(ctx, mark, x, y, size, thickness = 1.55) {
-    if (!editionPaths.has(mark)) editionPaths.set(mark,new Path2D(EDITION_MARKS[mark] || EDITION_MARKS.generic));
+  function drawGrassBlock(ctx) {
+    const face = (color, points) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(...points[0]);
+      for (const p of points.slice(1)) ctx.lineTo(...p);
+      ctx.closePath();
+      ctx.fill();
+    };
+    // Original isometric pixel artwork: turf on the top, exposed dirt sides.
+    face('#855437', [[2,7],[12,12],[12,23],[2,18]]);
+    face('#613e2b', [[12,12],[22,7],[22,18],[12,23]]);
+    face('#80b847', [[2,7],[12,2],[22,7],[12,12]]);
+    face('#a7cc54', [[5,7],[9,5],[13,7],[9,9]]);
+    face('#629b3d', [[13,4],[18,6],[15,8],[11,6]]);
+    face('#477b39', [[2,7],[12,12],[12,16],[9,14],[9,15],[6,13],[6,14],[2,12]]);
+    face('#396434', [[12,12],[22,7],[22,11],[19,13],[19,12],[16,14],[16,16],[12,17]]);
+    face('#ad7950', [[3,14],[6,15],[6,17],[3,16]]);
+    face('#a36e49', [[8,18],[10,19],[10,21],[8,20]]);
+    face('#8f603f', [[17,16],[20,15],[20,17],[17,18]]);
+    ctx.strokeStyle = '#1d321f';
+    ctx.lineWidth = .8;
+    ctx.beginPath();
+    ctx.moveTo(2,7);ctx.lineTo(12,2);ctx.lineTo(22,7);ctx.lineTo(22,18);
+    ctx.lineTo(12,23);ctx.lineTo(2,18);ctx.closePath();ctx.stroke();
+  }
+  function drawEditionGlyph(ctx, mark, x, y, size, thickness = 1.55, vector = '') {
     ctx.save(); ctx.translate(x-size/2,y-size/2); ctx.scale(size/24,size/24);
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = thickness;
-    ctx.stroke(editionPaths.get(mark)); ctx.restore();
+    if (mark === 'grassBlock') drawGrassBlock(ctx);
+    else {
+      const key = vector || mark;
+      if (!editionPaths.has(key)) {
+        try { editionPaths.set(key,new Path2D(vector || EDITION_MARKS[mark] || EDITION_MARKS.generic)); }
+        catch { editionPaths.set(key,new Path2D(EDITION_MARKS.generic)); }
+      }
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = thickness;
+      ctx.stroke(editionPaths.get(key));
+    }
+    ctx.restore();
   }
   function drawEditionImprint(ctx, e, theme) {
     if (!e.caption) return;
-    const x = GRID.identityCenter, y = GRID.signetY;
+    const axis = GRID.identityCenter, rowWidth = 404, badgeWidth = 36, gap = 10;
+    const cueWidth = rowWidth-badgeWidth-gap, quoteSize = fitTextSize(ctx,e.caption,26,cueWidth,720,16);
     ctx.save();
-    // A clipped-corner brass signet echoes the existing frame but is separate
-    // from the elemental crest and the uncluttered nameplate.
-    chamferPath(ctx,x-18,y-17,36,34,6);
-    ctx.fillStyle='#152437'; ctx.fill(); ctx.strokeStyle='#a8997f';ctx.lineWidth=1.35;ctx.stroke();
+    ctx.font = '720 '+quoteSize+'px '+FONT;
+    ctx.textBaseline = 'alphabetic';
+    const m = ctx.measureText(e.caption);
+    const width = Math.min(m.width,cueWidth);
+    const rise = (m.actualBoundingBoxAscent || quoteSize*.76);
+    const drop = (m.actualBoundingBoxDescent || 0);
+    const y = GRID.cueBase+(drop-rise)/2, left = axis-(badgeWidth+gap+width)/2;
+    const x = left+badgeWidth/2;
+    chamferPath(ctx,left,y-17,badgeWidth,34,6);
+    ctx.fillStyle='#152437'; ctx.fill(); ctx.strokeStyle='#a8997f'; ctx.lineWidth=1.35; ctx.stroke();
     ctx.strokeStyle=e.mark === 'redring' ? '#ff484d' : theme.nameGrad[0];
-    drawEditionGlyph(ctx,e.mark,x,y,23);
+    drawEditionGlyph(ctx,e.mark,x,y,e.mark === 'grassBlock' ? 27 : 24,1.55,e.vector);
     if (e.accent) {
       ctx.globalAlpha=.64;
       drawEditionGlyph(ctx,e.accent,x+10,y+7,9,1.25);
-      ctx.globalAlpha=1;
     }
-    const notches=1+(e.seed>>>24)%4;
-    for(let i=0;i<notches;i++) line(ctx,x-2*(notches-1)-1+4*i,y+13,x-2*(notches-1)+1+4*i,y+13,'rgba(236,214,166,.75)',1);
     ctx.restore();
-    // Each piece has its own row on the variant name's centerline.
-    const cueWidth = 404;
-    const quoteSize = fitTextSize(ctx,e.caption,26,cueWidth,720,16);
-    text(ctx,e.caption,x,GRID.cueBase,quoteSize,'#f0e7d5',{align:'center',weight:720,baseline:'alphabetic',maxWidth:cueWidth,shadow:true});
+    text(ctx,e.caption,left+badgeWidth+gap+width/2,GRID.cueBase,quoteSize,'#f0e7d5',{
+      align:'center',weight:720,baseline:'alphabetic',maxWidth:cueWidth,shadow:true,
+    });
     if (e.credit) {
-      const width = 656; // Keep long credits clear of the portrait emblem.
-      const creditMax = Math.min(17,quoteSize-3);
-      const size = fitTextSize(ctx,e.credit,creditMax,width,500,Math.min(14,creditMax));
-      text(ctx,e.credit,x,GRID.creditBase,size,'#939eaf',{align:'center',weight:500,baseline:'alphabetic',maxWidth:width});
+      const creditMax=17, size=fitTextSize(ctx,e.credit,creditMax,rowWidth,500,14);
+      text(ctx,e.credit,axis,GRID.creditBase,size,'#939eaf',{align:'center',weight:500,baseline:'alphabetic',maxWidth:rowWidth});
     }
   }
 

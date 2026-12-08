@@ -16,13 +16,13 @@ const lines=[
  `覆盖当前优化器的 ${roster.length} 个可选变体，按角色分组。来源记录与卡面设计是两件事：前者给出证据，后者是本站自己的抽象处理，不代表发行方授权或认证。`, '',
  '- **官方明确**：发行方或开发者明确指出对应关系。**有出处的考据**：可回查的社区资料或互相印证的配色、命名线索；不等于官方确认。**原作设定**：与《骷髅女孩》自身设定有关。**推测 / 未确认**：没有足以定案的证据，导出不显示推测的外部角色或原作台词。',
  '- 同一条可区分配色、姿势、名称、技能或形态；不是每个变体都来自别的作品。',
- '- 中文版优先使用玩家熟悉的梗或正译；其他语言优先保留已核实的原声或作品内用语。题签用短台词、道具、招式、情节和视觉梗，不直写致敬角色、形态或作品名；没有可用台词时，以原创提示写出具体的作品细节。确知出处另放下行小暗字，可直接写作品、角色、原作设定；命名、配色、台词不混作同一种来源。存疑的候选不写在卡上。',
+ '- 中文版优先使用玩家熟悉的梗或正译；其他语言优先保留已核实的原声或作品内用语。题签用短台词、道具、招式、情节和视觉梗，不直写致敬角色、形态或作品名；没有可用台词时，以原创提示写出具体的作品细节。徽章与题签同行居中；下行小暗字只印有明确出处的角色名，不印作品名。非角色原型和存疑的候选不占小字位置，完整出处保留在图鉴。底纹统一用角色图腾。',
  '',
  '证据分类：'+Object.entries(counts).map(([k,n])=>`${labels[k]} ${n}`).join('；')+'。',''
 ];
 for(const group of Object.values(Object.groupBy(roster,x=>x.ch))){
  lines.push(`## ${group[0].chCN}（${group.length}）`,'',
-  '| 变体 | 证据 | 原型与线索 | 暗纹 / 微章设计 | 大字题签（中文 / 原文优先） | 下行小字（中文优先） | 考据来源 |',
+  '| 变体 | 证据 | 原型与线索 | 徽章设计 | 大字题签（中文 / 原文优先） | 下行角色名（中文优先） | 考据来源 |',
   '|---|---|---|---|---|---|---|');
  for(const v of group){
    const row=variants[v.id]; if(!row)throw Error('Missing record: '+v.id);
@@ -30,7 +30,7 @@ for(const group of Object.values(Object.groupBy(roster,x=>x.ch))){
    const works=[...new Set(refs.map(x=>x.work).filter(Boolean))].join(' / ');
    const evidence=(works?works+'：':'')+row.note;
    const caption=(['confirmed','documented','original'].includes(row.status)?row.caption:row.neutralCaption) ?? {};
-   lines.push(`| ${clean(v.cn)} · ${clean(v.en)} | ${labels[row.status]} | ${clean(evidence)} | ${clean(row.motif)}（${row.mark} / ${row.pattern}） | ${clean(caption.zh)} / ${clean((['confirmed','documented','original'].includes(row.status)?row.originalText||row.signature:undefined)||caption.en)} | ${clean(row.credit?.zh||row.credit?.en)} | ${row.references.map((ref,i)=>link(['来源','官方','社区'][ref.kind==='official'?1:ref.kind==='community'?2:0]+(row.references.length>1?' '+(i+1):''),ref.url)).join(' · ')}${row.signatureSource?' · '+link('标志特征',row.signatureSource):''}${row.originalSource && row.originalSource!==row.signatureSource?' · '+link('原文',row.originalSource):''} |`);
+   lines.push(`| ${clean(v.cn)} · ${clean(v.en)} | ${labels[row.status]} | ${clean(evidence)} | ${clean(row.motif)}（${row.mark}） | ${clean(caption.zh)} / ${clean((['confirmed','documented','original'].includes(row.status)?row.originalText||row.signature:undefined)||caption.en)} | ${clean(row.characterCredit?.zh||row.characterCredit?.en)} | ${row.references.map((ref,i)=>link(['来源','官方','社区'][ref.kind==='official'?1:ref.kind==='community'?2:0]+(row.references.length>1?' '+(i+1):''),ref.url)).join(' · ')}${row.signatureSource?' · '+link('标志特征',row.signatureSource):''}${row.originalSource && row.originalSource!==row.signatureSource?' · '+link('原文',row.originalSource):''} |`);
  }
  lines.push('');
 }

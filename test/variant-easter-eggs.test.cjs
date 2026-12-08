@@ -20,7 +20,10 @@ test('the collector catalog is keyed by every playable fighter variant with no o
     assert.equal(row.fighter,ch,id);
     assert(statuses.has(row.status),id);
     assert(!Object.hasOwn(row,'sourceTag'),id+' legacy uncurated source labels must stay gone');
-    assert(marks.has(row.mark),id);
+    const {editionFor}=require('../src/card.js');
+    assert(marks.has(row.mark)||row.mark==='grassBlock'||(row.markVector&&editionFor({id},variants,'zh').vector===row.markVector),id);
+    assert.equal(editionFor({id},variants,'zh').mark,row.mark,id);
+
     assert(patterns.has(row.pattern),id);
     if (row.accentMark) assert(marks.has(row.accentMark) && row.accentMark !== row.mark,id+' accent');
     if (row.status === 'inferred') assert(row.neutralCaption?.zh && row.neutralCaption.en,id+' neutral caption');
@@ -37,11 +40,13 @@ test('the collector catalog is keyed by every playable fighter variant with no o
       assert(Array.from(phrase).length<=48,id+' caption too long: '+phrase);
     }
     assert(row.caption.zh&&row.caption.en,id+' bilingual captions');
-    assert(row.credit?.en,id+' needs a reviewed credit');
-    for(const label of Object.values(row.credit)){
+    assert(!Object.hasOwn(row,'credit'),id+' legacy work title credit must not be kept');
+    assert(Object.hasOwn(row,'characterCredit'),id+' needs explicit credit review');
+    if(row.characterCredit) assert(row.characterCredit.zh&&row.characterCredit.en,id+' bilingual character credit');
+    for(const label of Object.values(row.characterCredit||{})){
       assert(label.trim() && !forbidden.test(label),id+' invalid printed credit');
       assert(Array.from(label).length<=90,id+' printed credit too long');
-      assert(!/https?:|update notes|逐变体社区考据/i.test(label),id+' bibliography leaked onto card');
+      assert(!/https?:|update notes|逐变体社区考据|[《》〈〉]|配色：|名称：|台词：/i.test(label),id+' bibliography leaked onto card');
     }
 
   }
@@ -63,7 +68,7 @@ test('the five Wiki follow-ups retain source confidence and THE WORLD is an expl
   assert.equal(variants.sOut.signature,'THE WORLD');
   assert.equal(variants.sOut.caption.zh,'砸！瓦鲁多！');
   assert.equal(variants.sOut.originalText,'ザ・ワールド！');
-  assert.equal(variants.sOut.mark,'clock');
+  assert.match(variants.sOut.motif,/钟面/);
   for(const [id,row] of Object.entries(variants)) if(row.signature) {
     assert(['confirmed','documented','original'].includes(row.status),id);
     assert.equal(row.signature,row.caption.en,id);
@@ -108,18 +113,18 @@ test('exported clues conceal identified origins while keeping official roster na
     for(const lang of ['zh','en','es','fr','de','ru','pt-br','ja','ko']){
       const edition=editionFor({id},variants,lang);
       assert(!Object.hasOwn(edition,'source'),id+' leaked uncurated bibliography');
-      assert.equal(edition.credit,row.credit[lang] || row.credit.en,id+' '+lang+' muted attribution');
+      assert.equal(edition.credit,row.characterCredit?.[lang] || row.characterCredit?.en || '',id+' '+lang+' muted attribution');
       assert.notEqual(compact(edition.credit),compact(edition.caption),id+' duplicated attribution in clue');
       assert(!spoilers.includes(compact(edition.caption)),id+' printed a card or franchise name');
       if(named[id])assert.doesNotMatch(edition.caption,named[id],id+' '+lang);
     }
   }
-  assert.equal(editionFor({id:'sOut'},variants,'zh').credit,'《JOJO 的奇妙冒险：星尘斗士》· DIO');
-  assert.equal(editionFor({id:'rNerv'},variants,'zh').credit,'《福音战士新剧场版》· EVA 初号机');
-  assert.equal(editionFor({id:'rNerv'},variants,'ja').credit,'Rebuild of Evangelion · EVA Unit-01');
-  for(const id of ['goldG','iHot','pPride','rAppr','wSwept','pWeave']) assert.match(variants[id].credit.zh,/^(台词|命名|名称)/);
-  assert.doesNotMatch(variants.rBlight.credit.en,/Rainbow Brite/i);
-  assert.doesNotMatch(variants.vect.credit.en,/Transformers/i);
+  assert.equal(editionFor({id:'sOut'},variants,'zh').credit,'DIO');
+  assert.equal(editionFor({id:'rNerv'},variants,'zh').credit,'EVA 初号机');
+  assert.equal(editionFor({id:'rNerv'},variants,'ja').credit,'EVA Unit-01');
+  for (const id of ['iHot','pPride','pWeave','rBlight']) assert.equal(variants[id].characterCredit,null,id);
+  assert.equal(editionFor({id:'gDanger'},variants,'zh').mark,'grassBlock');
+  assert.match(variants.gDanger.characterCredit.zh,/僵尸.*末影龙/);
   assert.equal(editionFor({id:'rNerv'},variants,'zh').caption,'不能逃避，不能逃避，不能逃避！');
   assert.equal(editionFor({id:'rNerv'},variants,'en').caption,'逃げちゃダメだ、逃げちゃダメだ、逃げちゃダメだ');
 });

@@ -364,6 +364,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
   function recordCollectorInk(){
     const draw=CanvasRenderingContext2D.prototype.fillText;
     const stroke=CanvasRenderingContext2D.prototype.stroke;
+    const fill=CanvasRenderingContext2D.prototype.fill;
     const drawImage=CanvasRenderingContext2D.prototype.drawImage;
     window.collectorInk=[];
     CanvasRenderingContext2D.prototype.stroke=function(path){
@@ -373,6 +374,13 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
           center:(t.e+12*t.a)/scale, y:(t.f+12*t.d)/scale, size:24*t.a/scale});
       }
       return stroke.apply(this,arguments);
+    };
+    CanvasRenderingContext2D.prototype.fill=function(){
+      if (['#80b847','#855437'].includes(this.fillStyle)) {
+        const t=this.getTransform(), width=this.canvas.width, scale=width/1277;
+        window.collectorInk.push({kind:'grass',width,color:this.fillStyle,center:(t.e+12*t.a)/scale,y:(t.f+12*t.d)/scale,size:24*t.a/scale});
+      }
+      return fill.apply(this,arguments);
     };
     CanvasRenderingContext2D.prototype.drawImage=function(img,x,y,w,h){
       if (img?.src?.includes('_MasteryIcon.png')) {
@@ -389,32 +397,34 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       return draw.apply(this,arguments);
     };
   }
-  function assertCreditHierarchy(ink,{width,title,clue,credit,origin}){
+  function assertCreditHierarchy(ink,{width,title,clue,credit,origin,grass=false}){
     const marks=ink.filter(i=>i.width===width);
     const primary=marks.find(i=>i.value===clue), secondary=marks.find(i=>i.value===credit);
-    assert.ok(primary && secondary,'both clue and independently credited source reach the '+width+'px canvas');
-    assert.ok(secondary.fontSize < primary.fontSize);
-    assert.ok(secondary.fontSize <= 17,'keep source type smaller than the old 19px maximum');
+    assert.ok(primary && secondary,'both clue and character credit reach the '+width+'px canvas');
+    assert.ok(secondary.fontSize < primary.fontSize && secondary.fontSize<=17);
     assert.notEqual(primary.ink,secondary.ink);
-    assert.equal(primary.x,secondary.x);
     const heading=marks.find(i=>i.value===title && i.y<primary.y);
     assert.ok(heading,'capture the printed variant name');
-    assert.equal(secondary.x,heading.x,'use the printed title axis, not the edge of a text box');
+    assert.equal(secondary.x,heading.x,'source stays on the title centerline');
     assert.ok([heading,primary,secondary].every(i=>i.align==='center'));
-    assert.ok(marks.some(i=>i.kind==='glyph'&&Math.abs(i.center-heading.x)<1&&Math.abs(i.y-853)<1&&i.size>22));
+    const opticalY=(primary.top+primary.bottom)/2;
+    const glyph=marks.find(i=>i.kind===(grass?'grass':'glyph')&&Math.abs(i.y-opticalY)<1&&i.size>22);
+    assert.ok(glyph,'place full size signet on the same visual line as the clue');
+    if (grass) assert.deepEqual([...new Set(marks.filter(i=>i.kind==='grass'&&Math.abs(i.y-opticalY)<1).map(i=>i.color))].sort(),['#80b847','#855437']);
+    const groupLeft=glyph.center-18, groupRight=primary.x+primary.drawnWidth/2;
+    assert.ok(Math.abs((groupLeft+groupRight)/2-heading.x)<1,'center the icon and clue together as one line');
+    assert.ok(primary.x-primary.drawnWidth/2>=glyph.center+18,'clear spacing between signet and clue');
     assert.ok(marks.some(i=>i.kind==='totem'&&i.center===heading.x&&i.size>=300&&i.opacity<.15));
-    assert.ok(marks.filter(i=>i.kind==='totem').length>10,'render both the large watermark and the tiled emblems');
+    assert.ok(marks.filter(i=>i.kind==='totem').length>10,'retain large and tiled mastery emblems');
     assert.equal(secondary.baseline,'alphabetic');
     assert.equal(primary.baseline,'alphabetic');
-    assert.ok(secondary.top > primary.bottom,'credit ink must not overlap the clue');
-    assert.ok(secondary.top >= 904 && secondary.bottom < 935,'keep credit between stat panel and divider badge');
-    assert.ok(secondary.x+secondary.drawnWidth/2<=1235 && secondary.x-secondary.drawnWidth/2>=280,'credit remains inside print margins');
-    assert.ok(!marks.some(i=>i.y<=primary.y && origin.test(i.value || '')),'origin must not leak onto the nameplate or large clue');
+    assert.ok(secondary.top>primary.bottom && secondary.bottom<935,'place the credit below the clue, above the divider');
+    assert.ok(!marks.some(i=>i.y<=primary.y && origin.test(i.value||'')),'origin must not leak into the large text');
   }
 
   await t.test('Stand Out keeps its voice above a quiet source in the mobile preview and HD PNG', async t => {
     const page = await workspace(t, 390);
-    const {credit}=require('../data/variant-easter-eggs.json').variants.sOut;
+    const {characterCredit:credit}=require('../data/variant-easter-eggs.json').variants.sOut;
     assert.match(credit.zh,/DIO/i);
     assert.match(credit.en,/DIO/i);
     await page.locator('#openFighter').click();
@@ -455,7 +465,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
 
   await t.test('Raw Nerv credits its palette in small print only and keeps Shinji’s cue as the headline', async t => {
     const page=await workspace(t);
-    const {credit}=require('../data/variant-easter-eggs.json').variants.rNerv;
+    const {characterCredit:credit}=require('../data/variant-easter-eggs.json').variants.rNerv;
     assert.match(credit.zh,/初号机/);
     await page.locator('#charSel').selectOption('pw');
     await page.locator('#varSel').selectOption('rNerv');
@@ -478,6 +488,52 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       const file=await downloading;
       await file.saveAs(process.env.SGM_RAW_HD);
     }
+  });
+
+  await t.test('Grave Danger pairs a pixel grass block with its clue and only character names below', async t => {
+    const page=await workspace(t);
+    const {characterCredit:credit,caption}=require('../data/variant-easter-eggs.json').variants.gDanger;
+    await page.locator('#charSel').selectOption('sq');
+    await page.locator('#varSel').selectOption('gDanger');
+    await page.locator('#calcBtn').click();
+    await page.locator('#planBox .chip').first().waitFor();
+    await page.evaluate(recordCollectorInk);
+    await page.locator('#exportPng').click();
+    await page.waitForFunction(v=>window.collectorInk.some(i=>i.value===v&&i.width===480),credit.zh,{timeout:15000});
+    const ink=await page.evaluate(()=>window.collectorInk);
+    assert.doesNotMatch(credit.zh,/Minecraft|我的世界/i);
+    assertCreditHierarchy(ink,{width:480,title:'还魂恶灵',clue:caption.zh,credit:credit.zh,
+      origin:/Minecraft|我的世界|末影龙|僵尸/i,grass:true});
+    if(process.env.SGM_GRASS_PREVIEW) {
+      await page.waitForFunction(()=>document.querySelector('#exportPreviewNote').textContent==='缩略预览');
+      const data=await page.locator('#exportPreviewCanvas').evaluate(c=>c.toDataURL('image/png').split(',')[1]);
+      await fs.writeFile(process.env.SGM_GRASS_PREVIEW,Buffer.from(data,'base64'));
+    }
+  });
+
+  await t.test('every custom signet is visible and stays within its drawing box', async t => {
+    const page=await workspace(t);
+    const catalog=require('../data/variant-easter-eggs.json').variants;
+    const vectors=Object.entries(catalog).filter(([,v])=>v.markVector).map(([id,v])=>[id,v.markVector]);
+    assert.ok(vectors.length>100,'the catalog should exercise the whole custom signet library');
+    const bad=await page.evaluate(items=>{
+      const canvas=document.createElement('canvas');
+      canvas.width=32; canvas.height=32;
+      const ctx=canvas.getContext('2d',{willReadFrequently:true});
+      ctx.lineWidth=1.55;ctx.lineJoin='round';ctx.lineCap='round';
+      return items.flatMap(([id,path])=>{
+        ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,32,32);
+        ctx.translate(4,4);ctx.stroke(new Path2D(path));
+        const pixels=ctx.getImageData(0,0,32,32).data;
+        let count=0, border=0;
+        for(let y=0;y<32;y++)for(let x=0;x<32;x++) if(pixels[(y*32+x)*4+3]>40){
+          count++;
+          if(x===0||y===0||x===31||y===31)border++;
+        }
+        return count<10||border ? [{id,count,border}] : [];
+      });
+    },vectors);
+    assert.deepEqual(bad,[]);
   });
 
   await t.test('language picker switches English, Spanish and Chinese on the live workspace', async t => {
