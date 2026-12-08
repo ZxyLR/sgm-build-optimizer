@@ -58,12 +58,13 @@ let customAutoStore = readStoredJson(CUSTOM_AUTOSAVE_KEY);
 /* --- 角色/变体下拉 --- */
 function buildChars() {
   const map = new Map();
-  for (const v of VARIANTS) if (!map.has(v.ch)) map.set(v.ch, v.chCN);
+  for (const v of VARIANTS) if (!map.has(v.ch)) map.set(v.ch, SGM_I18N.charName(v.ch));
   const sel = $('#charSel');
   sel.innerHTML = '';
   for (const [ch, cn] of map) {
     const o = document.createElement('option');
     o.value = ch; o.textContent = cn;
+    o.dataset.i18nSkip = '';
     sel.appendChild(o);
   }
 }
@@ -75,8 +76,7 @@ function buildVars(ch, prefer) {
   for (const v of list) {
     const o = document.createElement('option');
     o.value = v.id;
-    const tier = ['铜', '银', '金', '钻'][v.tier];
-    o.textContent = `${v.cn}（${tier}·${v.en}）`;
+    o.dataset.i18nSkip = '';
     sel.appendChild(o);
   }
   updateVariantLabels();
@@ -1082,7 +1082,7 @@ function equippedMoveId(index, isGuest) {
 function equippedMoveLabel(index, isGuest) {
   const id = equippedMoveId(index, isGuest);
   if (!id) return '';
-  return isGuest ? guestDisplayName(id) : guideMoves[id].cn;
+  return isGuest ? guestDisplayName(id) : SGM_I18N.moveName({id, ...guideMoves[id]});
 }
 
 function setPlanRowIndex(idxEl, label, moveName) {
@@ -1665,11 +1665,15 @@ const mobileLayout = matchMedia('(max-width: 768px), (max-width: 950px) and (max
 const NAV_DRAFT_KEY = 'sgm_nav_draft';
 
 function updateVariantLabels() {
+  for (const option of $('#charSel').options) option.textContent = SGM_I18N.charName(option.value);
   for (const option of $('#varSel').options) {
-    if (mobileLayout.matches) {
-      const variant = VARIANTS.find(v => v.id === option.value);
-      option.label = SGM_I18N.variantName(variant);
-    } else option.removeAttribute('label');
+    const variant = VARIANTS.find(v => v.id === option.value);
+    if (!variant) continue;
+    const name = SGM_I18N.variantName(variant);
+    const tier = SGM_I18N.tierName(variant.tier);
+    option.textContent = SGM_I18N.lang === 'zh' ? `${name}（${tier}·${variant.en}）` : `${name} (${tier})`;
+    if (mobileLayout.matches) option.label = name;
+    else option.removeAttribute('label');
   }
 }
 
@@ -1948,9 +1952,9 @@ function guestElementOf(id) {
 function guestDisplayName(id) {
   const move = guideMoves[id];
   if (!move) return '不选择';
-  const raw = (move.cn || move.en || '').replace(/\s*·\s*/g, '·');
-  const element = guestElementOf(id);
-  return element ? `${element}·${raw}` : raw;
+  const raw = SGM_I18N.moveName({id, ...move});
+  const element = SGM_I18N.elementName(guestElementOf(id));
+  return element ? `${element} · ${raw}` : raw;
 }
 function guestMoves() {
   return Object.entries(guideMoves)
@@ -2152,15 +2156,17 @@ function renderMoveLoadouts() {
         optgroup.label = SGM_I18N?.translateText ? SGM_I18N.translateText(typeLabel) : typeLabel;
         for (const item of list) {
           if (usedByOther.has(item.id) || (item.type === 'BB3' && bb3InOthers)) continue;
-          optgroup.append(new Option(item.cn, item.id));
+          const option = new Option(SGM_I18N.moveName(item), item.id);
+          option.dataset.i18nSkip = '';
+          optgroup.append(option);
         }
         if (optgroup.children.length) select.append(optgroup);
       }
       select.value = moveId || '';
-      select.title = move ? `${move.cn}${move.en ? ` · ${move.en}` : ''}（${moveSummary(move)}）` : '未选择';
+      select.title = move ? `${SGM_I18N.moveName({id:moveId, ...move})} · ${SGM_I18N.translateText(moveSummary(move))}` : '未选择';
     }
     const editTitle = $(`#edit-title-${def.k}`);
-    if (editTitle) editTitle.textContent = move ? `${def.label} · ${move.cn}` : def.label;
+    if (editTitle) editTitle.textContent = move ? `${def.label} · ${SGM_I18N.moveName({id:moveId, ...move})}` : def.label;
   }
 
   const guestRow = $('#move-g');
@@ -2178,7 +2184,11 @@ function renderMoveLoadouts() {
     if (guestSelect) {
       guestSelect.disabled = false;
       guestSelect.replaceChildren(new Option('不选择', ''));
-      for (const item of guestMoves()) guestSelect.append(new Option(guestDisplayName(item.id), item.id));
+      for (const item of guestMoves()) {
+        const option = new Option(guestDisplayName(item.id), item.id);
+        option.dataset.i18nSkip = '';
+        guestSelect.append(option);
+      }
       guestSelect.value = group.guest || '';
       guestSelect.title = guestMove ? guestDisplayName(group.guest) : '不选择';
     }
@@ -2263,7 +2273,7 @@ function renderComboEditor() {
   cat.addEventListener('change', () => { comboDraft.category = cat.value; });
   head.append(name, cat);
 
-  const charLabel = textElement('div', `角色技能 · ${curVariant.chCN}`, 'ce-label');
+  const charLabel = textElement('div', `角色技能 · ${SGM_I18N.charName(curVariant.ch)}`, 'ce-label');
   const charPalette = document.createElement('div');
   charPalette.className = 'ce-palette';
   for (const move of characterMoves(curVariant.ch)) {
@@ -2277,8 +2287,8 @@ function renderComboEditor() {
       img.loading = 'lazy';
       button.append(img);
     }
-    button.append(textElement('span', move.cn));
-    button.title = `${move.en || move.cn} · ${moveSummary(move)}`;
+    button.append(textElement('span', SGM_I18N.moveName(move)));
+    button.title = `${SGM_I18N.moveName(move)} · ${SGM_I18N.translateText(moveSummary(move))}`;
     button.addEventListener('click', () => {
       comboDraft.steps.push({ t: move.type === 'SM' ? 'sm' : 'bb', label: move.cn });
       refreshComboSeq();
@@ -2397,7 +2407,7 @@ function renderCombos() {
       copyButton.type = 'button';
       copyButton.addEventListener('click', () => {
         const route = combo.steps.map(step => step.note ? `${step.label}（${step.note}）` : step.label).join(' → ');
-        copy(`${curVariant.chCN} · ${combo.tag}\n${route}`, '连招文本', $('#comboStatus'));
+        copy(`${SGM_I18N.charName(curVariant.ch)} · ${combo.tag}\n${route}`, '连招文本', $('#comboStatus'));
       });
       tools.append(copyButton);
       top.append(head, tools);
@@ -2439,8 +2449,8 @@ function renderGuide() {
     comboDraft = null;
     renderComboEditor();
   }
-  $('#comboTitle').textContent = `${curVariant.cn} · 连招流程`;
-  $('#guideSubtitle').textContent = `${curVariant.chCN} · ${curVariant.en}`;
+  $('#comboTitle').textContent = `${SGM_I18N.variantName(curVariant)} · ${SGM_I18N.translateText('连招流程')}`;
+  $('#guideSubtitle').textContent = `${SGM_I18N.charName(curVariant.ch)} · ${SGM_I18N.variantName(curVariant)}`;
   guideCombos = [];
   const status = $('#guideStatus');
   if (guideStatus === 'loading') {

@@ -337,7 +337,7 @@
     const raw = isES() || isExtra() ? (window.SGM_I18N?.moveName(move) || move.en || move.cn || fallback)
       : isEN() ? (move.en || move.cn || fallback) : (move.cn || move.en || fallback);
     const parts = raw.split(/\s*·\s*/);
-    const title = parts.length > 1 ? parts[parts.length - 1] : raw;
+    const title = window.SGM_I18N?.guestTitle?.(move) || (parts.length > 1 ? parts[parts.length - 1] : raw);
     const m = typeof move.id === 'string' ? move.id.match(/_([adflnw])\d*$/i) : null;
     const elem = m ? (isES() || isExtra() ? (window.SGM_I18N?.elementName(m[1].toLowerCase()) || '')
       : isEN() ? (window.SGM_I18N?.elementName(m[1].toLowerCase()) || '') : GUEST_ELEMENT[m[1].toLowerCase()]) : '';

@@ -333,7 +333,7 @@
     "攻击": "Angriff",
     "生命": "LP",
     "血量": "Lebenspunkte",
-    "穿透": "Durchschlag",
+    "穿透": "Durchbohren",
     "防御": "Verteidigung",
     "暴伤": "Krit-Schaden",
     "暴击伤害": "Krit-Schaden",
@@ -843,7 +843,8 @@
     "猫抓热 (需距离右侧版边至少半屏)": "Kratzfieber (mindestens einen halben Bildschirm von der rechten Ecke entfernt)",
     "颤音（巨龙充能重击） [巨龙充能]": "Triller (schwerer Schlag mit Drachenladung) [Drachenladung]",
     "饿鬼饥饿条": "Hungerns Hungerleiste",
-    "瓶装危险品": "Gefährliche Phiole A"
+    "瓶装危险品": "Gefährliche Phiole A",
+    "筛选": "Filter"
   },
   "game": {
     "source": "Krazete/sgm · deutsche Spieltexte (de.json, variants.json, sms.json, bbs.json)",
@@ -1270,7 +1271,7 @@
       "ce_medici_muscle": "Medici-Muskeln",
       "ce_merry_go_rilla": "Affenzahn",
       "ce_pummel_horse": "Prügelpferd",
-      "ce_ultimate_showstopper": "Ultimativer Abgang ",
+      "ce_ultimate_showstopper": "Ultimativer Abgang",
       "do_bandwagon_rushdown": "Überrollt",
       "do_beast_of_gehenna": "Gehenna-Biest",
       "do_bogus_buzzard": "Falscher Vogel",
@@ -1301,10 +1302,10 @@
       "el_throne_of_isis": "Isis' Thron",
       "el_upper_khat": "Aufwärtskhat",
       "el_weight_of_anubis": "Anubis-Presse",
-      "fi_blowout": "Zum Anbeissen",
+      "fi_blowout": "Haaruption",
       "fi_born_with_it": "Angeboren",
       "fi_burst": "Explosion",
-      "fi_drill_tempered": "Bohrende Fragen",
+      "fi_drill_tempered": "Bin ganz Bohr",
       "fi_drillationship": "Bohrung",
       "fi_fenrir_drive": "Fenrir-Feger",
       "fi_french_twist": "Haarbanane",
@@ -1491,20 +1492,20 @@
       "va_vial_hazard_type_c": "Gefährliche Phiole C"
     },
     "elements": {
-      "a": "Wind",
+      "a": "Luft",
       "d": "Dunkelheit",
       "f": "Feuer",
       "l": "Licht",
       "n": "Neutral",
       "w": "Wasser",
-      "air": "Wind",
+      "air": "Luft",
       "water": "Wasser",
-      "wind": "Wind",
+      "wind": "Luft",
       "fire": "Feuer",
       "light": "Licht",
       "dark": "Dunkelheit",
       "neutral": "Neutral",
-      "风": "Wind",
+      "风": "Luft",
       "暗": "Dunkelheit",
       "火": "Feuer",
       "光": "Licht",
@@ -1516,7 +1517,69 @@
       "Silber",
       "Gold",
       "Diamant"
-    ]
+    ],
+    "guestTitles": {
+      "bdrain_gphantasm_a1": "Hirnsturm",
+      "bdrain_gphantasm_d1": "Hirnsturm",
+      "bdrain_gphantasm_f1": "Hirnsturm",
+      "bdrain_gphantasm_l1": "Hirnsturm",
+      "bdrain_gphantasm_w1": "Hirnsturm",
+      "bdrain_hdetach_a1": "Schädeltrauma",
+      "bdrain_hdetach_d1": "Schädeltrauma",
+      "bdrain_hdetach_f1": "Schädeltrauma",
+      "bdrain_hdetach_l1": "Schädeltrauma",
+      "bdrain_hdetach_w1": "Schädeltrauma",
+      "bdrain_msummon_a1": "Schützenhilfe",
+      "bdrain_msummon_d1": "Schützenhilfe",
+      "bdrain_msummon_f1": "Schützenhilfe",
+      "bdrain_msummon_l1": "Schützenhilfe",
+      "bdrain_msummon_w1": "Schützenhilfe",
+      "bdrain_psyjumble_a1": "Wirrhirn",
+      "bdrain_psyjumble_d1": "Wirrhirn",
+      "bdrain_psyjumble_f1": "Wirrhirn",
+      "bdrain_psyjumble_l1": "Wirrhirn",
+      "bdrain_psyjumble_w1": "Wirrhirn",
+      "min_coolkids_d1": "Passierte Kost",
+      "min_coolkids_f1": "Passierte Kost",
+      "min_coolkids_l1": "Passierte Kost",
+      "min_coolkids_n1": "Passierte Kost",
+      "min_coolkids_w1": "Passierte Kost",
+      "min_dimsum_d1": "Dimsum-Lieferung",
+      "min_dimsum_f1": "Dimsum-Lieferung",
+      "min_dimsum_l1": "Dimsum-Lieferung",
+      "min_dimsum_n1": "Dimsum-Lieferung",
+      "min_dimsum_w1": "Dimsum-Lieferung",
+      "min_jattack_d1": "HAPPS!",
+      "min_jattack_f1": "HAPPS!",
+      "min_jattack_l1": "HAPPS!",
+      "min_jattack_n1": "HAPPS!",
+      "min_jattack_w1": "HAPPS!",
+      "min_tgrab_d1": "Meine Krakenweite",
+      "min_tgrab_f1": "Meine Krakenweite",
+      "min_tgrab_l1": "Meine Krakenweite",
+      "min_tgrab_n1": "Meine Krakenweite",
+      "min_tgrab_w1": "Meine Krakenweite",
+      "rox_assemblyline_a1": "Crashkurs",
+      "rox_assemblyline_f1": "Crashkurs",
+      "rox_assemblyline_l1": "Crashkurs",
+      "rox_assemblyline_n1": "Crashkurs",
+      "rox_assemblyline_w1": "Crashkurs",
+      "rox_lunchbreak_a1": "Mittagssnack",
+      "rox_lunchbreak_f1": "Mittagssnack",
+      "rox_lunchbreak_l1": "Mittagssnack",
+      "rox_lunchbreak_n1": "Mittagssnack",
+      "rox_lunchbreak_w1": "Mittagssnack",
+      "rox_rivetgun_a1": "Nietenhagel",
+      "rox_rivetgun_f1": "Nietenhagel",
+      "rox_rivetgun_l1": "Nietenhagel",
+      "rox_rivetgun_n1": "Nietenhagel",
+      "rox_rivetgun_w1": "Nietenhagel",
+      "rox_wreckingball_a1": "Abrissbirne",
+      "rox_wreckingball_f1": "Abrissbirne",
+      "rox_wreckingball_l1": "Abrissbirne",
+      "rox_wreckingball_n1": "Abrissbirne",
+      "rox_wreckingball_w1": "Abrissbirne"
+    }
   },
   "modifiers": {
     "armor": {
@@ -1801,7 +1864,7 @@
     },
     "haste": {
       "name": "HAST",
-      "desc": "Erhöht die Aufladerate um 100 %. Entfernt beim Aktivieren VERLANGSAMUNG.",
+      "desc": "Erhöht die Aufladerate um 100 %. Entfernt beim Aktivieren BREMSE.",
       "notes": [
         "Hast hebt alle Stapel Verlangsamung auf."
       ],
@@ -2471,7 +2534,7 @@
       ]
     },
     "slow": {
-      "name": "VERLANGSAMUNG",
+      "name": "BREMSE",
       "desc": "Senkt die Aufladerate um 50 %. Entfernt HAST. Bis zu fünf Stapel.",
       "notes": [
         "Beim Aktivieren verschwindet Hast vollständig."
@@ -2605,12 +2668,12 @@
       "name": "Schwarzmalerin",
       "title": "Tag des Urteils",
       "character": "Eliza",
-      "element": "Wind",
+      "element": "Luft",
       "tier": "Diamant",
       "summary": "Wechsel und lange Kombos entscheiden diesen Kampf. Bleibt Eliza zu lange ohne Debuff, belegt sie den Gegner mit permanenten Effekten.",
       "abilities": [
         "TREFFER auf Eliza verursachen 4 % erhöhten Schaden pro aktuellem KOMBOTREFFER.",
-        "Wechselt der Gegner einen Feuer-, Licht- oder neutralen Kämpfer ein, erhält dieser 3 Stapel REGENERATION. Seine Angriffe sind für 10 Sekunden unblockbar und er belegt Eliza für 10 Sekunden mit RÜSTUNGSBRUCH. Wechselt er einen Wasser-, Dunkelheits- oder Windkämpfer ein, erhält Eliza RÜSTUNG und verursacht 3 Stapel BLUTUNG, jeweils für 15 Sekunden.",
+        "Wenn der Gegner mit einem Feuer-, Licht- oder neutralen Kämpfer ausgewechselt wird, erhält er 3 Stapel REGENERATION und hat UNAUFHALTSAME Angriffe für je 10 Sekunden. Er fügt Eliza 10 Sekunden lang RÜSTUNGSBRUCH zu. Wenn er mit einem Wasser-, Dunkelheit- oder Luft-Kämpfer ausgewechselt wird, erhält Eliza RÜSTUNG und verursacht 3 Stapel BLUTUNG für je 15 Sekunden.",
         "Alle 30 Sekunden, die Eliza gegen denselben Kämpfer kämpft, entfernt sie alle Debuffs und erhält UNVERWUNDBARKEIT und dauerhaft WUT. Erfolgreiche Treffer auf ELIZA, solange sie UNVERWUNDBARKEIT hat, fügen dem Angreifer Schaden in Höhe von 20 % der MAX. GESUNDHEIT zu. UNVERWUNDBARKEIT wird entfernt, wenn der Gegner AUSGEWECHSELT WIRD.",
         "Wenn Eliza einen Gegner ZU BODEN WIRFT, wird 6 Sekunden lang dauerhaft TODESURTEIL verursacht. TODESURTEIL wird entfernt, wenn Eliza von einem SPEZIALANGRIFF oder BLOCKBUSTER getroffen wird (gilt auch für geblockte TREFFER).",
         "Wenn Eliza 15 Sekunden lang keinen DEBUFF erleidet, belegt sie den Gegner mit 2 zufälligen dauerhaften DEBUFFS und umgeht alle Verhinderungseffekte."
@@ -2626,9 +2689,9 @@
       "abilities": [
         "BLOCKBUSTER des Gegners verursachen 200 % zusätzlichen Schaden an Marie.",
         "Wenn einer der Kämpfer einen BLOCKBUSTER-TREFFER landet, füge BLOCKBUSTER-SPERRE für 10 Sekunden zu und gewähre WUT für 10 Sekunden.",
-        "Wenn der Gegner eine SPEZIALBEWEGUNG einsetzt, erhält Marie permanente RÜSTUNG. Wenn Marie 3 oder mehr RÜSTUNGS-Stacks besitzt, belegt sie den Gegner 20 Sekunden lang mit HEX und erhält 100 % BLOCKBUSTER-ANZEIGE. RÜSTUNG wird am Ende des gegnerischen KOMBOS entfernt.",
+        "Wenn der Gegner eine SPEZIALBEWEGUNG einsetzt, erhält Marie permanente RÜSTUNG. Wenn Marie 3 oder mehr RÜSTUNGS-Stacks besitzt, belegt sie den Gegner 20 Sekunden lang mit FLUCH und erhält 100 % BLOCKBUSTER-ANZEIGE. RÜSTUNG wird am Ende des gegnerischen KOMBOS entfernt.",
         "Blockt der Gegner länger als 1 Sekunde, ohne einen Treffer zu blocken, erhält Marie UNAUFHALTSAM für 5 Sekunden.",
-        "Marie ist immun gegen UNHEIL. Nachdem sie einen BLOCKBUSTER eingesetzt hat, erhält sie für 15 Sekunden STANDHAFTIGKEIT. STANDHAFTIGKEIT wird entfernt, wenn sie von einem BLOCKBUSTER oder WURF getroffen wird."
+        "Marie ist immun gegen FLUCH. Nachdem sie einen BLOCKBUSTER eingesetzt hat, erhält sie für 15 Sekunden STANDHAFTIGKEIT. STANDHAFTIGKEIT wird entfernt, wenn sie von einem BLOCKBUSTER oder WURF getroffen wird."
       ]
     }
   },

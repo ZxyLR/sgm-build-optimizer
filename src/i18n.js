@@ -26,9 +26,9 @@
     pe: 'Peacock', pw: 'Painwheel', rf: 'Robo-Fortune', sq: 'Squigly', um: 'Umbrella', va: 'Valentine',
   };
   const ELEMENT_EN = {
-    a: 'Wind', d: 'Dark', f: 'Fire', l: 'Light', n: 'Neutral', w: 'Water',
-    air: 'Wind', water: 'Water', wind: 'Wind', fire: 'Fire', light: 'Light', dark: 'Dark', neutral: 'Neutral',
-    风: 'Wind', 暗: 'Dark', 火: 'Fire', 光: 'Light', 无: 'Neutral', 水: 'Water',
+    a: 'Air', d: 'Dark', f: 'Fire', l: 'Light', n: 'Neutral', w: 'Water',
+    air: 'Air', water: 'Water', wind: 'Air', fire: 'Fire', light: 'Light', dark: 'Dark', neutral: 'Neutral',
+    风: 'Air', 暗: 'Dark', 火: 'Fire', 光: 'Light', 无: 'Neutral', 水: 'Water',
   };
   const TIER_EN = ['Bronze', 'Silver', 'Gold', 'Diamond'];
   const TIER_ZH = ['铜', '银', '金', '钻'];
@@ -632,9 +632,14 @@
     }
     for (const [id, m] of Object.entries(allMoves)) add(m.cn, m.en, pack.game.moves?.[id]);
     const tokens = new Map([...Object.entries(pack.ui).filter(([key])=>key.length>1 && key.length<32 && !/[{}<]/.test(key)), ...names]);
-    const hanNames = [...tokens].filter(([key]) => key.length >= 2 && /\p{Script=Han}/u.test(key)).sort((a,b) => b[0].length-a[0].length);
-    const lexical = new RegExp(hanNames.map(([k])=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'gu');
-    return pack._names = { choices:names, moves:allMoves, lexical, tokens };
+    const localized = new Set([...Object.values(pack.ui),...names.values(),
+      ...Object.values(pack.game.guestTitles || {}),...Object.values(pack.game.elements || {}),...Object.values(pack.game.tiers || {})]
+      .filter(value => typeof value === 'string' && value.length > 0));
+    const hanNames = [...new Set([...tokens.keys(), ...localized])]
+      .filter(key => key.length >= 2 && /\p{Script=Han}/u.test(key) && (key.length <= 100 || tokens.has(key)))
+      .sort((a,b) => b.length-a.length);
+    const lexical = new RegExp(hanNames.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'gu');
+    return pack._names = { choices:names, localized, moves:allMoves, lexical, tokens };
   }
 
   function variantsList() {
@@ -659,6 +664,12 @@
     if (lang === 'en') return move.en || move.cn;
     if (lang === 'es') return ES_DATA?.moves?.[move.id] || move.en || move.cn;
     return move.cn;
+  }
+  function guestTitle(move) {
+    if (!move) return '';
+    return extra()?.game.guestTitles?.[move.id] ||
+      (lang === 'es' ? ES_DATA?.guestTitles?.[move.id] : '') ||
+      moveName(move).split(/\s*·\s*/u).at(-1);
   }
   function elementName(value) {
     if (lang === 'zh') return value;
@@ -878,8 +889,8 @@
   ].sort((a, b) => b[0].length - a[0].length);
 
   const ELEMENT_EN_TO_ES = {
-    Wind: 'Viento', Dark: 'Oscuridad', Fire: 'Fuego', Light: 'Luz', Neutral: 'Neutral', Water: 'Agua',
-    wind: 'Viento', dark: 'Oscuridad', fire: 'Fuego', light: 'Luz', neutral: 'Neutral', water: 'Agua',
+    Wind: 'Aire', Air: 'Aire', Dark: 'Oscuridad', Fire: 'Fuego', Light: 'Luz', Neutral: 'Neutral', Water: 'Agua',
+    wind: 'Aire', air: 'Aire', dark: 'Oscuridad', fire: 'Fuego', light: 'Luz', neutral: 'Neutral', water: 'Agua',
   };
 
   function translateEnglishPhrases(text) {
@@ -969,10 +980,11 @@
     if (target === 'es') return translateCoreES(core);
     const pack = extra(target);
     if (!pack) return core;
-    const {choices, lexical, tokens} = localizedNames(pack);
-    const part = item => pack.ui[item] || choices.get(item) ||
+    const {choices, localized, lexical, tokens} = localizedNames(pack);
+    if (localized.has(core)) return core;
+    const part = item => choices.get(item) || pack.ui[item] ||
       (item.trim() && item.length < core.length ? translateText(item,target) : item);
-    const direct = pack.ui[core] || choices.get(core);
+    const direct = choices.get(core) || pack.ui[core];
     if (direct) return direct;
     const variant = core.match(/^(.+?)（([铜银金钻])·(.+?)）$/u);
     if (variant) {
@@ -992,7 +1004,7 @@
     if (pattern) return pattern;
     let out = core.replace(/(^|·\s*)([风暗火光水无])(?=\s*·)/gu,
       (_, pre, e) => pre + (pack.game.elements?.[e] || e));
-    return out.replace(lexical, word => tokens.get(word));
+    return out.replace(lexical, word => localized.has(word) ? word : tokens.get(word) || word);
   }
 
   function translateText(value, target = lang) {
@@ -1256,7 +1268,7 @@
     get lang() { return lang; },
     CHAR_EN, ELEMENT_EN, TIER_EN, UI_EN, UI_ES, ES_DATA,
     nextLanguage,
-    charName, variantName, moveName, elementName, tierName, statName, t,
+    charName, variantName, moveName, guestTitle, elementName, tierName, statName, t,
     translateText, translateCore, translateAttr,
     registerVariants, registerMoves,
     localize: () => scheduleLocalize(document.body),

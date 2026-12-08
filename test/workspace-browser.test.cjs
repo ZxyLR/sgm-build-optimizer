@@ -351,6 +351,8 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       assert.equal(await page.locator('h1').innerText(), pack.ui['SGM 招式配点优化器']);
       assert.equal(await page.locator('html').getAttribute('lang'),id === 'pt-br' ? 'pt-BR' : id);
       assert.equal(await page.locator('.locale-select').first().locator('option').count(), 9);
+      assert.equal(await page.locator('.locale-select').first().locator('option[value="zh"]').textContent(), '简体中文');
+      assert.equal(await page.locator('#varSel option[value="unholy"]').getAttribute('label'),pack.game.variants.unholy);
       await page.locator('#calcBtn').click();
       await page.waitForFunction(() => document.querySelectorAll('#planBox .chip').length > 0,null,{timeout:30_000});
       assert.equal(await page.locator('#dmgDps').textContent(),'32,771');
@@ -390,6 +392,31 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       assert.equal(await page.locator('#pageTitle').textContent(),pack.raidUI.pageTitle);
       assert.deepEqual(errors,[]);
     });
+  });
+
+  await t.test('verified game names are rendered by fighter and guest move ID, not by a shared icon', async t => {
+    const page = await workspace(t);
+    const choose = async lang => {
+      await page.locator('.locale-select').first().selectOption(lang);
+      await page.waitForFunction(value => window.SGM_I18N.lang === value,lang);
+    };
+    await choose('ko');
+    await page.locator('#charSel').selectOption('fu');
+    await page.waitForFunction(() => document.querySelector('option[value="fu_drill_of_my_dreams"]')?.textContent === '꿈에 그렸던 드릴');
+    assert.equal(await page.locator('option[value="fu_twice_shy"]').first().textContent(),'두 번째는 망설임');
+    assert.equal(await page.locator('#move-g option[value="bdrain_gphantasm_a1"]').textContent(),'바람 · 블라스터 마스터 · 브레인스토밍');
+
+    await choose('de');
+    await page.locator('#charSel').selectOption('fi');
+    assert.equal(await page.locator('option[value="fi_blowout"]').first().textContent(),'Haaruption');
+    assert.equal(await page.locator('option[value="fi_drill_tempered"]').first().textContent(),'Bin ganz Bohr');
+    await choose('pt-br');
+    assert.equal(await page.locator('#charSel option[value="bd"]').textContent(),'Dália Negra');
+    await choose('ja');
+    await page.locator('#charSel').selectOption('do');
+    assert.match(await page.locator('#varSel option[value="xMorph"]').textContent(),/^生命線維/);
+    const guest = await page.evaluate(()=>window.SGM_I18N.guestTitle({id:'bdrain_gphantasm_a1'}));
+    assert.equal(guest,'ブレインボルト');
   });
 
   await t.test('corrupt local save data shows a recovery notice instead of breaking boot', async t => {

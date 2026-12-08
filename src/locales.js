@@ -80,6 +80,7 @@
     button.dataset.localePicker = 'true';
     const wrap = document.createElement('span');
     wrap.className = 'locale-picker';
+    wrap.dataset.i18nSkip = ''; // Native language names must not pass through the UI translator.
     button.before(wrap);
     wrap.append(button);
     const select = document.createElement('select');
