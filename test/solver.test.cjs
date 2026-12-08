@@ -394,6 +394,29 @@ test('attack mode allowOverflow: true falls back gracefully when points cannot c
   assert.ok(res.crPct >= 100 || res.piercePct >= 50, `expected at least one cap reached, got CR=${res.crPct} PIE=${res.piercePct}`);
 });
 
+test('no-crit branch defaults to zero crit target and fills leftover points into utility', () => {
+  const moves = Array.from({ length: 5 }, () => ({ pts: [5, 5, 4], locks: [null, null, null] }));
+  const base = {
+    ...attack, tree: true, noCritTree: true, crTarget: 0, allowOverflow: true,
+  };
+  const result = solve(moves, null, base);
+  assert.ok(result);
+  assert.equal(result.crPct, 5);
+  assert.equal(result.cdPct, 20);
+  const stats = result.plan.flat().map(([stat]) => stat);
+  assert.ok(!stats.includes(2), 'no crit damage rolls by default');
+  assert.ok(!stats.includes(3), 'no crit rate rolls by default');
+  assert.ok(stats.some(stat => stat >= 5 && stat <= 8), 'leftover points should go to utility');
+  assert.ok(result.accuracyPct > 0 || result.meterPct > 0, 'accuracy or meter should absorb spare points');
+  assert.ok(result.accuracyPct <= 50, `accuracy should stay capped, got ${result.accuracyPct}`);
+  assert.ok(result.meterPct <= 100, `meter should stay capped, got ${result.meterPct}`);
+
+  const forced = solve(moves, null, { ...base, crTarget: 100 });
+  assert.ok(forced);
+  assert.ok(forced.plan.flat().some(([stat]) => stat === 2 || stat === 3),
+    'an explicit crit target should still allow crit rolls');
+});
+
 test('attack mode can require special cooldown, accuracy and meter gain', () => {
   const moves = [
     { pts: [5, 5, 4], locks: [null, null, null] },

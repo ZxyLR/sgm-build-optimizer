@@ -105,6 +105,7 @@ function updateBase() {
   $('#noCritChk').classList.toggle('hidden', defense);
   $('#noCritChk').style.opacity = tree ? 1 : .35;
   $('#noCrit').disabled = !tree;
+  $('#noCritDefaultHint')?.classList.toggle('hidden', !noCrit || defense);
 }
 
 /* --- 招式输入 --- */
@@ -630,6 +631,34 @@ function syncAttackEffects() {
   $('#pierceTargetControls').hidden = $('#deadeye').checked;
 }
 
+// noCritAutoCr remembers that "不要暴击" was selected automatically when the
+// no-crit branch was ticked.  It is cleared as soon as the user picks a crit
+// target manually, so unchecking the branch does not overwrite an explicit choice.
+let noCritAutoCr = false;
+function applyCrMode(value, { auto = false } = {}) {
+  crMode = value;
+  document.querySelectorAll('#crSeg button').forEach(button => {
+    const on = button.dataset.v === value;
+    button.classList.toggle('on', on);
+    button.setAttribute('aria-pressed', String(on));
+  });
+  $('#crCustWrap').classList.toggle('hidden', value !== 'custom');
+  $('#crHint').textContent = value === 'full' ? '满 100%' : value === 'none' ? '不要（0%）' : '自定义';
+  if (!auto) noCritAutoCr = false;
+}
+function syncNoCritDefaults(changed = false) {
+  const checked = $('#noCrit').checked;
+  if (checked && crMode === 'full') {
+    applyCrMode('none', { auto: true });
+    noCritAutoCr = true;
+  } else if (!checked && noCritAutoCr) {
+    applyCrMode('full');
+    noCritAutoCr = false;
+  }
+  $('#noCritDefaultHint')?.classList.toggle('hidden', !checked);
+  if (changed) invalidateResult();
+}
+
 function selectObjective(value) {
   objective = value;
   const defense = value === 'defense';
@@ -647,11 +676,7 @@ bindSeg('#modeSeg', selectPlanMode);
 bindSeg('#planSource', selectPlanSource);
 selectPlanMode('fixed');
 bindSeg('#objectiveSeg', selectObjective);
-bindSeg('#crSeg', v => {
-  crMode = v;
-  $('#crCustWrap').classList.toggle('hidden', v !== 'custom');
-  $('#crHint').textContent = v === 'full' ? '满 100%' : v === 'none' ? '不要（0%）' : '自定义';
-});
+bindSeg('#crSeg', v => applyCrMode(v));
 bindSeg('#pieSeg', v => {
   pieMode = v;
   $('#pieCustWrap').classList.toggle('hidden', v !== 'custom');
@@ -1168,6 +1193,7 @@ function render(r, c) {
   $('#noteBox').textContent = [
     c.deadeye ? `死亡之眼 · 对手有效防御 ${fmt1(r.effectiveDef)}%` : `有效穿透 ${fmt1(r.effectivePierce)}%${r.piercePct > r.effectivePierce + .001 ? `（面板 ${fmt1(r.piercePct)}%）` : ''}`,
     `${c.precision ? '精准 · ' : ''}有效暴击率 ${fmt1(r.effectiveCR)}%`,
+    c.noCritTree && c.crTarget === 0 ? '无爆分支 · 暴击不作为目标，余点补功能词条' : '',
     c.deathMark ? '死亡标记 · 暴击伤害 ×1.5' : '',
     c.useEB ? `元素增益 ${fmt1(r.ebPct)}%（含基础 20%）${r.ebRawPct > r.ebPct + .001 ? `（面板 ${fmt1(r.ebRawPct)}%）` : ''}` : '',
     c.enrage ? `激怒伤害 ×${fmt1(1 + c.enrage * .2)}` : '',
@@ -2485,7 +2511,10 @@ SGM_I18N?.registerMoves(SAMPLE_MOVES);
 $('#charSel').addEventListener('change', e => buildVars(e.target.value));
 $('#varSel').addEventListener('change', onVariantChange);
 $('#tree').addEventListener('change', updateBase);
-$('#noCrit').addEventListener('change', updateBase);
+$('#noCrit').addEventListener('change', () => {
+  updateBase();
+  syncNoCritDefaults(true);
+});
 $('#calcBtn').addEventListener('click', run);
 $('#useAccuracy').addEventListener('change', syncAccuracy);
 $('#precision').addEventListener('change', syncAttackEffects);

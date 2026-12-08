@@ -49,6 +49,7 @@
     '攻 +50% · 暴击 20% · 暴伤 35%': '+50% ATK · 20% CR · 35% CD',
     '生命 +50% · 防御 +15%': '+50% HP · +15% DEF',
     '攻 +34% · 暴击 5% · 暴伤 20%': '+34% ATK · 5% CR · 20% CD',
+    '默认不追暴击；伤害目标满足后，多余点数优先补准度 / 充条 / 冷却等功能词条。': 'Crit is not targeted by default; after damage goals are met, spare points prioritize Accuracy / Meter Gain / Cooldown utility.',
     '已存方案': 'Saved Builds',
     '手填词条与点数，免计算直接导出配装卡。': 'Enter stats and points manually to export a card.',
     '重洗方式': 'Retake Cost',
@@ -644,8 +645,8 @@
       const tail = (m[3] || '').replace('· 超限', ' · Over limit').replace(/· 补入 (\d+) 招/, ' · +$1 moves');
       return `${m[1]} / 5 Moves · BB3 ${m[2]} / 1${tail}`;
     }
-    if ((m = core.match(/^有效穿透\s*([\d.]+)%\s*(?:（面板\s*([\d.]+)%）)?\s*·\s*有效暴击率\s*([\d.]+)%\s*·\s*(允许溢出（优先满值）|严格不溢出)$/))) {
-      return `Effective Piercing ${m[1]}%${m[2] ? ` (Panel ${m[2]}%)` : ''} · Effective Crit Rate ${m[3]}% · ${m[4] === '严格不溢出' ? 'Strict no overflow' : 'Allow overflow'}`;
+    if ((m = core.match(/^有效穿透\s*([\d.]+)%\s*(?:（面板\s*([\d.]+)%）)?\s*·\s*有效暴击率\s*([\d.]+)%(?:\s*·\s*无爆分支 · 暴击不作为目标，余点补功能词条)?\s*·\s*(允许溢出（优先满值）|严格不溢出)$/))) {
+      return `Effective Piercing ${m[1]}%${m[2] ? ` (Panel ${m[2]}%)` : ''} · Effective Crit Rate ${m[3]}%${core.includes('无爆分支 · 暴击不作为目标') ? ' · No Crit Branch · crit is not targeted; spare points fill utility' : ''} · ${m[4] === '严格不溢出' ? 'Strict no overflow' : 'Allow overflow'}`;
     }
     if ((m = core.match(/^BB3\s*(\d+)\s*\/\s*1(.*)$/))) return `BB3 ${m[1]} / 1${m[2] ? m[2].replace('· 超限', ' · Over limit') : ''}`;
     if ((m = core.match(/^补入\s*(\d+)\s*招$/))) return `+${m[1]} moves`;

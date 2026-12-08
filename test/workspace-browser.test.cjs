@@ -44,6 +44,22 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await page.locator('#move-m1 [aria-invalid="true"]').count(), 0);
   });
 
+  await t.test('no-crit branch defaults to no crit target and fills utility', async t => {
+    const page = await workspace(t);
+    await page.locator('#noCrit').check();
+    await page.waitForFunction(() => document.querySelector('#crSeg button[data-v="none"]')?.classList.contains('on'));
+    assert.equal(await page.locator('#crHint').textContent(), '不要（0%）');
+    await page.locator('#calcBtn').click();
+    await page.waitForFunction(() => document.querySelector('#planBox')?.children.length > 0, { timeout: 60_000 });
+    const stats = await page.locator('#planBox .chip').evaluateAll(els => els.map(el => el.textContent));
+    assert.ok(!stats.some(text => text.startsWith('暴击率')), 'no crit rate chips by default');
+    assert.ok(!stats.some(text => text.startsWith('暴伤')), 'no crit damage chips by default');
+    assert.ok(stats.some(text => text.startsWith('准度') || text.startsWith('充条率') || text.startsWith('特招冷却')),
+      'utility chips should absorb leftover points');
+    const note = await page.locator('#noteBox').textContent();
+    assert.match(note, /无爆分支/);
+  });
+
   await t.test('grip drag previews a gap and reorders equipped moves on drop', async t => {
     const page = await workspace(t);
     await page.locator('#movesBox').scrollIntoViewIfNeeded();

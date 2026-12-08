@@ -170,10 +170,14 @@ function createSolverEngine() {
       }
     }
     const smallPct = nonNeg && maxLinePct < 128;
-    const cap0 = utilityCaps ? utilityCaps[0] : Infinity;
-    const cap1 = utilityCaps ? utilityCaps[1] : Infinity;
-    const cap2 = utilityCaps ? utilityCaps[2] : Infinity;
-    const cap3 = utilityCaps ? utilityCaps[3] : Infinity;
+    // A zero utility requirement means "no requirement", not "force this
+    // stat to zero".  This distinction matters for no-crit builds, where the
+    // utility dimensions are active purely to absorb points left over after
+    // attack / piercing / element targets have been met.
+    const cap0 = utilityCaps && utilityCaps[0] > 0 ? utilityCaps[0] : Infinity;
+    const cap1 = utilityCaps && utilityCaps[1] > 0 ? utilityCaps[1] : Infinity;
+    const cap2 = utilityCaps && utilityCaps[2] > 0 ? utilityCaps[2] : Infinity;
+    const cap3 = utilityCaps && utilityCaps[3] > 0 ? utilityCaps[3] : Infinity;
 
     let localPool = pool;
     if (hasMetric) {
@@ -572,6 +576,14 @@ function createSolverEngine() {
     const active = defense ? [defMatters, critResMatters, true, resMatters, accMatters]
       : [true, ctx.pierceCap > 0, ctx.critCap > 0, critTarget > 0, !!opt.useEB,
           reqCooldownGear > 0, reqMeter > 0, reqAccuracy > 0, reqTagCooldownGear > 0];
+    // With the no-crit branch and the explicit "do not chase crit" target,
+    // the four utility stats should absorb spare rolls instead of letting the
+    // search spend them on crit rate / crit damage.  They are not hard
+    // requirements: damage still wins first, utility only fills the leftovers.
+    const noCritFill = !defense && !!opt.noCritTree && critTarget <= 0 && !opt.precision;
+    if (noCritFill) {
+      active[5] = active[6] = active[7] = active[8] = true;
+    }
     const valueOf = defense ? (a, p, d) => defenseFactor(a, p, d, guard)
       : (a, p, d, c, e) => damageFactor(a, p, d, c, e, ctx);
     const retake = opt.mode === 'retake';
@@ -586,6 +598,19 @@ function createSolverEngine() {
           const dim = defense ? GUARD_DIMENSIONS.indexOf(stat) : (stat === TAG_STAT ? 8 : stat < 8 ? stat : -1);
           return active[dim];
         });
+    if (noCritFill) {
+      // Prefer the "useful leftovers" named by the build rule: accuracy and
+      // meter gain first, then the two cooldown utilities.  Equal-damage
+      // configurations are generated in this order and the search keeps the
+      // first one it sees, so this is the default tie-break without turning
+      // the utility stats into hard requirements.
+      const utilityOrder = [7, 6, 5, 8];
+      pool.sort((a, b) => {
+        const ia = utilityOrder.indexOf(a), ib = utilityOrder.indexOf(b);
+        if (ia >= 0 || ib >= 0) return (ia >= 0 ? ia : 99) - (ib >= 0 ? ib : 99);
+        return 0;
+      });
+    }
     for (const stat of [5, 6]) {
       if (pool.length >= 3) break;
       pool.push(stat);
@@ -636,6 +661,18 @@ function createSolverEngine() {
     // Keep raw over-cap values for display, but never search allocations above
     // the point where they stop increasing damage.
     if (!defense && ctx.baseEB) upperLimits[4] = Math.max(0, ELEMENT_CAP - ctx.baseEB);
+    if (noCritFill && !retake) {
+      // Utility fillers are useful only up to their in-game caps.  Without
+      // these bounds a no-crit plan would happily overfill accuracy and turn
+      // the "spare points" rule into visible overflow.
+      // A user-specified utility requirement may be exactly at the cap (or
+      // slightly above the highest reachable 3-point total).  Only apply the
+      // automatic cap to dimensions that have no explicit requirement.
+      if (reqCooldownGear === 0) upperLimits[5] = Math.min(upperLimits[5], Math.max(0, 100 - cooldownFromTree));
+      if (reqMeter === 0) upperLimits[6] = Math.min(upperLimits[6], 100);
+      if (reqAccuracy === 0) upperLimits[7] = Math.min(upperLimits[7], 50);
+      if (reqTagCooldownGear === 0) upperLimits[8] = Math.min(upperLimits[8], Math.max(0, 100 - tagCooldownFromTree));
+    }
     const critResNeed = preferFull && critResMatters ? Math.min(100, guard.enemyCR) : 0;
     const requirements = defense
       ? [defNeed, critResNeed, 0, resNeed, accNeed, 0, 0, 0, 0]
@@ -946,6 +983,7 @@ function createSolverEngine() {
       const [needDef, needP, , needCR, needAcc] = need;
       const [needQ, needM, needR, needT] = [need[5] || 0, need[6] || 0, need[7] || 0, need[8] || 0];
       const [limA, limP, , limCR, limE] = limits;
+      const limQ = limits[5], limM = limits[6], limR = limits[7], limT = limits[8];
       let best = meets(seedPlan, need, limits) && seedPlan.cost <= maxCost
         ? { ...seedPlan, waste: pierceWaste(seedPlan.totals[1]) } : null;
       const aCap = limA < Infinity ? Math.min(maxA, Math.max(aKeyCap, Math.ceil(limA))) : aKeyCap;
@@ -996,7 +1034,8 @@ function createSolverEngine() {
       function visit(i, a, p, d, c, e, q, m, r, tag, usedCost) {
         const minCost = usedCost + suffixMinCost[i];
         if (minCost > maxCost) return;
-        if (a > limA || p > limP || c > limCR || e > limE) return;
+        if (a > limA || p > limP || c > limCR || e > limE ||
+            q > limQ || m > limM || r > limR || tag > limT) return;
 
         if (i === count) {
           if (p < needP || c < needCR || a < needDef || e < needAcc ||
@@ -1038,7 +1077,8 @@ function createSolverEngine() {
             if (fp < needP || fc < needCR || fa < needDef || fe < needAcc) continue;
             if (fa > limA || fp > limP || fc > limCR || fe > limE) continue;
             const fq = q + tq[gi], fm = m + tm[gi], fr = r + tr[gi], ft = tag + ttag[gi];
-            if (fq < needQ || fm < needM || fr < needR || ft < needT) continue;
+            if (fq < needQ || fm < needM || fr < needR || ft < needT ||
+                fq > limQ || fm > limM || fr > limR || ft > limT) continue;
             const fd = d + td[gi];
             const value = valueOf(fa, fp, fd, fc, fe);
             const totalCost = usedCost + cCost;
@@ -1081,6 +1121,7 @@ function createSolverEngine() {
       const [needDef, needP, , needCR, needAcc] = need;
       const [needQ, needM, needR, needT] = [need[5] || 0, need[6] || 0, need[7] || 0, need[8] || 0];
       const [limA, limP, , limCR, limE] = limits;
+      const limQ = limits[5], limM = limits[6], limR = limits[7], limT = limits[8];
       const bestAt = Array(maxBudget + 1).fill(null);
       for (let k = 0; k <= maxBudget; k++) {
         const s = seedsByBudget[k];
@@ -1124,7 +1165,8 @@ function createSolverEngine() {
       function visitM(i, a, p, d, c, e, q, m, r, tag, usedCost) {
         const minCost = usedCost + suffixMinCost[i];
         if (minCost > maxBudget) return;
-        if (a > limA || p > limP || c > limCR || e > limE) return;
+        if (a > limA || p > limP || c > limCR || e > limE ||
+            q > limQ || m > limM || r > limR || tag > limT) return;
 
         if (i === count) {
           if (p < needP || c < needCR || a < needDef || e < needAcc ||
@@ -1186,7 +1228,8 @@ function createSolverEngine() {
             if (fp < needP || fc < needCR || fa < needDef || fe < needAcc) continue;
             if (fa > limA || fp > limP || fc > limCR || fe > limE) continue;
             const fq = q + tq[gi], fm = m + tm[gi], fr = r + tr[gi], ft = tag + ttag[gi];
-            if (fq < needQ || fm < needM || fr < needR || ft < needT) continue;
+            if (fq < needQ || fm < needM || fr < needR || ft < needT ||
+                fq > limQ || fm > limM || fr > limR || ft > limT) continue;
             const fd = d + td[gi];
             const totalCost = usedCost + cCost;
             const value = valueOf(fa, fp, fd, fc, fe);
