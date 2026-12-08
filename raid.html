@@ -10,8 +10,8 @@
 <title>Raid Boss 图鉴 · SGM 团队副本首领</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L16 20.8l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z' fill='%23111113'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./tokens.css?v=20261208-v66">
-<link rel="stylesheet" href="./styles.css?v=20261208-v66">
+<link rel="stylesheet" href="./tokens.css?v=20261208-v67">
+<link rel="stylesheet" href="./styles.css?v=20261208-v67">
 <style>
   :root{
     --raid:#b45309; --raid-strong:#92400e; --raid-soft:#fff7ed; --raid-line:#f1d5b5;
@@ -271,7 +271,7 @@
   input,select{caret-color:var(--n-tint)}
   @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
-<link rel="stylesheet" href="./navigation.css?v=20261208-v66">
+<link rel="stylesheet" href="./navigation.css?v=20261208-v67">
 </head>
 <body class="mobile-screen raid-page notranslate" translate="no">
 <div class="wrap" id="top">
@@ -325,18 +325,18 @@
   </div>
 </div>
 
-<script src="./src/site-nav.js?v=20261208-v66"></script>
+<script src="./src/locales.js?v=20261208-v67"></script>
+<script src="./src/site-nav.js?v=20261208-v67"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 
-const params = new URLSearchParams(location.search);
-const savedLang = (() => { try { return localStorage.getItem('sgm_lang'); } catch { return null; } })();
-const initialLang = params.get('lang') || savedLang;
-let LANG = ['zh', 'en', 'es'].includes(initialLang) ? initialLang : 'zh';
-let EN = LANG === 'en';
-let ES = LANG === 'es';
-try { if (['zh', 'en', 'es'].includes(initialLang)) localStorage.setItem('sgm_lang', initialLang); } catch {}
-document.documentElement.lang = ES ? 'es' : EN ? 'en' : 'zh-CN';
+const Locale = window.SGM_LOCALES;
+const initialLang = Locale.initial();
+let LANG = Locale.base.has(initialLang) ? initialLang : 'zh';
+let languageSequence = 0;
+if (Locale.base.has(initialLang)) Locale.persist(initialLang);
+const activePack = () => Locale.get(LANG);
+document.documentElement.lang = Locale.langTag(LANG);
 
 const STR = {
   zh: {
@@ -449,19 +449,16 @@ const mobileRaid = matchMedia('(max-width: 768px), (max-width: 950px) and (max-h
 let theme = 'light';
 try { theme = localStorage.getItem('sgm_theme') || 'light'; } catch {}
 
-function L(zh, en, es) { return LANG === 'es' ? es : LANG === 'en' ? en : zh; }
-function T() { return STR[LANG] || STR.zh; }
-function field(obj) { return obj?.[LANG] || obj?.en || obj?.zh || ''; }
-function nextLang() { return LANG === 'zh' ? 'en' : LANG === 'en' ? 'es' : 'zh'; }
-function langButtonLabel() { return LANG === 'zh' ? 'EN' : LANG === 'en' ? 'ES' : '中文'; }
-function langButtonAria() {
-  const next = nextLang();
-  return L(
-    next === 'en' ? '切换到英文' : '切换到西班牙语',
-    next === 'es' ? 'Switch to Spanish' : 'Switch to Chinese',
-    next === 'zh' ? 'Cambiar a chino' : 'Cambiar a español'
-  );
+function L(zh, en, es) {
+  return activePack() ? Locale.translate(activePack(), zh) || en : LANG === 'es' ? es : LANG === 'en' ? en : zh;
 }
+function T() {
+  const copy = activePack()?.raidUI;
+  return copy ? {...STR.en, ...copy,
+    update: (v,d) => Locale.fill(copy.update, {v,d}),
+    order: n => Locale.fill(copy.order,{n})} : STR[LANG] || STR.zh;
+}
+function field(value, localized) { return localized ?? value?.[LANG] ?? value?.en ?? value?.zh ?? ''; }
 
 function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
@@ -482,14 +479,11 @@ function applyTheme(next) {
 
 function renderChrome() {
   const t = T();
-  document.documentElement.lang = ES ? 'es' : EN ? 'en' : 'zh-CN';
+  document.documentElement.lang = Locale.langTag(LANG);
   document.title = t.title;
   $('#pageTitle').textContent = t.pageTitle;
   $('#pageSub').textContent = t.pageSub;
   $('#repoLink').setAttribute('aria-label', t.repoAria);
-  $('#langBtn').setAttribute('aria-label', langButtonAria());
-  $('#langBtn').setAttribute('title', langButtonAria());
-  $('#langLabel').textContent = langButtonLabel();
   $('#heroKicker').innerHTML = `<span class="pulse"></span>${esc(t.kicker)}`;
   $('#heroTitle').textContent = t.heroTitle;
   $('#metricBosses').textContent = t.metricBosses;
@@ -512,26 +506,27 @@ function renderJump() {
     <button type="button" class="jump-btn" data-jump="${esc(b.id)}" title="${esc(t.order(b.order))}">
       <span class="n">${String(b.order).padStart(2, '0')}</span>
       <img class="e" src="${ELEM_META[b.element.key].icon}" alt="" width="12" height="12">
-      <span>${esc(field(b.name))}</span>
+      <span>${esc(field(b.name, activePack()?.raidBosses?.[b.id]?.name))}</span>
     </button>`).join('');
 }
 
 function bossCard(b) {
   const t = T();
-  const primary = field(b.name);
+  const copy = activePack()?.raidBosses?.[b.id];
+  const primary = field(b.name, copy?.name);
   const secondary = LANG === 'zh' ? b.name.en : '';
-  const title = field(b.title);
+  const title = field(b.title, copy?.title);
   const titleSecondary = LANG === 'zh' ? b.title.en : '';
-  const character = field(b.character);
+  const character = field(b.character, copy?.character);
   const characterSecondary = LANG === 'zh' ? b.character.en : '';
-  const element = field(b.element);
+  const element = field(b.element, copy?.element);
   const elementSecondary = LANG === 'zh' ? ` · ${b.element.en}` : '';
-  const abilities = b.abilities[LANG] || b.abilities.en || b.abilities.zh || [];
+  const abilities = copy?.abilities || b.abilities[LANG] || b.abilities.en || b.abilities.zh || [];
   const icon = ELEM_META[b.element.key].icon;
   return `<article class="boss elem-${esc(b.element.key)}" id="boss-${esc(b.id)}" aria-labelledby="boss-name-${esc(b.id)}">
     <div class="boss-visual" data-no="${String(b.order).padStart(2, '0')}">
       <span class="element-badge"><img src="${icon}" alt="" width="15" height="15">${esc(element)}${esc(elementSecondary)}</span>
-      <img class="boss-portrait" src="${esc(b.portrait)}" alt="${esc(primary)} ${esc(t.raid)} portrait" width="192" height="300" loading="lazy">
+      <img class="boss-portrait" src="${esc(b.portrait)}" alt="${esc(L(`${primary}头像`, `${primary} portrait`, `Retrato de ${primary}`))}" width="192" height="300" loading="lazy">
       <div class="boss-visual-meta"><span>${esc(t.raid)}</span><span>${esc(t.tier)}</span></div>
     </div>
     <div class="boss-body">
@@ -541,10 +536,10 @@ function bossCard(b) {
       </div>
       <h2 class="boss-name" id="boss-name-${esc(b.id)}">${esc(primary)}${secondary ? `<span class="latin">${esc(secondary)}</span>` : ''}</h2>
       <p class="boss-base">${esc(character)}${characterSecondary ? `<span class="latin">${esc(characterSecondary)}</span>` : ''}</p>
-      <p class="boss-summary">${esc(field(b.summary))}</p>
+      <p class="boss-summary">${esc(field(b.summary, copy?.summary))}</p>
       <div class="boss-stats" aria-label="${esc(t.statLabel)}">
         <div class="boss-stat"><span>${esc(t.atk)}</span><b>${b.atk}</b></div>
-        <div class="boss-stat"><span>${esc(t.hp)}</span><b>${b.hp.toLocaleString('en-US')}</b></div>
+        <div class="boss-stat"><span>${esc(t.hp)}</span><b>${b.hp.toLocaleString(Locale.langTag(LANG))}</b></div>
       </div>
       <section class="ability-panel" aria-label="${esc(t.abilityLabel)}">
         <div class="ability-kicker">${esc(t.abilityLabel)}</div>
@@ -582,19 +577,17 @@ function renderAll() {
   renderBoard();
 }
 
-$('#langBtn').addEventListener('click', () => {
-  LANG = nextLang();
-  EN = LANG === 'en';
-  ES = LANG === 'es';
-  try { localStorage.setItem('sgm_lang', LANG); } catch {}
-  try {
-    const url = new URL(location.href);
-    if (LANG === 'zh') url.searchParams.delete('lang');
-    else url.searchParams.set('lang', LANG);
-    history.replaceState(null, '', url.href);
-  } catch {}
+async function setLanguage(next) {
+  const seq = ++languageSequence;
+  await Locale.load(next);
+  if (seq !== languageSequence) return;
+  LANG = next;
+  Locale.persist(next);
   renderAll();
-});
+  window.dispatchEvent(new CustomEvent('sgm:langchange', {detail:{lang:LANG}}));
+}
+Locale.bindPicker($('#langBtn'), setLanguage, () => LANG);
+if (!Locale.base.has(initialLang)) setLanguage(initialLang).catch(() => {});
 
 $('#themeBtn').addEventListener('click', () => {
   applyTheme(theme === 'dark' ? 'light' : 'dark');

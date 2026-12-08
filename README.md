@@ -35,3 +35,9 @@ https://zxylr.github.io/sgm-build-optimizer/
 首次打开会显示配点说明；关闭后不再自动弹出，可点标题旁的「?」再次查看。
 
 默认点数：普通技能 5/5/4，支援嘉宾 8/6/5。所有角色首次打开技能搭配时会自动补齐 5 个技能位与元素匹配的支援嘉宾；既有自定义技能位不会被覆盖。
+
+## 界面语言 / Languages
+
+支持简体中文、English、Español、日本語、한국어、Français、Deutsch、Русский、Português (Brasil)。顶部语言选择会保存在本机；也可以用 `?lang=ja`、`?lang=ko`、`?lang=fr`、`?lang=de`、`?lang=ru` 或 `?lang=pt-br` 直接打开任一页面。语言包按需从本站下载，不依赖第三方翻译服务。切换语言不会改写本地保存的搭配、连招或水印。
+
+`data/locales/<id>.json` 包含工具文案、游戏名词、状态和首领档案。游戏名词对照 [Krazete/sgm](https://github.com/Krazete/sgm) 镜像的游戏内本地化；工具界面、攻略注释和自有说明为社区本地化，不是游戏官方文本。数值和求解器共用原有数据。语言键含 `{1}`、`{2}` 等时保留占位符，可按目标语序移动。运行 `npm run test:ci` 校验词典键、内容条数和浏览器流程。

@@ -9,7 +9,7 @@
   const SPECIAL_ICON_SIZE = 134;
   const GUEST_ICON_SIZE = 172;
   const PORTRAIT_ZOOM = 1.12;
-  const FONT = '"Noto Sans SC","Noto Sans CJK SC","PingFang SC","Microsoft YaHei","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif';
+  const FONT = '"Noto Sans JP","Noto Sans KR","Noto Sans CJK JP","Noto Sans CJK KR","Noto Sans SC","Noto Sans CJK SC","PingFang SC","Microsoft YaHei","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif';
   const DEFAULT_WATERMARK_EN = 'SGM Build Optimizer · zxylr.github.io';
   const DEFAULT_WATERMARK_ZH = 'SGM 招式配点优化器 · zxylr.github.io';
   const DEFAULT_WATERMARK_ES = 'Optimizador de builds de SGM · zxylr.github.io';
@@ -181,17 +181,25 @@
   const iconBoundsCache = new WeakMap();
   const isEN = () => window.SGM_I18N?.lang === 'en';
   const isES = () => window.SGM_I18N?.lang === 'es';
-  const isLatin = () => isEN() || isES();
+  const isExtra = () => !!window.SGM_LOCALES?.get(window.SGM_I18N?.lang);
+  const isIntl = () => isEN() || isES() || isExtra();
+  const isLatin = () => isIntl() && !['ja','ko'].includes(window.SGM_I18N?.lang);
   const CARD_ES_TEXT = {
     '词条增益总览': 'BONIFICACIONES',
     '暂无头像': 'Sin retrato',
     '未选嘉宾': 'Sin invitado',
   };
   const tr = (zh, en) => {
+    if (isExtra()) return window.SGM_I18N.t(zh,en);
     if (isES()) return CARD_ES_TEXT[zh] || window.SGM_I18N?.translateText(zh) || en;
     return isEN() ? en : zh;
   };
-  const fmt = new Intl.NumberFormat(isES() ? 'es-ES' : isEN() ? 'en-US' : 'zh-CN', { maximumFractionDigits: 1 });
+  const formats = new Map();
+  const fmt = {format(value) {
+    const key = window.SGM_LOCALES?.langTag(window.SGM_I18N?.lang) || (isES() ? 'es-ES' : isEN() ? 'en-US' : 'zh-CN');
+    if (!formats.has(key)) formats.set(key, new Intl.NumberFormat(key, {maximumFractionDigits:1}));
+    return formats.get(key).format(value);
+  }};
   const percent = value => value == null ? '—' : `${fmt.format(value)}%`;
   const signedPercent = value => {
     if (value == null) return '—';
@@ -258,10 +266,15 @@
     '生命%': 'HP%', '生命': 'HP', 'Debuff 抗性': 'Debuff Res', '暴击抗性': 'Crit Res',
     '暴伤': 'Crit DMG', '攻击%': 'ATK%', '元素增益值': 'Elem Bonus', '特别招式冷却时间': 'Sp. CD', '换人冷却': 'Tag CD',
   };
-  const statLabel = label => isES() ? (CARD_STAT_ES[label] || window.SGM_I18N?.statName(label) || label)
+  const statLabel = label => isExtra() ? window.SGM_I18N.statName(label) : isES() ? (CARD_STAT_ES[label] || window.SGM_I18N?.statName(label) || label)
     : isEN() ? (CARD_STAT_EN[label] || label) : label;
   const hudMeta = label => {
     const base = HUD_META[label] || { full: label, short: label, color: '#60a5fa' };
+    if (isExtra()) {
+      const full = statLabel(label);
+      const short = window.SGM_LOCALES.get(window.SGM_I18N.lang)?.cardShort?.[label] || full;
+      return {...base, full, short};
+    }
     const en = isES() ? HUD_ES[label] : HUD_EN[label];
     return (isEN() || isES()) && en ? { ...base, ...en } : base;
   };
@@ -321,12 +334,12 @@
   }
   function guestLabel(move, fallback) {
     if (!move) return fallback;
-    const raw = isES() ? (window.SGM_I18N?.moveName(move) || move.en || move.cn || fallback)
+    const raw = isES() || isExtra() ? (window.SGM_I18N?.moveName(move) || move.en || move.cn || fallback)
       : isEN() ? (move.en || move.cn || fallback) : (move.cn || move.en || fallback);
     const parts = raw.split(/\s*·\s*/);
     const title = parts.length > 1 ? parts[parts.length - 1] : raw;
     const m = typeof move.id === 'string' ? move.id.match(/_([adflnw])\d*$/i) : null;
-    const elem = m ? (isES() ? (window.SGM_I18N?.elementName(m[1].toLowerCase()) || '')
+    const elem = m ? (isES() || isExtra() ? (window.SGM_I18N?.elementName(m[1].toLowerCase()) || '')
       : isEN() ? (window.SGM_I18N?.elementName(m[1].toLowerCase()) || '') : GUEST_ELEMENT[m[1].toLowerCase()]) : '';
     return elem ? `${elem} · ${title}` : title;
   }
@@ -1224,10 +1237,10 @@
 
   function drawProfile(ctx, variant, theme, kit, elemIcon) {
     const left = 408;
-    const charLabel = (isEN() || isES()) ? (window.SGM_I18N?.charName(variant.ch) || variant.chCN) : variant.chCN;
-    const title = isES() ? (window.SGM_I18N?.variantName(variant) || variant.en || variant.cn)
+    const charLabel = isIntl() ? (window.SGM_I18N?.charName(variant.ch) || variant.chCN) : variant.chCN;
+    const title = isES() || isExtra() ? (window.SGM_I18N?.variantName(variant) || variant.en || variant.cn)
       : isEN() ? (variant.en || variant.cn) : variant.cn;
-    const subTitle = isES() ? '' : isEN()
+    const subTitle = isES() || isExtra() ? '' : isEN()
       ? (variant.cn || '').trim()
       : (variant.en || '').trim().toUpperCase();
 
@@ -1268,7 +1281,7 @@
     ctx.fillRect(left + 12, 838.8, 194, 2.4);
     ctx.restore();
 
-    const tierLabels = isES() ? ['Bronce', 'Plata', 'Oro', 'Diamante'] : isEN() ? ['Bronze', 'Silver', 'Gold', 'Diamond'] : ['原铜', '原银', '原金', '自然钻'];
+    const tierLabels = isExtra() ? [0,1,2,3].map(window.SGM_I18N.tierName) : isES() ? ['Bronce', 'Plata', 'Oro', 'Diamante'] : isEN() ? ['Bronze', 'Silver', 'Gold', 'Diamond'] : ['原铜', '原银', '原金', '自然钻'];
     const tiers = tierLabels.map((label, i) => [
       { label, ink: '#f2c191', edge: 'rgba(224,158,102,.65)', bg: '#2b1c15', bg2: '#1b110d' },
       { label, ink: '#e2ebf7', edge: 'rgba(196,214,238,.62)', bg: '#222d40', bg2: '#141b28' },
@@ -1647,7 +1660,7 @@
     rows.forEach(({ label, value, points }, i) => {
       const y = boxY + 20 + i * 28;
       if (i > 0) line(ctx, left + 10, boxY + 6 + i * 28, right - 10, boxY + 6 + i * 28, 'rgba(221,186,127,0.11)', 0.8);
-      const shown = isES() ? (CARD_STAT_ES[label] || window.SGM_I18N?.statName(label) || label)
+      const shown = isExtra() ? hudMeta(label).short : isES() ? (CARD_STAT_ES[label] || window.SGM_I18N?.statName(label) || label)
         : isEN() ? (ALLOC_EN[label] || CARD_STAT_EN[label] || label) : (ALLOC_LABEL[label] || label);
       const lblMax = isLatin() ? 78 : 76;
       const lblSize = fitTextSize(ctx, shown, isLatin() ? 16 : 19, lblMax, 650, 12.5);
@@ -1746,7 +1759,7 @@
       if (opening) {
         drawMoveIcon(ctx, move.icon, opening.x, opening.y, opening.width, opening.kind, opening.bottom);
         name = guest ? guestLabel(move, emptyName)
-          : isES() ? (window.SGM_I18N?.moveName(move) || move.en || move.cn || emptyName)
+          : isES() || isExtra() ? (window.SGM_I18N?.moveName(move) || move.en || move.cn || emptyName)
           : tr(move.cn || move.en || emptyName, move.en || move.cn || emptyName);
       }
       drawMoveName(ctx, name, centers[index], 1312);
@@ -2012,7 +2025,7 @@
   }
 
   function normalizeWatermark(raw) {
-    const fallback = isES() ? DEFAULT_WATERMARK_ES : isEN() ? DEFAULT_WATERMARK_EN : DEFAULT_WATERMARK_ZH;
+    const fallback = isExtra() ? tr(DEFAULT_WATERMARK_ZH, DEFAULT_WATERMARK_EN) : isES() ? DEFAULT_WATERMARK_ES : isEN() ? DEFAULT_WATERMARK_EN : DEFAULT_WATERMARK_ZH;
     if (typeof raw !== 'string') return fallback;
     const clean = raw.replace(/[\r\n\t]+/g, ' ').trim();
     if (!clean || clean === DEFAULT_WATERMARK_EN || clean === DEFAULT_WATERMARK_ZH || clean === DEFAULT_WATERMARK_ES) return fallback;

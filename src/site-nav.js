@@ -23,19 +23,22 @@
     const language = document.documentElement.lang;
     const en = language === 'en';
     const es = language === 'es';
-    nav.setAttribute('aria-label', es ? 'Navegación principal' : en ? 'Main navigation' : '主导航');
+    const resolver = window.SGM_LOCALES;
+    const id = resolver?.normalize(language);
+    const pack = resolver?.get(id);
+    const translate = (key, fallback) => pack?.ui?.[key] || fallback;
+    nav.setAttribute('aria-label', translate('主导航', es ? 'Navegación principal' : en || pack ? 'Main navigation' : '主导航'));
     routes.forEach(([page, target, shortZh, fullZh, shortEn, fullEn, shortEs, fullEs], index) => {
       const link = links[index];
       const url = new URL(target, location.href);
-      if (es) {
-        url.searchParams.set('lang', 'es');
-      } else if (en) {
-        url.searchParams.set('lang', 'en');
-      }
+      if (id && id !== 'zh') url.searchParams.set('lang', id);
+      else if (es || en) url.searchParams.set('lang', language);
       link.href = url.href;
-      link.querySelector('.nav-short').textContent = es ? shortEs : en ? shortEn : shortZh;
-      link.querySelector('.nav-full').textContent = es ? fullEs : en ? fullEn : fullZh;
-      link.setAttribute('aria-label', es ? fullEs : en ? fullEn : fullZh);
+      const short = translate(shortZh, es ? shortEs : en || pack ? shortEn : shortZh);
+      const full = translate(fullZh, es ? fullEs : en || pack ? fullEn : fullZh);
+      link.querySelector('.nav-short').textContent = short;
+      link.querySelector('.nav-full').textContent = full;
+      link.setAttribute('aria-label', full);
       if (page === nav.dataset.page) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });

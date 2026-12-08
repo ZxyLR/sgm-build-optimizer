@@ -365,8 +365,10 @@ function bindMoveSlotDrag(box) {
   }
 
   function positionLabel(index) {
+    const label = `第 ${index + 1} 位`;
     if (window.SGM_I18N?.lang === 'es') return `Ranura ${index + 1}`;
-    return window.SGM_I18N?.lang === 'en' ? `Slot ${index + 1}` : `第 ${index + 1} 位`;
+    if (window.SGM_I18N?.lang === 'en') return `Slot ${index + 1}`;
+    return window.SGM_I18N?.translateText(label) || label;
   }
 
   function finishDrag(commit) {
@@ -1476,9 +1478,6 @@ $('#themeBtn').addEventListener('click', () => {
 });
 systemTheme.addEventListener('change', applyTheme);
 applyTheme();
-$('#langBtn')?.addEventListener('click', () => {
-  SGM_I18N?.setLanguage(SGM_I18N?.nextLanguage(SGM_I18N?.lang));
-});
 
 /* --- 快捷搜索 --- */
 const CHAR_EN = {
@@ -1534,6 +1533,9 @@ function renderSearch() {
     return;
   }
   const matches = variantSearch.flatMap(({ v, names, words }) => {
+    const localized = [SGM_I18N.charName(v.ch), SGM_I18N.variantName(v)];
+    names = [...names, ...localized.map(normalizeSearch)];
+    words = [...words, ...localized.flatMap(name => name.split(/[\p{P}\s]+/u)).map(normalizeSearch)];
     if (names.includes(query)) return [{ v, rank: 0 }];
     if (words.includes(query)) return [{ v, rank: 1 }];
     if (names.some(name => name.startsWith(query))) return [{ v, rank: 2 }];
@@ -1803,13 +1805,6 @@ function setupIntroGuide() {
   const markSeen = () => {
     try { localStorage.setItem(seenKey, '1'); } catch {}
   };
-
-  const langButton = $('#introLangBtn');
-  if (langButton) {
-    langButton.addEventListener('click', () => {
-      SGM_I18N?.setLanguage(SGM_I18N?.nextLanguage(SGM_I18N?.lang));
-    });
-  }
 
   const open = () => {
     blurActiveField();
@@ -2087,7 +2082,7 @@ function renderMoveLoadouts() {
   rename.type = 'button';
   rename.style.marginLeft = 'auto';
   rename.addEventListener('click', () => {
-    const name = prompt('搭配名称', group.name || `搭配 ${state.active + 1}`);
+    const name = prompt(SGM_I18N.translateText('搭配名称'), group.name || `搭配 ${state.active + 1}`);
     if (name === null) return;
     group.name = name.trim() || group.name;
     saveLoadouts();
@@ -2099,7 +2094,7 @@ function renderMoveLoadouts() {
     del.type = 'button';
     del.style.marginLeft = '0';
     del.addEventListener('click', () => {
-      if (!confirm(`删除「${group.name}」？`)) return;
+      if (!confirm(SGM_I18N.translateText(`删除「${group.name}」？`))) return;
       state.groups.splice(state.active, 1);
       state.active = Math.max(0, state.active - 1);
       saveLoadouts();
@@ -2391,7 +2386,7 @@ function renderCombos() {
         const del = textElement('button', '删除', 'action');
         del.type = 'button';
         del.addEventListener('click', () => {
-          if (!confirm(`删除自定义连招「${combo.tag}」？`)) return;
+          if (!confirm(SGM_I18N.translateText(`删除自定义连招「${combo.tag}」？`))) return;
           currentCustomCombos().splice(entry.index, 1);
           saveCustomCombos();
           renderCombos();
@@ -2926,7 +2921,7 @@ function updateExportHint() {
   const fighter = SGM_I18N.charName(variant.ch);
   const name = SGM_I18N.variantName(variant);
   const label = SGM_I18N.lang === 'en' ? meta.enLabel
-    : SGM_I18N.lang === 'es' ? SGM_I18N.translateText(meta.label) : meta.label;
+    : SGM_I18N.lang !== 'zh' ? SGM_I18N.translateText(meta.label) : meta.label;
   $('#exportHint').textContent = `${fighter} · ${name} · ${label} ${meta.format}`;
 }
 
@@ -2997,7 +2992,7 @@ async function exportChart(action) {
     } else {
       const variantName = SGM_I18N.variantName(chart.variant);
       const tag = SGM_I18N.lang === 'en' ? meta.enLabel
-        : SGM_I18N.lang === 'es' ? SGM_I18N.translateText(meta.suffix) : meta.suffix;
+        : SGM_I18N.lang !== 'zh' ? SGM_I18N.translateText(meta.suffix) : meta.suffix;
       const date = new Date().toISOString().slice(0, 10);
       name = `SGM_${variantName}_${tag}_${date}.${meta.format.toLowerCase()}`;
       downloadBlob(await image, name);

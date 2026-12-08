@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0B0B0D" media="(prefers-color-scheme: dark)">
 <title>状态图鉴 · SGM 全部 BUFF / DEBUFF</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 7l7 4v6c0 5-3 7-7 8-4-1-7-3-7-8v-6z' fill='%23111113'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./tokens.css?v=20261208-v66">
+<link rel="stylesheet" href="./tokens.css?v=20261208-v67">
 <style>
   :root{
     --buff:#3F7D58; --buff-bg:rgba(63,125,88,0.12); --buff-line:rgba(63,125,88,0.24);
@@ -169,7 +169,7 @@
   input,select{caret-color:var(--n-tint)}
   @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
-<link rel="stylesheet" href="./navigation.css?v=20261208-v66">
+<link rel="stylesheet" href="./navigation.css?v=20261208-v67">
 </head>
 <body class="mobile-screen modifiers-page notranslate" translate="no">
 <div class="wrap">
@@ -254,48 +254,44 @@
   </div>
 </div>
 
-<script src="./src/site-nav.js?v=20261208-v66"></script>
-<script src="./data/i18n/modifiers-es.js?v=20261208-v66"></script>
+<script src="./src/locales.js?v=20261208-v67"></script>
+<script src="./src/site-nav.js?v=20261208-v67"></script>
+<script src="./data/i18n/modifiers-es.js?v=20261208-v67"></script>
 <script>
 const $ = (s) => document.querySelector(s);
-const langParams = new URLSearchParams(location.search);
-const savedLang = (() => { try { return localStorage.getItem('sgm_lang'); } catch { return null; } })();
-const initialLang = langParams.get('lang') || savedLang;
-let LANG = ['zh', 'en', 'es'].includes(initialLang) ? initialLang : 'zh';
+const Locale = window.SGM_LOCALES;
+const initialLang = Locale.initial();
+let LANG = Locale.base.has(initialLang) ? initialLang : 'zh';
 let EN = LANG === 'en';
 let ES = LANG === 'es';
-const L = (zh, en, es) => ES ? es : EN ? en : zh;
-function nextLang() { return LANG === 'zh' ? 'en' : LANG === 'en' ? 'es' : 'zh'; }
-function langButtonLabel() { return LANG === 'zh' ? 'EN' : LANG === 'en' ? 'ES' : '中文'; }
-function langButtonAria() {
-  const next = nextLang();
-  return L(
-    next === 'en' ? '切换到英文' : '切换到西班牙语',
-    next === 'es' ? 'Switch to Spanish' : 'Switch to Chinese',
-    next === 'zh' ? 'Cambiar a chino' : 'Cambiar a español'
-  );
-}
+let languageSequence = 0;
+const activePack = () => Locale.get(LANG);
+const L = (zh, en, es) => {
+  const pack = activePack();
+  if (pack) return Array.isArray(zh) ? zh.map((value, i) => Locale.translate(pack, value) || en[i]) : Locale.translate(pack, zh) || en;
+  return ES ? es : EN ? en : zh;
+};
 function titleForLang() {
   return L('状态图鉴 · SGM 全部 BUFF / DEBUFF', 'Modifier Codex · SGM BUFF / DEBUFF', 'Códice de estados · SGM BUFF / DEBUFF');
 }
-try { if (['zh', 'en', 'es'].includes(initialLang)) localStorage.setItem('sgm_lang', initialLang); } catch {}
-document.documentElement.lang = ES ? 'es' : EN ? 'en' : 'zh-CN';
+if (Locale.base.has(initialLang)) Locale.persist(initialLang);
+document.documentElement.lang = Locale.langTag(LANG);
 document.title = titleForLang();
 
-function setLanguage(next) {
-  LANG = ['zh', 'en', 'es'].includes(next) ? next : 'zh';
+async function setLanguage(next) {
+  const seq = ++languageSequence;
+  await Locale.load(next);
+  if (seq !== languageSequence) return;
+  LANG = next;
   EN = LANG === 'en';
   ES = LANG === 'es';
-  try { localStorage.setItem('sgm_lang', LANG); } catch {}
-  const url = new URL(location.href);
-  if (LANG === 'zh') url.searchParams.delete('lang');
-  else url.searchParams.set('lang', LANG);
-  try { history.replaceState(null, '', url.href); } catch {}
-  document.documentElement.lang = ES ? 'es' : EN ? 'en' : 'zh-CN';
+  Locale.persist(LANG);
+  document.documentElement.lang = Locale.langTag(LANG);
   document.title = titleForLang();
   applyLanguageChrome();
   applyTheme(theme);
-  if (DATA) render();
+  if (DATA) { applyCounts(DATA); render(); }
+  window.dispatchEvent(new CustomEvent('sgm:langchange', {detail:{lang:LANG}}));
 }
 
 const RULES_EN = [
@@ -319,11 +315,7 @@ function applyLanguageChrome() {
     'SGM <b>all 39</b> BUFF / DEBUFF effects · values, stack limits, replacements & counters, common owners',
     'SGM <b>los 39</b> efectos BUFF / DEBUFF · valores, límites de acumulación, reemplazos y contadores, propietarios habituales'
   );
-  $('#langLabel').textContent = langButtonLabel();
   document.querySelector('.repo-link')?.setAttribute('aria-label', L('在 GitHub 上查看并 Star 项目', 'View and Star the project on GitHub', 'Ver y dar una estrella al proyecto en GitHub'));
-  $('#langBtn').setAttribute('aria-pressed', String(LANG !== 'zh'));
-  $('#langBtn').setAttribute('aria-label', langButtonAria());
-  $('#langBtn').setAttribute('title', langButtonAria());
   const statLabels = L(
     ['总计', '增益 BUFF', '减益 DEBUFF', '可叠加'],
     ['Total', 'BUFFS', 'DEBUFFS', 'Stackable'],
@@ -334,7 +326,7 @@ function applyLanguageChrome() {
   document.querySelector('.rules')?.setAttribute('aria-label', L('机制说明', 'Status mechanics', 'Mecánica de estados'));
   document.querySelector('.rules summary').textContent = L('机制说明', 'Status mechanics', 'Mecánica de estados');
   document.querySelectorAll('.rule').forEach((el, i) => {
-    const [title, body] = LANG === 'es' ? RULES_ES[i] : EN ? RULES_EN[i] : RULES_ZH[i];
+    const [title, body] = activePack()?.modifierRules?.[i] || (ES ? RULES_ES[i] : EN ? RULES_EN[i] : RULES_ZH[i]);
     el.querySelector('.t').textContent = title;
     el.querySelector('p').innerHTML = body;
   });
@@ -367,7 +359,7 @@ function applyLanguageChrome() {
 }
 applyLanguageChrome();
 if (matchMedia('(max-width: 768px), (max-width: 950px) and (max-height: 540px) and (pointer: coarse)').matches) $('.rules').open = false;
-$('#langBtn').addEventListener('click', () => setLanguage(nextLang()));
+Locale.bindPicker($('#langBtn'), setLanguage, () => LANG);
 
 let DATA = null;
 let filter = { type: 'all', q: '', stack: false };
@@ -394,8 +386,8 @@ function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 const byId = (id) => DATA.effects.find((e) => e.id === id);
-const esCopy = (e) => (ES ? window.SGM_MODIFIERS_ES?.[e.id] : null) || null;
-const effectName = (e) => ES ? (esCopy(e)?.name || e.en || e.zh) : EN ? e.en : e.zh;
+const esCopy = (e) => activePack()?.modifiers?.[e.id] || (ES ? window.SGM_MODIFIERS_ES?.[e.id] : null);
+const effectName = (e) => esCopy(e)?.name || (ES || EN ? e.en : e.zh);
 const stackText = (e) => e.stack
   ? L(`最多 ${e.stack} 层`, `Up to ${e.stack} stacks`, `Hasta ${e.stack} acumulaciones`)
   : L('不叠加', 'No stacking', 'No se acumula');
@@ -404,14 +396,14 @@ function relationTags(e) {
   const out = [];
   for (const r of e.replacedBy) {
     const target = byId(r.id);
-    const name = target ? effectName(target) : (ES ? r.en : EN ? r.en : r.zh);
+    const name = target ? effectName(target) : L(r.zh, r.en, r.en);
     const title = L(`与「${name}」互斥`, `Replaced by ${name}`, `Reemplaza a ${name}`);
     const label = L('替换', 'Replaces', 'Reemplaza a');
     out.push(`<button type="button" class="tag rel" data-goto="${r.id}" title="${esc(title)}">${label} <b>${esc(name)}</b></button>`);
   }
   for (const r of e.counteredBy) {
     const target = byId(r.id);
-    const name = target ? effectName(target) : (ES ? r.en : EN ? r.en : r.zh);
+    const name = target ? effectName(target) : L(r.zh, r.en, r.en);
     const title = L(`被「${name}」压制`, `Countered by ${name}`, `Contrarrestado por ${name}`);
     const label = L('被', 'Countered by', 'Contrarrestado por');
     out.push(`<button type="button" class="tag rel" data-goto="${r.id}" title="${esc(title)}">${label} <b>${esc(name)}</b>${LANG === 'zh' ? ' 克制' : ''}</button>`);
@@ -421,15 +413,13 @@ function relationTags(e) {
 
 function card(e) {
   const copy = esCopy(e);
-  const primary = ES ? (copy?.name || e.en || e.zh) : EN ? e.en : e.zh;
+  const primary = effectName(e);
   const secondary = LANG === 'zh' ? e.en : '';
-  const desc = ES ? (copy?.desc || e.descEn || e.desc) : EN ? e.descEn : e.desc;
-  const typeLabel = ES ? (e.type === 'buff' ? 'Mejora' : 'Desventaja')
-    : EN ? (e.type === 'buff' ? 'Buff' : 'Debuff')
-    : (e.type === 'buff' ? '增益' : '减益');
-  const users = ES ? (copy?.users || e.users.map((u) => u.en)) : e.users.map((u) => EN ? u.en : u.zh);
-  const notes = ES ? (copy?.notes || []) : EN ? [] : e.notes;
-  const alt = L(`${e.zh}图标`, `${e.en} icon`, `Icono de ${copy?.name || e.en}`);
+  const desc = copy?.desc || (ES || EN ? e.descEn || e.desc : e.desc);
+  const typeLabel = e.type === 'buff' ? L('增益', 'Buff', 'Mejora') : L('减益', 'Debuff', 'Desventaja');
+  const users = copy?.users || e.users.map(u => EN || ES ? u.en : u.zh);
+  const notes = copy?.notes || (EN || ES ? [] : e.notes);
+  const alt = L(`${primary}图标`, `${e.en} icon`, `Icono de ${copy?.name || e.en}`);
   return `<article class="fx ${e.type}" id="fx-${e.id}">
     <div class="fx-head">
       <img class="fx-icon" src="${esc(e.icon)}" alt="${esc(alt)}" loading="lazy" width="50" height="50">
@@ -450,7 +440,7 @@ function card(e) {
         ${notes.length ? `<ul class="fx-notes">${notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
         <div class="fx-users">
           <div class="fx-users-h">${L('常见拥有者', 'Common owners', 'Propietarios habituales')}</div>
-          <div class="fx-user-list">${users.map((u, i) => `<span class="fx-user" title="${esc(ES ? u : EN ? e.users[i].en : e.users[i].zh)}">${esc(u)}</span>`).join('')}</div>
+          <div class="fx-user-list">${users.map((u, i) => `<span class="fx-user" title="${esc(u)}">${esc(u)}</span>`).join('')}</div>
         </div>
         ${LANG === 'zh' ? `<div class="fx-en-desc">${esc(e.descEn)}</div>` : ''}
       </div>
@@ -531,10 +521,7 @@ $('#board').addEventListener('click', (ev) => {
   setTimeout(() => target.classList.remove('flash'), 1600);
 });
 
-fetch('data/modifiers.json')
-  .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
-  .then((d) => {
-    DATA = d;
+function applyCounts(d) {
     const c = d.meta.counts;
     const unit = L('条', 'entries', 'entradas');
     $('#statTotal').innerHTML = `${c.total}<small>${unit}</small>`;
@@ -546,6 +533,14 @@ fetch('data/modifiers.json')
       `Local data updated: ${d.meta.updatedAt}`,
       `Datos locales actualizados: ${d.meta.updatedAt}`
     );
+}
+
+if (!Locale.base.has(initialLang)) setLanguage(initialLang).catch(() => {});
+fetch('data/modifiers.json')
+  .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then((d) => {
+    DATA = d;
+    applyCounts(d);
     render();
   })
   .catch(() => {

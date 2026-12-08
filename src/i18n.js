@@ -6,7 +6,9 @@
   'use strict';
 
   const STORAGE_KEY = 'sgm_lang';
-  const LANGS = ['zh', 'en', 'es'];
+  const locales = global.SGM_LOCALES;
+  const LANGS = locales ? Object.keys(locales.locales) : ['zh', 'en', 'es'];
+  const extra = value => locales?.get(value || lang);
   const params = new URLSearchParams(location.search);
   const requested = params.get('lang');
   const ES_DATA = global.SGM_ES_DATA || null;
@@ -14,8 +16,8 @@
   let lang = 'zh';
   try {
     const saved = LANGS.includes(requested) ? requested : localStorage.getItem(STORAGE_KEY);
-    if (LANGS.includes(saved)) lang = saved;
-    if (LANGS.includes(requested)) localStorage.setItem(STORAGE_KEY, requested);
+    if (LANGS.includes(saved) && (!locales || locales.base.has(saved))) lang = saved;
+    if (['zh', 'en', 'es'].includes(requested)) localStorage.setItem(STORAGE_KEY, requested);
   } catch {}
 
   const CHAR_EN = {
@@ -591,6 +593,7 @@
   }
   function registerMoves(moves) {
     if (!moves || typeof moves !== 'object') return;
+    allMoves = moves;
     for (const [id, move] of Object.entries(moves)) {
       if (!move || typeof move !== 'object') continue;
       addName(move.cn, move.en);
@@ -614,40 +617,66 @@
     rebuildEsNames();
   }
 
+  let allMoves = {};
+  function localizedNames(pack) {
+    if (pack._names?.moves === allMoves) return pack._names;
+    const names = new Map();
+    function add(zh, en, localized) {
+      if (!localized) return;
+      if (zh) { names.set(zh, localized); if (zh.includes('·')) names.set(zh.replace(/\s*·\s*/g, '·'), localized); }
+      if (en && en !== localized) names.set(en, localized);
+    }
+    for (const v of variantsList() || []) {
+      add(v.cn, v.en, pack.game.variants?.[v.id]);
+      add(v.chCN, CHAR_EN[v.ch], pack.game.characters?.[v.ch]);
+    }
+    for (const [id, m] of Object.entries(allMoves)) add(m.cn, m.en, pack.game.moves?.[id]);
+    const tokens = new Map([...Object.entries(pack.ui).filter(([key])=>key.length>1 && key.length<32 && !/[{}<]/.test(key)), ...names]);
+    const hanNames = [...tokens].filter(([key]) => key.length >= 2 && /\p{Script=Han}/u.test(key)).sort((a,b) => b[0].length-a[0].length);
+    const lexical = new RegExp(hanNames.map(([k])=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'gu');
+    return pack._names = { choices:names, moves:allMoves, lexical, tokens };
+  }
+
   function variantsList() {
     try { return typeof VARIANTS !== 'undefined' ? VARIANTS : global.VARIANTS; } catch { return global.VARIANTS; }
   }
   function charName(ch) {
+    if (extra()) return extra().game.characters?.[ch] || CHAR_EN[ch] || ch;
     if (lang === 'en') return CHAR_EN[ch] || ch;
     if (lang === 'es') return ES_DATA?.characters?.[ch] || CHAR_EN[ch] || ch;
     return variantsList()?.find(v => v.ch === ch)?.chCN || ch;
   }
   function variantName(variant) {
     if (!variant) return '';
+    if (extra()) return extra().game.variants?.[variant.id] || variant.en || variant.cn;
     if (lang === 'en') return variant.en || variant.cn;
     if (lang === 'es') return ES_DATA?.variants?.[variant.id] || variant.en || variant.cn;
     return variant.cn;
   }
   function moveName(move) {
     if (!move) return '';
+    if (extra()) return extra().game.moves?.[move.id] || move.en || move.cn;
     if (lang === 'en') return move.en || move.cn;
     if (lang === 'es') return ES_DATA?.moves?.[move.id] || move.en || move.cn;
     return move.cn;
   }
   function elementName(value) {
     if (lang === 'zh') return value;
-    const table = lang === 'es' ? ELEMENT_ES : ELEMENT_EN;
+    const table = extra()?.game.elements || (lang === 'es' ? ELEMENT_ES : ELEMENT_EN);
     return table[value] || table[String(value || '').toLowerCase()] || value || '';
   }
   function tierName(tier) {
+    if (extra()) return extra().game.tiers?.[tier] || TIER_EN[tier] || "";
     if (lang === 'es') return TIER_ES[tier] || '';
     return lang === 'en' ? (TIER_EN[tier] || '') : (TIER_ZH[tier] || '');
   }
   function statName(zh) {
+    if (extra()) return extra().ui[zh] || UI_EN[zh] || zh;
     if (lang === 'es') return UI_ES[zh] || zh;
     return lang === 'en' ? (UI_EN[zh] || zh) : zh;
   }
   function t(zh, en) {
+    if (extra()) return translateCore(zh) !== zh ? translateCore(zh) : (en || zh);
     if (lang === 'es') return UI_ES[zh] || en;
     return lang === 'en' ? en : zh;
   }
@@ -938,7 +967,32 @@
     if (!core) return core;
     if (target === 'en') return translateCoreEN(core);
     if (target === 'es') return translateCoreES(core);
-    return core;
+    const pack = extra(target);
+    if (!pack) return core;
+    const {choices, lexical, tokens} = localizedNames(pack);
+    const part = item => pack.ui[item] || choices.get(item) ||
+      (item.trim() && item.length < core.length ? translateText(item,target) : item);
+    const direct = pack.ui[core] || choices.get(core);
+    if (direct) return direct;
+    const variant = core.match(/^(.+?)（([铜银金钻])·(.+?)）$/u);
+    if (variant) {
+      const localizedName = choices.get(variant[1]) || variant[3];
+      return `${localizedName} (${pack.game.tiers?.[TIER_ZH.indexOf(variant[2])] || variant[2]})`;
+    }
+    const indexed = core.match(/^(.+?)\s+(\d+)$/u);
+    if (indexed && pack.ui[indexed[1]]) return `${pack.ui[indexed[1]]} ${indexed[2]}`;
+    if (core.includes(' · ')) {
+      const chunks = core.split(' · ');
+      if (chunks.length > 1) {
+        const result = chunks.map(chunk => translateCore(chunk, target)).join(' · ');
+        if (result !== core) return result;
+      }
+    }
+    const pattern = locales.translate(pack, core, part);
+    if (pattern) return pattern;
+    let out = core.replace(/(^|·\s*)([风暗火光水无])(?=\s*·)/gu,
+      (_, pre, e) => pre + (pack.game.elements?.[e] || e));
+    return out.replace(lexical, word => tokens.get(word));
   }
 
   function translateText(value, target = lang) {
@@ -947,6 +1001,7 @@
     const trailing = value.match(/\s*$/)[0];
     const core = value.trim();
     if (!core) return value;
+    if (extra(target) && core.includes('\n')) return leading + core.split('\n').map(line => translateText(line,target)).join('\n') + trailing;
     const translated = translateCore(core, target);
     if (translated === core) return value;
     return leading + translated + trailing;
@@ -954,6 +1009,7 @@
 
   function translateAttr(value, target = lang) {
     if (target === 'zh' || !value) return value;
+    if (extra(target)) return translateText(value, target);
     const moveSkill = value.match(/^(技能\s*\d+)技能$/);
     if (moveSkill) return `${translateText(moveSkill[1], target)} ${target === 'es' ? 'movimiento' : 'move'}`;
     const moveStats = value.match(/^(技能\s*\d+|支援嘉宾)词条$/);
@@ -990,6 +1046,7 @@
     if (!node || !node.nodeValue || !node.nodeValue.trim()) return;
     if (shouldSkip(node.parentElement)) return;
     const old = node.nodeValue;
+    if (origText.get(node)?.[lang] === old) return;
     const next = translateText(old);
     if (next !== old) {
       const entry = origText.get(node);
@@ -1005,6 +1062,7 @@
     for (const attr of ATTRS) {
       if (!el.hasAttribute(attr)) continue;
       const old = el.getAttribute(attr);
+      if (origAttrs.get(el)?.[attr]?.[lang] === old) continue;
       const next = translateAttr(old);
       if (next === old) continue;
       let cache = origAttrs.get(el);
@@ -1022,8 +1080,7 @@
   function restoreTextNode(node) {
     const entry = origText.get(node);
     if (!entry) return;
-    if (entry.en && node.nodeValue === entry.en) node.nodeValue = entry.zh;
-    else if (entry.es && node.nodeValue === entry.es) node.nodeValue = entry.zh;
+    if (entry[lang] && node.nodeValue === entry[lang]) node.nodeValue = entry.zh;
   }
 
   function restoreElement(el) {
@@ -1032,7 +1089,7 @@
     for (const attr of ATTRS) {
       const entry = cache[attr];
       if (!entry) continue;
-      if ((entry.en && el.getAttribute(attr) === entry.en) || (entry.es && el.getAttribute(attr) === entry.es)) {
+      if (entry[lang] && el.getAttribute(attr) === entry[lang]) {
         el.setAttribute(attr, entry.zh);
       }
     }
@@ -1085,17 +1142,18 @@
     return value === 'zh' ? 'en' : value === 'en' ? 'es' : 'zh';
   }
   function languageChrome(value) {
+    if (locales) return { label: locales.locales[value]?.[1] || '中文', aria: 'Language / 语言' };
     if (value === 'en') return { label: 'ES', aria: 'Cambiar a español' };
     if (value === 'es') return { label: '中文', aria: '切换到中文' };
     return { label: 'EN', aria: 'Switch to English' };
   }
 
   function applyChrome() {
-    document.documentElement.lang = lang === 'es' ? 'es' : lang === 'en' ? 'en' : 'zh-CN';
+    document.documentElement.lang = locales?.langTag(lang) || (lang === 'es' ? 'es' : lang === 'en' ? 'en' : 'zh-CN');
     document.documentElement.dataset.lang = lang;
-    document.title = lang === 'es'
+    document.title = extra()?.ui['SGM 招式配点优化器'] || (lang === 'es'
       ? 'Optimizador de builds de SGM'
-      : lang === 'en' ? 'SGM Build Optimizer' : 'SGM 招式配点优化器';
+      : lang === 'en' ? 'SGM Build Optimizer' : 'SGM 招式配点优化器');
     const chrome = languageChrome(lang);
     const btn = document.getElementById('langBtn');
     if (btn) {
@@ -1112,16 +1170,24 @@
       introLang.title = chrome.aria;
     }
     document.querySelectorAll('meta[name="description"]').forEach(meta => {
-      meta.setAttribute('content', lang === 'es'
+      meta.setAttribute('content', extra()?.ui['SGM 招式配点优化器：最优配点（从零或基于现有词条）、完全自定义、支援嘉宾、防御配装与导出卡。'] || (lang === 'es'
         ? 'Optimizador de builds de SGM: reparto óptimo de estadísticas, invitados, builds defensivas y cartas para compartir.'
         : lang === 'en'
         ? 'SGM build optimizer for move stats, guest support, optimization and export cards.'
-        : 'SGM 招式配点优化器：最优配点（从零或基于现有词条）、完全自定义、支援嘉宾、防御配装与导出卡。');
+        : 'SGM 招式配点优化器：最优配点（从零或基于现有词条）、完全自定义、支援嘉宾、防御配装与导出卡。'));
     });
   }
 
+  let localeSequence = 0;
   function setLanguage(next) {
-    const value = LANGS.includes(next) ? next : 'zh';
+    const seq = ++localeSequence;
+    const value = locales?.normalize(next) || (LANGS.includes(next) ? next : 'zh');
+    if (locales && !locales.base.has(value) && !extra(value)) {
+      return locales.load(value).then(() => { if (seq === localeSequence) applyLanguage(value); });
+    }
+    return applyLanguage(value);
+  }
+  function applyLanguage(value) {
     try { localStorage.setItem(STORAGE_KEY, value); } catch {}
     const url = new URL(location.href);
     if (value === 'zh') url.searchParams.delete('lang');
@@ -1174,6 +1240,11 @@
   function boot() {
     registerVariants(variantsList());
     applyChrome();
+    if (locales) {
+      for (const id of ['langBtn', 'introLangBtn']) locales.bindPicker(document.getElementById(id),setLanguage,()=>lang);
+      const wanted = locales.initial();
+      if (wanted !== lang) Promise.resolve(setLanguage(wanted)).catch(() => {});
+    }
     if (lang !== 'zh') {
       // The app has already rendered its first Chinese pass by DOMContentLoaded.
       localizeTree(document.body);

@@ -64,3 +64,10 @@
     backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--n-canvas);
   }
 }
+
+/* One native language selector, with the existing compact globe button as its face. */
+.locale-picker { position: relative; display: inline-flex; min-width: 0; flex: 0 0 auto; }
+.locale-select { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.locale-picker:focus-within { outline:2px solid currentColor; outline-offset:2px; border-radius:10px; }
+.locale-picker .lang-btn { white-space:nowrap; }
+.locale-error { position:absolute; z-index:5; top:100%; right:0; width:max-content; max-width:220px; padding:.45rem; background:#282830; color:#fff; font-size:.75rem; border-radius:.4rem; }

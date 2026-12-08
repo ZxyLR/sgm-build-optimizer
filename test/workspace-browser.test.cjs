@@ -222,27 +222,27 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await page.locator('#exportClarity').count(), 0, 'clarity option should be removed');
   });
 
-  await t.test('language toggle cycles English, Spanish and Chinese on the live workspace', async t => {
+  await t.test('language picker switches English, Spanish and Chinese on the live workspace', async t => {
     const page = await workspace(t);
     await page.keyboard.press('Tab');
     assert.equal(await page.evaluate(() => document.activeElement?.className), 'skip-link');
-    await page.locator('#langBtn').click();
+    await page.locator('.locale-select').first().selectOption('en');
     await page.waitForFunction(() => document.documentElement.lang === 'en');
     assert.match(await page.locator('h1').textContent(), /SGM/);
     await page.waitForFunction(() => document.querySelector('#copyLink').textContent === 'Copy Config Link');
     assert.equal(await page.locator('.skip-link').textContent(), 'Skip to build inputs');
-    await page.locator('#langBtn').click();
+    await page.locator('.locale-select').first().selectOption('es');
     await page.waitForFunction(() => document.documentElement.lang === 'es');
     assert.equal(await page.locator('h1').textContent(), 'Optimizador de builds de SGM');
     await page.waitForFunction(() => document.querySelector('#copyLink').textContent === 'Copiar enlace de configuración');
     assert.equal(await page.locator('.skip-link').textContent(), 'Saltar a los puntos de la build');
-    await page.locator('#langBtn').click();
+    await page.locator('.locale-select').first().selectOption('zh');
     await page.waitForFunction(() => document.documentElement.lang === 'zh-CN');
     await page.waitForFunction(() => document.querySelector('#copyLink').textContent === '复制配置链接');
     assert.equal(await page.locator('.skip-link').textContent(), '跳到配点输入');
   });
 
-  await t.test('codex pages localize to Spanish and cycle back through English and Chinese', async t => {
+  await t.test('codex pages localize to Spanish and allow switching to English and Chinese', async t => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
     t.after(() => context.close());
     const page = await context.newPage();
@@ -255,14 +255,14 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await page.locator('#pageTitle').textContent(), 'Códice de estados');
     assert.equal(await page.locator('#board article').count(), 39);
     assert.match(await page.locator('#board article').nth(17).textContent(), /ROMPEARMADURA/);
-    assert.equal(await page.locator('#langLabel').textContent(), '中文');
-    await page.locator('#langBtn').click();
+    assert.equal(await page.locator('#langLabel').textContent(), 'ES');
+    await page.locator('.locale-select').first().selectOption('zh');
     await page.waitForFunction(() => document.documentElement.lang === 'zh-CN');
     assert.equal(await page.locator('#pageTitle').textContent(), '状态图鉴');
-    await page.locator('#langBtn').click();
+    await page.locator('.locale-select').first().selectOption('en');
     await page.waitForFunction(() => document.documentElement.lang === 'en');
     assert.equal(await page.locator('#pageTitle').textContent(), 'Modifier Codex');
-    await page.locator('#langBtn').click();
+    await page.locator('.locale-select').first().selectOption('es');
     await page.waitForFunction(() => document.documentElement.lang === 'es');
     assert.equal(await page.locator('#pageTitle').textContent(), 'Códice de estados');
 
@@ -275,6 +275,60 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await page.locator('#siteNav a[data-page="modifiers"]').getAttribute('href'), base + '/modifiers.html?lang=es');
 
     assert.deepEqual(errors, []);
+  });
+
+  await t.test('all six new languages retain locale across optimizer, combos and both codices', async t => {
+    const base = 'http://127.0.0.1:' + server.address().port;
+    const locales = ['ja', 'ko', 'fr', 'de', 'ru', 'pt-br'];
+    for (const id of locales.filter(id => !process.env.SGM_TEST_LANGUAGE || process.env.SGM_TEST_LANGUAGE === id)) await t.test(id, async t => {
+      const pack = JSON.parse(await fs.readFile(path.join(ROOT, 'data', 'locales', id+'.json'),'utf8'));
+      const page = await workspace(t, 390);
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.locator('.locale-select').first().selectOption(id);
+      await page.waitForFunction(lang => window.SGM_I18N.lang === lang, id);
+      assert.equal(await page.locator('h1').innerText(), pack.ui['SGM 招式配点优化器']);
+      assert.equal(await page.locator('html').getAttribute('lang'),id === 'pt-br' ? 'pt-BR' : id);
+      assert.equal(await page.locator('.locale-select').first().locator('option').count(), 9);
+      await page.locator('#calcBtn').click();
+      await page.waitForFunction(() => document.querySelectorAll('#planBox .chip').length > 0,null,{timeout:30_000});
+      assert.equal(await page.locator('#dmgDps').textContent(),'32,771');
+      await page.evaluate(() => {
+        const original = CanvasRenderingContext2D.prototype.fillText;
+        window.sgmCapturedCanvasText = [];
+        CanvasRenderingContext2D.prototype.fillText = function(text,...args) {
+          window.sgmCapturedCanvasText.push(String(text));
+          return original.call(this,text,...args);
+        };
+      });
+      if (!await page.locator('#resultsSheet').evaluate(el=>el.open)) await page.locator('#openResults').click();
+      await page.locator('#exportPng').click();
+      await page.waitForSelector('#exportDialog[open]');
+      await page.waitForFunction(() => (window.sgmCapturedCanvasText?.length || 0) > 20, null, {timeout:20_000});
+      assert.ok((await page.evaluate(() => window.sgmCapturedCanvasText)).includes(pack.game.variants.unholy),
+        'Canvas should draw the current variant in the selected language');
+      const downloaded = page.waitForEvent('download',{timeout:30_000});
+      await page.locator('#exportGo').click();
+      const out=await downloaded;
+      assert.ok(out.suggestedFilename().endsWith('.png'));
+      assert.equal((await fs.readFile(await out.path())).subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+      await page.waitForFunction(() => !document.querySelector('#exportDialog').open);
+      if (await page.locator('#resultsSheet').evaluate(el=>el.open)) await page.locator('#resultsSheet form button').click();
+      await page.goto(base + '/index.html?view=guide&lang=' + id);
+      await page.waitForFunction(lang => window.SGM_I18N?.lang === lang,id);
+      assert.ok((await page.locator('#comboTitle').innerText()).endsWith(pack.ui['连招流程']));
+      const mod = await page.locator('#modifiersTab').getAttribute('href');
+      assert.equal(new URL(mod).searchParams.get('lang'), id);
+      await page.goto(mod);
+      await page.waitForFunction(name => document.querySelector('#fx-armor .fx-zh')?.textContent === name,pack.modifiers.armor.name);
+      assert.equal(await page.locator('#board article').count(),39);
+      assert.equal(await page.locator('#pageTitle').textContent(),pack.ui['状态图鉴']);
+      await page.goto(await page.locator('#raidTab').getAttribute('href'));
+      await page.waitForFunction(name=>document.querySelector('.boss-name')?.textContent===name,pack.raidBosses.crittyKitty.name);
+      assert.equal(await page.locator('.boss').count(),3);
+      assert.equal(await page.locator('#pageTitle').textContent(),pack.raidUI.pageTitle);
+      assert.deepEqual(errors,[]);
+    });
   });
 
   await t.test('corrupt local save data shows a recovery notice instead of breaking boot', async t => {
