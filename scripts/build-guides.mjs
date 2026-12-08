@@ -398,9 +398,11 @@ async function main(args) {
       args.some(arg => !limits.includes(arg) && !['--skip-wiki', '--skip-icons', '--dry-run'].includes(arg))) {
     throw new Error(usage);
   }
-  const [cachedMoves, cachedGuides, combos, overrides, aliases, cachedReport, cachedWikiProgress] = await Promise.all([
+  const [cachedMoves, cachedGuides, cachedCore, cachedCombos, combos, overrides, aliases, cachedReport, cachedWikiProgress] = await Promise.all([
     readJson('data/moves.json', {}),
     readJson('data/guides.json', {}),
+    readJson('data/guides-core.json', {}),
+    readJson('data/guides-combos.json', {}),
     readJson('data/manual/combos.json'),
     readJson('data/manual/overrides.json'),
     readJson('data/manual/aliases.json'),
@@ -492,6 +494,18 @@ async function main(args) {
   if (JSON.stringify(guides) !== JSON.stringify(cachedGuides) || JSON.stringify(moves) !== JSON.stringify(cachedMoves)) {
     guides.meta.updatedAt = new Date().toISOString().slice(0, 10);
   }
+  // The startup payload only carries movesets. Combos are fetched when the
+  // guide tab is opened, so they stay out of the first-paint critical path.
+  const guidesCore = {
+    meta: guides.meta,
+    combosByVariant: guides.combosByVariant,
+    movesetsByVariant: guides.movesetsByVariant,
+  };
+  const guidesCombos = {
+    meta: guides.meta,
+    combosByChar: guides.combosByChar,
+    combosByVariant: guides.combosByVariant,
+  };
   const unique = new Map(unmatched.map(item => [JSON.stringify(item), item]));
   const items = [...unique].sort(([a], [b]) => compare(a, b)).map(([, item]) => item);
   const dryRun = args.includes('--dry-run');
@@ -502,9 +516,11 @@ async function main(args) {
     await writeOutputs([
       ['data/moves.json', moves],
       ['data/guides.json', guides],
+      ['data/guides-core.json', guidesCore],
+      ['data/guides-combos.json', guidesCombos],
       ['scripts/unmatched-report.json', { count: items.length, items }],
       [WIKI_PROGRESS, wikiProgress],
-    ], [cachedMoves, cachedGuides, cachedReport, cachedWikiProgress]);
+    ], [cachedMoves, cachedGuides, cachedCore, cachedCombos, cachedReport, cachedWikiProgress]);
   }
   const iconSummary = iconStats
     ? (dryRun

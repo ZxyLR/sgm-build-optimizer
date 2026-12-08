@@ -22,12 +22,13 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
   t.after(() => server.close());
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN || undefined });
   t.after(() => browser.close());
-  async function workspace(t, width = 1280, init = null) {
+  async function workspace(t, width = 1280, init = null, onRequest = null) {
     const context = await browser.newContext({ viewport: { width, height: 860 }, serviceWorkers:'block' });
     t.after(() => context.close());
     await context.addInitScript(() => localStorage.setItem('sgm_intro_seen_v1','1'));
     if (init) await context.addInitScript(init);
     const page = await context.newPage();
+    if (onRequest) page.on('request', request => onRequest(request.url()));
     await page.goto('http://127.0.0.1:' + server.address().port + '/index.html', {waitUntil:'domcontentloaded'});
     await page.waitForSelector('#move-m1 .cur', { state: 'attached' });
     return page;
@@ -58,6 +59,20 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       'utility chips should absorb leftover points');
     const note = await page.locator('#noteBox').textContent();
     assert.match(note, /无爆分支/);
+  });
+
+  await t.test('a full search reports the browser limit instead of a raw Map error', async t => {
+    const page = await workspace(t, 390, () => {
+      window.Worker = class {
+        postMessage() {
+          setTimeout(() => this.onmessage({ data: { error: 'Map maximum size exceeded' } }), 0);
+        }
+        terminate() {}
+      };
+    });
+    await page.locator('#calcBtn').click();
+    await page.waitForFunction(() => document.querySelector('#status').textContent.includes('搜索数据量超出浏览器上限'));
+    assert.doesNotMatch(await page.locator('#status').textContent(), /Map maximum size exceeded/);
   });
 
   await t.test('grip drag previews a gap and reorders equipped moves on drop', async t => {
@@ -135,5 +150,55 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.waitForFunction(() => !document.querySelector('#fighterSheet').open);
     assert.equal(await page.locator('#characterDock + #sharedCharacter').count(), 1);
     assert.equal(await page.locator('body').evaluate(el => el.classList.contains('mobile-screen')), false);
+  });
+
+  await t.test('startup loads split guide core without combos or the full card renderer', async t => {
+    const requests = [];
+    const page = await workspace(t, 1280, null, url => requests.push(url));
+    await page.waitForTimeout(800);
+    assert.ok(requests.some(url => url.includes('guides-core.json')));
+    assert.ok(!requests.some(url => url.includes('/data/guides.json')));
+    assert.ok(!requests.some(url => url.includes('guides-combos.json')));
+    assert.ok(!requests.some(url => url.includes('/src/card.js')));
+  });
+
+  await t.test('opening the guide tab fetches combos on demand', async t => {
+    const page = await workspace(t);
+    const comboResponse = page.waitForResponse(response => response.url().includes('guides-combos.json'), { timeout: 8000 });
+    await page.locator('#guideTab').click();
+    await comboResponse;
+    await page.waitForFunction(() => !document.querySelector('#guideStatus').textContent.includes('加载中'));
+    assert.equal(await page.locator('#guideView').isVisible(), true);
+    assert.equal(await page.locator('#guideStatus').textContent(), '');
+  });
+
+  await t.test('exporting a result lazy-loads the full card renderer', async t => {
+    const page = await workspace(t);
+    await page.locator('#calcBtn').click();
+    await page.waitForFunction(() => document.querySelectorAll('#planBox .chip').length > 0, { timeout: 60_000 });
+    const cardResponse = page.waitForResponse(response => response.url().includes('/src/card.js'), { timeout: 10_000 });
+    await page.locator('#exportPng').click();
+    await cardResponse;
+    await page.waitForSelector('#exportDialog[open]');
+    await page.waitForFunction(() => document.querySelector('#exportPreviewNote').textContent === '缩略预览', { timeout: 15_000 });
+  });
+
+  await t.test('language toggle translates the live workspace and restores Chinese', async t => {
+    const page = await workspace(t);
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement?.className), 'skip-link');
+    await page.locator('#langBtn').click();
+    await page.waitForFunction(() => document.documentElement.lang === 'en');
+    assert.match(await page.locator('h1').textContent(), /SGM/);
+    await page.waitForFunction(() => document.querySelector('#copyLink').textContent === 'Copy Config Link');
+    await page.locator('#langBtn').click();
+    await page.waitForFunction(() => document.documentElement.lang !== 'en');
+    await page.waitForFunction(() => document.querySelector('#copyLink').textContent === '复制配置链接');
+  });
+
+  await t.test('corrupt local save data shows a recovery notice instead of breaking boot', async t => {
+    const page = await workspace(t, 1280, () => localStorage.setItem('sgm_saved_builds_v1', '{not json'));
+    await page.waitForFunction(() => document.querySelector('.n-toast')?.textContent.includes('本地配装数据无法读取'));
+    assert.equal(await page.locator('#move-m1 .cur').count(), 3);
   });
 });

@@ -20,6 +20,12 @@ body{
     linear-gradient(180deg, rgba(20,26,32,0.92) 0%, rgba(11,11,13,0) 330px) no-repeat,
     var(--n-canvas);
 }
+.skip-link{
+  position:fixed;left:12px;top:12px;z-index:1000;transform:translateY(-160%);
+  padding:10px 14px;border-radius:10px;background:var(--n-ink);color:var(--n-canvas);
+  font-size:13px;font-weight:650;text-decoration:none;transition:transform .15s ease;
+}
+.skip-link:focus-visible{transform:none;outline:2px solid var(--n-tint);outline-offset:2px}
 
 button,select,input,summary,a{touch-action:manipulation}
 .wrap{max-width:1240px;margin:0 auto}

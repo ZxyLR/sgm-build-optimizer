@@ -1,0 +1,22 @@
+{
+  "name": "sgm-build-optimizer",
+  "version": "57.0.1",
+  "private": true,
+  "description": "SGM build point optimizer and damage comparison tool",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node test/run-all-tests.cjs",
+    "test:browser": "node test/run-browser-tests.cjs",
+    "test:ci": "npm test && npm run test:browser",
+    "bench": "node test/bench-solver.mjs",
+    "validate:data": "node scripts/validate-data.mjs",
+    "check": "npm run validate:data && npm test",
+    "release": "node scripts/release.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.61.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,12 @@
+/* Cross-platform browser test entry point.
+   Keeps SGM_BROWSER_TEST=1 out of package.json so Windows also works. */
+const { spawnSync } = require('node:child_process');
+const path = require('node:path');
+
+const ROOT = path.resolve(__dirname, '..');
+const result = spawnSync(process.execPath, ['--test', path.join('test', 'workspace-browser.test.cjs')], {
+  cwd: ROOT,
+  env: { ...process.env, SGM_BROWSER_TEST: '1' },
+  stdio: 'inherit',
+});
+process.exit(result.status ?? 1);

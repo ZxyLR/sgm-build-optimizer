@@ -614,7 +614,7 @@ test('backup import rejects non-array savedBuilds and prototype-polluting keys',
   const body = blockAfter(appSrc, "$('#presetFile')?.addEventListener('change', async event => {");
   const runImport = new Function(
     'event', '$', 'savedBuilds', 'customAutoStore', 'loadoutStore', 'CUSTOM_AUTOSAVE_KEY', 'localStorage',
-    'persistSavedBuilds', 'saveLoadouts', 'renderMoveLoadouts', 'syncPlanMoveLabels', 'refreshPresetDropdown',
+    'writeStoredJson', 'persistSavedBuilds', 'saveLoadouts', 'renderMoveLoadouts', 'syncPlanMoveLabels', 'refreshPresetDropdown',
     'planMode', 'restoreCustomAutoForVariant', 'scheduleCustomLivePreview',
     `return (async () => {${body}})();`
   );
@@ -631,7 +631,7 @@ test('backup import rejects non-array savedBuilds and prototype-polluting keys',
   const event = { target: { files: [{ text: async () => payload }], value: 'x' } };
 
   await runImport(event, h.$, savedBuilds, customAutoStore, loadoutStore, 'sgm_custom_autosave_v1', h.localStorage,
-    h.persistSavedBuilds, h.saveLoadouts, h.renderMoveLoadouts, h.syncPlanMoveLabels, h.refreshPresetDropdown,
+    () => true, h.persistSavedBuilds, h.saveLoadouts, h.renderMoveLoadouts, h.syncPlanMoveLabels, h.refreshPresetDropdown,
     'fixed', h.restoreCustomAutoForVariant, h.scheduleCustomLivePreview);
 
   assert.equal(savedBuilds.sq, undefined, 'non-array savedBuilds entries must be rejected');

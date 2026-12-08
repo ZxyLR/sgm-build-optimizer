@@ -285,6 +285,7 @@
     if (imageCache.has(src)) return imageCache.get(src);
     const promise = new Promise(resolve => {
       const image = new Image();
+      image.decoding = 'async';
       const inlined = window.__INLINE_ASSETS?.[src];
       const url = inlined
         ? { href: inlined, origin: location.origin, protocol: 'data:' }

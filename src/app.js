@@ -19,12 +19,41 @@ const PLAN_NAMES = { fixed: '最优配点', retake: '最优配点', custom: '完
 let curVariant = null;
 
 // 本地存储需在首次 onVariantChange 前初始化，避免 TDZ 报错
+let storageRecoveryNotice = false;
+let storageWriteFailed = false;
+function readStoredJson(key, fallback = {}) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const value = JSON.parse(raw);
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('格式不是对象');
+    return value;
+  } catch {
+    storageRecoveryNotice = true;
+    return fallback;
+  }
+}
+function writeStoredJson(key, value, label) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    if (!storageWriteFailed) {
+      storageWriteFailed = true;
+      setTimeout(() => {
+        const message = `${label}保存失败：浏览器本地存储空间不足或被禁用，请先导出备份。`;
+        const status = $('#status');
+        if (status) status.textContent = message;
+        showToast(message);
+      }, 0);
+    }
+    return false;
+  }
+}
 const SAVED_BUILDS_KEY = 'sgm_saved_builds_v1';
-let savedBuilds = {};
-try { savedBuilds = JSON.parse(localStorage.getItem(SAVED_BUILDS_KEY)) || {}; } catch { savedBuilds = {}; }
+let savedBuilds = readStoredJson(SAVED_BUILDS_KEY);
 const CUSTOM_AUTOSAVE_KEY = 'sgm_custom_autosave_v1';
-let customAutoStore = {};
-try { customAutoStore = JSON.parse(localStorage.getItem(CUSTOM_AUTOSAVE_KEY)) || {}; } catch { customAutoStore = {}; }
+let customAutoStore = readStoredJson(CUSTOM_AUTOSAVE_KEY);
 
 /* --- 角色/变体下拉 --- */
 function buildChars() {
@@ -766,6 +795,38 @@ let lastRetake = null;
 let lastPlan = '';
 let lastChart = null;
 let stopRun = null;
+let solverWorker = null;
+
+function createSolverWorker() {
+  // A Blob worker also works when the page is opened directly from disk.
+  const source = `const { solve } = (${createSolverEngine.toString()})();
+    self.onmessage = ({ data: [moves, guest, options] }) => {
+      try {
+        self.postMessage({ result: solve(moves, guest, options) });
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        self.postMessage({ error: error.message });
+      }
+    };`;
+  const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+  try {
+    return new Worker(url);
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
+}
+
+function disposeSolverWorker() {
+  if (!solverWorker) return;
+  solverWorker.terminate();
+  solverWorker = null;
+}
+
+function getSolverWorker() {
+  if (!solverWorker) solverWorker = createSolverWorker();
+  return solverWorker;
+}
+
 function invalidateResult(validationMessage) {
   stopRun?.();
   const out = $('#out');
@@ -816,11 +877,11 @@ function run() {
 
   let worker;
   let hardTimer = null;
-  function cancel() {
+  function cancel(keepWorker = false) {
     stopRun = null;
     clearInterval(progressTimer);
     if (hardTimer) { clearTimeout(hardTimer); hardTimer = null; }
-    if (worker) worker.terminate();
+    if (!keepWorker) disposeSolverWorker();
     btn.disabled = false;
     btn.textContent = '计算最优分配';
     $('#exportPng').disabled = !lastChart || $('#out').classList.contains('stale');
@@ -829,7 +890,7 @@ function run() {
   stopRun = cancel;
   function finish(result, error) {
     if (stopRun !== cancel) return;
-    cancel();
+    cancel(!!result);
     status.textContent = '';
     if (error && /Map maximum size exceeded/i.test(error)) {
       error = SGM_I18N?.t(
@@ -858,23 +919,12 @@ function run() {
     }
   }
 
-  // A Blob worker also works when the page is opened directly from disk.
-  const source = `const { solve } = (${createSolverEngine.toString()})();
-    self.onmessage = ({ data: [moves, guest, options] }) => {
-      try {
-        self.postMessage({ result: solve(moves, guest, options) });
-      } catch (error) {
-        if (!(error instanceof RangeError)) throw error;
-        self.postMessage({ error: error.message });
-      }
-    };`;
-  let url;
   try {
-    url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
-    worker = new Worker(url);
+    worker = getSolverWorker();
     worker.onmessage = ({ data }) => finish(data.result, data.error);
     worker.onerror = event => {
       event.preventDefault();
+      disposeSolverWorker();
       finish(null, SGM_I18N?.t('后台计算失败，请检查参数后重试。', 'Background calculation failed. Check the inputs and try again.'));
     };
     worker.postMessage([normal, guest, c]);
@@ -883,16 +933,15 @@ function run() {
     // message instead of leaving the mobile button stuck on “计算中…” forever.
     hardTimer = setTimeout(() => {
       if (!btn.disabled) return;
-      worker?.terminate();
+      disposeSolverWorker();
       finish(null, SGM_I18N?.t(
         '计算超时：已选词条或锁定数量过多。请减少后重试。',
         'Calculation timed out: too many selected or locked stats. Reduce them and try again.'
       ));
     }, 60_000);
   } catch {
+    disposeSolverWorker();
     finish(null, '无法启动后台计算，请使用支持 Web Worker 的浏览器。');
-  } finally {
-    if (url) URL.revokeObjectURL(url);
   }
 }
 
@@ -1133,25 +1182,15 @@ function render(r, c) {
   if (r.ebPct > 0) {
     bars.push({ k: '元素增益 Element Bonus', v: r.ebPct, raw: r.ebRawPct ?? r.ebPct, cap: 50, color: 'var(--eb)' });
   }
-  const utilityBars = [
-    ['特招冷却', r.cooldownPct, c.reqCooldown],
-    ['换人冷却', r.tagCooldownPct, c.reqTagCooldown],
-    ['准度', r.accuracyPct, c.reqAccuracy],
-    ['充条率', r.meterPct, c.reqMeter],
-  ];
-  const specialBase = solverEngine.cooldownBase(c.tree);
-  const tagBase = solverEngine.tagCooldownBase(c.tree);
-  for (const [label, value, target] of utilityBars) {
-    // Full-tree cooldown reductions are base stats like +50% ATK; only show
-    // them when the user asked for a target or actually allocated extra rolls.
-    const base = label === '特招冷却' ? specialBase : label === '换人冷却' ? tagBase : 0;
-    const changed = value > base + .001;
-    if (target > 0 || changed) {
-      bars.push({
-        k: target > 0 ? `${label}（目标 ≥${fmt1(target)}%）` : label,
-        v: value, cap: null, color: 'var(--ink3)',
-      });
-    }
+  const utilityBars = window.SGM_RESULT_VIEW.utilityBars(r, c, {
+    cooldownBase: solverEngine.cooldownBase(c.tree),
+    tagCooldownBase: solverEngine.tagCooldownBase(c.tree),
+  });
+  for (const { label, value, target, cap } of utilityBars) {
+    bars.push({
+      k: target > 0 ? `${label}（目标 ≥${fmt1(target)}%）` : label,
+      v: value, raw: value, cap, color: 'var(--ink3)',
+    });
   }
   renderBars(bars);
 
@@ -1170,9 +1209,12 @@ function render(r, c) {
   if (!c.precision && c.crTarget > 0 && r.crPct < c.crTarget - crTolerance) {
     warns.push(`面板暴击率 ${fmt1(r.crPct)}%，低于 ${fmt1(c.crTarget)}% 的目标。`);
   }
-  for (const [label, value, target] of utilityBars) {
+  for (const { label, value, target, cap } of utilityBars) {
     if (target > 0 && value < target - .001) {
       warns.push(`${label} ${fmt1(value)}%，低于额外要求 ${fmt1(target)}%。`);
+    }
+    if (value > cap + .001) {
+      warns.push(`${label} ${fmt1(value)}%，超出显示上限 ${fmt1(cap)}%，溢出部分无收益。`);
     }
   }
   if (r.unconstrained && r.unconstrained.damage > r.damage * 1.002) {
@@ -1209,22 +1251,7 @@ function render(r, c) {
 }
 
 function renderBars(bars) {
-  const maxRef = Math.max(100, ...bars.map(bar => bar.raw ?? bar.v));
-  $('#barsBox').innerHTML = bars.map(b => {
-    const cap = b.cap != null && b.cap > 0 ? b.cap : null;
-    const raw = b.raw ?? b.v;
-    const shown = cap == null ? b.v : Math.min(b.v, cap);
-    const overflow = cap == null ? 0 : Math.max(0, raw - cap);
-    const baseW = Math.min(100, shown / maxRef * 100);
-    const overW = Math.min(100 - baseW, overflow / maxRef * 100);
-    const overLabel = overflow > .001
-      ? ` <span class="over">+${fmt1(overflow)}%</span>` : '';
-    return `<div class="bar">
-      <div class="top"><span class="k"><i style="width:7px;height:7px;border-radius:50%;background:${b.color};display:inline-block"></i>${b.k}</span>
-      <span class="v" style="color:var(--ink)">${fmt1(shown)}%${overLabel}</span></div>
-      <div class="track"><div class="fill" style="width:${baseW}%;background:${b.color}"></div>${overW > .001 ? `<div class="fill overflow" style="width:${overW}%;background:var(--n-error)"></div>` : ''}</div>
-    </div>`;
-  }).join('');
+  $('#barsBox').innerHTML = window.SGM_RESULT_VIEW.renderBars(bars, fmt1);
 }
 
 function renderDefense(r, c, rows) {
@@ -1606,7 +1633,9 @@ const SAMPLE_GUIDES = {
 let guides = SAMPLE_GUIDES;
 let guideMoves = SAMPLE_MOVES;
 let guideStatus = location.protocol === 'file:' ? 'sample' : 'idle';
+let guideCombosStatus = location.protocol === 'file:' ? 'sample' : 'idle';
 let guideLoad;
+let guideCombosLoad;
 let guideNeedsRender = true;
 let guideCombos = [];
 let iconBase = ICON_BASE;
@@ -1645,7 +1674,10 @@ function showView(tab, updateHistory = true) {
   $('#guideView').hidden = !guide;
   if (guide) document.querySelectorAll('.optimizer-sheet[open]').forEach(sheet => sheet.close());
   placeCharacterPicker();
-  if (guide && guideStatus === 'idle') loadGuides();
+  if (guide) {
+    if (guideStatus === 'idle') loadGuides();
+    loadGuideCombos();
+  }
   if (guide && guideNeedsRender) renderGuide();
 }
 
@@ -1879,10 +1911,8 @@ $('#testIcons').addEventListener('click', async () => {
 /* --- 技能搭配（5 技能位 + 支援嘉宾，可存多组） --- */
 const LOADOUT_KEY = 'sgm_loadouts_v1';
 const CUSTOM_COMBO_KEY = 'sgm_custom_combos_v1';
-let loadoutStore = {};
-try { loadoutStore = JSON.parse(localStorage.getItem(LOADOUT_KEY)) || {}; } catch { loadoutStore = {}; }
-let customCombos = {};
-try { customCombos = JSON.parse(localStorage.getItem(CUSTOM_COMBO_KEY)) || {}; } catch { customCombos = {}; }
+let loadoutStore = readStoredJson(LOADOUT_KEY);
+let customCombos = readStoredJson(CUSTOM_COMBO_KEY);
 const MOVE_ORDER = { SM: 0, BB1: 1, BB2: 2, BB3: 3, GUEST: 9 };
 const UNIVERSAL_STEPS = [
   { t: 'cancel', label: '冲刺' },
@@ -1896,10 +1926,10 @@ const UNIVERSAL_STEPS = [
 let comboDraft = null;
 
 function saveLoadouts() {
-  try { localStorage.setItem(LOADOUT_KEY, JSON.stringify(loadoutStore)); } catch {}
+  writeStoredJson(LOADOUT_KEY, loadoutStore, '技能配装');
 }
 function saveCustomCombos() {
-  try { localStorage.setItem(CUSTOM_COMBO_KEY, JSON.stringify(customCombos)); } catch {}
+  writeStoredJson(CUSTOM_COMBO_KEY, customCombos, '自定义连招');
 }
 function characterMoves(ch) {
   return Object.entries(guideMoves)
@@ -2418,7 +2448,18 @@ function renderGuide() {
     $('#comboList').replaceChildren();
     return;
   }
-  status.textContent = guideStatus === 'sample' ? '完整攻略暂不可用，已加载内置样例。' : '';
+  if (guideStatus === 'loaded' && guideCombosStatus === 'idle') {
+    loadGuideCombos();
+  }
+  if (guideCombosStatus === 'loading') {
+    status.textContent = '正在加载连招数据…';
+  } else if (guideStatus === 'sample') {
+    status.textContent = '完整攻略暂不可用，已加载内置样例。';
+  } else if (guideCombosStatus === 'error') {
+    status.textContent = '连招数据暂不可用，仍可编辑和保存本机连招。';
+  } else {
+    status.textContent = '';
+  }
   status.hidden = !status.textContent;
   collectGuideCombos();
   $('#comboToggle').disabled = !guideCombos.length && !currentCustomCombos().length;
@@ -2468,25 +2509,62 @@ function loadGuides() {
   return guideLoad;
 }
 
+async function fetchJsonFile(path) {
+  const response = await fetch(path, { signal: AbortSignal.timeout(5000) });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+
+async function fetchGuideCombos() {
+  if (guideStatus === 'idle') await loadGuides();
+  if (guideStatus !== 'loaded') return;
+  if (guideCombosStatus === 'loaded' || guideCombosStatus === 'error' || guideCombosStatus === 'sample') return;
+  if (guideCombosStatus === 'loading') return guideCombosLoad;
+  guideCombosStatus = 'loading';
+  guideCombosLoad = (async () => {
+    try {
+      const data = await fetchJsonFile('./data/guides-combos.json');
+      const isRecord = value => value && typeof value === 'object' && !Array.isArray(value);
+      if (!isRecord(data.combosByChar) || !isRecord(data.combosByVariant)) throw new Error('连招数据格式不完整');
+      guides = { ...guides, combosByChar: data.combosByChar, combosByVariant: data.combosByVariant };
+      guideCombosStatus = 'loaded';
+    } catch {
+      guideCombosStatus = 'error';
+    }
+    if (!$('#guideView').hidden) renderGuide();
+  })();
+  return guideCombosLoad;
+}
+
+function loadGuideCombos() {
+  if (guideCombosStatus === 'idle') return fetchGuideCombos();
+  return guideCombosLoad;
+}
+
 async function fetchGuides() {
   guideStatus = 'loading';
   try {
-    const get = async path => {
-      const response = await fetch(path, { signal: AbortSignal.timeout(5000) });
-      if (!response.ok) throw new Error();
-      return response.json();
-    };
-    const [data, moves] = await Promise.all([get('./data/guides.json'), get('./data/moves.json')]);
+    const [data, moves] = await Promise.all([
+      fetchJsonFile('./data/guides-core.json'),
+      fetchJsonFile('./data/moves.json'),
+    ]);
     const isRecord = value => value && typeof value === 'object' && !Array.isArray(value);
-    if (data?.meta?.version !== 2 || ![data.combosByChar, data.combosByVariant, data.movesetsByVariant, moves].every(isRecord)) {
-      throw new Error();
+    if (data?.meta?.version !== 2 || !isRecord(data.movesetsByVariant) || !isRecord(moves)) {
+      throw new Error('攻略数据格式不完整');
     }
-    guides = data;
+    guides = {
+      ...SAMPLE_GUIDES,
+      ...data,
+      // 连招按需加载，启动包不携带 combosByChar。
+      combosByChar: {},
+      combosByVariant: isRecord(data.combosByVariant) ? data.combosByVariant : {},
+    };
     guideMoves = moves;
     SGM_I18N?.registerMoves(moves);
     guideStatus = 'loaded';
   } catch {
     guideStatus = 'sample';
+    guideCombosStatus = 'sample';
   }
   renderMoveLoadouts();
   renderGuide();
@@ -2542,6 +2620,36 @@ let exportAction = null;
 async function ensureGuidesReady() {
   if (guideStatus === 'idle') await loadGuides();
   else if (guideStatus === 'loading' && guideLoad) await guideLoad;
+}
+
+/* The full card renderer is intentionally not in the first-paint bundle.
+   The lightweight badge renderer (src/skill-badge.js) handles the move rows;
+   this loader is only used when the export dialog needs the full canvas card. */
+const APP_ASSET_QUERY = (() => {
+  try { return new URL(document.currentScript?.src || location.href).search; } catch { return ''; }
+})();
+let cardModulePromise = null;
+function loadCardModule() {
+  if (typeof window.renderBuildCard === 'function') return Promise.resolve();
+  if (cardModulePromise) return cardModulePromise;
+  cardModulePromise = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = './src/card.js' + APP_ASSET_QUERY;
+    script.async = true;
+    script.onload = () => {
+      if (typeof window.renderBuildCard === 'function') resolve();
+      else {
+        cardModulePromise = null;
+        reject(new Error('导出组件加载不完整'));
+      }
+    };
+    script.onerror = () => {
+      cardModulePromise = null;
+      reject(new Error('导出组件加载失败'));
+    };
+    document.head.append(script);
+  });
+  return cardModulePromise;
 }
 
 function selectedExportLoadout() {
@@ -2702,13 +2810,17 @@ function applyExportLoadoutGroup(chart) {
   $('#exportFillOption').hidden = exportSelection.recommended.filled === 0;
   updateExportSummary();
   updateExportHint();
-  if (typeof window.preloadBuildCardAssets === 'function') {
-    window.preloadBuildCardAssets({
-      variant: chart.variant,
-      loadout: selectedExportLoadout(),
-      movesById: guideMoves,
-    });
-  }
+  const preload = () => {
+    if (typeof window.preloadBuildCardAssets === 'function') {
+      window.preloadBuildCardAssets({
+        variant: chart.variant,
+        loadout: selectedExportLoadout(),
+        movesById: guideMoves,
+      });
+    }
+  };
+  if (typeof window.preloadBuildCardAssets === 'function') preload();
+  else loadCardModule().then(preload).catch(() => {});
 }
 
 async function openExportDialog(useCustom = false) {
@@ -2730,6 +2842,12 @@ async function openExportDialog(useCustom = false) {
     if (!chart || $('#out').classList.contains('stale')) return;
   }
   await ensureGuidesReady();
+  try {
+    await loadCardModule();
+  } catch (error) {
+    $('#status').textContent = error.message + '，请检查网络后重试。';
+    return;
+  }
   if ((!chart.custom && lastChart !== chart) || stopRun || dialog.open || exportAction) return;
 
   $('#exportFillRecommended').checked = false;
@@ -2837,6 +2955,7 @@ function downloadBlob(blob, name) {
 async function renderExportImage(options, encoding) {
   // Paint the progress state first. Clipboard writes can start immediately with this promise.
   await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+  await loadCardModule();
   const canvas = await renderBuildCard(options);
   return encodeBuildCard(canvas, encoding);
 }
@@ -3035,6 +3154,7 @@ async function renderExportPreview(seq) {
   $('#exportPreviewWrap')?.classList.add('is-loading');
   if (note) note.textContent = '预览生成中…';
   try {
+    await loadCardModule();
     const src = await renderBuildCard({
       variant: chart.variant,
       panel: cardModel.panelStats(chart.r, chart.c),
@@ -3064,7 +3184,7 @@ function saveCustomAutoForVariant() {
     cur: statValues(el, '.cur'),
   }));
   customAutoStore[curVariant.id] = { guestOn: $('#guestOn').checked, rows };
-  try { localStorage.setItem(CUSTOM_AUTOSAVE_KEY, JSON.stringify(customAutoStore)); } catch {}
+  writeStoredJson(CUSTOM_AUTOSAVE_KEY, customAutoStore, '自定义模式自动保存');
 }
 
 function restoreCustomAutoForVariant() {
@@ -3140,7 +3260,7 @@ $('#customClearBtn')?.addEventListener('click', () => {
 
 /* --- 本地配装方案库（按变体保存 + JSON 备份导入/导出） --- */
 function persistSavedBuilds() {
-  try { localStorage.setItem(SAVED_BUILDS_KEY, JSON.stringify(savedBuilds)); } catch {}
+  writeStoredJson(SAVED_BUILDS_KEY, savedBuilds, '配装方案库');
 }
 
 function snapshotCurrentBuild(name) {
@@ -3305,7 +3425,7 @@ $('#presetFile')?.addEventListener('change', async event => {
       for (const [key, value] of safeEntries(data.customAutoStore)) {
         if (isPlainObject(value)) customAutoStore[key] = value;
       }
-      try { localStorage.setItem(CUSTOM_AUTOSAVE_KEY, JSON.stringify(customAutoStore)); } catch {}
+      writeStoredJson(CUSTOM_AUTOSAVE_KEY, customAutoStore, '自定义模式自动保存');
     }
     if (isPlainObject(data.loadoutStore)) {
       for (const [key, value] of safeEntries(data.loadoutStore)) {
@@ -3406,3 +3526,7 @@ document.addEventListener('keydown', event => {
     }
   }
 });
+
+if (storageRecoveryNotice) {
+  showToast('部分本地配装数据无法读取，已使用安全默认值；原数据未被覆盖，可先导出备份再检查。');
+}
