@@ -191,9 +191,11 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.waitForFunction(() => document.documentElement.lang === 'en');
     assert.match(await page.locator('h1').textContent(), /SGM/);
     await page.waitForFunction(() => document.querySelector('#copyLink').textContent === 'Copy Config Link');
+    assert.equal(await page.locator('.skip-link').textContent(), 'Skip to build inputs');
     await page.locator('#langBtn').click();
     await page.waitForFunction(() => document.documentElement.lang !== 'en');
     await page.waitForFunction(() => document.querySelector('#copyLink').textContent === '复制配置链接');
+    assert.equal(await page.locator('.skip-link').textContent(), '跳到配点输入');
   });
 
   await t.test('corrupt local save data shows a recovery notice instead of breaking boot', async t => {

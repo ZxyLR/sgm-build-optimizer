@@ -32,6 +32,7 @@
      the official localization registry below. */
   const UI_EN = {
     'SGM 招式配点优化器': 'SGM Build Optimizer',
+    '跳到配点输入': 'Skip to build inputs',
     '选择角色与变体，按招式强化点数分配词条。': 'Choose a fighter and variant, then allocate stats using your move upgrade points.',
     '查看配点说明': 'Open build guide',
     '配点说明': 'Build guide',
