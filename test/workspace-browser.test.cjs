@@ -201,4 +201,18 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.waitForFunction(() => document.querySelector('.n-toast')?.textContent.includes('本地配装数据无法读取'));
     assert.equal(await page.locator('#move-m1 .cur').count(), 3);
   });
+
+  await t.test('quota failure while saving a build is surfaced with a backup hint', async t => {
+    const page = await workspace(t, 1280, () => {
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === 'sgm_saved_builds_v1') throw new DOMException('QuotaExceededError', 'QuotaExceededError');
+        return original.call(this, key, value);
+      };
+    });
+    page.on('dialog', dialog => dialog.accept('Quota test'));
+    await page.locator('#presetSave').click();
+    await page.waitForFunction(() => document.querySelector('.n-toast')?.textContent.includes('请先导出备份'));
+    assert.match(await page.locator('#status').textContent(), /保存失败/);
+  });
 });
