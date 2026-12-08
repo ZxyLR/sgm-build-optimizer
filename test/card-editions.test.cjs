@@ -15,7 +15,7 @@ test('edition artwork is stable by variant ID, not display name or locale', () =
   assert.equal(en.seed,zh.seed); assert.equal(en.caption,'Paper umbrella'); assert.equal(zh.caption,'纸伞');
   assert.deepEqual(editionFor({id:'a',en:'A renamed fighter'},rows,'en'),en);
   assert.equal(entry('a','pt-BR').caption,'Guarda-chuva de papel');
-  assert.match(entry('a','ko').caption,/컬렉션/);
+  assert.equal(entry('a','ko').caption,'Paper umbrella');
   assert.equal(entry('d').mark,'star');
 });
 
@@ -59,12 +59,14 @@ test('offline data never blocks export; concurrent requests share the successful
 
 test('recognizable shorthand can travel across locales without exposing tentative lore', () => {
   const catalog = {
-    a: {status:'documented', mark:'clock', signature:'THE WORLD', caption:{en:'THE WORLD', ja:'ザ・ワールド'}},
-    b: {status:'inferred', signature:'Unproven alias', neutralCaption:{zh:'原创短句'}},
+    a: {status:'documented', mark:'clock', signature:'THE WORLD', originalText:'ザ・ワールド！', sourceTag:'DIO / JOJO', caption:{en:'THE WORLD', zh:'砸！瓦鲁多！', ja:'英訳より原文'}},
+    b: {status:'inferred', signature:'Unproven alias', originalText:'Unproven quote', sourceTag:'False origin', neutralCaption:{zh:'原创短句'}},
   };
-  assert.equal(entry('a','zh',catalog).caption,'THE WORLD');
-  assert.equal(entry('a','ja',catalog).caption,'ザ・ワールド');
-  assert.equal(entry('a','pt-br',catalog).caption,'THE WORLD');
+  assert.equal(entry('a','zh',catalog).caption,'砸！瓦鲁多！');
+  assert.equal(entry('a','zh-CN',catalog).caption,'砸！瓦鲁多！');
+  for(const lang of ['en','es','fr','de','pt-br','ru','ja','ko']) assert.equal(entry('a',lang,catalog).caption,'ザ・ワールド！',lang);
+  assert.equal(entry('a','zh',catalog).source,'DIO / JOJO');
+  assert.equal(entry('b','en',catalog).source,'');
   assert.equal(entry('b','zh',catalog).caption,'原创短句');
   assert.doesNotMatch(entry('b','pt-br',catalog).caption,/Unproven alias/);
 });

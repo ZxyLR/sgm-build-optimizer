@@ -234,7 +234,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await page.locator('#exportClarity').count(), 0, 'clarity option should be removed');
   });
 
-  await t.test('Stand Out prints THE WORLD in the Chinese preview and downloaded HD PNG', async t => {
+  await t.test('Stand Out prints 砸！瓦鲁多！ in the Chinese preview and downloaded HD PNG', async t => {
     const page = await workspace(t, 390);
     await page.locator('#openFighter').click();
     await page.locator('#charSel').selectOption('el');
@@ -246,7 +246,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       const original = CanvasRenderingContext2D.prototype.fillText;
       window.worldDrawWidths = [];
       CanvasRenderingContext2D.prototype.fillText = function (value, ...args) {
-        if (value === 'THE WORLD') window.worldDrawWidths.push(this.canvas.width);
+        if (value === '砸！瓦鲁多！') window.worldDrawWidths.push(this.canvas.width);
         return original.call(this, value, ...args);
       };
     });
@@ -267,6 +267,20 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(bytes.readUInt32BE(20),2052);
     assert.ok(bytes.length < 8 * 1024 * 1024);
     assert.ok(await page.evaluate(() => window.worldDrawWidths.includes(1916)));
+    if (await page.locator('#exportDialog[open]').count()) await page.keyboard.press('Escape');
+    await page.setViewportSize({width:1280,height:860});
+    await page.locator('.locale-select').first().selectOption('en');
+    await page.waitForFunction(() => document.documentElement.lang === 'en');
+    await page.evaluate(() => {
+      const prior = CanvasRenderingContext2D.prototype.fillText;
+      window.originalVoice = [];
+      CanvasRenderingContext2D.prototype.fillText = function (value, ...args) {
+        if (value === 'ザ・ワールド！' || value === 'DIO / JOJO') window.originalVoice.push(value);
+        return prior.call(this, value, ...args);
+      };
+    });
+    await page.locator('#exportPng').click();
+    await page.waitForFunction(() => window.originalVoice.includes('ザ・ワールド！') && window.originalVoice.includes('DIO / JOJO'), {timeout:15_000});
   });
 
   await t.test('language picker switches English, Spanish and Chinese on the live workspace', async t => {

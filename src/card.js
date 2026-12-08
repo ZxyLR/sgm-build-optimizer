@@ -2085,6 +2085,9 @@
     diving: 'M5 17V11Q5 4 12 3Q19 4 19 11V17L22 19V21H2V19ZM16 11A4 4 0 1 1 8 11A4 4 0 1 1 16 11ZM6 18H18M3 12H5M19 12H21',
     scales: 'M12 3V21M7 21H17M3 7L12 5 21 7M5 7L2 14H8ZM19 7L16 14H22ZM2 14Q5 18 8 14M16 14Q19 18 22 14',
     shears: 'M3 4L12 12M21 3L11 14M12 12L18 18M11 14L6 18M8 19A3 3 0 1 1 2 19A3 3 0 1 1 8 19ZM22 19A3 3 0 1 1 16 19A3 3 0 1 1 22 19Z',
+    triforce: 'M12 3L17 12H7ZM7 12L12 21H2ZM17 12L22 21H12Z',
+    gamepad: 'M3 6H21L23 9V17H1V9ZM6 9V14M3.5 11.5H8.5M15 14H15.2M19 10H19.2M12 15H14',
+    headset: 'M3 14V11Q3 4 12 4Q21 4 21 11V14M3 11H7V18H3ZM17 11H21V18H17ZM20 18Q20 21 13 21',
   });
   const EDITION_ALIASES = Object.freeze({ umbrella:'parasol', meteor:'comet', speed:'comet', stopwatch:'clock',
     time:'clock', watch:'clock', flower:'rose', blossom:'rose', bat:'wing', wings:'wing', crescent:'moon',
@@ -2134,15 +2137,21 @@
     const pattern = direct && EDITION_PATTERNS.includes(row.pattern) ? row.pattern :
       EDITION_PREFERRED[mark] || EDITION_PATTERNS[seed % EDITION_PATTERNS.length];
     const captions = direct ? row.caption : row?.neutralCaption;
-    const langKey = String(lang || 'zh').toLowerCase().replace('_','-');
+    const langKey = String(lang || 'zh').toLowerCase().replaceAll('_','-');
+    const isChinese = langKey === 'zh' || langKey.startsWith('zh-');
     const localized = captions && Object.hasOwn(captions,langKey) ? captions[langKey] : null;
-    // An explicitly catalogued signature travels across locales unless translated.
-    // Never expose a signature from an uncertain palette attribution.
-    const phrase = localized || (direct ? row.signature : null);
-    const clean = typeof phrase === 'string' ? Array.from(phrase.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/gu,' ').trim()).slice(0,100).join('') : '';
+    const phrase = direct
+      ? (isChinese ? captions?.zh : row.originalText || row.signature || (row.name?.en && row.status !== 'original' ? row.name.en : localized || row.name?.en) || captions?.en)
+      : localized;
+    const cleanText = (value,max) => typeof value === 'string'
+      ? Array.from(value.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/gu,' ').trim()).slice(0,max).join('') : '';
+    const clean = cleanText(phrase,100);
     const serial = editionHash(id).toString(16).toUpperCase().padStart(8,'0');
     const label = Object.hasOwn(EDITION_LABEL,langKey) ? EDITION_LABEL[langKey] : EDITION_LABEL.en;
-    return { mark, accent, seed, pattern, caption: clean || label+' · '+serial.slice(-5) };
+    // Name the work independently of the line; never present a speculative source as fact.
+    const source = ['confirmed','documented'].includes(row?.status) ? cleanText(row.sourceTag ||
+      row.references?.find(ref => ref.kind !== 'roster' && ref.work && !/^Skullgirls Mobile(?: update|$)/i.test(ref.work))?.work,72) : '';
+    return { mark, accent, seed, pattern, caption: clean || label+' · '+serial.slice(-5), source };
   }
   function drawEditionGlyph(ctx, mark, x, y, size, thickness = 1.55) {
     if (!editionPaths.has(mark)) editionPaths.set(mark,new Path2D(EDITION_MARKS[mark] || EDITION_MARKS.generic));
@@ -2196,8 +2205,12 @@
     const notches=1+(e.seed>>>24)%4;
     for(let i=0;i<notches;i++) line(ctx,x-12+4*i,y+15,x-10+4*i,y+15,'rgba(236,214,166,.75)',1);
     ctx.restore();
-    const sz=fitTextSize(ctx,e.caption,21,349,560,15);
-    text(ctx,e.caption,462,y,sz,'#ddd6c7',{weight:560,maxWidth:349,shadow:true});
+    const quoteSize=fitTextSize(ctx,e.caption,24,349,720,16);
+    text(ctx,e.caption,462,e.source?y-7:y,quoteSize,'#f0e7d5',{weight:720,maxWidth:349,shadow:true});
+    if (e.source) {
+      const sourceSize=fitTextSize(ctx,e.source,17,349,640,13);
+      text(ctx,e.source,462,y+13,sourceSize,'#aaa18d',{weight:640,maxWidth:349,shadow:true});
+    }
   }
 
   function normalizeWatermark(raw) {
