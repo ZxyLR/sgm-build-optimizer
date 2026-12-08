@@ -15,12 +15,13 @@
   const EXPORT_PRESETS = {
     preview: {
       key: 'preview',
-      scale: 0.45,         // 575×616：弹窗内秒级缩略预览
+      scale: 480 / 1277,    // 480×514：弹窗内固定 480p 缩略图
+      fast: true,           // 跳过高清头像锐化和胶片后处理，先让预览出现
       caShift: 0,
       grainContrast: 1.08,
-      grainSoftLight: 0.12,
+      grainSoftLight: 0,
       grainOverlay: 0,
-      vignette: 0.22,
+      vignette: 0.18,
     },
     sd: {
       key: 'sd',
@@ -282,7 +283,15 @@
   }
 
   function loadImage(src, timeout = 7000) {
-    if (imageCache.has(src)) return imageCache.get(src);
+    if (imageCache.has(src)) {
+      const cached = imageCache.get(src);
+      if (loadedImages.has(src) || !timeout) return cached;
+      // A slow preload must not make the 480p preview wait for its own longer timeout.
+      return new Promise(resolve => {
+        const timer = setTimeout(() => resolve(null), timeout);
+        cached.then(image => { clearTimeout(timer); resolve(image); });
+      });
+    }
     const promise = new Promise(resolve => {
       const image = new Image();
       image.decoding = 'async';
@@ -313,12 +322,21 @@
     return loadImage(fallbackSrc);
   }
 
-  async function loadPortrait(variant) {
-    const own = PORTRAIT_MISSING.has(`${variant.ch}/${variant.id}`)
-      ? null : await loadImage(`${PORTRAIT_BASE}${variant.ch}/${variant.id}.png`);
+  async function loadPortrait(variant, timeout = 7000) {
+    const ownSrc = `${PORTRAIT_BASE}${variant.ch}/${variant.id}.png`;
+    const retryTimeout = Math.min(timeout, 1500);
+    let own = PORTRAIT_MISSING.has(`${variant.ch}/${variant.id}`)
+      ? null : await loadImage(ownSrc, timeout);
+    if (!own && !PORTRAIT_MISSING.has(`${variant.ch}/${variant.id}`)) {
+      // A transient 404/timeout should not permanently hide the portrait.
+      own = await loadImage(`${ownSrc}?retry=1`, retryTimeout);
+    }
     if (own) return { image: own, emblem: false };
     const fallback = PORTRAIT_FALLBACK[variant.ch];
-    return { image: fallback ? await loadImage(`data/art/official/${fallback}_MasteryIcon.png`) : null, emblem: true };
+    const fallbackSrc = fallback ? `data/art/official/${fallback}_MasteryIcon.png` : null;
+    let emblem = fallbackSrc ? await loadImage(fallbackSrc, timeout) : null;
+    if (!emblem && fallbackSrc) emblem = await loadImage(`${fallbackSrc}?retry=1`, retryTimeout);
+    return { image: emblem, emblem: true };
   }
 
   function text(ctx, value, x, y, size, color, {
@@ -1092,7 +1110,7 @@
     ctx.restore();
   }
 
-  function drawPortraitTop(ctx, portrait, elemIcon, cx, cy, radius) {
+  function drawPortraitTop(ctx, portrait, elemIcon, cx, cy, radius, fast = false) {
     const { holeX, holeY, holeR } = portraitGeometry(cx, cy, radius);
     if (!portrait.image) {
       text(ctx, tr('暂无头像', 'No portrait'), holeX, holeY, 28, COLORS.soft, { align: 'center' });
@@ -1110,14 +1128,14 @@
       const drawW = portrait.image.naturalWidth * scale;
       const drawH = portrait.image.naturalHeight * scale;
       const dpr = ctx.getTransform().a || 2;
-      const crisp = upscaleCrispPortrait(portrait.image, drawW * dpr, drawH * dpr);
+      const source = fast ? portrait.image : upscaleCrispPortrait(portrait.image, drawW * dpr, drawH * dpr);
       ctx.save();
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
       ctx.shadowColor = 'rgba(4,9,22,.68)';
       ctx.shadowBlur = 12;
       ctx.shadowOffsetY = 5;
-      ctx.drawImage(crisp, holeX - pr.cx * scale, holeY - pr.cy * scale, drawW, drawH);
+      ctx.drawImage(source, holeX - pr.cx * scale, holeY - pr.cy * scale, drawW, drawH);
       ctx.restore();
     }
 
@@ -1965,21 +1983,24 @@
 
   async function renderBuildCard({ variant, panel, allocation, loadout, movesById, watermark, quality = 'hd' }) {
     const preset = EXPORT_PRESETS[quality] || EXPORT_PRESETS.hd;
+    const fast = !!preset.fast;
+    const assetTimeout = fast ? 2500 : 7000;
+    const loadAsset = src => loadImage(src, assetTimeout);
     const theme = resolveTheme(variant);
-    const kitPromise = Promise.all(Object.entries(KIT_FILES).map(async ([key, file]) => [key, await loadImage(CARD_BASE + file)]));
+    const kitPromise = Promise.all(Object.entries(KIT_FILES).map(async ([key, file]) => [key, await loadAsset(CARD_BASE + file)]));
     const movePromises = [loadout.guest, ...loadout.slots].map(async id => {
       if (!id) return null;
       const meta = movesById[id];
-      const icon = /^[a-z0-9_.-]+\.png$/i.test(meta.icon || '') ? await loadImage(ICON_BASE + meta.icon) : null;
+      const icon = meta && /^[a-z0-9_.-]+\.png$/i.test(meta.icon || '') ? await loadAsset(ICON_BASE + meta.icon) : null;
       return { id, ...meta, icon };
     });
     const totemKey = PORTRAIT_FALLBACK[variant?.ch];
-    const charTotemPromise = totemKey ? loadImage(`data/art/official/${totemKey}_MasteryIcon.png`) : Promise.resolve(null);
+    const charTotemPromise = totemKey ? loadAsset(`data/art/official/${totemKey}_MasteryIcon.png`) : Promise.resolve(null);
     const [kitEntries, portrait, elemIcon, charTotem, moves] = await Promise.all([
-      kitPromise, loadPortrait(variant), loadImage(theme.icon), charTotemPromise, Promise.all(movePromises),
+      kitPromise, loadPortrait(variant, assetTimeout), loadAsset(theme.icon), charTotemPromise, Promise.all(movePromises),
     ]);
     const kit = Object.fromEntries(kitEntries);
-    await document.fonts?.ready;
+    if (!fast) await document.fonts?.ready;
 
     const canvas = document.createElement('canvas');
     const scale = preset.scale;
@@ -1997,10 +2018,10 @@
     drawLightBlend(ctx, theme);
     drawOuterFrame(ctx);
     drawCornerWeathering(ctx, theme);
-    applyFilmPostFX(canvas, preset);
+    if (!fast) applyFilmPostFX(canvas, preset);
     // 头像本体与底部元素图腾置于最上层，完全不受胶片颗粒与色相差影响
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    drawPortraitTop(ctx, portrait, elemIcon, 200, 814, 137);
+    drawPortraitTop(ctx, portrait, elemIcon, 200, 814, 137, fast);
     drawPanelTail(ctx, panel);
     const rawWm = normalizeWatermark(watermark).replace(/\s*[·•|-]?\s*v\d+$/i, '').trim();
     const isDefaultWm = !rawWm || rawWm === DEFAULT_WATERMARK_ZH || rawWm === DEFAULT_WATERMARK_EN;

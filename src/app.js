@@ -2659,18 +2659,10 @@ function selectedExportLoadout() {
 function updateExportSummary() {
   const loadout = selectedExportLoadout();
   const groupBox = $('#exportGroups');
-  const slots = loadout.slots.filter(Boolean).length;
   const overLimit = loadout.bb3 > loadout.bb3Limit;
   groupBox.dataset.invalid = overLimit;
-  groupBox.replaceChildren(
-    textElement('strong', exportSelection.name),
-    textElement('small', [
-      `${slots} / 5 技能`,
-      `BB3 ${loadout.bb3} / ${loadout.bb3Limit}`,
-      loadout.filled ? `补入 ${loadout.filled} 招` : '',
-      overLimit ? '超限' : '',
-    ].filter(Boolean).join(' · ')),
-  );
+  groupBox.title = overLimit ? 'BB3 超出上限' : '';
+  groupBox.replaceChildren(textElement('strong', exportSelection.name));
 }
 
 function buildCustomChart() {
@@ -2842,12 +2834,6 @@ async function openExportDialog(useCustom = false) {
     if (!chart || $('#out').classList.contains('stale')) return;
   }
   await ensureGuidesReady();
-  try {
-    await loadCardModule();
-  } catch (error) {
-    $('#status').textContent = error.message + '，请检查网络后重试。';
-    return;
-  }
   if ((!chart.custom && lastChart !== chart) || stopRun || dialog.open || exportAction) return;
 
   $('#exportFillRecommended').checked = false;
@@ -3029,6 +3015,9 @@ async function exportChart(action) {
 }
 
 $('#exportPng').addEventListener('click', () => openExportDialog());
+for (const eventName of ['pointerenter', 'focus']) {
+  $('#exportPng').addEventListener(eventName, () => loadCardModule().catch(() => {}), { once: true });
+}
 $('#exportFillRecommended').addEventListener('change', () => {
   updateExportSummary();
   if ($('#exportDialog').open) scheduleExportPreview(40);

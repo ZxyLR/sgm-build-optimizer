@@ -181,6 +181,14 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await cardResponse;
     await page.waitForSelector('#exportDialog[open]');
     await page.waitForFunction(() => document.querySelector('#exportPreviewNote').textContent === '缩略预览', { timeout: 15_000 });
+    const preview = await page.evaluate(() => ({
+      width: document.querySelector('#exportPreviewCanvas').width,
+      height: document.querySelector('#exportPreviewCanvas').height,
+    }));
+    assert.deepEqual(preview, { width: 480, height: 514 });
+    const summary = await page.locator('#exportGroups').textContent();
+    assert.equal(summary, '搭配 1');
+    assert.doesNotMatch(summary, /5 \/ 5 技能|BB3/);
   });
 
   await t.test('language toggle translates the live workspace and restores Chinese', async t => {
