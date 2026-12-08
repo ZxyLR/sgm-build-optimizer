@@ -140,6 +140,34 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await page.locator('#copyPlan').isEnabled(), true);
   });
 
+  await t.test('mobile fighter sheet uses the visual picker and hides base stats', async t => {
+    const page = await workspace(t, 390);
+    await page.locator('#openFighter').click();
+    await page.waitForFunction(() => document.querySelector('#fighterSheet')?.open);
+    assert.equal(await page.locator('#mobileFighterPicker').isVisible(), true);
+    assert.equal(await page.locator('#fighterSheet #sharedCharacter .row').isVisible(), false);
+    assert.equal(await page.locator('#fighterSheet #fighterStats .basebox').isVisible(), false);
+    assert.equal(await page.locator('#mpCharStrip .mp-char').count(), 18);
+
+    const target = page.locator('#mpCharStrip .mp-char').nth(3);
+    const ch = await target.getAttribute('data-ch');
+    await target.click();
+    await page.waitForFunction(expected => document.querySelector('#charSel').value === expected, ch);
+    assert.ok(await page.locator('#mpVariantGrid .mp-card').count() > 0);
+
+    const card = page.locator('#mpVariantGrid .mp-card').first();
+    const id = await card.getAttribute('data-id');
+    await card.click();
+    await page.waitForFunction(expected => document.querySelector('#varSel').value === expected, id);
+    assert.equal(await page.locator('#mpVariantGrid .mp-card[aria-selected="true"]').getAttribute('data-id'), id);
+
+    await page.locator('#varSearch').fill('生物危害');
+    await page.waitForFunction(() => document.querySelectorAll('#mpVariantGrid .mp-card').length === 1);
+    assert.equal(await page.locator('#varHits').isVisible(), false);
+    assert.equal(await page.locator('#mpCurrent').isVisible(), false);
+    assert.match(await page.locator('#mpVariantGrid .mp-card').first().innerText(), /生物危害/);
+  });
+
   await t.test('closing the sheet after rotating remounts controls in desktop columns', async t => {
     const page = await workspace(t, 390);
     await page.locator('#openFighter').click();
@@ -237,8 +265,8 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
   await t.test('Stand Out prints 砸！瓦鲁多！ in the Chinese preview and downloaded HD PNG', async t => {
     const page = await workspace(t, 390);
     await page.locator('#openFighter').click();
-    await page.locator('#charSel').selectOption('el');
-    await page.locator('#varSel').selectOption('sOut');
+    await page.locator('#mpCharStrip [data-ch="el"]').click();
+    await page.locator('#mpVariantGrid [data-id="sOut"]').click();
     await page.locator('#fighterSheet button[type=submit]').click();
     await page.locator('#calcBtn').click();
     await page.waitForFunction(() => document.querySelectorAll('#planBox .chip').length > 0, {timeout:60_000});

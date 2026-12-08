@@ -94,6 +94,7 @@ function onVariantChange() {
   if (profileTrigger && curVariant) {
     profileTrigger.setAttribute('aria-label', `${SGM_I18N.variantName(curVariant)} · ${SGM_I18N.charName(curVariant.ch)}`);
   }
+  renderMobilePicker();
   try { sessionStorage.setItem('sgm_last_variant', id); } catch {}
   updateBase();
   if (changed) {
@@ -1497,6 +1498,186 @@ const varSearchClear = $('#varSearchClear');
 const searchBox = varSearch.closest('.var-search');
 const SEARCH_ELEMENT_ZH = { water: '水', wind: '风', fire: '火', light: '光', dark: '暗', neutral: '无' };
 const SEARCH_TIER_ZH = ['铜', '银', '金', '钻'];
+/* --- 手机端角色选择器：头像角色条 + 变体卡片网格 --- */
+function findVariantMatches(query, limit = 12) {
+  return variantSearch.flatMap(({ v, names: baseNames, words: baseWords }) => {
+    const localized = [SGM_I18N.charName(v.ch), SGM_I18N.variantName(v)];
+    const names = [...baseNames, ...localized.map(normalizeSearch)];
+    const words = [...baseWords, ...localized.flatMap(name => name.split(/[\p{P}\s]+/u)).map(normalizeSearch)];
+    if (names.includes(query)) return [{ v, rank: 0 }];
+    if (words.includes(query)) return [{ v, rank: 1 }];
+    if (names.some(name => name.startsWith(query))) return [{ v, rank: 2 }];
+    return names.some(name => name.includes(query)) ? [{ v, rank: 3 }] : [];
+  }).sort((a, b) => a.rank - b.rank || b.v.tier - a.v.tier).slice(0, limit).map(item => item.v);
+}
+const MP_PORTRAIT_BASE = 'data/art/portraits/';
+const MP_PORTRAIT_MISSING = new Set(['ma/wCrimes', 'pw/rCord']);
+const MP_PORTRAIT_FALLBACK = {
+  an: 'Annie', bb: 'BigBand', bd: 'BlackDahlia', be: 'Beowulf', ce: 'Cerebella',
+  do: 'Double', el: 'Eliza', fi: 'Filia', fu: 'Fukua', ma: 'Marie',
+  mf: 'MsFortune', pa: 'Parasoul', pe: 'Peacock', pw: 'Painwheel',
+  rf: 'Robofortune', sq: 'Squigly', um: 'Umbrella', va: 'Valentine',
+};
+const MP_BY_CHAR = new Map();
+for (const v of VARIANTS) {
+  if (!MP_BY_CHAR.has(v.ch)) MP_BY_CHAR.set(v.ch, []);
+  MP_BY_CHAR.get(v.ch).push(v);
+}
+for (const list of MP_BY_CHAR.values()) {
+  list.sort((a, b) => b.tier - a.tier || a.cn.localeCompare(b.cn, 'zh'));
+}
+const MP_CHARS = [...MP_BY_CHAR.entries()].map(([ch, list]) => ({ ch, cn: list[0].chCN, list }));
+const mpPicker = $('#mobileFighterPicker');
+const mpCurrent = $('#mpCurrent');
+const mpCharStrip = $('#mpCharStrip');
+const mpVariantGrid = $('#mpVariantGrid');
+
+function mpVariantName(v) {
+  return SGM_I18N?.variantName?.(v) || v.cn;
+}
+function mpCharName(ch) {
+  return SGM_I18N?.charName?.(ch) || MP_CHARS.find(c => c.ch === ch)?.cn || ch;
+}
+function mpElementName(element) {
+  if (!SGM_I18N || SGM_I18N.lang === 'zh') return SEARCH_ELEMENT_ZH[element] || element || '';
+  return SGM_I18N.elementName?.(element) || element || '';
+}
+function mpTierName(tier) {
+  return SGM_I18N?.tierName?.(tier) || SEARCH_TIER_ZH[tier] || '';
+}
+function mpPortraitSources(v) {
+  const key = `${v.ch}/${v.id}`;
+  const fallbackName = MP_PORTRAIT_FALLBACK[v.ch];
+  const fallback = fallbackName ? `data/art/official/${fallbackName}_MasteryIcon.png` : '';
+  const own = MP_PORTRAIT_MISSING.has(key) ? '' : `${MP_PORTRAIT_BASE}${key}.png`;
+  return { primary: own || fallback, fallback };
+}
+function makeMobilePortrait(v, className) {
+  const frame = document.createElement('span');
+  frame.className = className;
+  const { primary, fallback } = mpPortraitSources(v);
+  const img = document.createElement('img');
+  img.alt = '';
+  img.loading = 'lazy';
+  img.decoding = 'async';
+  let triedFallback = !primary || primary === fallback;
+  img.src = primary || '';
+  img.addEventListener('error', () => {
+    if (!triedFallback && fallback) {
+      triedFallback = true;
+      img.src = fallback;
+      return;
+    }
+    img.remove();
+    frame.textContent = (v.cn || v.en || '?').slice(0, 1);
+  });
+  frame.append(img);
+  return frame;
+}
+function renderMobilePicker() {
+  if (!mpPicker || !mpCurrent || !mpCharStrip || !mpVariantGrid || !curVariant) return;
+  const query = normalizeSearch(varSearch.value.trim());
+  mpPicker.classList.toggle('is-searching', Boolean(query));
+  const matches = query ? findVariantMatches(query, 60) : null;
+
+  mpCurrent.replaceChildren(
+    makeMobilePortrait(curVariant, 'mp-avatar'),
+    (() => {
+      const copy = document.createElement('span');
+      copy.className = 'mp-current-copy';
+      copy.append(
+        textElement('strong', mpVariantName(curVariant)),
+        textElement('small', `${mpCharName(curVariant.ch)} · ${mpElementName(curVariant.element)}`),
+      );
+      return copy;
+    })(),
+    textElement('span', mpTierName(curVariant.tier), 'mp-current-tier'),
+  );
+
+  mpCharStrip.replaceChildren();
+  const locale = SGM_I18N?.lang === 'zh' ? 'zh' : SGM_I18N?.lang || undefined;
+  const chars = [...MP_CHARS].sort((a, b) => mpCharName(a.ch).localeCompare(mpCharName(b.ch), locale));
+  for (const c of chars) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'mp-char';
+    button.dataset.ch = c.ch;
+    const selected = c.ch === curVariant.ch;
+    button.setAttribute('aria-pressed', String(selected));
+    button.setAttribute('aria-label', `${mpCharName(c.ch)} · ${c.list.length}`);
+    const representative = selected ? curVariant : c.list[0];
+    button.append(
+      makeMobilePortrait(representative, 'mp-char-avatar'),
+      textElement('span', mpCharName(c.ch), 'mp-char-name'),
+    );
+    mpCharStrip.append(button);
+  }
+
+  mpVariantGrid.replaceChildren();
+  const list = matches || MP_BY_CHAR.get(curVariant.ch) || [];
+  for (const v of list) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'mp-card';
+    button.dataset.id = v.id;
+    button.setAttribute('role', 'option');
+    button.setAttribute('aria-selected', String(v.id === curVariant.id));
+    button.setAttribute('aria-label',
+      `${mpVariantName(v)} · ${mpCharName(v.ch)} · ${mpElementName(v.element)} · ${mpTierName(v.tier)}`);
+    const copy = document.createElement('span');
+    copy.className = 'mp-card-copy';
+    const meta = query
+      ? `${mpCharName(v.ch)} · ${mpElementName(v.element)} · ${mpTierName(v.tier)}`
+      : `${mpElementName(v.element)} · ${mpTierName(v.tier)}`;
+    copy.append(
+      textElement('strong', mpVariantName(v)),
+      textElement('small', meta),
+    );
+    button.append(
+      makeMobilePortrait(v, 'mp-card-art'),
+      copy,
+    );
+    mpVariantGrid.append(button);
+  }
+  if (!list.length) {
+    const empty = textElement('p',
+      SGM_I18N?.lang && SGM_I18N.lang !== 'zh'
+        ? SGM_I18N.translateText('未找到匹配的角色或变体。')
+        : '未找到匹配的角色或变体。',
+      'mp-empty');
+    empty.setAttribute('role', 'status');
+    mpVariantGrid.append(empty);
+  }
+
+  requestAnimationFrame(() => {
+    const active = [...mpCharStrip.children].find(child => child.getAttribute('aria-pressed') === 'true');
+    if (active && mpCharStrip.scrollWidth > mpCharStrip.clientWidth) {
+      mpCharStrip.scrollLeft = Math.max(0,
+        active.offsetLeft - (mpCharStrip.clientWidth - active.offsetWidth) / 2);
+    }
+  });
+}
+
+mpCharStrip?.addEventListener('click', event => {
+  const button = event.target.closest('[data-ch]');
+  if (!button || !curVariant) return;
+  const ch = button.dataset.ch;
+  if (ch === curVariant.ch) return;
+  $('#charSel').value = ch;
+  buildVars(ch);
+});
+mpVariantGrid?.addEventListener('click', event => {
+  const button = event.target.closest('[data-id]');
+  if (!button) return;
+  const variant = VARIANTS.find(v => v.id === button.dataset.id);
+  if (!variant) return;
+  $('#charSel').value = variant.ch;
+  buildVars(variant.ch, variant.id);
+});
+$('#fighterSheet')?.addEventListener('toggle', event => {
+  if (event.newState === 'open') renderMobilePicker();
+});
+
 let activeSearchIndex = -1;
 function syncSearchChrome() {
   varSearch.setAttribute('aria-expanded', String(!varHits.classList.contains('hidden')));
@@ -1526,25 +1707,23 @@ function selectSearchHit(v) {
   else varSearch.focus();
 }
 function renderSearch() {
+  if (mobileLayout?.matches && mpPicker && document.body.dataset.page !== 'guide') {
+    closeSearch();
+    renderMobilePicker();
+    return;
+  }
   const query = normalizeSearch(varSearch.value.trim());
   syncSearchChrome();
   if (!query) {
     closeSearch();
+    renderMobilePicker();
     return;
   }
-  const matches = variantSearch.flatMap(({ v, names, words }) => {
-    const localized = [SGM_I18N.charName(v.ch), SGM_I18N.variantName(v)];
-    names = [...names, ...localized.map(normalizeSearch)];
-    words = [...words, ...localized.flatMap(name => name.split(/[\p{P}\s]+/u)).map(normalizeSearch)];
-    if (names.includes(query)) return [{ v, rank: 0 }];
-    if (words.includes(query)) return [{ v, rank: 1 }];
-    if (names.some(name => name.startsWith(query))) return [{ v, rank: 2 }];
-    return names.some(name => name.includes(query)) ? [{ v, rank: 3 }] : [];
-  }).sort((a, b) => a.rank - b.rank || b.v.tier - a.v.tier).slice(0, 12);
+  const matches = findVariantMatches(query, 12);
   varHits.replaceChildren();
   const localized = SGM_I18N?.lang !== 'zh';
   const buttons = [];
-  for (const { v } of matches) {
+  for (const v of matches) {
     const button = document.createElement('button');
     button.type = 'button';
     button.setAttribute('role', 'option');
@@ -1568,6 +1747,7 @@ function renderSearch() {
   varHits.classList.remove('hidden');
   setActiveSearch(buttons, buttons.length ? 0 : -1);
   syncSearchChrome();
+  renderMobilePicker();
 }
 varSearch.addEventListener('input', renderSearch);
 varSearch.addEventListener('focus', renderSearch);
@@ -1575,6 +1755,7 @@ varSearchClear?.addEventListener('click', () => {
   varSearch.value = '';
   varSearchClear.classList.add('hidden');
   closeSearch();
+  renderMobilePicker();
   varSearch.focus();
 });
 searchBox.addEventListener('focusout', event => {
@@ -1582,6 +1763,14 @@ searchBox.addEventListener('focusout', event => {
 });
 searchBox.addEventListener('keydown', event => {
   if (event.isComposing) return;
+  if (event.key === 'Enter' && mobileLayout.matches && mpPicker && varSearch.value.trim()) {
+    const first = mpVariantGrid?.querySelector('.mp-card');
+    if (first) {
+      first.click();
+      event.preventDefault();
+    }
+    return;
+  }
   const hidden = varHits.classList.contains('hidden');
   if (event.key === 'Enter' && !hidden) {
     const target = [...varHits.querySelectorAll('button')][activeSearchIndex >= 0 ? activeSearchIndex : 0];
@@ -3454,6 +3643,7 @@ window.addEventListener('sgm:langchange', () => {
   document.querySelectorAll('.mv').forEach(syncMoveRowState);
   updateExportControls();
   updateExportHint();
+  renderMobilePicker();
   if (!$('#guideView').hidden) renderGuide();
   if ($('#out').style.display === 'block' && !$('#out').classList.contains('stale')) {
     if (lastRetake) renderRetake(lastRetake.selected);
