@@ -172,6 +172,34 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await page.locator('#guideStatus').textContent(), '');
   });
 
+  await t.test('badge frames use preloaded thumbnails instead of full-size card assets', async t => {
+    const requested = [];
+    const page = await workspace(t, 1280, null, url => requested.push(url));
+    const preloads = await page.locator('link[rel="preload"][as="image"]').evaluateAll(links =>
+      links.map(link => new URL(link.href).pathname));
+    assert.equal(preloads.length, 5);
+    assert.ok(preloads.every(path => path.includes('/data/art/card/badge/')));
+    await page.waitForFunction(() => [...document.querySelectorAll('#movesBox .mv-frame-canvas')]
+      .some(canvas => canvas.dataset.frameReady === 'true'), { timeout: 15_000 });
+    const badgeRequests = new Set(requested.filter(url => url.includes('/data/art/card/badge/')));
+    assert.equal(badgeRequests.size, 5);
+    assert.ok(!requested.some(url => /\/data\/art\/card\/(BB1|BB2|BB3|SM|Assist)\.webp/.test(url)),
+      'homepage should not fetch full-size frame assets before export');
+    const timing = await page.evaluate(() => {
+      const resources = performance.getEntriesByType('resource');
+      const badgeEntries = resources.filter(entry => entry.name.includes('/data/art/card/badge/'));
+      const app = resources.find(entry => entry.name.includes('/src/app.js'))?.startTime;
+      return {
+        badgeMin: Math.min(...badgeEntries.map(entry => entry.startTime)),
+        badgeBytes: badgeEntries.reduce((sum, entry) => sum + (entry.transferSize || entry.decodedBodySize || 0), 0),
+        app,
+      };
+    });
+    assert.ok(Number.isFinite(timing.app), 'app.js timing should be recorded');
+    assert.ok(timing.badgeMin < timing.app, 'badge preloads should start before app.js executes');
+    assert.ok(timing.badgeBytes < 40 * 1024, 'badge thumbnails should stay under 40KB total');
+  });
+
   await t.test('exporting a result lazy-loads the full card renderer', async t => {
     const page = await workspace(t);
     await page.locator('#calcBtn').click();

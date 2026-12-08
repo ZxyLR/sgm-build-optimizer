@@ -3,7 +3,8 @@
    dialog is opened. Keep this file dependency-free and small. */
 (function () {
   const FONT = '"Noto Sans SC","Noto Sans CJK SC","PingFang SC","Microsoft YaHei","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif';
-  const CARD_BASE = 'data/art/card/';
+  const BADGE_BASE = 'data/art/card/badge/';
+  const BADGE_LOAD_OPTIONS = { priority: true, decode: true };
   const SLOT_FRAME_SIZE = 172;
   const BB_FRAME_SIZE = 194;
   const SLOT_ICON_SIZE = 116;
@@ -41,10 +42,15 @@
   const iconBoundsCache = new WeakMap();
   const cleanFrameCache = new WeakMap();
 
-  function loadImage(src, timeout = 7000) {
+  function loadImage(src, timeout = 7000, { priority = false, decode = false } = {}) {
     if (imageCache.has(src)) return imageCache.get(src);
     const promise = new Promise(resolve => {
       const image = new Image();
+      image.decoding = decode ? 'sync' : 'async';
+      if (priority) {
+        image.fetchPriority = 'high';
+        image.setAttribute('fetchpriority', 'high');
+      }
       const inlined = window.__INLINE_ASSETS?.[src];
       const url = inlined
         ? { href: inlined, origin: location.origin, protocol: 'data:' }
@@ -56,7 +62,13 @@
         image.onload = image.onerror = null;
         resolve(result);
       }
-      image.onload = () => { loadedImages.set(src, image); finish(image); };
+      image.onload = async () => {
+        if (decode) {
+          try { await image.decode(); } catch {}
+        }
+        loadedImages.set(src, image);
+        finish(image);
+      };
       image.onerror = () => finish(null);
       image.src = url.href;
     });
@@ -228,6 +240,7 @@
   }
 
   function paintSkillSlotBadge(canvas, frameImg, iconImg, move, guest, cssSize) {
+    canvas.dataset.frameReady = frameImg && move ? 'true' : 'false';
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
     const px = Math.max(1, Math.round((cssSize || 58) * dpr));
     if (canvas.width !== px) canvas.width = px;
@@ -306,7 +319,7 @@
     if (!canvas) return;
     const seq = (canvas._slotRenderSeq = (canvas._slotRenderSeq || 0) + 1);
     const frameKey = guest ? 'Assist' : !move ? null : move.type === 'SM' ? 'SM' : (FRAMES[move.type] ? move.type : 'BB1');
-    const framePath = frameKey ? CARD_BASE + KIT_FILES[frameKey] : null;
+    const framePath = frameKey ? BADGE_BASE + KIT_FILES[frameKey] : null;
     const cachedFrame = framePath ? loadedImages.get(framePath) : null;
     const cachedIcon = iconSrc ? loadedImages.get(iconSrc) : null;
     if ((!framePath || cachedFrame) && (!iconSrc || cachedIcon)) {
@@ -315,7 +328,7 @@
     }
     paintSkillSlotBadge(canvas, cachedFrame || null, null, move, guest, size);
     const [frameImg, iconImg] = await Promise.all([
-      framePath ? loadImage(framePath) : null,
+      framePath ? loadImage(framePath, 7000, BADGE_LOAD_OPTIONS) : null,
       iconSrc ? loadIconWithFallback(iconSrc, fallbackIconSrc) : null,
     ]);
     if (canvas._slotRenderSeq !== seq) return;
@@ -323,7 +336,8 @@
   }
 
   function preloadSkillFrames() {
-    ['SM', 'BB1', 'BB2', 'BB3', 'Assist'].forEach(key => loadImage(CARD_BASE + KIT_FILES[key]));
+    ['SM', 'BB1', 'BB2', 'BB3', 'Assist'].forEach(key =>
+      loadImage(BADGE_BASE + KIT_FILES[key], 7000, BADGE_LOAD_OPTIONS));
   }
 
   window.renderSkillSlotBadge = renderSkillSlotBadge;
