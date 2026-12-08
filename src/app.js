@@ -773,7 +773,8 @@ function collect() {
     defTarget: 0, resTarget: +$('#resTarget').value, useAccuracy, accTarget: +$('#accTarget').value,
     noCritRes,
     useEB: $('#useEB').checked, mode: planMode, crStrict: $('#crStrict').checked, allowOverflow: $('#allowOverflow').checked,
-    strictRetake: planMode === 'retake', costMetric: 'steps', keepGuest: $('#keepGuest').checked,
+    retakeFullTargets: planMode === 'retake', costMetric: $('#costMetric').value === 'slots' ? 'slots' : 'steps',
+    tolerance: $('#retakeTolerance').validity.valid ? +$('#retakeTolerance').value : 1, keepGuest: $('#keepGuest').checked,
     requireRetakeTargets: true,
     combatAtk: +$('#combatAtk').value, enrage: +$('#enrage').value,
     reqCooldown, reqAccuracy, reqMeter, reqTagCooldown,
@@ -831,11 +832,11 @@ function invalidateResult(validationMessage) {
   if (out.classList.contains('stale') && !validationMessage) return;
   out.classList.add('stale');
   if (lastRetake) {
-    // An input or lock has changed. A number from the previous proof is
-    // not a certified minimum for these settings, even as a dimmed preview.
-    $('#outTitle').textContent = '最少达标步数';
+    // A prior tier may miss the new targets. Do not leave it on screen.
+    $('#outTitle').textContent = '改动性价比阶梯';
     $('#retakeResults').dataset.status = 'stale';
     $('#retakeResults').classList.add('hidden');
+    for (const id of ['resultAllocation','resultStats','resultSummary','resultConditions']) $('#'+id).classList.add('hidden');
     $('#outTag').dataset.feasible = 'unknown';
   }
   $('#outTag').textContent = validationMessage
@@ -878,7 +879,7 @@ function run() {
     status.textContent = error.message;
     return;
   }
-  if (c.strictRetake && c.moves.some(move => move.cur.includes(null))) {
+  if (c.retakeFullTargets && c.keepGuest && c.moves.some(move => move.guest && move.cur.includes(null))) {
     lastRetake = { result: { retakeStatus: 'incomplete' }, c };
     renderRetake();
     revealSolverResult();
@@ -923,11 +924,11 @@ function run() {
         'The search exceeded the browser limit and was stopped. Reduce selected or locked stats and try again.'
       ) || error;
     }
-    if (c.strictRetake) {
+    if (c.retakeFullTargets) {
       // A search cap is not an impossibility proof; the localized unknown
       // state explains it without displaying an internal worker error token.
       lastRetake = { result: result || { retakeStatus: 'unknown' }, c,
-        error: error === 'STRICT_RETAKE_SEARCH_LIMIT' ? null : error };
+        error };
       renderRetake();
     } else if (result) {
       lastRetake = null;
@@ -935,7 +936,7 @@ function run() {
       $('#adoptPlan').classList.add('hidden');
       render(result, c);
     } else status.textContent = error || '没有符合槽位约束的配装。';
-    if (result || c.strictRetake) revealSolverResult();
+    if (result || c.retakeFullTargets) revealSolverResult();
   }
 
   try {
@@ -964,30 +965,39 @@ function run() {
   }
 }
 
-// An incomplete input, a search limit, and a proved infeasible build are
-// distinct results. None is a build that can be copied, adopted or exported.
-function renderRetake() {
+// Restore ranking damage/EHP by the old retake-budget ladder, but never
+// render, recommend or export a result that does not meet all targets.
+function renderRetake(selectedCost) {
   const { result, c, error } = lastRetake;
   const out = $('#out');
-  const plan = result.minimumPlan;
-  const steps = result.minimumSteps;
-  const proven = result.retakeStatus === 'optimal' && Number.isSafeInteger(steps) && steps >= 0 &&
-    plan?.feasible === true && plan.cost === steps;
+  const score = p => p.ehp ?? p.damage;
+  const byCost = new Map();
+  for (const plan of result.tiers || []) {
+    if (plan?.feasible !== true || !Number.isSafeInteger(plan.cost) || plan.cost < 0 || !Number.isFinite(score(plan))) continue;
+    if (!byCost.has(plan.cost) || score(plan) > score(byCost.get(plan.cost))) byCost.set(plan.cost,plan);
+  }
+  const options = [...byCost.values()].sort((a,b)=>a.cost-b.cost);
+  const peak = options.length ? Math.max(...options.map(score)) : 0;
+  const input = $('#retakeTolerance');
+  const tolerance = input.validity.valid ? +input.value : c.tolerance;
+  const recommended = options.find(p=>score(p)>=peak*(1-tolerance/100)-1e-7) || options.at(-1);
+  const plan = byCost.get(selectedCost) || recommended;
+  lastRetake.selectedPlan = plan ?? null;
   const title = $('#outTitle');
   const tag = $('#outTag');
   const notice = $('#resultNotice');
-  const status = proven ? 'optimal' :
-    ['incomplete','infeasible'].includes(result.retakeStatus) ? result.retakeStatus : 'unknown';
+  const status = plan ? 'optimal' : ['incomplete','infeasible'].includes(result.retakeStatus) ? result.retakeStatus : 'unknown';
   $('#retakeResults').dataset.status = status;
-  if (!proven) {
+  if (!plan) {
     $('#retakeResults').classList.add('hidden');
+    $('#ladder').replaceChildren();
     lastPlan = '';
     lastChart = null;
     out.style.display = 'block';
     out.classList.remove('stale');
     out.dataset.resultKind = 'retake';
-    title.textContent = '最少达标步数';
-    const impossible = result.retakeStatus === 'infeasible';
+    title.textContent = '改动性价比阶梯';
+    const impossible = status === 'infeasible';
     tag.textContent = impossible ? '无达标方案' : '—';
     tag.dataset.feasible = impossible ? 'no' : 'unknown';
     const message = impossible ? '当前点数与锁定条件下，无法同时满足所有目标。'
@@ -1004,13 +1014,30 @@ function renderRetake() {
     return;
   }
   render(plan, c);
-  // Keep the certified minimum at the heading, before either a damage score
-  // or the list of slots. An unchanged optimal baseline explicitly costs zero.
-  title.replaceChildren(textElement('span','最少达标步数'), document.createTextNode(' '),
-    textElement('strong', String(steps), 'retake-step-count'));
+  const unit = c.costMetric === 'slots' ? '处' : '步';
+  // No infeasible baseline or disabled near-miss options in this list.
+  $('#ladder').replaceChildren(...options.map(candidate => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'action';
+    button.dataset.cost = String(candidate.cost);
+    button.setAttribute('aria-pressed',String(candidate === plan));
+    const cost = textElement('span', String(candidate.cost)+' '+unit);
+    const value = textElement('b', fmt(score(candidate)));
+    button.append(cost,document.createTextNode(' · '),value);
+    if (candidate === recommended) {
+      button.classList.add('on');
+      button.append(document.createTextNode(' · '),textElement('small','推荐'));
+    }
+    return button;
+  }));
   $('#retakeResults').classList.remove('hidden');
-  $('#retakeHint').textContent = steps === 0 ? '当前配装已满足所有目标，无需重洗。' : '每次重洗计一步，互换所需的中转也计入。';
-  $('#adoptPlan').classList.toggle('hidden', steps === 0);
+  const baseline = result.baseline?.feasible === true && !result.incomplete && plan.cost === 0;
+  $('#retakeHint').textContent = result.incomplete
+    ? '先录入每个槽位的当前词条；锁定槽位必须录入。未录入槽位按 0 改动补齐估算。'
+    : baseline ? '当前配装已满足所有目标，无需重洗。'
+      : c.costMetric === 'steps' ? '每次重洗计一步，互换所需的中转也计入。' : '';
+  $('#adoptPlan').classList.toggle('hidden', baseline);
 }
 
 function importPlanToSlots(plan, clearLocks = false) {
@@ -1060,9 +1087,8 @@ function fineTuneFromPlan() {
 
 function adoptRetake() {
   if (!lastRetake || $('#out').classList.contains('stale')) return;
-  const { result, c } = lastRetake;
-  const plan = result.minimumPlan;
-  if (result.retakeStatus !== 'optimal' || !plan?.feasible || plan.cost !== result.minimumSteps) return;
+  const { selectedPlan:plan, c } = lastRetake;
+  if (plan?.feasible !== true) return;
   importPlanToSlots(plan);
   invalidateResult();
   run();
@@ -1130,7 +1156,7 @@ function render(r, c) {
   const defense = c.objective === 'defense';
   $('#primaryResultLabel').textContent = defense ? '最终生命 HP' : '局内攻击 ATK';
   $('#scoreResultLabel').textContent = defense ? '有效生命值 EHP' : '期望伤害 / 次';
-  $('#outTitle').textContent = retake ? '最少达标步数' : defense ? '最佳防御分配' : '最优分配';
+  $('#outTitle').textContent = retake ? '改动性价比阶梯' : defense ? '最佳防御分配' : '最优分配';
   out.dataset.resultKind = c.mode === 'custom' ? 'custom' : retake ? 'retake' : defense ? 'defense' : 'attack';
   $('#outTag').dataset.feasible = r.feasible ? 'yes' : 'no';
   $('#outTag').textContent = r.feasible ? '已满足配装目标' : '配装目标未同时达成';
@@ -1218,7 +1244,7 @@ function render(r, c) {
     { k: '暴击伤害 Crit DMG', short: '暴伤', v: r.cdPct, cap: null, color: 'var(--cd)' },
     { k: '暴击率 Crit Rate', short: '暴击率', v: r.crPct, raw: r.crPct, cap: crCapUsed > 0 ? crCapUsed : 0, color: 'var(--cr)' },
   ];
-  if (c.strictRetake) {
+  if (c.retakeFullTargets) {
     // Targets use panel values, even when the matchup grants no extra damage.
     // Do not truncate a requested CR above 100% or call unused piercing a miss.
     bars[1] = { k: es ? 'Perforación' : '穿透', v: r.piercePct, cap: 50, color: 'var(--pie)' };
@@ -1248,9 +1274,9 @@ function render(r, c) {
   if (r.overflowFallback) {
     warns.push('当前锁定词条已超过属性上限，无法在严格不溢出条件下求解，已自动放宽上限限制。');
   }
-  const crTolerance = (c.strictRetake || c.crStrict || c.allowOverflow) ? .001 : 3.001;
-  const pieTolerance = c.strictRetake || c.allowOverflow ? .001 : 3.001;
-  if (pieCapUsed > 0 && (c.strictRetake ? r.piercePct : r.effectivePierce) < pieCapUsed - pieTolerance) {
+  const crTolerance = (c.retakeFullTargets || c.crStrict || c.allowOverflow) ? .001 : 3.001;
+  const pieTolerance = c.retakeFullTargets || c.allowOverflow ? .001 : 3.001;
+  if (pieCapUsed > 0 && (c.retakeFullTargets ? r.piercePct : r.effectivePierce) < pieCapUsed - pieTolerance) {
     warns.push(`有效穿透 ${fmt1(r.effectivePierce)}%，低于 ${fmt1(pieCapUsed)}% 的目标。`);
   }
   if (!c.precision && c.crTarget > 0 && r.crPct < c.crTarget - crTolerance) {
@@ -1328,7 +1354,7 @@ function renderDefense(r, c, rows) {
   if (r.overflowFallback) {
     warns.push('当前锁定词条已超过属性上限，无法在严格不溢出条件下求解，已自动放宽上限限制。');
   }
-  const defTol = c.allowOverflow === false && !c.strictRetake ? 3.001 : .001;
+  const defTol = c.allowOverflow === false && !c.retakeFullTargets ? 3.001 : .001;
   for (const [name, actual, target] of [
     ['Debuff 抗性', r.resPct, c.resTarget],
     ['准度', r.accPct, c.useAccuracy ? c.accTarget : 0],
@@ -3037,6 +3063,17 @@ $('#customClearBtn')?.addEventListener('click', () => {
 $('#exportGo').addEventListener('click', () => exportChart('download'));
 $('#exportCopy').addEventListener('click', () => exportChart('copy'));
 
+$('#ladder').addEventListener('click', event => {
+  const tier = event.target.closest('button[data-cost]');
+  if (tier && lastRetake && !$('#out').classList.contains('stale')) {
+    const cost = +tier.dataset.cost;
+    renderRetake(cost);
+    $('#ladder button[aria-pressed=true]')?.focus({preventScroll:true});
+  }
+});
+$('#retakeTolerance').addEventListener('input', () => {
+  if (lastRetake && !$('#out').classList.contains('stale')) renderRetake();
+});
 $('#adoptPlan').addEventListener('click', adoptRetake);
 $('#fineTunePlan').addEventListener('click', fineTuneFromPlan);
 function onSolverInput(event) {

@@ -682,9 +682,9 @@ test('backup import rejects non-array savedBuilds and prototype-polluting keys',
   assert.ok(h.calls.includes('saveLoadouts'));
 });
 
-test('legacy tolerance cannot change the certified retake minimum; custom-mode target edits stay live', () => {
+test('retake tolerance reranks results locally; custom-mode target edits stay live', () => {
   const h = makeAppHarness({ planMode: 'retake' });
-  assert.doesNotMatch(appSrc, /retakeTolerance'\)\.addEventListener/);
+  assert.match(appSrc, /retakeTolerance'\)\.addEventListener/);
   const segBody = blockAfter(appSrc, "el.addEventListener('click', e => {", appSrc.indexOf('function bindSeg'));
   const onSegClick = new Function('e', 'el', 'onPick', 'blurActiveField', 'planMode',
     'scheduleCustomLivePreview', 'invalidateResult', segBody);

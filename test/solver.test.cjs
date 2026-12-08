@@ -873,3 +873,23 @@ test('allowOverflow: false retake does not Pareto-prune smaller rolls needed to 
   const res = solve(moves, guest, opts);
   equalDamage(res.tiers[1].damage, expected[1]); // 8126.14656 vs buggy 585cd52's 7577.472
 });
+
+test('legacy retake ladder requires every exact target and treats blank slots as estimates',()=>{
+  const o={ ...attack, mode:'retake', retakeFullTargets:true, requireRetakeTargets:false,
+    enemyDef:0, crTarget:0, pierceTarget:18, reqAccuracy:9, allowOverflow:true };
+  const moves=[{pts:[5,2,4],cur:[0,7,2],locks:[false,true,true]}];
+  const r=solve(moves,null,o);
+  assert.equal(r.retakeStatus,'optimal');
+  assert.equal(r.baseline.feasible,false);
+  assert.equal(r.tiers[0],null);
+  assert.equal(r.tiers[1].piercePct,18);
+  assert.equal(r.tiers[1].accuracyPct,9);
+  assert(r.tiers.filter(Boolean).every(p=>p.feasible));
+  const blocked=solve(moves,null,{...o,pierceTarget:19,allowOverflow:false});
+  assert.equal(blocked.retakeStatus,'infeasible','do not use the old 3-point tolerance');
+  assert.equal(blocked.tiers.length,0);
+  const partial=solve([{...moves[0],cur:[null,7,2]}],null,o);
+  assert.equal(partial.incomplete,true);
+  assert.equal(partial.tiers[0].feasible,true);
+  assert.equal(partial.tiers[0].piercePct,18);
+});

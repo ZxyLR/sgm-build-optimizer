@@ -110,7 +110,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     if (process.env.SGM_RESULTS_PREVIEW) await sheet.screenshot({path:process.env.SGM_RESULTS_PREVIEW});
   });
 
-  await t.test('retakes show only a proven minimum, including zero and an impossible locked target', async t => {
+  await t.test('legacy retake tiers allow partial estimates and show only all-target plans', async t => {
     const page = await workspace(t);
     await page.locator('#calcBtn').click();
     await page.locator('#planBox .chip').first().waitFor();
@@ -119,12 +119,15 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.waitForFunction(() => document.body.dataset.planMode === 'retake');
     assert.equal(await page.locator('#move-m1 .cur').first().inputValue(),'','fine tune must not substitute the scratch result for existing rolls');
     await page.locator('#calcBtn').click();
-    await page.getByText('请先补全已启用招式的当前词条，才能确定最少重洗步数。',{exact:true}).filter({visible:true}).first().waitFor();
-    assert.ok(await page.locator('#exportPng').isDisabled());
+    await page.waitForFunction(()=>document.querySelector('#retakeHint')?.textContent.includes('估算') && document.querySelector('#ladder button'));
+    assert.ok(await page.locator('#costMetric').isVisible());
+    assert.ok(await page.locator('#retakeTolerance').isVisible());
+    assert.ok(await page.evaluate(()=>lastRetake.result.incomplete && lastRetake.selectedPlan.feasible));
     await page.evaluate(plan => importPlanToSlots(plan,true),current);
     await page.locator('#calcBtn').click();
+    await page.locator('#ladder button[data-cost="0"]').click();
     await page.getByText('当前配装已满足所有目标，无需重洗。',{exact:true}).filter({visible:true}).first().waitFor();
-    assert.equal(await page.evaluate(()=>lastRetake.result.minimumSteps),0);
+    assert.ok(await page.evaluate(()=>lastRetake.result.tiers[0]?.feasible && lastRetake.result.tiers[0]?.cost===0));
     const unlock = await page.evaluate(() => {
       const rows = [...document.querySelectorAll('#movesBox .mv')];
       const currentAtk = rows[0].querySelector('.cur option[value="0"]:checked')?.parentElement;
@@ -136,13 +139,15 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.ok(unlock);
     await page.locator('#reqAccuracy').fill('1');
     await page.locator('#calcBtn').click();
-    await page.waitForFunction(()=>lastRetake?.result?.minimumSteps===1);
-    assert.ok(await page.getByText('最少达标步数',{exact:true}).first().isVisible());
-    assert.equal(await page.evaluate(()=>lastRetake.result.minimumPlan.feasible),true);
+    await page.locator('#ladder button[data-cost="1"]').waitFor();
+    assert.equal(await page.locator('#ladder button[data-cost="0"]').count(),0,'a near-miss baseline must not be offered');
+    assert.ok(await page.getByText('改动性价比阶梯',{exact:true}).first().isVisible());
+    assert.equal(await page.evaluate(()=>lastRetake.selectedPlan.feasible),true);
     await page.evaluate(()=>[...document.querySelectorAll('#movesBox .hard')].forEach(lock=>setHardLock(lock,true)));
     await page.locator('#reqAccuracy').fill('2');
     await page.locator('#calcBtn').click();
     await page.getByText('当前点数与锁定条件下，无法同时满足所有目标。',{exact:true}).filter({visible:true}).first().waitFor();
+    assert.equal(await page.locator('#ladder button').count(),0);
     assert.ok(await page.locator('#exportPng').isDisabled());
   });
 

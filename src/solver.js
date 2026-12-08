@@ -753,6 +753,7 @@ function createSolverEngine() {
 
   function solve(moves, guestMove, opt) {
     const strict = opt.mode === 'retake' && opt.strictRetake === true;
+    const fullTargets = opt.mode === 'retake' && opt.retakeFullTargets === true;
     const defense = opt.objective === 'defense';
     const [baseCR, baseCD] = critBase(opt.tree, opt.noCritTree);
     const critTarget = opt.precision ? 0 : opt.crTarget;
@@ -765,7 +766,7 @@ function createSolverEngine() {
       baseCD: baseCD + 100 - 100 / critScale,
       critScale, critCap: opt.precision ? 100 : Math.min(100, critTarget),
       baseEB: opt.useEB ? 20 : 0, useEB: !!opt.useEB, combatAtk: opt.combatAtk || 0, enemyDef,
-      pierceCap: (strict ? !opt.deadeye : enemyDef > 0) ? Math.min(opt.pierceTarget, PIERCE_CAP) : 0,
+      pierceCap: ((strict || fullTargets) ? !opt.deadeye : enemyDef > 0) ? Math.min(opt.pierceTarget, PIERCE_CAP) : 0,
     };
     const allowOverflow = opt.allowOverflow;
     const noOverflow = allowOverflow === false;
@@ -789,6 +790,7 @@ function createSolverEngine() {
     const active = defense ? [defMatters, critResMatters, true, resMatters, accMatters]
       : [true, ctx.pierceCap > 0, ctx.critCap > 0, critTarget > 0, !!opt.useEB,
           reqCooldownGear > 0, reqMeter > 0, reqAccuracy > 0, reqTagCooldownGear > 0];
+    if (fullTargets && defense && opt.noCritRes) active[1] = true;
     // With the no-crit branch and the explicit "do not chase crit" target,
     // the four utility stats should absorb spare rolls instead of letting the
     // search spend them on crit rate / crit damage.  They are not hard
@@ -887,9 +889,22 @@ function createSolverEngine() {
       if (reqTagCooldownGear === 0) upperLimits[8] = Math.min(upperLimits[8], Math.max(0, 100 - tagCooldownFromTree));
     }
     const critResNeed = preferFull && critResMatters ? Math.min(100, guard.enemyCR) : 0;
-    const requirements = defense
-      ? [defNeed, critResNeed, 0, resNeed, accNeed, 0, 0, 0, 0]
-      : [0, pReq, 0, crReq, 0, reqCooldownGear, reqMeter, reqAccuracy, reqTagCooldownGear];
+    const requirements = fullTargets
+      ? (defense
+        ? [Math.max(0,rawDefTarget-guard.baseDef),0,0,rawResTarget,rawAccTarget,0,0,0,0]
+        : [0,opt.deadeye ? 0 : opt.pierceTarget || 0,0,Math.max(0,(critTarget || 0)-ctx.baseCR),0,
+           reqCooldownGear,reqMeter,reqAccuracy,reqTagCooldownGear])
+      : (defense
+        ? [defNeed, critResNeed, 0, resNeed, accNeed, 0, 0, 0, 0]
+        : [0, pReq, 0, crReq, 0, reqCooldownGear, reqMeter, reqAccuracy, reqTagCooldownGear]);
+    if (fullTargets) {
+      if (defense && opt.noCritRes) upperLimits[1] = 0;
+      const caps = defense ? [50-guard.baseDef,100,Infinity,50,50,Infinity,Infinity,Infinity,Infinity]
+        : [Infinity,PIERCE_CAP,Infinity,Infinity,Infinity,100-cooldownFromTree,100,50,100-tagCooldownFromTree];
+      if (requirements.some((goal,d)=>goal>caps[d] || goal>upperLimits[d])) {
+        return {baseline:null,tiers:[],retakeStatus:'infeasible',incomplete:false,states:0};
+      }
+    }
     const noRequirements = Array(MODELED_STATS).fill(0);
     const withUtility = need => [...need, reqCooldownGear, reqMeter, reqAccuracy, reqTagCooldownGear];
     const meets = (plan, need, limits = upperLimits) =>
@@ -1656,7 +1671,7 @@ function createSolverEngine() {
     if (retake) {
       const baseline = search(noRequirements, null, 0, noLimits);
       if (!baseline) return null;
-      const need = defense || opt.requireRetakeTargets ? requirements : noRequirements;
+      const need = defense || fullTargets || opt.requireRetakeTargets ? requirements : noRequirements;
       const initial = meets(baseline, need, upperLimits) ? baseline : search(need, null, 0, upperLimits);
       const probe = seed(need, upperLimits);
       const incumbent = initial && (!meets(probe, need, upperLimits) || probe.value <= initial.value + EPSILON) ? initial : probe;
@@ -1685,6 +1700,7 @@ function createSolverEngine() {
       }
       return {
         baseline: buildPlan(baseline), tiers, states,
+        ...(fullTargets ? {retakeStatus:tiers.some(plan=>plan?.feasible)?'optimal':'infeasible'} : {}),
         incomplete: rows.some(move => [0, 1, 2].some(i => move.cur?.[i] == null)),
       };
     }

@@ -887,3 +887,10 @@ dialog[open]::backdrop{animation:n-fade 200ms ease-out both}
   #optimizerView .bar .track{height:4px}
   #optimizerView #resultConditions{border-block:1px solid var(--n-hairline);padding-block:2px}
 }
+
+/* Only qualifying retake budgets appear in the restored result ladder. */
+#ladder.retake-ladder{margin:3px 0 5px;display:flex;flex-wrap:wrap;gap:5px}
+#ladder .action{min-width:0;padding:5px 9px;line-height:1.25;font-variant-numeric:tabular-nums}
+#ladder .action.on{border-color:var(--n-tint)}
+#ladder .action[aria-pressed="true"]{background:var(--n-well);box-shadow:inset 0 0 0 1px var(--n-tint)}
+#ladder .action small{font-size:.85em;color:var(--n-tint)}
