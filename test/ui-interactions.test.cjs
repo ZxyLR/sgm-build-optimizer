@@ -695,3 +695,66 @@ test('retake tolerance and custom-mode target edits keep the result live instead
     () => inputCalls.push('scheduleCustomLivePreview'), () => inputCalls.push('invalidateResult'));
   assert.deepEqual(inputCalls, []);
 });
+
+test('reorderMoveSlot moves equipped skill, points, current stats, and locks together', () => {
+  const { body } = extractFunction(appSrc, 'reorderMoveSlot');
+  const slots = ['m_a', 'm_b', 'm_c', 'm_d', 'm_e'];
+  const state = { active: 0, groups: [{ name: 'G1', slots, guest: 'g1' }] };
+  const makeRow = (idx, ptVals, curVals, lockVals) => {
+    const pts = ptVals.map(v => ({ value: String(v) }));
+    const curs = curVals.map(v => ({ value: String(v), dataset: { prevStat: String(v) } }));
+    const locks = lockVals.map(on => ({
+      disabled: false,
+      _pressed: on,
+      getAttribute(k) { return k === 'aria-pressed' ? String(this._pressed) : null; },
+      setAttribute(k, v) { if (k === 'aria-pressed') this._pressed = v === 'true'; },
+    }));
+    const classes = new Set();
+    return {
+      id: `move-m${idx + 1}`,
+      offsetWidth: 100,
+      classList: { add: c => classes.add(c), remove: c => classes.delete(c), contains: c => classes.has(c) },
+      querySelectorAll(sel) { return sel === '.pt' ? pts : sel === '.cur' ? curs : sel === '.hard' ? locks : []; },
+      _pts: pts, _curs: curs, _locks: locks,
+    };
+  };
+  const rows = [
+    makeRow(0, [8, 4, 2], ['0', '2', '3'], [true, false, false]),
+    makeRow(1, [5, 5, 4], ['1', '', ''], [false, false, false]),
+    makeRow(2, [6, 5, 3], ['4', '5', ''], [false, true, false]),
+    makeRow(3, [7, 4, 3], ['', '', ''], [false, false, false]),
+    makeRow(4, [5, 5, 4], ['2', '', ''], [false, false, false]),
+  ];
+  const MOVE_DEFS = [0, 1, 2, 3, 4].map(i => ({ k: `m${i + 1}` }));
+  const calls = [];
+  const fn = new Function(
+    'fromIdx', 'toIdx', 'MOVE_DEFS', '$', 'curVariant', 'ensureLoadout', 'saveLoadouts',
+    'setHardLock', 'syncMoveRowState', 'renderMoveLoadouts', 'syncPlanMoveLabels',
+    'planMode', 'scheduleCustomLivePreview', 'invalidateResult', 'setTimeout',
+    body
+  );
+  const ok = fn(
+    0, 2, MOVE_DEFS,
+    sel => rows.find(r => '#' + r.id === sel),
+    { id: 'v1' },
+    () => state,
+    () => calls.push('saveLoadouts'),
+    (btn, on) => btn.setAttribute('aria-pressed', String(on)),
+    () => calls.push('syncMoveRowState'),
+    () => calls.push('renderMoveLoadouts'),
+    () => calls.push('syncPlanMoveLabels'),
+    'fixed',
+    () => calls.push('scheduleCustomLivePreview'),
+    () => calls.push('invalidateResult'),
+    () => 0
+  );
+  assert.equal(ok, true);
+  assert.deepEqual(slots, ['m_b', 'm_c', 'm_a', 'm_d', 'm_e']);
+  assert.deepEqual(rows[2]._pts.map(p => p.value), ['8', '4', '2']);
+  assert.deepEqual(rows[2]._curs.map(c => c.value), ['0', '2', '3']);
+  assert.deepEqual(rows[2]._locks.map(l => l._pressed), [true, false, false]);
+  assert.deepEqual(rows[0]._pts.map(p => p.value), ['5', '5', '4']);
+  assert.ok(calls.includes('saveLoadouts'));
+  assert.ok(calls.includes('renderMoveLoadouts'));
+  assert.ok(calls.includes('invalidateResult'));
+});

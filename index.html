@@ -16,10 +16,10 @@ try {
 <link rel="manifest" href="./manifest.json">
 <title>SGM 招式配点优化器</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 7l7 4v6c0 5-3 7-7 8-4-1-7-3-7-8v-6z' fill='%23111113'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./tokens.css?v=20261207-v54">
-<link rel="stylesheet" href="./styles.css?v=20261207-v54">
-<link rel="stylesheet" href="./navigation.css?v=20261207-v54">
-<link rel="stylesheet" href="./mobile-workspace.css?v=20261207-v54">
+<link rel="stylesheet" href="./tokens.css?v=20261207-v55">
+<link rel="stylesheet" href="./styles.css?v=20261207-v55">
+<link rel="stylesheet" href="./navigation.css?v=20261207-v55">
+<link rel="stylesheet" href="./mobile-workspace.css?v=20261207-v55">
 </head>
 <body class="home-page notranslate" translate="no">
 <div class="wrap">
@@ -27,9 +27,9 @@ try {
     <div>
       <div class="title-row">
         <h1><span class="dot"></span>SGM 招式配点优化器</h1>
-        <button class="help-btn" id="helpBtn" type="button" aria-haspopup="dialog" aria-controls="introDialog" aria-label="查看配点说明" title="配点说明">!</button>
+        <button class="help-btn" id="helpBtn" type="button" aria-haspopup="dialog" aria-controls="introDialog" aria-label="查看配点说明" title="配点说明">?</button>
       </div>
-      <div class="sub">选角色、填招式点数，一键算最优词条</div>
+      <div class="sub">选择角色与变体，按招式强化点数分配词条。</div>
     </div>
     <div class="head-tools" id="homeTools">
       <div class="seg" id="objectiveSeg" role="group" aria-label="优化目标">
@@ -55,6 +55,7 @@ try {
         <div class="var-search">
           <label class="f" for="varSearch">快捷搜索</label>
           <div class="var-search-box">
+            <svg class="ui-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.8 15.8 21 21M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z"/></svg>
             <input type="text" id="varSearch" placeholder="搜索角色或变体" autocomplete="off" aria-controls="varHits" role="combobox" aria-expanded="false" aria-autocomplete="list">
             <button type="button" class="var-clear hidden" id="varSearchClear" aria-label="清空搜索" title="清空搜索">×</button>
           </div>
@@ -120,10 +121,10 @@ try {
             <button data-v="existing" aria-pressed="false"><span class="wide-label">基于现有词条</span><span class="mobile-only">现有词条</span></button>
           </div>
         </div>
-        <div class="note source-hint hidden" id="sourceHint">点每招「词条」录入当前配装；重洗选项见下方或设置。</div>
+        <div class="note source-hint hidden" id="sourceHint">点每招「词条」录属性，锁定保留槽后计算。</div>
         <div id="moveOptions">
           <div id="customBar" class="hidden">
-            <div class="note" style="margin:0 0 8px">直接手动填词条与点数，免计算导出配装卡。</div>
+            <div class="note" style="margin:0 0 6px">手填词条与点数，免计算直接导出配装卡。</div>
             <div class="actions" style="margin-top:0">
               <button type="button" class="action" id="customExportBtn">直接导出配装卡</button>
               <input type="text" id="customWatermark" class="wm-input" maxlength="28" placeholder="自定义水印（留空默认站点）" aria-label="自定义导出水印">
@@ -143,14 +144,14 @@ try {
             </div>
             <label class="chk"><input type="checkbox" id="keepGuest"> 不动支援嘉宾</label>
             <label class="chk" id="retakeTargetChoice"><input type="checkbox" id="requireRetakeTargets"> 仅比较达标方案</label>
-            <div class="note">锁定词条后，该槽的词条和点数会保留。</div>
+            <div class="note">锁定槽位将保留词条与点数。</div>
           </div>
-          <div class="note" id="pointsHint">只填每招的 3 个点数，词条由系统计算；算完在结果里点「微调词条」可导入现有词条继续编辑。</div>
+          <div class="note" id="pointsHint">填每招 3 个点数即可计算，支持长按拖拽技能栏换位。</div>
         </div>
         <div id="loadoutBar" class="loadout-bar" aria-label="技能搭配"></div>
         <div class="mobile-only points-heading">
           <h2>强化点数</h2>
-          <button type="button" class="action" id="openResults" aria-haspopup="dialog" aria-controls="resultsSheet" disabled>结果</button>
+          <button type="button" class="action" id="openResults" aria-haspopup="dialog" aria-controls="resultsSheet" disabled><svg class="ui-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4v16h16M8 16v-4m5 4V7m5 9v-6"/></svg><span>结果</span></button>
         </div>
         <div class="moves" id="movesBox"></div>
       </section>
@@ -198,7 +199,7 @@ try {
             <button data-v="custom">自定义</button>
           </div>
           <div style="margin-top:7px" id="crCustWrap" class="hidden">
-            <input type="number" id="crCust" value="50" min="0" max="200" step="1" class="cust" style="width:88px">
+            <input type="number" id="crCust" aria-label="自定义暴击率目标（%）" value="50" min="0" max="200" step="1" class="cust" style="width:88px">
             <span style="font-size:12px;color:var(--ink3)">%<span class="wide-label">（超 100% 按 100% 算伤害）</span></span>
           </div>
           <label class="chk" style="padding-bottom:0">
@@ -215,7 +216,7 @@ try {
             <button data-v="custom">自定义</button>
           </div>
           <div style="margin-top:7px" id="pieCustWrap" class="hidden">
-            <input type="number" id="pieCust" value="30" min="0" max="50" step="1" class="cust" style="width:88px">
+            <input type="number" id="pieCust" aria-label="自定义穿透目标（%）" value="30" min="0" max="50" step="1" class="cust" style="width:88px">
             <span style="font-size:12px;color:var(--ink3)">%</span>
           </div>
           <div class="note" style="margin-top:5px;color:var(--ink3)">穿透有效上限 50%，面板超出部分不计伤害。</div>
@@ -268,14 +269,14 @@ try {
       </section>
 
       <div id="workflowActions">
-        <button class="action mobile-only" type="button" id="openSettings" aria-haspopup="dialog" aria-controls="settingsSheet">设置</button>
+        <button class="action mobile-only" type="button" id="openSettings" aria-haspopup="dialog" aria-controls="settingsSheet"><svg class="ui-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h8m4 0h4M4 17h3m4 0h9M12 4v6m-5 4v6"/></svg><span>设置</span></button>
         <button class="calcbtn" id="calcBtn">计算最优分配</button>
         <button class="calcbtn mobile-only" type="button" id="mobileCustomExport">导出配装卡</button>
         <div class="actions">
           <button class="action" id="copyLink">复制配置链接</button>
           <button class="action hidden" id="cancelCalc">取消计算</button>
         </div>
-        <button class="action mobile-only" type="button" id="openPresets" aria-haspopup="dialog" aria-controls="presetsSheet">方案</button>
+        <button class="action mobile-only" type="button" id="openPresets" aria-haspopup="dialog" aria-controls="presetsSheet"><svg class="ui-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h14v17l-7-4-7 4z"/></svg><span>方案</span></button>
         <div id="status" class="note" role="status" aria-live="polite"></div>
       </div>
 
@@ -378,27 +379,27 @@ try {
     <div class="intro-head">
       <div class="intro-head-copy">
         <div class="intro-kicker">快速上手</div>
-        <h2 id="introTitle">先选一种配点方式</h2>
+        <h2 id="introTitle">选择配装方式</h2>
       </div>
       <button class="intro-lang" id="introLangBtn" type="button" aria-label="Switch to English">EN</button>
     </div>
-    <p class="intro-lead" id="introLead">对现有词条不满意？先选一种方式：</p>
+    <p class="intro-lead" id="introLead">先选角色和变体，再按你已有的数据选择模式。</p>
     <ol class="intro-list">
       <li>
         <strong>从零开始</strong>
-        <span>只填每个招式的点数，系统会算出最合适的词条组合。</span>
+        <span>只知道点数？输入每招的三个强化点数，由系统分配词条。</span>
       </li>
       <li>
         <strong>基于现有词条</strong>
-        <span>只想洗一部分词条？填入当前点数和词条，系统会算改动最小、收益最大的方案。</span>
+        <span>想少洗几次？录入当前词条，锁定要保留的槽位，再比较重洗方案。</span>
       </li>
       <li>
-        <strong>导出配装卡</strong>
-        <span>算完可导出角色卡，分享你的词条与配招。</span>
+        <strong>完全自定义</strong>
+        <span>已经配好？手动填入词条和点数，不用计算即可导出配装卡。</span>
       </li>
     </ol>
     <div class="intro-foot">
-      <span class="note">之后可点击标题旁的 ! 再次查看</span>
+      <span class="note">可随时点标题旁的问号查看本说明。</span>
       <form method="dialog"><button class="intro-start" type="submit" autofocus>开始配点</button></form>
     </div>
   </dialog>
@@ -456,15 +457,15 @@ try {
   </dialog>
 </div>
 
-<script src="./src/solver.js?v=20261207-v54"></script>
-<script src="./src/card-model.js?v=20261207-v54"></script>
-<script src="./src/default-loadout.js?v=20261207-v54"></script>
-<script src="./data/variants.js?v=20261207-v54"></script>
-<script src="./src/i18n.js?v=20261207-v54"></script>
-<script src="./src/card.js?v=20261207-v54"></script>
-<script src="./src/card-encode.js?v=20261207-v54"></script>
-<script src="./src/site-nav.js?v=20261207-v54"></script>
-<script src="./src/app.js?v=20261207-v54"></script>
+<script src="./src/solver.js?v=20261207-v55"></script>
+<script src="./src/card-model.js?v=20261207-v55"></script>
+<script src="./src/default-loadout.js?v=20261207-v55"></script>
+<script src="./data/variants.js?v=20261207-v55"></script>
+<script src="./src/i18n.js?v=20261207-v55"></script>
+<script src="./src/card.js?v=20261207-v55"></script>
+<script src="./src/card-encode.js?v=20261207-v55"></script>
+<script src="./src/site-nav.js?v=20261207-v55"></script>
+<script src="./src/app.js?v=20261207-v55"></script>
 </body>
 </html>
 

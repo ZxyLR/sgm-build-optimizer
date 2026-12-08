@@ -136,12 +136,14 @@ function buildMoves() {
     const el = document.createElement('div');
     el.className = 'mv' + (m.guest ? ' guest' : '');
     el.id = 'move-' + m.k;
+    if (!m.guest) el.dataset.slotIndex = String(idx);
     const max = m.guest ? 19 : null;
     el.innerHTML = `
       <button type="button" class="mv-frame-btn" tabindex="-1" aria-hidden="true">
         <canvas class="mv-frame-canvas" width="116" height="116"></canvas>
       </button>
       <div class="mv-head">
+        ${m.guest ? '' : '<span class="mv-drag-handle" aria-hidden="true" title="长按拖拽换位"><svg viewBox="0 0 12 16" width="10" height="14" fill="currentColor"><circle cx="3.5" cy="3" r="1.3"/><circle cx="8.5" cy="3" r="1.3"/><circle cx="3.5" cy="8" r="1.3"/><circle cx="8.5" cy="8" r="1.3"/><circle cx="3.5" cy="13" r="1.3"/><circle cx="8.5" cy="13" r="1.3"/></svg></span>'}
         <label class="nm">${m.guest
           ? '<input type="checkbox" id="guestOn" checked aria-label="支援嘉宾"><span class="wide-label">支援嘉宾</span><span class="mobile-only">嘉宾</span>'
           : m.label}</label>
@@ -213,6 +215,10 @@ function buildMoves() {
     }
     const skillSelect = el.querySelector('.mv-pick');
     el.querySelector('.mv-frame-btn')?.addEventListener('click', () => {
+      if (el.dataset.suppressClick === '1') {
+        delete el.dataset.suppressClick;
+        return;
+      }
       if (!skillSelect || skillSelect.disabled) return;
       skillSelect.focus();
       try { skillSelect.showPicker?.(); } catch {}
@@ -240,10 +246,174 @@ function buildMoves() {
       renderMoveLoadouts();
       syncPlanMoveLabels();
     });
-    el.addEventListener('input', upd);
+    // A native select emits input before change. Keep the previous stat until
+    // the change handler has used it to swap an occupied, unlocked slot.
+    el.addEventListener('input', event => {
+      if (!event.target.matches('.cur')) upd();
+    });
     el.addEventListener('change', upd);
     upd();
     bindMoveEditor(el);
+  });
+  bindMoveSlotDrag(box);
+}
+
+function reorderMoveSlot(fromIdx, toIdx) {
+  if (!Number.isInteger(fromIdx) || !Number.isInteger(toIdx)) return false;
+  if (fromIdx < 0 || fromIdx >= 5 || toIdx < 0 || toIdx >= 5 || fromIdx === toIdx) return false;
+  const rows = MOVE_DEFS.slice(0, 5).map(m => $('#move-' + m.k));
+  if (rows.some(r => !r)) return false;
+
+  const snap = rows.map(row => ({
+    pts: [...row.querySelectorAll('.pt')].map(i => i.value),
+    curs: [...row.querySelectorAll('.cur')].map(s => s.value),
+    locks: [...row.querySelectorAll('.hard')].map(b => b.getAttribute('aria-pressed') === 'true'),
+  }));
+  const [movedSnap] = snap.splice(fromIdx, 1);
+  snap.splice(toIdx, 0, movedSnap);
+
+  if (curVariant) {
+    const state = ensureLoadout(curVariant);
+    state.active = Math.max(0, Math.min(state.active ?? 0, state.groups.length - 1));
+    const group = state.groups[state.active];
+    if (Array.isArray(group?.slots) && group.slots.length >= 5) {
+      const [movedId] = group.slots.splice(fromIdx, 1);
+      group.slots.splice(toIdx, 0, movedId);
+      saveLoadouts();
+    }
+  }
+
+  rows.forEach((row, i) => {
+    const item = snap[i];
+    const pts = [...row.querySelectorAll('.pt')];
+    const curs = [...row.querySelectorAll('.cur')];
+    const locks = [...row.querySelectorAll('.hard')];
+    pts.forEach((input, j) => { input.value = item.pts[j] ?? ''; });
+    curs.forEach((sel, j) => {
+      const val = item.curs[j] ?? '';
+      sel.value = val;
+      sel.dataset.prevStat = val;
+      if (locks[j]) {
+        locks[j].disabled = val === '';
+        setHardLock(locks[j], val !== '' && !!item.locks[j]);
+      }
+    });
+    syncMoveRowState(row);
+  });
+
+  renderMoveLoadouts();
+  syncPlanMoveLabels();
+  if (planMode === 'custom') scheduleCustomLivePreview();
+  else invalidateResult();
+
+  const destRow = rows[toIdx];
+  destRow.classList.remove('just-reordered');
+  void destRow.offsetWidth;
+  destRow.classList.add('just-reordered');
+  setTimeout(() => destRow.classList.remove('just-reordered'), 420);
+  return true;
+}
+
+function bindMoveSlotDrag(box) {
+  if (!box || box.dataset.dragBound === '1') return;
+  box.dataset.dragBound = '1';
+  const HOLD_MS = 220;
+  const HANDLE_HOLD_MS = 70;
+  let drag = null;
+
+  function clearTarget() {
+    box.querySelectorAll('.mv.is-drop-target').forEach(el => el.classList.remove('is-drop-target'));
+  }
+
+  function finishDrag(commit) {
+    if (!drag) return;
+    clearTimeout(drag.timer);
+    const { row, fromIdx, targetIdx, active, pointerId } = drag;
+    drag = null;
+    if (active) {
+      try { row.releasePointerCapture(pointerId); } catch {}
+      row.classList.remove('is-dragging');
+      row.style.transform = '';
+      box.classList.remove('is-reordering');
+      clearTarget();
+      row.dataset.suppressClick = '1';
+      setTimeout(() => { delete row.dataset.suppressClick; }, 260);
+      if (commit && targetIdx != null && targetIdx !== fromIdx) {
+        reorderMoveSlot(fromIdx, targetIdx);
+      }
+    }
+  }
+
+  function activateDrag() {
+    if (!drag || drag.active) return;
+    drag.active = true;
+    drag.row.classList.add('is-dragging');
+    box.classList.add('is-reordering');
+    try { drag.row.setPointerCapture(drag.pointerId); } catch {}
+    try { navigator.vibrate?.(12); } catch {}
+  }
+
+  box.addEventListener('pointerdown', e => {
+    if (e.button != null && e.button !== 0) return;
+    if (e.target.closest('select, input, option, .hard, .move-edit, dialog')) return;
+    const row = e.target.closest('.mv:not(.guest)');
+    if (!row || !box.contains(row)) return;
+    const fromIdx = Number(row.dataset.slotIndex);
+    if (!Number.isInteger(fromIdx) || fromIdx < 0 || fromIdx >= 5) return;
+    const onHandle = !!e.target.closest('.mv-drag-handle');
+    drag = {
+      row,
+      fromIdx,
+      targetIdx: fromIdx,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      active: false,
+      onHandle,
+      timer: setTimeout(activateDrag, onHandle ? HANDLE_HOLD_MS : HOLD_MS),
+    };
+  });
+
+  box.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+    if (!drag.active) {
+      if (drag.onHandle && Math.hypot(dx, dy) > 4) {
+        clearTimeout(drag.timer);
+        activateDrag();
+      } else if (Math.hypot(dx, dy) > 8) {
+        finishDrag(false);
+        return;
+      } else {
+        return;
+      }
+    }
+    e.preventDefault();
+    drag.row.style.transform = `translate3d(0, ${dy}px, 0)`;
+    const rows = [...box.querySelectorAll('.mv:not(.guest)')];
+    let hit = drag.fromIdx;
+    for (const candidate of rows) {
+      const rect = candidate.getBoundingClientRect();
+      if (e.clientY >= rect.top && e.clientY <= rect.bottom) {
+        hit = Number(candidate.dataset.slotIndex);
+        break;
+      }
+    }
+    if (hit !== drag.targetIdx) {
+      clearTarget();
+      drag.targetIdx = hit;
+      if (hit !== drag.fromIdx) {
+        rows[hit]?.classList.add('is-drop-target');
+      }
+    }
+  }, { passive: false });
+
+  box.addEventListener('pointerup', e => {
+    if (drag && e.pointerId === drag.pointerId) finishDrag(true);
+  });
+  box.addEventListener('pointercancel', e => {
+    if (drag && e.pointerId === drag.pointerId) finishDrag(false);
   });
 }
 
@@ -332,7 +502,10 @@ function selectPlanMode(mode) {
   }
   const topMode = mode === 'custom' ? 'custom' : 'fixed';
   const actual = topMode === 'custom' ? 'custom' : planSource === 'existing' ? 'retake' : 'fixed';
-  if (planMode !== actual) $('#status').textContent = '';
+  if (planMode !== actual) {
+    stopRun?.();
+    $('#status').textContent = '';
+  }
   planMode = actual;
   document.body.dataset.planMode = actual;
   const retake = actual === 'retake';
@@ -489,13 +662,16 @@ let lastRetake = null;
 let lastPlan = '';
 let lastChart = null;
 let stopRun = null;
-function invalidateResult() {
+function invalidateResult(validationMessage) {
   stopRun?.();
   const out = $('#out');
-  if (!lastPlan || out.classList.contains('stale')) return;
+  if (!lastPlan) return;
+  if (out.classList.contains('stale') && !validationMessage) return;
   out.classList.add('stale');
-  $('#outTag').textContent = '参数已更新，请重新计算';
-  $('#resultNotice').textContent = '参数已更新，请重新计算。';
+  $('#outTag').textContent = validationMessage
+    ? SGM_I18N.t('输入有误，预览未更新', 'Invalid input · preview not updated')
+    : '参数已更新，请重新计算';
+  $('#resultNotice').textContent = validationMessage || '参数已更新，请重新计算。';
   $('#copyPlan').disabled = true;
   $('#fineTunePlan').disabled = true;
   $('#fineTunePlan').classList.add('hidden');
@@ -785,7 +961,7 @@ function render(r, c) {
   lastChart = { r, c, variant: curVariant };
   $('#ladder').inert = false;
   const retake = c.mode === 'retake';
-  $('#fineTunePlan').classList.toggle('hidden', retake);
+  $('#fineTunePlan').classList.toggle('hidden', retake || c.mode === 'custom');
   const defense = c.objective === 'defense';
   $('#primaryResultLabel').textContent = defense ? '最终生命 HP' : '局内攻击 ATK';
   $('#scoreResultLabel').textContent = defense ? '有效生命值 EHP' : '期望伤害 / 次';
@@ -1458,6 +1634,9 @@ function setupMobileWorkspace() {
     });
     dlg.addEventListener('close', () => {
       if (dlg.contains(document.activeElement)) document.activeElement.blur();
+      // If a focused input deferred a breakpoint change, finish moving the
+      // controls now; the media query won't fire again just because we closed.
+      adapt();
     });
   });
   $('#mobileCustomExport').addEventListener('click', () => openExportDialog(true));
@@ -1795,17 +1974,15 @@ function renderMoveLoadouts() {
     bar.append(applyBtn);
   }
 
-  const summary = document.createElement('div');
-  summary.className = 'loadout-summary';
-  summary.setAttribute('role', 'status');
-  const bb3Count = group.slots.filter(id => guideMoves[id]?.type === 'BB3').length;
-  const bb3 = textElement('span', `BB3 ${bb3Count} / 1${bb3Count > 1 ? ' · 超限' : ''}`);
-  bb3.dataset.invalid = bb3Count > 1;
-  summary.append(bb3);
+
   if (guideStatus === 'sample') {
+    const summary = document.createElement('div');
+    summary.className = 'loadout-summary';
     summary.append(textElement('span', '完整攻略暂不可用，已加载内置样例。', 'note'));
+    barWrap.replaceChildren(bar, summary);
+  } else {
+    barWrap.replaceChildren(bar);
   }
-  barWrap.replaceChildren(bar, summary);
 
   const buckets = new Map();
   for (const move of characterMoves(curVariant.ch)) {
@@ -2294,9 +2471,10 @@ function buildCustomChart() {
     const def = MOVE_DEFS[i];
     const el = moveEls[i];
     if (def.guest && !$('#guestOn').checked) continue;
-    const pts = [...el.querySelectorAll('.pt')].map(input => +input.value);
+    const points = [...el.querySelectorAll('.pt')];
+    const pts = points.map(input => +input.value);
     const cur = statValues(el, '.cur');
-    if (pts.some(v => !Number.isSafeInteger(v) || v < 0)) {
+    if (points.some(input => !input.validity.valid) || pts.some(v => !Number.isSafeInteger(v) || v < 0)) {
       throw new Error(`${def.label}的点数须为非负整数。`);
     }
     if (def.guest && pts.reduce((a, b) => a + b, 0) > 19) {
@@ -2817,6 +2995,7 @@ function updateCustomLivePreview() {
     }
     $('#out').classList.remove('hidden', 'stale');
     $('#retakeResults').classList.add('hidden');
+    lastRetake = null;
     render(chart.r, chart.c);
     $('#outTitle').textContent = '自定义面板预览';
     $('#outTag').textContent = '实时汇总';
@@ -2824,6 +3003,7 @@ function updateCustomLivePreview() {
     $('#exportPng').disabled = false;
     lastChart = chart;
   } catch (error) {
+    invalidateResult(error.message);
     if ($('#customStatus')) {
       $('#customStatus').style.color = 'var(--warn)';
       $('#customStatus').textContent = error.message;

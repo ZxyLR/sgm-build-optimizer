@@ -387,6 +387,103 @@
     ctx.restore();
   }
 
+  function chamferPath(ctx, x, y, w, h, cut) {
+    const c = Math.max(0, Math.min(cut, w / 2, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + c, y);
+    ctx.lineTo(x + w - c, y);
+    ctx.lineTo(x + w, y + c);
+    ctx.lineTo(x + w, y + h - c);
+    ctx.lineTo(x + w - c, y + h);
+    ctx.lineTo(x + c, y + h);
+    ctx.lineTo(x, y + h - c);
+    ctx.lineTo(x, y + c);
+    ctx.closePath();
+  }
+
+  function decoBox(ctx, x, y, w, h, cut, fill, outerEdge, innerGold = 'rgba(221,186,127,0.20)', elevated = false, topDiamond = false) {
+    ctx.save();
+    if (elevated) {
+      ctx.shadowColor = 'rgba(2,7,18,.52)';
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 8;
+    }
+    chamferPath(ctx, x, y, w, h, cut);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (outerEdge) {
+      ctx.shadowColor = 'transparent';
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = outerEdge;
+      ctx.stroke();
+    }
+    if (innerGold) {
+      ctx.shadowColor = 'transparent';
+      chamferPath(ctx, x + 3.5, y + 3.5, w - 7, h - 7, Math.max(2, cut - 2.5));
+      ctx.lineWidth = 0.85;
+      ctx.strokeStyle = innerGold;
+      ctx.stroke();
+    }
+    if (topDiamond) {
+      ctx.shadowColor = 'transparent';
+      ctx.fillStyle = 'rgba(228,196,136,0.82)';
+      ctx.translate(x + w / 2, y + 0.5);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillRect(-3.4, -3.4, 6.8, 6.8);
+    }
+    ctx.restore();
+  }
+
+  function drawNumberWithUnit(ctx, numStr, unitStr, rightX, y, size, color, {
+    weight = 800, unitScale = 0.78, unitColor = null, shadow = true, gap = 1,
+  } = {}) {
+    if (!unitStr) {
+      text(ctx, numStr, rightX, y, size, color, { align: 'right', weight, shadow });
+      return;
+    }
+    const uSize = Math.max(10, Math.round(size * unitScale));
+    ctx.save();
+    ctx.font = `${Math.max(500, weight - 120)} ${uSize}px ${FONT}`;
+    const uW = ctx.measureText(unitStr).width;
+    ctx.restore();
+    text(ctx, unitStr, rightX, y + (size - uSize) * 0.12, uSize, unitColor || color, {
+      align: 'right', weight: Math.max(500, weight - 120), shadow,
+    });
+    text(ctx, numStr, rightX - uW - gap, y, size, color, {
+      align: 'right', weight, shadow,
+    });
+  }
+
+  function drawTrackedText(ctx, str, x, y, size, color, tracking = 3, { weight = 700, maxWidth = 380 } = {}) {
+    if (!str) return;
+    ctx.save();
+    ctx.font = `${weight} ${size}px ${FONT}`;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    const chars = Array.from(str);
+    let totalW = chars.reduce((s, ch) => s + ctx.measureText(ch).width, 0) + Math.max(0, chars.length - 1) * tracking;
+    let effTrack = tracking;
+    let effSize = size;
+    if (totalW > maxWidth) {
+      effTrack = Math.max(0.8, tracking * (maxWidth / totalW));
+      totalW = chars.reduce((s, ch) => s + ctx.measureText(ch).width, 0) + Math.max(0, chars.length - 1) * effTrack;
+      if (totalW > maxWidth) {
+        effSize = Math.max(11, Math.floor(size * (maxWidth / totalW)));
+        ctx.font = `${weight} ${effSize}px ${FONT}`;
+      }
+    }
+    ctx.fillStyle = color;
+    ctx.shadowColor = 'rgba(2,7,18,0.65)';
+    ctx.shadowBlur = 4;
+    ctx.shadowOffsetY = 1.5;
+    let cx = x;
+    for (const ch of chars) {
+      ctx.fillText(ch, cx, y);
+      cx += ctx.measureText(ch).width + effTrack;
+    }
+    ctx.restore();
+  }
+
   const cleanFrameCache = new WeakMap();
   function cleanFrameSprite(img) {
     if (!img || !img.naturalWidth) return img;
@@ -561,6 +658,43 @@
       ctx.drawImage(charTotem, -heroSize / 2, -heroSize / 2, heroSize, heroSize);
       ctx.restore();
     }
+
+    // 1920s Dark Deco 剧场放射聚光束 + 漫画半调网点（仅作用于中段角色舞台区）
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(24, PANEL_BOTTOM - 8, CARD_W - 48, 992 - PANEL_BOTTOM);
+    ctx.clip();
+    const rays = 14;
+    ctx.translate(200, 814);
+    for (let i = 0; i < rays; i++) {
+      const a0 = (i / rays) * Math.PI * 2;
+      const a1 = a0 + (Math.PI / rays) * 0.56;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, 560, a0, a1);
+      ctx.closePath();
+      const rayGrad = ctx.createRadialGradient(0, 0, 60, 0, 0, 520);
+      rayGrad.addColorStop(0, theme.glow);
+      rayGrad.addColorStop(0.55, theme.rim[1]);
+      rayGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = 0.16;
+      ctx.fillStyle = rayGrad;
+      ctx.fill();
+    }
+    ctx.globalAlpha = 0.13;
+    ctx.fillStyle = theme.border;
+    const dotStep = 18;
+    for (let dy = -210; dy <= 210; dy += dotStep) {
+      for (let dx = -210; dx <= 290; dx += dotStep) {
+        const dist = Math.hypot(dx, dy);
+        if (dist < 118 || dist > 260) continue;
+        const r = Math.max(0.7, (1 - (dist - 118) / 145) * 2.2);
+        ctx.beginPath();
+        ctx.arc(dx, dy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
 
     // 按元素色系渲染更通透的氛围光晕
     const sheen = ctx.createRadialGradient(210, 790, 24, 210, 790, 620);
@@ -766,8 +900,30 @@
     surface.addColorStop(.20, '#13263e');
     surface.addColorStop(1, '#0f1f35');
     tile(ctx, left, top, right - left, bottom - top, 12, surface, 'rgba(154,186,224,.24)', true);
-    line(ctx, left + 18, headerLine, right - 18, headerLine, 'rgba(194,163,111,.50)');
-    line(ctx, center, top + 20, center, bottom - 18, COLORS.divider);
+    // 柔和偶数行斑马底纹，让 7 行双列属性横向扫读更轻松
+    ctx.save();
+    for (let i = 0; i < rows.length; i++) {
+      if (i % 2 === 1) {
+        const ry = headerLine + i * rowHeight;
+        ctx.fillStyle = 'rgba(255,255,255,0.026)';
+        ctx.fillRect(left + 12, ry + 1, (right - left) - 24, rowHeight - 2);
+      }
+    }
+    ctx.restore();
+
+    // 渐变金线与渐隐中轴分隔线
+    const hGold = ctx.createLinearGradient(left + 18, 0, right - 18, 0);
+    hGold.addColorStop(0, 'rgba(194,163,111,0.12)');
+    hGold.addColorStop(0.5, 'rgba(222,190,132,0.62)');
+    hGold.addColorStop(1, 'rgba(194,163,111,0.12)');
+    line(ctx, left + 18, headerLine, right - 18, headerLine, hGold, 1.5);
+
+    const vDiv = ctx.createLinearGradient(0, top + 16, 0, bottom - 16);
+    vDiv.addColorStop(0, 'rgba(127,159,198,0.06)');
+    vDiv.addColorStop(0.18, 'rgba(127,159,198,0.28)');
+    vDiv.addColorStop(0.82, 'rgba(127,159,198,0.28)');
+    vDiv.addColorStop(1, 'rgba(127,159,198,0.06)');
+    line(ctx, center, top + 18, center, bottom - 16, vDiv, 1.2);
 
     const fallbackBases = [
       meta?.baseAtk ?? (variant?.atk ? Math.ceil(variant.atk * 1.5 * 12.8) : null),
@@ -775,52 +931,101 @@
     ];
     headline.forEach((stat, i) => {
       const x = i === 0 ? left : center;
-      const end = (i === 0 ? center : right) - 27;
+      const end = (i === 0 ? center : right) - 28;
       const icon = i === 0 ? kit.Power : kit.Health;
       if (icon) {
         ctx.save();
-        ctx.shadowColor = 'rgba(2,7,18,.65)';
-        ctx.shadowBlur = 10;
+        ctx.shadowColor = 'rgba(2,7,18,.68)';
+        ctx.shadowBlur = 12;
         ctx.shadowOffsetY = 4;
-        ctx.drawImage(icon, x + 26, 59, 62, 62);
+        ctx.drawImage(icon, x + 26, 58, 62, 62);
         ctx.restore();
       }
-      text(ctx, statLabel(stat.label), x + (icon ? 108 : 28), 90, 36, COLORS.ink, { shadow: true });
-
       const baseVal = stat.base ?? fallbackBases[i];
       const bonus = baseVal != null ? Math.round(stat.value - baseVal) : 0;
-      if (baseVal != null && bonus > 0) {
+      const headChanged = baseVal != null && bonus > 0;
+      text(ctx, statLabel(stat.label), x + (icon ? 104 : 28), 89, 34, headChanged ? '#e6eefb' : 'rgba(204,218,238,0.52)', {
+        weight: headChanged ? 700 : 620, shadow: headChanged,
+      });
+
+      if (headChanged) {
         const baseStr = fmt.format(Math.round(baseVal));
-        const bonusStr = ` + ${fmt.format(bonus)}`;
-        const maxW = 340;
-        let size = 40;
+        const plusStr = ' + ';
+        const bonusStr = fmt.format(bonus);
+        const maxW = 352;
+        let size = 39;
         ctx.save();
+        ctx.font = `700 ${size}px ${FONT}`;
+        const bW0 = ctx.measureText(baseStr).width;
+        ctx.font = `650 ${Math.round(size * 0.84)}px ${FONT}`;
+        const pW0 = ctx.measureText(plusStr).width;
         ctx.font = `800 ${size}px ${FONT}`;
-        const totalW = ctx.measureText(baseStr + bonusStr).width;
-        if (totalW > maxW) size = Math.max(28, Math.floor(size * (maxW / totalW)));
+        const nW0 = ctx.measureText(bonusStr).width;
+        const totalW = bW0 + pW0 + nW0;
+        if (totalW > maxW) size = Math.max(27, Math.floor(size * (maxW / totalW)));
+        const pSize = Math.round(size * 0.84);
         ctx.font = `800 ${size}px ${FONT}`;
-        const bonusW = ctx.measureText(bonusStr).width;
+        const nW = ctx.measureText(bonusStr).width;
+        ctx.font = `650 ${pSize}px ${FONT}`;
+        const pW = ctx.measureText(plusStr).width;
         ctx.restore();
-        text(ctx, bonusStr, end, 90, size, COLORS.accent, { align: 'right', weight: 800, shadow: true });
-        text(ctx, baseStr, end - bonusW, 90, size, COLORS.ink, { align: 'right', weight: 800, shadow: true });
+        text(ctx, bonusStr, end, 89, size, COLORS.accent, { align: 'right', weight: 800, shadow: true });
+        text(ctx, plusStr, end - nW, 89, pSize, 'rgba(125,242,104,0.82)', { align: 'right', weight: 650, shadow: true });
+        text(ctx, baseStr, end - nW - pW, 89, size, COLORS.ink, { align: 'right', weight: 700, shadow: true });
       } else {
-        text(ctx, fmt.format(stat.value), end, 90, 44, COLORS.ink,
-          { align: 'right', weight: 800, maxWidth: 320, shadow: true });
+        text(ctx, fmt.format(stat.value), end, 89, 40, 'rgba(210,224,242,0.46)',
+          { align: 'right', weight: 700, maxWidth: 330, shadow: false });
       }
     });
 
     rows.forEach((pair, i) => {
       const y = headerLine + i * rowHeight;
-      if (i > 0) line(ctx, left + 18, y, right - 18, y, COLORS.divider);
+      if (i > 0) line(ctx, left + 18, y, right - 18, y, 'rgba(127,159,198,0.16)');
       pair.forEach((stat, j) => {
         const x = j === 0 ? left : center;
-        const end = (j === 0 ? center : right) - 27;
+        const end = (j === 0 ? center : right) - 28;
         const mid = y + rowHeight / 2;
         const changed = statChanged(stat, meta);
-        text(ctx, statLabel(stat.label), x + 28, mid, 31, COLORS.soft, { maxWidth: 300 });
-        text(ctx, signedPercent(stat.value), end, mid, 35, changed ? COLORS.accent : COLORS.ink,
-          { align: 'right', weight: 750, maxWidth: 168, shadow: true });
+        if (changed) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(x + 15, mid - 12, 3.5, 24, 2);
+          ctx.fillStyle = COLORS.accent;
+          ctx.shadowColor = 'rgba(125,242,104,0.55)';
+          ctx.shadowBlur = 6;
+          ctx.fill();
+          ctx.restore();
+        }
+        const lblText = statLabel(stat.label);
+        const lblSize = fitTextSize(ctx, lblText, 30, 310, changed ? 680 : 580, 23);
+        const lblColor = changed ? '#e8f1ff' : 'rgba(194,210,234,0.38)';
+        text(ctx, lblText, x + 28, mid, lblSize, lblColor, { weight: changed ? 680 : 580 });
+        const rawPct = signedPercent(stat.value);
+        const numPart = rawPct.endsWith('%') ? rawPct.slice(0, -1) : rawPct;
+        const valColor = changed ? COLORS.accent : 'rgba(202,216,238,0.38)';
+        const unitColor = changed ? 'rgba(125,242,104,0.78)' : 'rgba(202,216,238,0.28)';
+        drawNumberWithUnit(ctx, numPart, '%', end, mid, 34, valColor, {
+          weight: changed ? 800 : 650, unitScale: 0.78, unitColor, shadow: changed, gap: 1.5,
+        });
       });
+
+      // 第 7 行右侧保持原版留白呼吸感，仅点缀极克制的暗金角花与角色元素暗纹
+      if (i === rows.length - 1 && pair.length === 1) {
+        ctx.save();
+        const fx = right - 26, fy = y + rowHeight - 14;
+        ctx.strokeStyle = 'rgba(221,186,127,0.22)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(fx - 26, fy);
+        ctx.lineTo(fx, fy);
+        ctx.lineTo(fx, fy - 22);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(221,186,127,0.34)';
+        ctx.translate(fx - 32, fy);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillRect(-2.6, -2.6, 5.2, 5.2);
+        ctx.restore();
+      }
     });
   }
 
@@ -935,45 +1140,106 @@
     for (let index = Math.max(0, rows.length - 2); index < rows.length; index++) {
       const stat = rows[index][0];
       if (!stat) continue;
+      const changed = statChanged(stat, panel?.meta);
       const y = 138 + index * 70 + 35;
-      text(ctx, statLabel(stat.label), 70, y, 31, COLORS.soft,
-        { maxWidth: 300, strokeColor: 'rgba(2,7,18,.9)', strokeWidth: 3 });
+      const lblText = statLabel(stat.label);
+      const lblSize = fitTextSize(ctx, lblText, 30, 310, changed ? 680 : 580, 23);
+      text(ctx, lblText, 70, y, lblSize, changed ? '#e8f1ff' : 'rgba(194,210,234,0.38)',
+        { weight: changed ? 680 : 580, maxWidth: 310, strokeColor: changed ? 'rgba(2,7,18,.88)' : 'rgba(2,7,18,.52)', strokeWidth: changed ? 2.6 : 1.8 });
     }
   }
 
-  function drawProfile(ctx, variant, theme) {
+  function drawProfile(ctx, variant, theme, kit, elemIcon) {
     const left = 408;
     const charLabel = isEN() ? (window.SGM_I18N?.charName(variant.ch) || variant.chCN) : variant.chCN;
     const title = isEN() ? (variant.en || variant.cn) : variant.cn;
-    const idGrad = ctx.createLinearGradient(0, 708, 0, 750);
+    const subTitle = isEN()
+      ? (variant.cn || '').trim()
+      : (variant.en || '').trim().toUpperCase();
+
+    const idGrad = ctx.createLinearGradient(0, 692, 0, 734);
     idGrad.addColorStop(0, theme.nameGrad[0]);
     idGrad.addColorStop(1, theme.border);
-    const idSize = fitTextSize(ctx, charLabel, 42, 396, 650, 30);
-    text(ctx, charLabel, left, 732, idSize, idGrad, { maxWidth: 396, shadow: true });
-    const titleGrad = ctx.createLinearGradient(0, 766, 0, 834);
+    const idSize = fitTextSize(ctx, charLabel, 36, 396, 700, 26);
+    text(ctx, charLabel, left, 712, idSize, idGrad, {
+      weight: 700, maxWidth: 396, shadow: true, strokeColor: 'rgba(4,10,22,0.62)', strokeWidth: 2,
+    });
+
+    const titleGrad = ctx.createLinearGradient(0, 738, 0, 810);
     titleGrad.addColorStop(0, theme.nameGrad[0]);
     titleGrad.addColorStop(1, theme.nameGrad[1]);
-    const titleSize = fitTextSize(ctx, title, 60, 400, 800, 36);
-    text(ctx, title, left - 2, 798, titleSize, titleGrad, { weight: 800, maxWidth: 400, shadow: true });
+    const titleSize = fitTextSize(ctx, title, 64, 404, 800, 36);
+    text(ctx, title, left - 2, 774, titleSize, titleGrad, {
+      weight: 800, maxWidth: 404, shadow: true, strokeColor: 'rgba(4,10,22,0.78)', strokeWidth: 2.8,
+    });
+
+    if (subTitle) {
+      drawTrackedText(ctx, subTitle, left + 2, 818, isEN() ? 16 : 15.5, 'rgba(232,208,162,0.76)', isEN() ? 2 : 3.8, {
+        weight: 700, maxWidth: 386,
+      });
+    }
+
+    ctx.save();
+    ctx.fillStyle = theme.border;
+    ctx.translate(left + 4, 840);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillRect(-3, -3, 6, 6);
+    ctx.restore();
+    ctx.save();
+    const accentRule = ctx.createLinearGradient(left + 12, 0, left + 206, 0);
+    accentRule.addColorStop(0, theme.border);
+    accentRule.addColorStop(0.55, theme.glow);
+    accentRule.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = accentRule;
+    ctx.fillRect(left + 12, 838.8, 194, 2.4);
+    ctx.restore();
 
     const tiers = isEN() ? [
-      { label: 'Bronze', ink: '#e7b07c', edge: 'rgba(214,148,92,.58)', bg: '#261a14' },
-      { label: 'Silver', ink: '#d8e3f2', edge: 'rgba(186,204,228,.56)', bg: '#1b2433' },
-      { label: 'Gold', ink: '#f8d77a', edge: 'rgba(232,190,94,.62)', bg: '#272012' },
-      { label: 'Diamond', ink: '#e4c7ff', edge: 'rgba(196,148,248,.62)', bg: '#221836' },
+      { label: 'Bronze', ink: '#f2c191', edge: 'rgba(224,158,102,.65)', bg: '#2b1c15', bg2: '#1b110d' },
+      { label: 'Silver', ink: '#e2ebf7', edge: 'rgba(196,214,238,.62)', bg: '#222d40', bg2: '#141b28' },
+      { label: 'Gold', ink: '#ffe08a', edge: 'rgba(240,198,102,.68)', bg: '#302613', bg2: '#1d160b' },
+      { label: 'Diamond', ink: '#ebd2ff', edge: 'rgba(206,158,255,.68)', bg: '#291c42', bg2: '#181029' },
     ] : [
-      { label: '原铜', ink: '#e7b07c', edge: 'rgba(214,148,92,.58)', bg: '#261a14' },
-      { label: '原银', ink: '#d8e3f2', edge: 'rgba(186,204,228,.56)', bg: '#1b2433' },
-      { label: '原金', ink: '#f8d77a', edge: 'rgba(232,190,94,.62)', bg: '#272012' },
-      { label: '自然钻', ink: '#e4c7ff', edge: 'rgba(196,148,248,.62)', bg: '#221836' },
+      { label: '原铜', ink: '#f2c191', edge: 'rgba(224,158,102,.65)', bg: '#2b1c15', bg2: '#1b110d' },
+      { label: '原银', ink: '#e2ebf7', edge: 'rgba(196,214,238,.62)', bg: '#222d40', bg2: '#141b28' },
+      { label: '原金', ink: '#ffe08a', edge: 'rgba(240,198,102,.68)', bg: '#302613', bg2: '#1d160b' },
+      { label: '自然钻', ink: '#ebd2ff', edge: 'rgba(206,158,255,.68)', bg: '#291c42', bg2: '#181029' },
     ];
     const tInfo = tiers[variant?.tier] || tiers[3];
-    const pillW = isEN() ? (tInfo.label === 'Diamond' ? 112 : 96) : (tInfo.label.length > 2 ? 104 : 84);
-    tile(ctx, left, 862, 212, 49, 8, '#14243a', 'rgba(221,186,127,.48)', true);
-    text(ctx, tr('等级', 'Level'), left + 16, 886, 25, COLORS.gold);
-    text(ctx, '60 / 60', left + 196, 886, 27, COLORS.ink, { align: 'right', weight: 750 });
-    tile(ctx, left + 224, 862, pillW, 49, 8, tInfo.bg, tInfo.edge, true);
-    text(ctx, tInfo.label, left + 224 + pillW / 2, 886, isEN() ? 20 : 23, tInfo.ink, { align: 'center', weight: 750, shadow: true });
+    const pillW = isEN() ? (tInfo.label === 'Diamond' ? 118 : 102) : (tInfo.label.length > 2 ? 110 : 90);
+    const lvBg = ctx.createLinearGradient(left, 860, left, 910);
+    lvBg.addColorStop(0, '#192d47');
+    lvBg.addColorStop(1, '#101f33');
+    decoBox(ctx, left, 860, 212, 50, 7, lvBg, 'rgba(221,186,127,.52)', 'rgba(221,186,127,0.18)', true, false);
+    text(ctx, tr('等级', 'Level'), left + 18, 885, 23, COLORS.gold, { weight: 700 });
+    ctx.save();
+    ctx.font = `650 21px ${FONT}`;
+    const denomW = ctx.measureText(' / 60').width;
+    ctx.restore();
+    text(ctx, ' / 60', left + 194, 886, 21, COLORS.quiet, { align: 'right', weight: 650 });
+    text(ctx, '60', left + 194 - denomW, 885, 28, COLORS.ink, { align: 'right', weight: 800, shadow: true });
+
+    const tierBg = ctx.createLinearGradient(left + 224, 860, left + 224 + pillW, 910);
+    tierBg.addColorStop(0, tInfo.bg);
+    tierBg.addColorStop(1, tInfo.bg2);
+    decoBox(ctx, left + 224, 860, pillW, 50, 7, tierBg, tInfo.edge, 'rgba(255,255,255,0.12)', true, false);
+    text(ctx, tInfo.label, left + 224 + pillW / 2, 885, isEN() ? 20 : 23, tInfo.ink, { align: 'center', weight: 750, shadow: true });
+
+    // 原版星级徽记（官方 Star 素材点缀在角色名牌左侧元素带旁，强化原版角色卡辨识度）
+    if (kit?.Star) {
+      const starCount = Math.max(1, Math.min(4, (variant?.tier ?? 3) + 1));
+      const starSize = 19;
+      const starGap = 2;
+      const sx0 = left + 216;
+      const sy = 840 - starSize / 2;
+      ctx.save();
+      ctx.shadowColor = theme.glow;
+      ctx.shadowBlur = 8;
+      for (let s = 0; s < starCount; s++) {
+        ctx.drawImage(kit.Star, sx0 + s * (starSize + starGap), sy, starSize, starSize);
+      }
+      ctx.restore();
+    }
   }
 
   const HUD_META = {
@@ -1032,89 +1298,118 @@
     const bg = ctx.createLinearGradient(x, y, x, y + h);
     bg.addColorStop(0, '#162740');
     bg.addColorStop(1, '#101d32');
-    tile(ctx, x, y, w, h, 12, bg, 'rgba(148,180,220,.24)', true);
+    decoBox(ctx, x, y, w, h, 11, bg, 'rgba(221,186,127,0.34)', 'rgba(221,186,127,0.16)', true, true);
+
+    // 精致顶栏标题条
+    const headH = 36;
+    ctx.save();
+    ctx.fillStyle = COLORS.gold;
+    ctx.translate(x + 22, y + 20);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillRect(-3.5, -3.5, 7, 7);
+    ctx.restore();
+    text(ctx, tr('词条增益总览', 'STAT BONUSES'), x + 34, y + 20, 15, COLORS.gold, { weight: 750 });
+    text(ctx, isEN() ? `${allBars.length} Active` : `${allBars.length} 项生效`, x + w - 20, y + 20, 14, COLORS.quiet, { align: 'right', weight: 600 });
+    line(ctx, x + 16, y + headH, x + w - 16, y + headH, 'rgba(148,180,220,0.18)');
 
     const twoCol = allBars.length > 5;
     const maxSlots = twoCol ? 10 : 5;
     const bars = allBars.slice(0, maxSlots);
     const maxVal = Math.max(100, ...bars.map(b => b.value || 0));
+    const bodyY = y + headH + 8;
+    const bodyH = h - headH - 18;
+
+    function drawBarTrack(bx, by, bw, bh, ratio, color) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, bh / 2);
+      ctx.fillStyle = '#0c1728';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148,180,220,0.12)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+      const fillW = Math.max(bh, bw * ratio);
+      const grad = ctx.createLinearGradient(bx, by, bx + fillW, by);
+      grad.addColorStop(0, color);
+      grad.addColorStop(1, '#ffffff');
+      ctx.beginPath();
+      ctx.roundRect(bx, by, fillW, bh, bh / 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.globalAlpha = 0.24;
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.restore();
+    }
 
     if (!twoCol) {
-      // ≤ 5 项：宽敞单列样式
-      const padX = 22, padY = 20;
+      const padX = 20;
       const innerW = w - padX * 2;
-      const step = (h - padY * 2) / bars.length;
-      const fontSize = bars.length >= 5 ? 21 : bars.length === 4 ? 23 : 25;
-      const valSize = bars.length >= 5 ? 22 : bars.length === 4 ? 24 : 26;
-      const barH = bars.length >= 5 ? 9 : 11;
+      const step = bodyH / bars.length;
+      const fontSize = bars.length >= 5 ? 19 : bars.length === 4 ? 21 : 23;
+      const valSize = bars.length >= 5 ? 20 : bars.length === 4 ? 22 : 24;
+      const barH = bars.length >= 5 ? 8 : 10;
 
       bars.forEach((item, i) => {
-        const top = y + padY + i * step;
+        const top = bodyY + i * step;
         const textY = top + step * 0.30;
         const barY = top + step * 0.68;
         ctx.save();
         ctx.beginPath();
-        ctx.arc(x + padX + 6, textY, 6, 0, Math.PI * 2);
+        ctx.arc(x + padX + 5.5, textY, 5.5, 0, Math.PI * 2);
         ctx.fillStyle = item.color;
+        ctx.shadowColor = item.color;
+        ctx.shadowBlur = 7;
         ctx.fill();
         ctx.restore();
 
-        text(ctx, item.full || item.label, x + padX + 20, textY, fontSize, COLORS.soft, { weight: 600, maxWidth: innerW - 102 });
-        const valText = `${item.signed ? '-' : ''}${fmt.format(item.value)}%`;
-        text(ctx, valText, x + w - padX, textY, valSize, COLORS.ink, { align: 'right', weight: 800, shadow: true });
+        const lbl = item.full || item.label;
+        const fitLbl = fitTextSize(ctx, lbl, fontSize, innerW - 96, 650, 15);
+        text(ctx, lbl, x + padX + 18, textY, fitLbl, COLORS.soft, { weight: 650 });
+        const valNum = `${item.signed ? '-' : ''}${fmt.format(item.value)}`;
+        drawNumberWithUnit(ctx, valNum, '%', x + w - padX, textY, valSize, COLORS.ink, {
+          weight: 800, unitScale: 0.78, unitColor: 'rgba(218,230,248,0.72)', shadow: true, gap: 1,
+        });
 
-        ctx.save();
-        ctx.beginPath();
-        ctx.roundRect(x + padX, barY, innerW, barH, barH / 2);
-        ctx.fillStyle = '#223552';
-        ctx.fill();
-        const ratio = Math.max(0.04, Math.min(1, (item.value || 0) / maxVal));
-        ctx.beginPath();
-        ctx.roundRect(x + padX, barY, Math.max(barH, innerW * ratio), barH, barH / 2);
-        ctx.fillStyle = item.color;
-        ctx.fill();
-        ctx.restore();
+        const ratio = Math.max(0.05, Math.min(1, (item.value || 0) / maxVal));
+        drawBarTrack(x + padX, barY, innerW, barH, ratio, item.color);
       });
       return;
     }
 
-    // 6 ~ 10 项：自动切换紧凑双列（每列最多 5 行，不拥挤、不重叠）
-    const padX = 16, padY = 16, colGap = 16;
+    // 6 ~ 10 项：双列布局 + 中央细分隔线
+    const padX = 16, colGap = 18;
     const colW = (w - padX * 2 - colGap) / 2;
     const rowsPerCol = Math.ceil(bars.length / 2);
-    const step = (h - padY * 2) / rowsPerCol;
-    const barH = 7;
+    const step = bodyH / rowsPerCol;
+    const barH = 6.5;
+    line(ctx, x + w / 2, bodyY + 2, x + w / 2, bodyY + bodyH - 4, 'rgba(148,180,220,0.14)');
 
     bars.forEach((item, i) => {
       const col = i < rowsPerCol ? 0 : 1;
       const row = i < rowsPerCol ? i : i - rowsPerCol;
       const cx0 = x + padX + col * (colW + colGap);
-      const top = y + padY + row * step;
+      const top = bodyY + row * step;
       const textY = top + step * 0.30;
-      const barY = top + step * 0.70;
+      const barY = top + step * 0.72;
 
       ctx.save();
       ctx.beginPath();
-      ctx.arc(cx0 + 4.5, textY, 4.5, 0, Math.PI * 2);
+      ctx.arc(cx0 + 4, textY, 4, 0, Math.PI * 2);
       ctx.fillStyle = item.color;
+      ctx.shadowColor = item.color;
+      ctx.shadowBlur = 5;
       ctx.fill();
       ctx.restore();
 
-      text(ctx, item.short || item.label, cx0 + 14, textY, 18, COLORS.soft, { weight: 600, maxWidth: colW - 72 });
+      const lbl = item.short || item.label;
+      const fitLbl = fitTextSize(ctx, lbl, 17, colW - 66, 650, 13);
+      text(ctx, lbl, cx0 + 13, textY, fitLbl, COLORS.soft, { weight: 650 });
       const valText = `${item.signed ? '-' : ''}${fmt.format(item.value)}%`;
-      text(ctx, valText, cx0 + colW, textY, 19, COLORS.ink, { align: 'right', weight: 800, shadow: true });
+      text(ctx, valText, cx0 + colW, textY, 18, COLORS.ink, { align: 'right', weight: 800, shadow: true });
 
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(cx0, barY, colW, barH, barH / 2);
-      ctx.fillStyle = '#223552';
-      ctx.fill();
-      const ratio = Math.max(0.05, Math.min(1, (item.value || 0) / maxVal));
-      ctx.beginPath();
-      ctx.roundRect(cx0, barY, Math.max(barH, colW * ratio), barH, barH / 2);
-      ctx.fillStyle = item.color;
-      ctx.fill();
-      ctx.restore();
+      const ratio = Math.max(0.06, Math.min(1, (item.value || 0) / maxVal));
+      drawBarTrack(cx0, barY, colW, barH, ratio, item.color);
     });
   }
 
@@ -1214,8 +1509,10 @@
         lines[1] = `${lines[1].trim()}…`;
       }
       lines.forEach((label, i) => {
-        const y = (lines.length === 1 ? baseY + 11 : baseY) + i * 23;
-        text(ctx, label, center, y, size, COLORS.ink, { align: 'center', shadow: true });
+        const y = (lines.length === 1 ? baseY + 13 : baseY + 1) + i * 25;
+        text(ctx, label, center, y, size, COLORS.ink, {
+          align: 'center', weight: 700, shadow: true, strokeColor: 'rgba(4,10,22,0.82)', strokeWidth: 2.6,
+        });
       });
       return;
     }
@@ -1237,24 +1534,66 @@
     }
     ctx.restore();
     lines.forEach((label, i) => {
-      const y = (lines.length === 1 ? baseY + 11 : baseY) + i * 24;
-      text(ctx, label, center, y, 23, COLORS.ink, { align: 'center', shadow: true });
+      const y = (lines.length === 1 ? baseY + 13 : baseY + 1) + i * 27;
+      text(ctx, label, center, y, 23, COLORS.ink, {
+        align: 'center', weight: 700, shadow: true, strokeColor: 'rgba(4,10,22,0.82)', strokeWidth: 2.6,
+      });
     });
   }
 
-  function drawAllocation(ctx, rows, center) {
-    const left = center - 92, right = center + 92;
-    tile(ctx, left, 1012, right - left, 92, 8, '#15263c', COLORS.divider, true);
+  function drawAllocation(ctx, rows, center, isGuest = false, theme = null) {
+    const left = center - 92, right = center + 92, w = right - left;
+    const boxY = 1008, boxH = 96;
+    const bg = ctx.createLinearGradient(left, boxY, left, boxY + boxH);
+    bg.addColorStop(0, isGuest ? '#1c2f4c' : '#182c46');
+    bg.addColorStop(1, '#0f1e31');
+    const outerEdge = isGuest && theme ? theme.border : 'rgba(221,186,127,0.34)';
+    decoBox(ctx, left, boxY, w, boxH, 8, bg, outerEdge, 'rgba(221,186,127,0.16)', true, false);
+
+    if (isGuest && theme) {
+      ctx.save();
+      const topBar = ctx.createLinearGradient(left + 12, 0, right - 12, 0);
+      topBar.addColorStop(0, 'rgba(255,255,255,0)');
+      topBar.addColorStop(0.5, theme.border);
+      topBar.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = topBar;
+      ctx.fillRect(left + 12, boxY + 1, w - 24, 2.4);
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(center - 6, boxY + boxH - 0.5);
+    ctx.lineTo(center + 6, boxY + boxH - 0.5);
+    ctx.lineTo(center, boxY + boxH + 7);
+    ctx.closePath();
+    ctx.fillStyle = isGuest && theme ? theme.border : 'rgba(221,186,127,0.72)';
+    ctx.fill();
+    ctx.restore();
+
     if (!rows.length) {
-      text(ctx, tr('未分配', 'Unallocated'), center, 1058, isEN() ? 18 : 22, COLORS.quiet, { align: 'center' });
+      text(ctx, tr('未分配', 'Unallocated'), center, boxY + boxH / 2, isEN() ? 17 : 20, COLORS.quiet, { align: 'center', weight: 600 });
       return;
     }
     rows.forEach(({ label, value, points }, i) => {
-      const y = 1031 + i * 26;
+      const y = boxY + 20 + i * 28;
+      if (i > 0) line(ctx, left + 10, boxY + 6 + i * 28, right - 10, boxY + 6 + i * 28, 'rgba(221,186,127,0.11)', 0.8);
       const shown = isEN() ? (ALLOC_EN[label] || CARD_STAT_EN[label] || label) : (ALLOC_LABEL[label] || label);
-      text(ctx, shown, left + 8, y, isEN() ? 16 : 21, COLORS.soft, { maxWidth: isEN() ? 78 : 74 });
-      text(ctx, percent(value), center + (isEN() ? 38 : 36), y, isEN() ? 18 : 21, COLORS.accent, { align: 'right', maxWidth: 40 });
-      text(ctx, `${fmt.format(points)} ${tr('点', 'pts')}`, right - 8, y, isEN() ? 16 : 20, COLORS.quiet, { align: 'right', maxWidth: 46 });
+      const lblMax = isEN() ? 78 : 76;
+      const lblSize = fitTextSize(ctx, shown, isEN() ? 16 : 19, lblMax, 650, 12.5);
+      const pts = Number(points) || 0;
+      const valColor = pts >= 7 ? '#a3ff78' : pts >= 5 ? COLORS.accent : '#8bc89a';
+      const unitColor = pts >= 7 ? 'rgba(163,255,120,0.76)' : pts >= 5 ? 'rgba(125,242,104,0.72)' : 'rgba(139,200,154,0.68)';
+      const lblColor = pts >= 5 ? '#dbe7f7' : COLORS.soft;
+      text(ctx, shown, left + 10, y, lblSize, lblColor, { weight: pts >= 6 ? 700 : 620 });
+      const rawPct = percent(value);
+      const numPart = rawPct.endsWith('%') ? rawPct.slice(0, -1) : rawPct;
+      drawNumberWithUnit(ctx, numPart, rawPct.endsWith('%') ? '%' : '', right - (isEN() ? 48 : 47), y, isEN() ? 17 : 19, valColor, {
+        weight: pts >= 6 ? 800 : 720, unitScale: 0.76, unitColor, shadow: pts >= 5, gap: 0.8,
+      });
+      drawNumberWithUnit(ctx, fmt.format(points), isEN() ? 'p' : '点', right - 10, y, isEN() ? 15 : 17, pts >= 7 ? '#d7e6fa' : COLORS.quiet, {
+        weight: 650, unitScale: 0.78, unitColor: 'rgba(176,196,222,0.62)', shadow: false, gap: 0.5,
+      });
     });
   }
 
@@ -1297,12 +1636,32 @@
     return { x: holeCx, y: holeCy, width: bw, kind: guest ? 'Assist' : special ? 'SM' : 'BB' };
   }
 
-  function drawSkills(ctx, kit, moves, loadout, allocation) {
-    const edge = ctx.createLinearGradient(42, 0, 1235, 0);
-    edge.addColorStop(0, 'rgba(213,171,110,.12)');
-    edge.addColorStop(.5, '#cfad74');
-    edge.addColorStop(1, 'rgba(213,171,110,.12)');
-    line(ctx, 42, 989, 1235, 989, edge, 2);
+  function drawSkills(ctx, kit, moves, loadout, allocation, theme, elemIcon) {
+    const midX = CARD_W / 2;
+    const edgeL = ctx.createLinearGradient(42, 0, midX - 28, 0);
+    edgeL.addColorStop(0, 'rgba(213,171,110,.10)');
+    edgeL.addColorStop(1, '#d8b77c');
+    line(ctx, 42, 989, midX - 28, 989, edgeL, 1.8);
+    const edgeR = ctx.createLinearGradient(midX + 28, 0, 1235, 0);
+    edgeR.addColorStop(0, '#d8b77c');
+    edgeR.addColorStop(1, 'rgba(213,171,110,.10)');
+    line(ctx, midX + 28, 989, 1235, 989, edgeR, 1.8);
+
+    // 分隔线中央原版元素徽章锚点
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(midX, 989, 16, 0, Math.PI * 2);
+    ctx.fillStyle = '#0f1e32';
+    ctx.fill();
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = theme?.border || '#d8b77c';
+    ctx.stroke();
+    if (elemIcon) {
+      ctx.shadowColor = theme?.glow || 'rgba(0,0,0,0.4)';
+      ctx.shadowBlur = 8;
+      ctx.drawImage(elemIcon, midX - 11.5, 989 - 11.5, 23, 23);
+    }
+    ctx.restore();
 
 
 
@@ -1319,7 +1678,7 @@
       }
       drawMoveName(ctx, name, centers[index], 1312);
     });
-    centers.forEach((center, index) => drawAllocation(ctx, allocation[index], center));
+    centers.forEach((center, index) => drawAllocation(ctx, allocation[index], center, index === 0, theme));
   }
 
   function drawCornerWeathering(ctx, theme) {
@@ -1631,9 +1990,9 @@
     drawBackground(ctx, theme, charTotem);
     drawPanel(ctx, panel, kit, variant);
     drawPortraitFrame(ctx, kit.portraitFrame, theme, 200, 814, 137);
-    drawProfile(ctx, variant, theme);
+    drawProfile(ctx, variant, theme, kit, elemIcon);
     drawBonusHud(ctx, panel, allocation, variant);
-    drawSkills(ctx, kit, moves, loadout, allocation);
+    drawSkills(ctx, kit, moves, loadout, allocation, theme, elemIcon);
     drawLightBlend(ctx, theme);
     drawOuterFrame(ctx);
     drawCornerWeathering(ctx, theme);
@@ -1642,7 +2001,10 @@
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     drawPortraitTop(ctx, portrait, elemIcon, 200, 814, 137);
     drawPanelTail(ctx, panel);
-    text(ctx, normalizeWatermark(watermark), CARD_W - 28, CARD_H - 27, 15, 'rgba(235,208,152,0.30)', { align: 'right', weight: 600, maxWidth: 460 });
+    const rawWm = normalizeWatermark(watermark).replace(/\s*[·•|-]?\s*v\d+$/i, '').trim();
+    const isDefaultWm = !rawWm || rawWm === DEFAULT_WATERMARK_ZH || rawWm === DEFAULT_WATERMARK_EN;
+    const colophon = isDefaultWm ? (rawWm || 'SGM BUILD OPTIMIZER') : `SGM BUILD OPTIMIZER  ◆  ${rawWm}`;
+    text(ctx, colophon, CARD_W - 64, CARD_H - 13, 12, 'rgba(236,214,166,0.56)', { align: 'right', weight: 650, maxWidth: 480, shadow: true });
     return canvas;
   }
 

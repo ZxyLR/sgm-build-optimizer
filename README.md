@@ -6,6 +6,7 @@ https://zxylr.github.io/sgm-build-optimizer/
 
 ## 维护命令
 - 运行全部测试与仓库不变量校验：`node --test test/*.test.cjs test/*.test.mjs`（`_backup/` 内旧测试不参与）
+- 可选 Chromium 交互回归：安装 Playwright 和 Chromium 后运行 `SGM_BROWSER_TEST=1 node --test test/workspace-browser.test.cjs`（也可用 `CHROMIUM_BIN` 指定浏览器路径）
 - 更新状态图鉴（编辑 `data/manual/modifiers-*.json` 后）：`node scripts/build-modifiers.mjs`
 - 同步攻略数据：`node scripts/sync-guides.mjs`
 
@@ -17,6 +18,6 @@ https://zxylr.github.io/sgm-build-optimizer/
 
 从零开始只填每招的 3 个点数，词条由求解器计算；结果中点「微调词条」可把该方案导入现有词条继续调整。
 
-首次打开会显示配点说明；关闭后不再自动弹出，可点标题旁的「!」再次查看。
+首次打开会显示配点说明；关闭后不再自动弹出，可点标题旁的「?」再次查看。
 
 默认点数：普通技能 5/5/4，支援嘉宾 8/6/5。所有角色首次打开技能搭配时会自动补齐 5 个技能位与元素匹配的支援嘉宾；既有自定义技能位不会被覆盖。

@@ -1,0 +1,90 @@
+/* Optional real-browser checks: SGM_BROWSER_TEST=1 node --test test/workspace-browser.test.cjs
+   Requires Playwright and its Chromium, or set CHROMIUM_BIN to an installed Chromium. */
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const http = require('node:http');
+const path = require('node:path');
+const ROOT = path.resolve(__dirname, '..');
+
+test('optimizer workspace interactions via index.html', { skip: process.env.SGM_BROWSER_TEST !== '1' }, async t => {
+  const { chromium } = require('playwright');
+  const server = http.createServer(async (req, res) => {
+    const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    const file = path.resolve(ROOT, '.' + pathname);
+    if (!file.startsWith(ROOT + path.sep)) { res.writeHead(403).end(); return; }
+    try {
+      const type = { '.html':'text/html', '.css':'text/css', '.js':'text/javascript', '.json':'application/json', '.svg':'image/svg+xml', '.png':'image/png', '.webp':'image/webp' }[path.extname(file)];
+      res.writeHead(200, { 'Content-Type': type || 'application/octet-stream' }).end(await fs.readFile(file));
+    } catch { res.writeHead(404).end(); }
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN || undefined });
+  t.after(() => browser.close());
+  async function workspace(t, width = 1280, init = null) {
+    const context = await browser.newContext({ viewport: { width, height: 860 }, serviceWorkers:'block' });
+    t.after(() => context.close());
+    await context.addInitScript(() => localStorage.setItem('sgm_intro_seen_v1','1'));
+    if (init) await context.addInitScript(init);
+    const page = await context.newPage();
+    await page.goto('http://127.0.0.1:' + server.address().port + '/index.html', {waitUntil:'domcontentloaded'});
+    await page.waitForSelector('#move-m1 .cur', { state: 'attached' });
+    return page;
+  }
+
+  await t.test('native select input/change swaps two occupied unlocked slots', async t => {
+    const page = await workspace(t);
+    await page.locator('#planSource [data-v="existing"]').click();
+    const cur = page.locator('#move-m1 select.cur');
+    await cur.nth(0).selectOption('0');
+    await cur.nth(1).selectOption('2');
+    await cur.nth(1).selectOption('0');
+    assert.deepEqual(await cur.evaluateAll(els => els.map(el => el.value)), ['2','0','']);
+    assert.equal(await page.locator('#move-m1 [aria-invalid="true"]').count(), 0);
+  });
+
+  await t.test('a running solver cannot overwrite a custom preview', async t => {
+    // Controlled slow worker: finishes only if the test sends a late message.
+    const page = await workspace(t,1280,() => {
+      window.Worker = class {
+        constructor() { window.slowWorker = this; this.stopped = false; }
+        postMessage() {}
+        terminate() { this.stopped = true; }
+      };
+    });
+    await page.locator('#calcBtn').click();
+    await page.locator('#modeSeg [data-v="custom"]').click();
+    await page.waitForFunction(() => document.querySelector('#outTitle').textContent.includes('自定义'));
+    assert.equal(await page.evaluate(() => window.slowWorker.stopped), true);
+    await page.evaluate(() => window.slowWorker.onmessage({data:{result:null,error:'late solver error'}}));
+    assert.notEqual(await page.locator('#status').textContent(), 'late solver error');
+  });
+
+  await t.test('an invalid custom preview disables stale actions and recovers after a correction', async t => {
+    const page = await workspace(t);
+    await page.locator('#modeSeg [data-v="custom"]').click();
+    await page.waitForFunction(() => document.querySelector('#outTitle').textContent.includes('自定义'));
+    const guest = page.locator('.mv.guest input.pt').first();
+    await guest.fill('19');
+    await page.waitForFunction(() => document.querySelector('#customStatus').textContent.includes('最多'));
+    assert.equal(await page.locator('#exportPng').isDisabled(), true);
+    assert.equal(await page.locator('#copyPlan').isDisabled(), true);
+    assert.equal(await page.locator('#out').evaluate(el => el.classList.contains('stale')), true);
+    await guest.fill('8');
+    await page.waitForFunction(() => !document.querySelector('#exportPng').disabled && !document.querySelector('#out').classList.contains('stale'));
+    assert.equal(await page.locator('#copyPlan').isEnabled(), true);
+  });
+
+  await t.test('closing the sheet after rotating remounts controls in desktop columns', async t => {
+    const page = await workspace(t, 390);
+    await page.locator('#openFighter').click();
+    await page.locator('#varSearch').focus();
+    await page.setViewportSize({width:1280,height:860});
+    await page.waitForFunction(() => window.innerWidth===1280);
+    await page.locator('#fighterSheet button[type="submit"]').click();
+    await page.waitForFunction(() => !document.querySelector('#fighterSheet').open);
+    assert.equal(await page.locator('#characterDock + #sharedCharacter').count(), 1);
+    assert.equal(await page.locator('body').evaluate(el => el.classList.contains('mobile-screen')), false);
+  });
+});
