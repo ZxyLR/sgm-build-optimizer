@@ -8,7 +8,7 @@
   const SLOT_FRAME_SIZE = 172;
   const BB_FRAME_SIZE = 194;
   const SLOT_ICON_SIZE = 116;
-  const SPECIAL_ICON_SIZE = 126;
+  const SPECIAL_ICON_SIZE = 134;
   const GUEST_ICON_SIZE = 172;
   const COLORS = { gold: '#d6b47c', quiet: '#8fa2bb' };
   const FRAMES = {
@@ -23,7 +23,7 @@
   };
   const SPRITE_RING = {
     BB: { w: 140, h: 140, cx: 47.5, cy: 92.5, size: 85 },
-    SM: { w: 140, h: 134, cx: 56.0, cy: 72.0, size: 94 },
+    SM: { w: 140, h: 134, cx: 56.0, cy: 72.0, size: 86 },
   };
   const GUEST_ELEMENT = { a: '风', d: '暗', f: '火', l: '光', n: '无', w: '水' };
   const GUEST_BACKDROP = {

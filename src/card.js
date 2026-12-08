@@ -6,7 +6,7 @@
   const SLOT_FRAME_SIZE = 172;
   const BB_FRAME_SIZE = 194;
   const SLOT_ICON_SIZE = 116;
-  const SPECIAL_ICON_SIZE = 126;
+  const SPECIAL_ICON_SIZE = 134;
   const GUEST_ICON_SIZE = 172;
   const PORTRAIT_ZOOM = 1.12;
   const FONT = '"Noto Sans SC","Noto Sans CJK SC","PingFang SC","Microsoft YaHei","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif';
@@ -156,7 +156,7 @@
   const SPRITE_RING = {
     portrait: { w: 192, h: 300, cx: 96.5, cy: 203.75, r: 62.75 },
     BB:       { w: 140, h: 140, cx: 47.5, cy: 92.5,   size: 85 },
-    SM:       { w: 140, h: 134, cx: 56.0, cy: 72.0,   size: 94 },
+    SM:       { w: 140, h: 134, cx: 56.0, cy: 72.0,   size: 86 },
   };
   const FRAMES = {
     BB1: { key: 'BB1', w: 252, h: 205, open: [56, 32, 140, 138] },

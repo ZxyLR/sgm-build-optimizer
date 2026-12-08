@@ -147,7 +147,8 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.setViewportSize({width:1280,height:860});
     await page.waitForFunction(() => window.innerWidth===1280);
     await page.locator('#fighterSheet button[type="submit"]').click();
-    await page.waitForFunction(() => !document.querySelector('#fighterSheet').open);
+    await page.waitForFunction(() => !document.querySelector('#fighterSheet').open
+      && document.querySelector('#characterDock + #sharedCharacter'));
     assert.equal(await page.locator('#characterDock + #sharedCharacter').count(), 1);
     assert.equal(await page.locator('body').evaluate(el => el.classList.contains('mobile-screen')), false);
   });
