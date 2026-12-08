@@ -112,6 +112,27 @@ test('all KIT_FILES referenced by src/card.js exist in data/art/card/', () => {
   assert.deepEqual(missing, [], `Missing card kit sprites: ${missing.join(', ')}`);
 });
 
+test('HD export frames and move icons exist for every exported asset', () => {
+  const cardSrc = readText('src/card.js');
+  const hdMatch = cardSrc.match(/const KIT_FILES_HD = \{([\s\S]*?)\};/);
+  assert.ok(hdMatch, 'src/card.js must define KIT_FILES_HD');
+  const frames = [...hdMatch[1].matchAll(/'([^']+\.(?:png|webp))'/g)].map(m => m[1]);
+  const missingFrames = frames.filter(f => !fs.existsSync(path.join(ROOT, 'data/art/card', f)));
+  assert.deepEqual(missingFrames, [], `Missing HD card frames: ${missingFrames.join(', ')}`);
+
+  const moves = JSON.parse(readText('data/moves.json'));
+  const missingIcons = [];
+  for (const [id, m] of Object.entries(moves)) {
+    if (!m.icon) {
+      missingIcons.push(`${id}:(none)`);
+      continue;
+    }
+    const hd = m.icon.replace(/\.png$/i, '.webp');
+    if (!fs.existsSync(path.join(ROOT, 'data/icons-hd', hd))) missingIcons.push(`${id}:${hd}`);
+  }
+  assert.deepEqual(missingIcons, [], `Missing HD move icons: ${missingIcons.join(', ')}`);
+});
+
 test('no unreferenced dead JS modules remain in src/', () => {
   const htmlAll = ['index.html', 'modifiers.html', 'raid.html'].map(readText).join('\n');
   const testAll = fs.readdirSync(path.join(ROOT, 'test'))

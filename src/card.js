@@ -33,7 +33,7 @@
     },
     hd: {
       key: 'hd',
-      scale: 1.5,          // 1916×2052：高清锐利，PNG 体积稳定控制在 3~5MB 内
+      scale: 1.5,          // 1916×2052：高清锐利，PNG 通常 5~8MB，上限 8MB
       caShift: 0.00058,    // 温和径向色相差
       grainContrast: 1.12, // 轻柔胶片颗粒，显著降低 PNG 体积与噪点
       grainSoftLight: 0.14,
@@ -56,6 +56,7 @@
   const CARD_BASE = 'data/art/card/';
   const PORTRAIT_BASE = 'data/art/portraits/';
   const ICON_BASE = 'data/icons/';
+  const ICON_BASE_HD = 'data/icons-hd/';
   const COLORS = {
     ink: '#eff2fa', soft: '#c1cddd', quiet: '#8fa2bb', accent: '#7df268', gold: '#d6b47c',
     divider: 'rgba(127,159,198,0.22)', warning: '#ffc690',
@@ -166,6 +167,12 @@
   const KIT_FILES = {
     BB1: 'BB1.webp', BB2: 'BB2.webp', BB3: 'BB3.webp', SM: 'SM.webp',
     Assist: 'Assist.webp', Power: 'Power.webp', Health: 'Health.webp', portraitFrame: 'PortraitFrame.webp',
+  };
+  // HD/UHD exports use 2x PNG masters so the browser never has to stretch a
+  // 256px frame across a 400px+ draw. Keep the 1x files as fallback.
+  const KIT_FILES_HD = {
+    BB1: 'hd/BB1.png', BB2: 'hd/BB2.png', BB3: 'hd/BB3.png', SM: 'hd/SM.png',
+    Assist: 'hd/Assist.png', Power: 'Power.webp', Health: 'Health.webp', portraitFrame: 'PortraitFrame.webp',
   };
   const imageCache = new Map();
   const loadedImages = new Map();
@@ -1981,17 +1988,28 @@
     }
   }
 
-  async function renderBuildCard({ variant, panel, allocation, loadout, movesById, watermark, quality = 'hd' }) {
+  async function renderBuildCard({ variant, panel, allocation, loadout, movesById, watermark, quality = 'hd', clarity = false }) {
     const preset = EXPORT_PRESETS[quality] || EXPORT_PRESETS.hd;
     const fast = !!preset.fast;
+    const clarityMode = !!clarity && !fast;
     const assetTimeout = fast ? 2500 : 7000;
     const loadAsset = src => loadImage(src, assetTimeout);
     const theme = resolveTheme(variant);
-    const kitPromise = Promise.all(Object.entries(KIT_FILES).map(async ([key, file]) => [key, await loadAsset(CARD_BASE + file)]));
+    const hdAssets = quality === 'hd' || quality === 'uhd';
+    const kitFiles = hdAssets ? KIT_FILES_HD : KIT_FILES;
+    const iconBase = hdAssets ? ICON_BASE_HD : ICON_BASE;
+    const kitPromise = Promise.all(Object.keys(KIT_FILES).map(async key => {
+      const image = await loadAsset(CARD_BASE + kitFiles[key]);
+      if (image || kitFiles[key] === KIT_FILES[key]) return [key, image];
+      return [key, await loadAsset(CARD_BASE + KIT_FILES[key])];
+    }));
     const movePromises = [loadout.guest, ...loadout.slots].map(async id => {
       if (!id) return null;
       const meta = movesById[id];
-      const icon = meta && /^[a-z0-9_.-]+\.png$/i.test(meta.icon || '') ? await loadAsset(ICON_BASE + meta.icon) : null;
+      if (!meta || !/^[a-z0-9_.-]+\.png$/i.test(meta.icon || '')) return { id, ...meta, icon: null };
+      const iconFile = hdAssets ? meta.icon.replace(/\.png$/i, '.webp') : meta.icon;
+      let icon = await loadAsset(iconBase + iconFile);
+      if (!icon && hdAssets) icon = await loadAsset(ICON_BASE + meta.icon);
       return { id, ...meta, icon };
     });
     const totemKey = PORTRAIT_FALLBACK[variant?.ch];
@@ -2007,6 +2025,12 @@
     canvas.width = Math.round(CARD_W * scale);
     canvas.height = Math.round(CARD_H * scale);
     const ctx = canvas.getContext('2d', { alpha: false });
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    try {
+      ctx.textRendering = 'geometricPrecision';
+      ctx.fontKerning = 'normal';
+    } catch {}
     ctx.scale(scale, scale);
 
     drawBackground(ctx, theme, charTotem);
@@ -2018,7 +2042,7 @@
     drawLightBlend(ctx, theme);
     drawOuterFrame(ctx);
     drawCornerWeathering(ctx, theme);
-    if (!fast) applyFilmPostFX(canvas, preset);
+    if (!fast && !clarityMode) applyFilmPostFX(canvas, preset);
     // 头像本体与底部元素图腾置于最上层，完全不受胶片颗粒与色相差影响
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     drawPortraitTop(ctx, portrait, elemIcon, 200, 814, 137, fast);

@@ -2849,6 +2849,7 @@ async function openExportDialog(useCustom = false) {
 }
 
 const QUALITY_STORAGE_KEY = 'sgm_export_quality';
+const CLARITY_STORAGE_KEY = 'sgm_export_clarity';
 const QUALITY_META = {
   sd: {
     label: '标清版',
@@ -2865,8 +2866,8 @@ const QUALITY_META = {
     enLabel: 'HD',
     format: 'PNG',
     mime: 'image/png',
-    maxBytes: 5_000_000,
-    desc: '最高 1916×2052 · PNG 超过 5 MB 自动缩小。',
+    maxBytes: 8_000_000,
+    desc: '最高 1916×2052 · PNG 超过 8 MB 自动缩小。',
   },
   uhd: {
     label: '超清版',
@@ -2883,6 +2884,8 @@ try {
   const saved = localStorage.getItem(QUALITY_STORAGE_KEY);
   if (Object.prototype.hasOwnProperty.call(QUALITY_META, saved)) exportQuality = saved;
 } catch {}
+let exportClarity = false;
+try { exportClarity = localStorage.getItem(CLARITY_STORAGE_KEY) === '1'; } catch {}
 
 const qualityButtons = [...document.querySelectorAll('#exportQualitySeg button')];
 function updateExportControls() {
@@ -2894,6 +2897,7 @@ function updateExportControls() {
   $('#exportCopy').textContent = exportAction === 'copy' ? '复制中…' : '复制 PNG';
   $('#exportFillRecommended').disabled = busy;
   $('#dialogWatermark').disabled = busy;
+  $('#exportClarity').disabled = busy;
   for (const button of qualityButtons) button.disabled = busy;
 }
 
@@ -2925,6 +2929,15 @@ for (const button of qualityButtons) {
   button.addEventListener('click', () => setExportQuality(button.dataset.q));
 }
 setExportQuality(exportQuality);
+
+function setExportClarity(value) {
+  exportClarity = !!value;
+  const checkbox = $('#exportClarity');
+  if (checkbox) checkbox.checked = exportClarity;
+  try { localStorage.setItem(CLARITY_STORAGE_KEY, exportClarity ? '1' : '0'); } catch {}
+}
+setExportClarity(exportClarity);
+$('#exportClarity')?.addEventListener('change', event => setExportClarity(event.target.checked));
 
 function downloadBlob(blob, name) {
   const url = URL.createObjectURL(blob);
@@ -2969,6 +2982,7 @@ async function exportChart(action) {
     movesById: guideMoves,
     watermark: readCustomWatermark(),
     quality,
+    clarity: exportClarity,
   };
   const mime = copyImage ? 'image/png' : meta.mime;
   const maxBytes = copyImage && mime !== meta.mime ? Infinity : meta.maxBytes;
