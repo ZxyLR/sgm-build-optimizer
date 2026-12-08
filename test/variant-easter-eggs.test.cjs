@@ -1,0 +1,47 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const {test} = require('node:test');
+const read = p => fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const game = vm.runInNewContext(read('data/variants.js')+'\nVARIANTS');
+const {schema,variants}=JSON.parse(read('data/variant-easter-eggs.json'));
+const statuses=new Set(['confirmed','documented','inferred','original','unknown']);
+const marks=new Set('parasol comet clock halo mask crown rose wing moon star flame bolt wave drop snow gem eye key blade card paw gear note orbit spiral cross screen mushroom feather bell hat ribbon heart book leaf skull glove thread shell tower claw prism generic'.split(' '));
+const patterns=new Set('rays ripple lattice sparks weave orbits'.split(' '));
+const forbidden=/[\p{Cc}\p{Cf}<>\n]/u;
+test('the collector catalog is keyed by every playable fighter variant with no orphans',()=>{
+  assert.equal(schema,1);
+  assert.deepEqual(Object.keys(variants).sort(),Array.from(game,v=>v.id).sort());
+  for (const {id,ch,en,cn} of game) {
+    const row=variants[id];
+    assert.equal(row.name.en,en,id);
+    assert.equal(row.name.zh,cn,id);
+    assert.equal(row.fighter,ch,id);
+    assert(statuses.has(row.status),id);
+    assert(marks.has(row.mark),id);
+    assert(patterns.has(row.pattern),id);
+    if (row.accentMark) assert(marks.has(row.accentMark) && row.accentMark !== row.mark,id+' accent');
+    if (row.status === 'inferred') assert(row.neutralCaption?.zh && row.neutralCaption.en,id+' neutral caption');
+    assert(row.note.trim()&&row.motif.trim(),id);
+    assert(row.references.length>0,id+' needs a source or roster record');
+    for(const source of row.references){
+      assert.equal(new URL(source.url).protocol,'https:');
+      assert(source.title.trim(),id);
+      assert(['official','community','roster'].includes(source.kind),id);
+    }
+    if(row.status==='confirmed')assert(row.references.some(r=>r.kind==='official'),id);
+    for (const [locale,phrase] of Object.entries(row.caption)) {
+      assert(phrase.trim()&&!forbidden.test(phrase),id+' '+locale);
+      assert(Array.from(phrase).length<=40,id+' caption too long: '+phrase);
+    }
+    assert(row.caption.zh&&row.caption.en,id+' bilingual captions');
+  }
+});
+test('Umbrella alt-timeline vs Neopolitan are separate sourced references',()=>{
+  const death=variants.wishfulEater, neo=variants.eagerDeceiver;
+  assert.match(death.references.map(x=>x.work||'').join(' '),/Skullgirls/i);
+  assert.doesNotMatch(death.references.map(x=>x.work||'').join(' '),/RWBY/i);
+  assert.match(neo.references.map(x=>x.work||'').join(' '),/RWBY/i);
+  assert.notEqual(neo.mark,death.mark);
+});

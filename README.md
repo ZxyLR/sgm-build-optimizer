@@ -41,3 +41,11 @@ https://zxylr.github.io/sgm-build-optimizer/
 支持简体中文、English、Español、日本語、한국어、Français、Deutsch、Русский、Português (Brasil)。顶部语言选择会保存在本机；也可以用 `?lang=ja`、`?lang=ko`、`?lang=fr`、`?lang=de`、`?lang=ru` 或 `?lang=pt-br` 直接打开任一页面。语言包按需从本站下载，不依赖第三方翻译服务。切换语言不会改写本地保存的搭配、连招或水印。
 
 `data/locales/<id>.json` 包含工具文案、游戏名词、状态和首领档案。游戏名词对照 [Krazete/sgm](https://github.com/Krazete/sgm) 镜像的游戏内本地化；工具界面、攻略注释和自有说明为社区本地化，不是游戏官方文本。数值和求解器共用原有数据。语言键含 `{1}`、`{2}` 等时保留占位符，可按目标语序移动。运行 `npm run test:ci` 校验词典键、内容条数和浏览器流程。
+
+## 变体彩蛋收藏卡
+
+导出配装卡时，会按变体 ID 叠加一层原创几何暗纹、名牌微章及短句。数值、现有素材与分享配置不变。中文与英文使用逐条原创短句；其他语言如果没有单独短句，则使用该语言的典藏印记与稳定编号。来源未定的条目不在卡上展示猜测对象。
+
+- [变体彩蛋溯源图鉴](docs/variant-easter-eggs.md)：逐条区分配色、命名、原作设定与未确认的说法。
+- 数据：`data/variant-easter-eggs.json`。仅在打开导出时请求，读取失败不会阻断导出；卡面退回变体专属的中性纹章。
+- 维护：修改溯源表后运行 `node scripts/build-variant-easter-egg-catalog.mjs` 和 `npm run test:ci`。不确定来源时标注证据级别，不使用外部立绘、标志或原作长句。

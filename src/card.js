@@ -2024,6 +2024,164 @@
     ctx.restore();
   }
 
+  // Original single-stroke emblems on a 24-unit grid. The catalog chooses a
+  // subject, never executable drawing instructions or a third-party image.
+  const EDITION_MARKS = Object.freeze({
+    generic: 'M12 2L21 12 12 22 3 12ZM8 12L12 7 16 12 12 17Z',
+    parasol: 'M2 12Q5 3 13 4Q21 5 22 14Q19 11 17 13Q14 10 11 12Q7 10 4 13ZM12 5Q9 8 8 11M13 5Q16 8 17 12M12 12L10 19Q9 23 6 20',
+    comet: 'M2 19L10 13M3 13L12 8M5 20L13 16M12 11L18 4 22 7 19 14 13 16Z',
+    clock: 'M18 5A8.8 8.8 0 1 1 11 3M12 2V5M20 12H22M12 19V22M3 12H5M12 7V12L16 14',
+    halo: 'M2 8Q12 1 22 8Q12 15 2 8ZM6 14L12 21 18 14M12 12V17',
+    mask: 'M2 5Q12 9 22 5L20 15Q17 19 12 21Q7 19 4 15ZM6 11L10 12M14 12L18 11M10 16H14',
+    crown: 'M3 7L8 12 12 4 16 12 21 7 18 18H6ZM6 21H18',
+    rose: 'M4 10L6 5 12 3 18 5 21 10 17 15 10 16 6 13ZM8 9L11 6 16 8 15 12 11 13 10 10 13 9M13 16L10 22M11 20L6 18',
+    wing: 'M3 18Q9 7 22 3Q18 11 14 14L9 15M18 13Q13 19 7 20L3 18M8 16L16 9',
+    moon: 'M18 4Q11 10 16 16Q19 19 22 17Q16 24 8 19Q2 15 4 9Q7 2 15 3M19 6V9M17.5 7.5H20.5',
+    star: 'M12 2L14 9 22 10 16 14 18 22 12 17 6 21 8 14 2 10 10 9Z',
+    flame: 'M12 2Q13 8 17 10L19 6Q25 18 14 21Q16 17 11 14Q12 18 8 20Q0 15 8 8L8 12Q12 8 12 2Z',
+    bolt: 'M13 2L5 13H11L8 22 20 9H14L18 2Z',
+    wave: 'M2 15Q6 6 13 6Q19 5 21 10Q15 6 14 12Q14 16 20 15M2 18Q7 20 12 17Q16 20 22 17',
+    drop: 'M12 2Q11 6 6 12Q1 21 12 22Q23 21 18 12Q13 6 12 2ZM7 15Q7 18 10 19',
+    snow: 'M12 2V22M3.4 7L20.6 17M3.4 17L20.6 7M9 4L12 7 15 4M9 20L12 17 15 20M4 10L8 10 7 6M17 18L16 14 20 14M4 14L8 14 7 18M17 6L16 10 20 10',
+    gem: 'M2 9L7 4H17L22 9 12 21ZM2 9H22M7 4L8 9 12 21 16 9 17 4',
+    eye: 'M2 12Q12 0 22 12Q12 24 2 12ZM15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12Z',
+    key: 'M11 5A4 4 0 1 1 5 11A4 4 0 1 1 11 5ZM11 11L20 20M15 15L18 12M18 18L21 15',
+    blade: 'M5 19L9 15M5 13L11 19M9 13L17 4 21 3 20 8 11 16M3 20L5 22',
+    card: 'M3 6L13 3 15 6M7 7L18 5 21 19 10 21ZM11 14L13 10 17 13 14 17Z',
+    paw: 'M5 12Q2 8 4 7Q7 6 8 10M9 8Q7 3 10 3Q13 3 12 8M14 8Q15 3 17 4Q20 5 17 10M19 11Q22 7 23 10Q23 13 20 14M6 17Q11 10 14 12Q22 17 18 20Q16 22 12 19Q7 23 5 20Z',
+    gear: 'M10 2H14L15 5 18 5 20 8 19 11 22 13 21 16 18 17 17 20 13 20 11 22 8 20 6 18 3 17 3 13 5 11 4 8 7 5 10 5ZM15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12Z',
+    note: 'M8 17V6L19 3V14M8 9L19 6M8 17Q7 21 3 20Q0 17 4 16Q7 15 8 17ZM19 14Q18 18 14 17Q11 15 15 13Q18 12 19 14Z',
+    orbit: 'M18 12A6 6 0 1 1 6 12A6 6 0 1 1 18 12ZM3 18Q3 11 17 6Q25 4 21 10Q16 16 5 19Z',
+    spiral: 'M3 12Q5 2 14 3Q23 4 21 13Q20 21 12 21Q5 20 6 13Q6 8 12 8Q18 8 17 13Q16 16 12 16Q9 15 11 12',
+    cross: 'M9 3H15V9H21V15H15V21H9V15H3V9H9Z',
+    screen: 'M3 5H21V17H3ZM8 21H16M12 17V21M6 9H10M6 12H8',
+    mushroom: 'M2 14Q3 4 12 4Q21 4 22 14ZM9 14L8 20Q12 22 16 20L15 14M7 9L8 8M15 7L17 9',
+    feather: 'M4 21L16 8M7 17Q5 11 9 7Q15 2 21 3Q20 10 16 14L12 14 12 17Z',
+    bell: 'M4 17Q7 14 7 10Q7 6 11 5V3H13V5Q17 6 17 10Q17 14 20 17ZM10 20Q12 22 14 20',
+    hat: 'M2 15Q6 13 8 13L9 5Q12 2 16 5L18 13Q22 13 23 15Q13 21 2 15ZM8 11L17 11M5 17Q14 21 20 17',
+    ribbon: 'M2 6Q7 5 11 10L13 10Q17 5 22 6L21 14Q17 15 13 12L16 20 12 18 9 21 10 13Q6 16 3 14Z',
+    heart: 'M12 21Q1 13 3 7Q6 1 12 7Q18 1 21 7Q23 13 12 21ZM6 9Q6 7 8 7',
+    book: 'M12 6Q8 3 2 5V19Q8 17 12 21Q16 17 22 19V5Q16 3 12 6ZM12 6V20M5 9L8 10M16 10L19 9',
+    leaf: 'M4 18Q2 5 21 3Q22 18 8 19ZM3 22L16 9M8 16V12M11 13L15 13',
+    skull: 'M8 17Q3 16 3 10Q3 3 12 3Q21 3 21 10Q21 16 16 17V21H8ZM7 10L10 11 8 13ZM17 10L14 11 16 13ZM11 16L12 14 13 16M11 18V21',
+    glove: 'M5 13L3 9Q3 7 5 8L8 11 7 5Q8 3 9 5L11 10 11 3Q13 2 13 4V10L15 4Q17 3 17 6L16 11 19 7Q22 6 20 10L17 16 16 20 9 22 7 17Z',
+    thread: 'M3 5H14L16 8 7 17 4 15 13 6M3 4Q12 3 18 7Q23 11 19 15Q16 19 11 18Q8 18 6 21M8 9L11 9',
+    shell: 'M2 15Q1 9 6 8Q7 3 12 5Q18 3 19 8Q24 9 22 15L15 20H9ZM5 10L10 17M10 7L12 17M15 7L13 17M19 10L14 17',
+    tower: 'M5 21L7 9 5 8 5 3H8V6H11V3H14V6H17V3H20V8L17 9 19 21ZM10 21V16Q12 12 14 16V21',
+    claw: 'M4 21Q10 13 10 4Q6 9 5 15M10 21Q16 13 16 3Q12 9 11 15M16 21Q22 13 22 5Q17 10 17 15',
+    prism: 'M12 3L22 20H2ZM12 3L15 16 22 20M2 20L15 16',
+  });
+  const EDITION_ALIASES = Object.freeze({ umbrella:'parasol', meteor:'comet', speed:'comet', stopwatch:'clock',
+    time:'clock', watch:'clock', flower:'rose', blossom:'rose', bat:'wing', wings:'wing', crescent:'moon',
+    spark:'star', fire:'flame', lightning:'bolt', ice:'snow', crystal:'gem', diamond:'gem', sword:'blade',
+    dagger:'blade', cards:'card', cat:'paw', cog:'gear', music:'note', circuit:'screen', tv:'screen',
+    frost:'snow', cap:'hat', bow:'ribbon', quill:'feather', spiralwave:'spiral', towerhouse:'tower',
+    chain:'thread', neutral:'generic', seal:'generic', crest:'generic' });
+  const EDITION_PATTERNS = ['rays','ripple','lattice','sparks','weave','orbits'];
+  const EDITION_PREFERRED = { parasol:'lattice', comet:'rays', clock:'orbits', hat:'weave', wave:'ripple',
+    thread:'weave', orbit:'orbits', bolt:'rays', star:'sparks', snow:'lattice', gem:'lattice', drop:'ripple' };
+  const EDITION_LABEL = {zh:'典藏印记', en:'Collector’s mark', es:'Sello de colección', 'pt-br':'Selo de coleção',
+    ja:'コレクション印', ko:'컬렉션 인장', fr:'Sceau de collection', de:'Sammlersiegel', ru:'Знак коллекции'};
+  const editionPaths = new Map();
+  let editionCatalogPromise;
+  function editionCatalog() {
+    if (!editionCatalogPromise) {
+      const ac = new AbortController();
+      const timer = setTimeout(() => ac.abort(), 2600);
+      editionCatalogPromise = Promise.resolve().then(() => fetch('data/variant-easter-eggs.json', {signal:ac.signal}))
+        .then(r => r.ok ? r.json() : null)
+        .then(x => x?.variants && typeof x.variants === 'object' && !Array.isArray(x.variants) ? x.variants : null)
+        .catch(() => null)
+        .then(x => { if (!x) editionCatalogPromise = null; return x; })
+        .finally(() => clearTimeout(timer));
+    }
+    return editionCatalogPromise;
+  }
+  function editionHash(s) {
+    let h = 2166136261;
+    for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+    return h >>> 0;
+  }
+  function editionMark(raw) {
+    const key = typeof raw === 'string' ? raw.toLowerCase() : '';
+    const alias = Object.hasOwn(EDITION_ALIASES,key) ? EDITION_ALIASES[key] : key;
+    return Object.hasOwn(EDITION_MARKS,alias) ? alias : null;
+  }
+  function editionFor(variant, catalog, lang) {
+    const id = variant?.id || '?';
+    const row = catalog && Object.hasOwn(catalog,id) ? catalog[id] : null;
+    const direct = ['confirmed','documented','original'].includes(row?.status);
+    const mark = editionMark(direct ? row.mark : row?.neutralMark) || 'generic';
+    const extra = direct ? editionMark(row.accentMark) : null;
+    const accent = extra && extra !== mark ? extra : null;
+    const motif = direct ? row.motif || '' : '';
+    const seed = editionHash(id+':'+mark+':'+motif);
+    const pattern = direct && EDITION_PATTERNS.includes(row.pattern) ? row.pattern :
+      EDITION_PREFERRED[mark] || EDITION_PATTERNS[seed % EDITION_PATTERNS.length];
+    const captions = direct ? row.caption : row?.neutralCaption;
+    const langKey = String(lang || 'zh').toLowerCase().replace('_','-');
+    const localized = captions && Object.hasOwn(captions,langKey) ? captions[langKey] : null;
+    const clean = typeof localized === 'string' ? Array.from(localized.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/gu,' ').trim()).slice(0,100).join('') : '';
+    const serial = editionHash(id).toString(16).toUpperCase().padStart(8,'0');
+    const label = Object.hasOwn(EDITION_LABEL,langKey) ? EDITION_LABEL[langKey] : EDITION_LABEL.en;
+    return { mark, accent, seed, pattern, caption: clean || label+' · '+serial.slice(-5) };
+  }
+  function drawEditionGlyph(ctx, mark, x, y, size, thickness = 1.55) {
+    if (!editionPaths.has(mark)) editionPaths.set(mark,new Path2D(EDITION_MARKS[mark] || EDITION_MARKS.generic));
+    ctx.save(); ctx.translate(x-size/2,y-size/2); ctx.scale(size/24,size/24);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = thickness;
+    ctx.stroke(editionPaths.get(mark)); ctx.restore();
+  }
+  // Foil only covers the identity stage: no ink in the solver panel, move
+  // allocations, portrait, or colophon. Restrict the densest etching to its edge.
+  function drawEditionFoil(ctx, e, theme) {
+    ctx.save(); ctx.beginPath(); ctx.rect(391,645,427,321); ctx.clip();
+    const ink = ctx.createLinearGradient(555,0,818,0);
+    ink.addColorStop(0,'rgba(238,224,196,0)'); ink.addColorStop(1,theme.nameGrad[0]);
+    ctx.strokeStyle = ink; ctx.lineWidth = 1.35; ctx.globalAlpha = 0.16;
+    const rx=782, ry=691, phase=(e.seed >>> 10)%21;
+    ctx.beginPath();
+    if (e.pattern === 'rays') {
+      for (let j=-6;j<9;j++) { const sx=rx-236+j*21, sy=ry+118+phase;
+        ctx.moveTo(sx,sy); ctx.lineTo(sx+160,sy-125); }
+    } else if (e.pattern === 'orbits' || e.pattern === 'ripple') {
+      for (let j=1;j<6;j++) { const r=25+j*18+phase;
+        ctx.moveTo(rx+r,ry); ctx.ellipse(rx,ry,r,r*(e.pattern==='ripple'?.49:1),0,0,Math.PI*2); }
+    } else if (e.pattern === 'sparks') {
+      for (let j=0;j<24;j++) { const n=editionHash(e.seed+':'+j), x=618+n%196, y=652+(n>>>12)%145, s=2+(n>>>22)%7;
+        ctx.moveTo(x-s,y);ctx.lineTo(x+s,y);ctx.moveTo(x,y-s);ctx.lineTo(x,y+s); }
+    } else {
+      for(let j=-10;j<10;j++) { const x=rx+j*24+phase;
+        ctx.moveTo(x,642);ctx.lineTo(x+105,805);
+        ctx.moveTo(x+10,642);ctx.lineTo(x-(e.pattern==='weave'?154:105),805); }
+    }
+    ctx.stroke();
+    ctx.strokeStyle=theme.nameGrad[0]; ctx.globalAlpha=.12;
+    drawEditionGlyph(ctx,e.mark,rx-3,ry+8,111,.75);
+    // A second, explicitly art-directed symbol is allowed only on supported
+    // origins and original palettes. Keep it off the tiny readable name signet.
+    if (e.accent) {
+      ctx.globalAlpha=.22;
+      drawEditionGlyph(ctx,e.accent,rx-63,ry+31,31,1.25);
+    }
+    ctx.restore();
+  }
+  function drawEditionImprint(ctx, e, theme) {
+    const x=429,y=942;
+    ctx.save();
+    // A clipped-corner brass signet echoes the existing frame but is separate
+    // from the elemental crest and the official rarity stars.
+    chamferPath(ctx,x-21,y-18,42,36,7);
+    ctx.fillStyle='#152437'; ctx.fill(); ctx.strokeStyle='#a8997f';ctx.lineWidth=1.35;ctx.stroke();
+    ctx.strokeStyle=theme.nameGrad[0];
+    drawEditionGlyph(ctx,e.mark,x,y,26);
+    const notches=1+(e.seed>>>24)%4;
+    for(let i=0;i<notches;i++) line(ctx,x-12+4*i,y+15,x-10+4*i,y+15,'rgba(236,214,166,.75)',1);
+    ctx.restore();
+    const sz=fitTextSize(ctx,e.caption,21,349,560,15);
+    text(ctx,e.caption,462,y,sz,'#ddd6c7',{weight:560,maxWidth:349,shadow:true});
+  }
+
   function normalizeWatermark(raw) {
     const fallback = isExtra() ? tr(DEFAULT_WATERMARK_ZH, DEFAULT_WATERMARK_EN) : isES() ? DEFAULT_WATERMARK_ES : isEN() ? DEFAULT_WATERMARK_EN : DEFAULT_WATERMARK_ZH;
     if (typeof raw !== 'string') return fallback;
@@ -2034,6 +2192,7 @@
 
   function preloadBuildCardAssets({ variant, loadout, movesById }) {
     if (!variant) return;
+    editionCatalog();
     const theme = resolveTheme(variant);
     Object.values(KIT_FILES).forEach(file => loadImage(CARD_BASE + file));
     loadPortrait(variant);
@@ -2073,8 +2232,8 @@
     });
     const totemKey = PORTRAIT_FALLBACK[variant?.ch];
     const charTotemPromise = totemKey ? loadAsset(`data/art/official/${totemKey}_MasteryIcon.png`) : Promise.resolve(null);
-    const [kitEntries, portrait, elemIcon, charTotem, moves] = await Promise.all([
-      kitPromise, loadPortrait(variant, assetTimeout), loadAsset(theme.icon), charTotemPromise, Promise.all(movePromises),
+    const [kitEntries, portrait, elemIcon, charTotem, moves, catalog] = await Promise.all([
+      kitPromise, loadPortrait(variant, assetTimeout), loadAsset(theme.icon), charTotemPromise, Promise.all(movePromises), editionCatalog(),
     ]);
     const kit = Object.fromEntries(kitEntries);
     if (!fast) await document.fonts?.ready;
@@ -2092,7 +2251,9 @@
     } catch {}
     ctx.scale(scale, scale);
 
+    const edition = editionFor(variant,catalog,window.SGM_I18N?.lang);
     drawBackground(ctx, theme, charTotem);
+    drawEditionFoil(ctx,edition,theme);
     drawPanel(ctx, panel, kit, variant);
     drawPortraitFrame(ctx, kit.portraitFrame, theme, 200, 814, 137);
     drawProfile(ctx, variant, theme, kit, elemIcon);
@@ -2106,6 +2267,7 @@
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     drawPortraitTop(ctx, portrait, elemIcon, 200, 814, 137, fast);
     drawPanelTail(ctx, panel);
+    drawEditionImprint(ctx,edition,theme);
     const rawWm = normalizeWatermark(watermark).replace(/\s*[·•|-]?\s*v\d+$/i, '').trim();
     const isDefaultWm = !rawWm || rawWm === DEFAULT_WATERMARK_ZH || rawWm === DEFAULT_WATERMARK_EN || rawWm === DEFAULT_WATERMARK_ES;
     const colophon = isDefaultWm ? (rawWm || 'SGM BUILD OPTIMIZER') : `SGM BUILD OPTIMIZER  ◆  ${rawWm}`;
@@ -2218,6 +2380,11 @@
     ['SM', 'BB1', 'BB2', 'BB3', 'Assist'].forEach(key => loadImage(CARD_BASE + KIT_FILES[key]));
   }
 
+  // Permit data and offline-failure tests in Node without a DOM shim.
+  if (typeof window === 'undefined') {
+    if (typeof module === 'object') module.exports = {editionFor, editionCatalog};
+    return;
+  }
   window.renderBuildCard = renderBuildCard;
   window.preloadBuildCardAssets = preloadBuildCardAssets;
   window.renderSkillSlotBadge = renderSkillSlotBadge;

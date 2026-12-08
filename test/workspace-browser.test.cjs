@@ -161,6 +161,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.ok(!requests.some(url => url.includes('/data/guides.json')));
     assert.ok(!requests.some(url => url.includes('guides-combos.json')));
     assert.ok(!requests.some(url => url.includes('/src/card.js')));
+    assert.ok(!requests.some(url => url.includes('variant-easter-eggs.json')));
   });
 
   await t.test('opening the guide tab fetches combos on demand', async t => {
@@ -205,10 +206,21 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     const page = await workspace(t);
     await page.locator('#calcBtn').click();
     await page.waitForFunction(() => document.querySelectorAll('#planBox .chip').length > 0, { timeout: 60_000 });
+    await page.evaluate(() => {
+      const old = CanvasRenderingContext2D.prototype.fillText;
+      window.collectorText = [];
+      CanvasRenderingContext2D.prototype.fillText = function(value, ...args) {
+        window.collectorText.push(String(value));
+        return old.call(this,value,...args);
+      };
+    });
     const cardResponse = page.waitForResponse(response => response.url().includes('/src/card.js'), { timeout: 10_000 });
+    const easterResponse = page.waitForResponse(response => response.url().includes('variant-easter-eggs.json'), { timeout: 10_000 });
     await page.locator('#exportPng').click();
     await cardResponse;
+    const catalog = await (await easterResponse).json();
     await page.waitForSelector('#exportDialog[open]');
+    await page.waitForFunction(expected => window.collectorText.includes(expected), catalog.variants.unholy.caption.zh);
     await page.waitForFunction(() => document.querySelector('#exportPreviewNote').textContent === '缩略预览', { timeout: 15_000 });
     const preview = await page.evaluate(() => ({
       width: document.querySelector('#exportPreviewCanvas').width,

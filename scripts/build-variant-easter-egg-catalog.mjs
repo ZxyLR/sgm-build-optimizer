@@ -1,0 +1,38 @@
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
+import path from 'node:path';
+
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const read=p=>readFileSync(path.join(root,p),'utf8');
+const {variants}=JSON.parse(read('data/variant-easter-eggs.json'));
+const roster=runInNewContext(read('data/variants.js')+'\nVARIANTS');
+const labels={confirmed:'官方明确',documented:'有出处的考据',inferred:'推测',original:'原作设定',unknown:'未确认'};
+const counts=Object.fromEntries(Object.keys(labels).map(s=>[s,Object.values(variants).filter(v=>v.status===s).length]));
+const clean=text=>String(text??'').replaceAll('|','\\|').replace(/[\r\n]+/g,' ').trim();
+const link=(label,url)=>`[${clean(label).replace(/[\[\]]/g,'')}](<${url}>)`;
+const lines=[
+ '# SGM 变体彩蛋溯源图鉴', '',
+ `覆盖当前优化器的 ${roster.length} 个可选变体，按角色分组。来源记录与卡面设计是两件事：前者给出证据，后者是本站自己的抽象处理，不代表发行方授权或认证。`, '',
+ '- **官方明确**：发行方或开发者明确指出对应关系。**有出处的考据**：可回查的社区资料或互相印证的配色、命名线索；不等于官方确认。**原作设定**：与《骷髅女孩》自身设定有关。**推测 / 未确认**：没有足以定案的证据，导出不显示推测的外部角色或原作台词。',
+ '- 同一条可区分配色、姿势、名称、技能或形态；不是每个变体都来自别的作品。',
+ '- 卡片只使用原创几何暗纹、微章和短句，不引入标识、角色立绘或逐字引用；游戏内已有头像和原有面板保持原样。',
+ '',
+ '证据分类：'+Object.entries(counts).map(([k,n])=>`${labels[k]} ${n}`).join('；')+'。',''
+];
+for(const group of Object.values(Object.groupBy(roster,x=>x.ch))){
+ lines.push(`## ${group[0].chCN}（${group.length}）`,'',
+  '| 变体 | 证据 | 原型与线索 | 暗纹 / 微章设计 | 短句（中文 / English） | 出处 |',
+  '|---|---|---|---|---|---|');
+ for(const v of group){
+   const row=variants[v.id]; if(!row)throw Error('Missing record: '+v.id);
+   const refs=row.references.filter(s=>s.kind!=='roster');
+   const works=[...new Set(refs.map(x=>x.work).filter(Boolean))].join(' / ');
+   const evidence=(works?works+'：':'')+row.note;
+   const caption=row.neutralCaption||row.caption;
+   lines.push(`| ${clean(v.cn)} · ${clean(v.en)} | ${labels[row.status]} | ${clean(evidence)} | ${clean(row.motif)}（${row.mark} / ${row.pattern}） | ${clean(caption.zh)} / ${clean(caption.en)} | ${row.references.map((ref,i)=>link(['来源','官方','社区'][ref.kind==='official'?1:ref.kind==='community'?2:0]+(row.references.length>1?' '+(i+1):''),ref.url)).join(' · ')} |`);
+ }
+ lines.push('');
+}
+mkdirSync(path.join(root,'docs'),{recursive:true});
+writeFileSync(path.join(root,'docs/variant-easter-eggs.md'),lines.join('\n').trimEnd()+'\n');
