@@ -140,13 +140,28 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await page.locator('#copyPlan').isEnabled(), true);
   });
 
+  await t.test('mobile skill tree switches live in settings', async t => {
+    const page = await workspace(t, 390);
+    await page.locator('#openSettings').click();
+    await page.waitForFunction(() => document.querySelector('#settingsSheet')?.open);
+    assert.equal(await page.locator('#settingsSheet #fighterStats').count(), 1);
+    assert.equal(await page.locator('#settingsSheet #fighterStats .basebox').isVisible(), false);
+    assert.equal(await page.locator('#treeChk').isVisible(), true);
+    assert.equal(await page.locator('#noCritChk').isVisible(), true);
+    await page.locator('#noCrit').check();
+    await page.waitForFunction(() => !document.querySelector('#noCritDefaultHint').classList.contains('hidden'));
+    assert.equal(await page.locator('#tree').isChecked(), true);
+    assert.equal(await page.locator('#noCrit').isChecked(), true);
+  });
+
   await t.test('mobile fighter sheet uses the visual picker and hides base stats', async t => {
     const page = await workspace(t, 390);
     await page.locator('#openFighter').click();
     await page.waitForFunction(() => document.querySelector('#fighterSheet')?.open);
     assert.equal(await page.locator('#mobileFighterPicker').isVisible(), true);
     assert.equal(await page.locator('#fighterSheet #sharedCharacter .row').isVisible(), false);
-    assert.equal(await page.locator('#fighterSheet #fighterStats .basebox').isVisible(), false);
+    assert.equal(await page.locator('#fighterSheet #fighterStats').count(), 0);
+    assert.equal(await page.locator('#treeChk').isVisible(), false);
     assert.equal(await page.locator('#mpCharStrip .mp-char').count(), 18);
 
     const target = page.locator('#mpCharStrip .mp-char').nth(3);

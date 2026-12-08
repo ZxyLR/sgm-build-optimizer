@@ -1924,7 +1924,7 @@ function setupMobileWorkspace() {
   // Keep one set of form controls as the viewport switches between columns and sheets.
   const mounts = [
     ['#objectiveSeg', '#mobileObjective'],
-    ['#fighterStats', '#fighterSheetContent'],
+    ['#fighterStats', '#mobileFighterStats'],
     ['#fighterPresets', '#presetsSheetContent'],
     ['#copyLink', '#presetsSheetContent'],
     ['#conditionPanel', '#settingsSheetContent'],
