@@ -14,7 +14,7 @@
       const overLabel = overflow > .001
         ? ` <span class="over">+${fmt1(overflow)}%</span>` : '';
       return `<div class="bar">
-      <div class="top"><span class="k"><i style="width:7px;height:7px;border-radius:50%;background:${b.color};display:inline-block"></i>${b.k}</span>
+      <div class="top"><span class="k"><i style="width:7px;height:7px;border-radius:50%;background:${b.color};display:inline-block" aria-hidden="true"></i>${b.short ? `<span class="result-stat-full">${b.k}</span><span class="mobile-only result-stat-short">${b.short}</span>` : b.k}</span>
       <span class="v" style="color:var(--ink)">${fmt1(shown)}%${overLabel}</span></div>
       <div class="track"><div class="fill" style="width:${baseW}%;background:${b.color}"></div>${overW > .001 ? `<div class="fill overflow" style="width:${overW}%;background:var(--n-error)"></div>` : ''}</div>
     </div>`;

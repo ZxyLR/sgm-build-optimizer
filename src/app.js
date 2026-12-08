@@ -914,6 +914,7 @@ function run() {
     if (result && mobileLayout.matches && !$('#optimizerView').hidden && !document.querySelector('dialog[open]')) {
       blurActiveField();
       $('#openResults').focus({ preventScroll: true });
+      $('#resultsSheetContent').scrollTop = 0;
       $('#resultsSheet').showModal();
     } else if (result && !mobileLayout.matches) {
       const out = $('#out');
@@ -1087,8 +1088,17 @@ function equippedMoveLabel(index, isGuest) {
 }
 
 function setPlanRowIndex(idxEl, label, moveName) {
-  idxEl.replaceChildren(document.createTextNode(label));
-  if (moveName) idxEl.append(textElement('small', moveName, 'idx-move'));
+  const slot = textElement('span', label, 'idx-slot');
+  idxEl.replaceChildren(slot);
+  if (!moveName) return;
+  const number = label.match(/^技能\s*(\d+)$/)?.[1];
+  if (number) {
+    const compact = textElement('span', number, 'idx-num mobile-only');
+    compact.setAttribute('aria-hidden', 'true');
+    slot.classList.add('has-move-number');
+    idxEl.append(compact);
+  }
+  idxEl.append(textElement('small', moveName, 'idx-move'));
 }
 
 function syncPlanMoveLabels() {
@@ -1123,6 +1133,8 @@ function render(r, c) {
   $('#primaryResultLabel').textContent = defense ? '最终生命 HP' : '局内攻击 ATK';
   $('#scoreResultLabel').textContent = defense ? '有效生命值 EHP' : '期望伤害 / 次';
   $('#outTitle').textContent = retake ? '改动性价比阶梯' : defense ? '最佳防御分配' : '最优分配';
+  out.dataset.resultKind = c.mode === 'custom' ? 'custom' : retake ? 'retake' : defense ? 'defense' : 'attack';
+  $('#outTag').dataset.feasible = r.feasible ? 'yes' : 'no';
   $('#outTag').textContent = r.feasible ? '已满足配装目标' : '配装目标未同时达成';
   const planBox = $('#planBox');
   planBox.innerHTML = '';
@@ -1144,7 +1156,7 @@ function render(r, c) {
       const origin = changed ? `${STAT_NAME[old]} → ` : fill ? '未录入 → ' : '';
       const text = `${origin}${STAT_NAME[stat]} ${pts}${value}${locked ? '（锁）' : ''}`;
       const style = changed ? ' diff-changed' : fill ? ' diff-fill' : retake ? ' diff-muted' : '';
-      return { stat, text, style };
+      return { stat, pts, percentage: value ? value.slice(3) : '', origin, locked, text, style };
     });
     const label = row.label;
     const moveId = equippedMoveId(row.slotIndex, !!row.guest);
@@ -1163,8 +1175,27 @@ function render(r, c) {
     setPlanRowIndex(idxEl, label, moveName);
     const chipsEl = document.createElement('div');
     chipsEl.className = 'chips';
-    chipsEl.innerHTML = `${chips.map(({ stat, text, style }) =>
-      `<span class="chip${style}"><i style="background:${STAT_COLOR[stat]}"></i>${text}</span>`).join('')}${note ? `<span class="cycle-note">${note}</span>` : ''}`;
+    for (const { stat, pts, percentage, origin, locked, style } of chips) {
+      const chip = document.createElement('span');
+      chip.className = `chip${style}`;
+      const swatch = document.createElement('i');
+      swatch.style.background = STAT_COLOR[stat];
+      swatch.setAttribute('aria-hidden', 'true');
+      const label = document.createElement('span');
+      label.className = 'chip-label';
+      if (origin) label.append(textElement('span', origin, 'chip-origin'));
+      label.append(textElement('span', STAT_NAME[stat], 'chip-stat'));
+      const measure = document.createElement('span');
+      measure.className = 'chip-measure';
+      const points = textElement('span', String(pts), 'chip-points');
+      points.append(document.createTextNode(' '), textElement('span', '点', 'chip-unit'));
+      measure.append(points);
+      if (percentage) measure.append(document.createTextNode(' · '), textElement('strong', percentage, 'chip-value'));
+      if (locked) measure.append(document.createTextNode(' '), textElement('small', '锁定', 'chip-lock'));
+      chip.append(swatch, label, document.createTextNode(' '), measure);
+      chipsEl.append(chip);
+    }
+    if (note) chipsEl.append(textElement('span', note, 'cycle-note'));
     el.replaceChildren(frameCanvas, idxEl, chipsEl);
     planBox.appendChild(el);
     renderMoveBadgeCanvas(frameCanvas, moveId, !!row.guest, 40);
@@ -1184,10 +1215,10 @@ function render(r, c) {
     { k: 'Daño crítico', v: r.cdPct, cap: null, color: 'var(--cd)' },
     { k: 'Prob. de crítico', v: r.crPct, raw: r.crPct, cap: crCapUsed > 0 ? crCapUsed : 0, color: 'var(--cr)' },
   ] : [
-    { k: '攻击 ATK%', v: r.atkPct, cap: null, color: 'var(--atk)' },
-    { k: '穿透 Piercing（有效）', v: r.effectivePierce, raw: r.piercePct, cap: pieCapUsed > 0 ? pieCapUsed : 0, color: 'var(--pie)' },
-    { k: '暴击伤害 Crit DMG', v: r.cdPct, cap: null, color: 'var(--cd)' },
-    { k: '暴击率 Crit Rate', v: r.crPct, raw: r.crPct, cap: crCapUsed > 0 ? crCapUsed : 0, color: 'var(--cr)' },
+    { k: '攻击 ATK%', short: '攻击', v: r.atkPct, cap: null, color: 'var(--atk)' },
+    { k: '穿透 Piercing（有效）', short: '有效穿透', v: r.effectivePierce, raw: r.piercePct, cap: pieCapUsed > 0 ? pieCapUsed : 0, color: 'var(--pie)' },
+    { k: '暴击伤害 Crit DMG', short: '暴伤', v: r.cdPct, cap: null, color: 'var(--cd)' },
+    { k: '暴击率 Crit Rate', short: '暴击率', v: r.crPct, raw: r.crPct, cap: crCapUsed > 0 ? crCapUsed : 0, color: 'var(--cr)' },
   ];
   if (r.ebPct > 0) {
     bars.push({ k: es ? 'Bonificación elemental' : '元素增益 Element Bonus', v: r.ebPct, raw: r.ebRawPct ?? r.ebPct, cap: 50, color: 'var(--eb)' });
@@ -1229,11 +1260,12 @@ function render(r, c) {
       warns.push(`${label} ${fmt1(value)}%，超出显示上限 ${fmt1(cap)}%，溢出部分无收益。`);
     }
   }
+  let tradeoff = '';
   if (r.unconstrained && r.unconstrained.damage > r.damage * 1.002) {
     const diff = (r.unconstrained.damage / r.damage - 1) * 100;
-    warns.push(`放开配装目标后，模型期望伤害可提升 ${fmt1(diff)}%。`);
+    tradeoff = `放开配装目标后，模型期望伤害可提升 ${fmt1(diff)}%。`;
   }
-  $('#warnBox').innerHTML = warns.map(w => `<div class="warn">${w}</div>`).join('');
+  renderResultWarnings(warns, tradeoff);
   const options = [
     c.precision ? '精准（必定暴击）' : `目标暴击率 ${fmt1(c.crTarget)}%${c.crStrict ? '（严格）' : ''}`,
     c.deadeye ? '死亡之眼（无视防御）' : `目标穿透 ${fmt1(pieCapUsed)}% · 对手 DEF ${fmt1(c.enemyDef)}%`,
@@ -1245,8 +1277,12 @@ function render(r, c) {
       c.reqTagCooldown > 0 ? `换人冷却 ≥${fmt1(c.reqTagCooldown)}%` : ''].filter(Boolean).join(' · '),
   ];
   $('#noteBox').textContent = [
-    c.deadeye ? `死亡之眼 · 对手有效防御 ${fmt1(r.effectiveDef)}%` : `有效穿透 ${fmt1(r.effectivePierce)}%${r.piercePct > r.effectivePierce + .001 ? `（面板 ${fmt1(r.piercePct)}%）` : ''}`,
-    `${c.precision ? '精准 · ' : ''}有效暴击率 ${fmt1(r.effectiveCR)}%`,
+    c.deadeye ? `死亡之眼 · 对手有效防御 ${fmt1(r.effectiveDef)}%`
+      : Math.abs(r.piercePct - r.effectivePierce) > .001 || (pieCapUsed > 0 && r.effectivePierce > pieCapUsed + .001)
+        ? `有效穿透 ${fmt1(r.effectivePierce)}%（面板 ${fmt1(r.piercePct)}%）` : '',
+    c.precision ? `精准 · 有效暴击率 ${fmt1(r.effectiveCR)}%`
+      : Math.abs(r.effectiveCR - (crCapUsed > 0 ? Math.min(r.crPct, crCapUsed) : r.crPct)) > .001
+        ? `有效暴击率 ${fmt1(r.effectiveCR)}%` : '',
     c.noCritTree && c.crTarget === 0 ? '无爆分支 · 暴击不作为目标，余点补功能词条' : '',
     c.deathMark ? '死亡标记 · 暴击伤害 ×1.5' : '',
     c.useEB ? `元素增益 ${fmt1(r.ebPct)}%（含基础 20%）${r.ebRawPct > r.ebPct + .001 ? `（面板 ${fmt1(r.ebRawPct)}%）` : ''}` : '',
@@ -1260,6 +1296,12 @@ function render(r, c) {
     options.filter(Boolean).join(' · '), ...shareRows,
     `局内 ATK ${fmt(r.finalAtk)} · 期望伤害 ${fmt(r.damage)} / 次`,
   ].join('\n');
+}
+
+function renderResultWarnings(warnings, tradeoff) {
+  const box = $('#warnBox');
+  box.replaceChildren(...warnings.map(message => textElement('div', message, 'warn')));
+  if (tradeoff) box.append(textElement('p', tradeoff, 'result-tradeoff'));
 }
 
 function renderBars(bars) {
@@ -1289,10 +1331,9 @@ function renderDefense(r, c, rows) {
   ]) {
     if (target > 0 && actual < target - defTol) warns.push(`${name} ${fmt1(actual)}%，低于目标 ${fmt1(target)}%。`);
   }
-  if (r.unconstrained && r.unconstrained.ehp > r.ehp * 1.002) {
-    warns.push(`放开最低词条目标后，EHP 可再提升 ${fmt1((r.unconstrained.ehp / r.ehp - 1) * 100)}%。`);
-  }
-  $('#warnBox').innerHTML = warns.map(w => `<div class="warn">${w}</div>`).join('');
+  const tradeoff = r.unconstrained && r.unconstrained.ehp > r.ehp * 1.002
+    ? `放开最低词条目标后，EHP 可再提升 ${fmt1((r.unconstrained.ehp / r.ehp - 1) * 100)}%。` : '';
+  renderResultWarnings(warns, tradeoff);
   $('#noteBox').textContent = `有效防御 ${fmt1(r.effectiveDef)}% · 对手有效暴击率 ${fmt1(r.effectiveCR)}% · 技能树防御 ${r.baseDef}% · ${c.allowOverflow === false ? '严格不溢出' : '允许溢出（优先满值）'}${c.noCritRes ? ' · 不堆暴击抗性' : ''}`;
   const cost = c.costMetric === 'steps' ? `最少重洗 ${r.cost} 步（含中转）` : `变动 ${r.cost} 处`;
   lastPlan = [
@@ -1968,7 +2009,10 @@ function setupMobileWorkspace() {
     button.addEventListener('click', () => {
       blurActiveField();
       document.querySelectorAll('dialog[open]').forEach(d => { if (d !== sheet) d.close(); });
-      if (!sheet.open) sheet.showModal();
+      if (!sheet.open) {
+        if (sheet.id === 'resultsSheet') $('#resultsSheetContent').scrollTop = 0;
+        sheet.showModal();
+      }
     });
   });
   // 兼容 iOS Safari / 微信等不支持 closedby="any" 的手机浏览器：点击遮罩即可关闭弹窗，防止困死

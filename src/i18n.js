@@ -136,6 +136,8 @@
     '配装微调': 'Retake',
     '对局与效果': 'Battle',
     '模式选项': 'Mode Options',
+    "词条分配": "Stat Allocation",
+    "有效穿透": "Effective Piercing",
     '属性明细': 'Stat Breakdown',
     '计算结果': 'Calculation Results',
     '上一招': 'Previous',

@@ -101,6 +101,8 @@ window.SGM_ES_UI = {
   "配装微调": "Reajuste de build",
   "对局与效果": "Combate y efectos",
   "模式选项": "Opciones de modo",
+  "词条分配": "Distribución de estadísticas",
+  "有效穿透": "Perforación efectiva",
   "属性明细": "Detalle de estadísticas",
   "计算结果": "Resultados del cálculo",
   "上一招": "Movimiento anterior",

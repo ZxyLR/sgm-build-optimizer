@@ -321,6 +321,13 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
   box-shadow:var(--n-seg-shadow);flex-shrink:0;white-space:nowrap;
 }
 .chip i{width:7px;height:7px;border-radius:50%;display:block}
+.chip-measure{font-variant-numeric:tabular-nums}
+.chip-value{font-weight:650}
+.chip-lock{padding:0 3px;border-radius:3px;background:var(--n-well);font-size:.82em}
+.result-tradeoff{margin:7px 0 0;color:var(--n-ink-2);font-size:12px;line-height:1.45}
+#resultConditions{margin-top:9px;color:var(--n-ink-2)}
+#resultConditions summary{cursor:pointer;font-size:12px;font-weight:600;min-height:32px;padding:6px 0}
+#resultConditions #noteBox{margin:0}
 
 /* Progress Bars — Native 8px well track, 4px radius */
 .bars{display:flex;flex-direction:column;gap:11px;margin:4px 0 16px}

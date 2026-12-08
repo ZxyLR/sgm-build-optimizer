@@ -75,6 +75,41 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.doesNotMatch(await page.locator('#status').textContent(), /Map maximum size exceeded/);
   });
 
+  await t.test('narrow results preserve all allocations and put numeric stats in a compact grid', async t => {
+    const page = await workspace(t, 360);
+    await page.locator('#calcBtn').click();
+    const sheet = page.locator('#resultsSheet[open]');
+    await sheet.waitFor();
+    await sheet.locator('.prow .idx-move').first().waitFor();
+    const rows = await sheet.locator('.prow').count();
+    assert.ok(rows >= 5 && rows <= 6);
+    assert.equal(await sheet.locator('.chip-stat').count(), rows * 3);
+    assert.equal(await sheet.locator('.chip-points').count(), rows * 3);
+    assert.ok((await sheet.locator('.chip-value').allTextContents()).every(v => /^\d+(\.\d+)?%$/.test(v)));
+    assert.match(await sheet.locator('#dmgDps').textContent(), /\d/);
+    const layout = await sheet.evaluate(d => {
+      const content = d.querySelector('.sheet-content');
+      const score = d.querySelector('#dmgDps').getBoundingClientRect();
+      const attack = d.querySelector('#dmgAtk').getBoundingClientRect();
+      return { scroll:content.scrollTop, horizontal:content.scrollWidth-content.clientWidth,
+        scoreFirst:score.left<attack.left, foreground:d.querySelector('#resultStats .bar .track')?.checkVisibility(),
+        chips: [...d.querySelectorAll('.chips')].every(n => n.scrollWidth<=n.clientWidth+1) };
+    });
+    assert.deepEqual(layout,{scroll:0,horizontal:0,scoreFirst:true,foreground:false,chips:true});
+    assert.ok(!(await sheet.locator('#resultConditions').evaluate(d => d.open)));
+    await sheet.locator('#resultConditions summary').click();
+    assert.match(await sheet.locator('#noteBox').textContent(), /溢出/);
+    assert.ok(await sheet.locator('#noteBox').isVisible());
+    for (const action of ['copyPlan','fineTunePlan','exportPng']) {
+      assert.ok(await sheet.locator('#' + action).isVisible(), action);
+      assert.ok(await sheet.locator('#' + action).isEnabled(), action);
+    }
+    await sheet.locator('.sheet-head button').click();
+    await page.locator('#openResults').click();
+    assert.equal(await sheet.locator('.sheet-content').evaluate(n=>n.scrollTop),0);
+    if (process.env.SGM_RESULTS_PREVIEW) await sheet.screenshot({path:process.env.SGM_RESULTS_PREVIEW});
+  });
+
   await t.test('grip drag previews a gap and reorders equipped moves on drop', async t => {
     const page = await workspace(t);
     await page.locator('#movesBox').scrollIntoViewIfNeeded();
