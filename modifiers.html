@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0B0B0D" media="(prefers-color-scheme: dark)">
 <title>状态图鉴 · SGM 全部 BUFF / DEBUFF</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 7l7 4v6c0 5-3 7-7 8-4-1-7-3-7-8v-6z' fill='%23111113'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./tokens.css?v=20261209-v70">
+<link rel="stylesheet" href="./tokens.css?v=20261208-v71">
 <style>
   :root{
     --buff:#3F7D58; --buff-bg:rgba(63,125,88,0.12); --buff-line:rgba(63,125,88,0.24);
@@ -169,7 +169,7 @@
   input,select{caret-color:var(--n-tint)}
   @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
-<link rel="stylesheet" href="./navigation.css?v=20261209-v70">
+<link rel="stylesheet" href="./navigation.css?v=20261208-v71">
 </head>
 <body class="mobile-screen modifiers-page notranslate" translate="no">
 <div class="wrap">
@@ -245,18 +245,18 @@
   <footer>
     <div>数据来源：<a href="https://skullgirlsmobile.fandom.com/wiki/Modifiers" target="_blank" rel="noopener">Fandom · Modifiers</a>（数值 / 替换克制 / 叠加 / 拥有者）、
       <a href="https://wikiwiki.jp/mobarugawiki/%E7%89%B9%E6%AE%8A%E5%8A%B9%E6%9E%9C" target="_blank" rel="noopener">wikiwiki · 特殊効果</a>（日文名 / 计时与永久规则 / 细则）、
-      <a href="https://github.com/Krazete/sgm" target="_blank" rel="noopener">Krazete/sgm · zh-cn.json</a>（官方简中名）。
+      <a href="https://github.com/Krazete/sgm" target="_blank" rel="noopener">Krazete/sgm · zh-cn.json</a>（游戏客户端用词参考）。
     </div>
-    <div>数值以 Fandom 表为准；两站冲突时以更新时间更近的日文 wiki 细则为补充说明。官方译名取自游戏本地化文本，个别条目在不同文本里有变体（如眩晕／晕眩）。</div>
+    <div>数值以 Fandom 表为准；两站冲突时以更新时间更近的日文 wiki 细则为补充说明。效果说明由本站整理，未获游戏客户端逐字验证的条目不作为官方本地化。</div>
     <div>收录范围：Fandom 表中的 39 条通用效果；突袭／活动专属的规则效果（如「无法格挡」）不在此列。</div>
     <div id="updated"></div>
   </footer>
   </div>
 </div>
 
-<script src="./src/locales.js?v=20261209-v70"></script>
-<script src="./src/site-nav.js?v=20261209-v70"></script>
-<script src="./data/i18n/modifiers-es.js?v=20261209-v70"></script>
+<script src="./src/locales.js?v=20261208-v71"></script>
+<script src="./src/site-nav.js?v=20261208-v71"></script>
+<script src="./data/i18n/modifiers-es.js?v=20261208-v71"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const Locale = window.SGM_LOCALES;
@@ -298,7 +298,7 @@ const RULES_EN = [
   ['Icon ring = remaining time', 'Every active effect sits under the health bar; <em>the ring around its icon is the countdown</em>. Pause to inspect all active effects and innate abilities.'],
   ['5 stacks maximum', 'The stack count is shown at the lower-right of the icon. <em>Stacks add value but do not refresh duration</em>; stacks that expire together disappear together.'],
   ['Permanent effects never expire', 'Effects with a bolted border are permanent: tagging, dispels, and mutual exclusion do not remove them, <em>only death clears them</em>. They count separately from a normal effect of the same name and can coexist (Permanent Bleed 5 + Bleed 5 = 10% per second).'],
-  ['Replacement vs. suppression', 'Armor ↔ Armor Break and Enrage ↔ Enfeeble are two-way <em>replacements</em>. Deadeye suppressing Auto Block / Unflinching / Evasion / Thorns, and Dispel suppressing Resurrection / Blessing, are one-way <em>suppression</em>.'],
+  ['Replacement vs. suppression', 'Armor ↔ Armor Break and Enrage ↔ Cripple are two-way <em>replacements</em>. Deadeye suppressing Auto Block / Unflinching / Evasion / Thorns, and Quietus suppressing Final Stand / Blessing, are one-way <em>suppression</em>.'],
 ];
 const RULES_ZH = [...document.querySelectorAll('.rule')].map(el => [el.querySelector('.t').textContent, el.querySelector('p').innerHTML]);
 const RULES_ES = [
@@ -332,6 +332,7 @@ function applyLanguageChrome() {
   });
   const typeLabels = L(['全部', '增益', '减益'], ['All', 'Buffs', 'Debuffs'], ['Todo', 'Mejoras', 'Desventajas']);
   document.querySelectorAll('#typeSeg button').forEach((el, i) => { el.textContent = typeLabels[i]; });
+  document.querySelector('.toolbar')?.setAttribute('aria-label', L('筛选', 'Filters', 'Filtros'));
   $('#typeSeg').setAttribute('aria-label', L('类型', 'Type', 'Tipo'));
   const q = $('#q');
   q.placeholder = L('搜索名称、效果或变体', 'Search a status or variant', 'Buscar nombre, efecto o variante');
@@ -339,17 +340,23 @@ function applyLanguageChrome() {
   $('#stackLabel').textContent = L('只看可叠加', 'Stackable only', 'Solo acumulables');
   $('#onlyStack').setAttribute('aria-label', L('只看可叠加', 'Stackable only', 'Solo acumulables'));
   $('#count').textContent = L('加载中…', 'Loading…', 'Cargando…');
+  const evidenceNote = {
+    zh:'效果说明由本站整理，未获游戏客户端逐字验证的条目不作为官方本地化。', en:'The codex explanations are written for this site; unverified entries are not presented as official game text.',
+    es:'Las explicaciones son de este sitio; las entradas no verificadas no son textos oficiales del juego.',
+    ja:'図鑑の解説は当サイト独自のもので、未確認の項目はゲームの公式文言ではありません。',
+    ko:'도감 설명은 이 사이트에서 작성했으며, 확인되지 않은 항목은 게임의 공식 문구가 아닙니다.',
+    fr:'Les explications sont propres à ce site ; les entrées non vérifiées ne sont pas des textes officiels du jeu.',
+    de:'Die Erläuterungen stammen von dieser Website; ungeprüfte Einträge sind keine offiziellen Spieltexte.',
+    ru:'Пояснения написаны для сайта; непроверенные записи не являются официальным текстом игры.',
+    'pt-br':'As explicações são deste site; itens não verificados não são textos oficiais do jogo.'
+  };
   document.querySelectorAll('footer > div').forEach((el, i) => {
     if (i === 0) el.innerHTML = L(
-      '数据来源：<a href="https://skullgirlsmobile.fandom.com/wiki/Modifiers" target="_blank" rel="noopener">Fandom · Modifiers</a>（数值 / 替换克制 / 叠加 / 拥有者）、 <a href="https://wikiwiki.jp/mobarugawiki/%E7%89%B9%E6%AE%8A%E5%8A%B9%E6%9E%9C" target="_blank" rel="noopener">wikiwiki · 特殊効果</a>（日文名 / 计时与永久规则 / 细则）、 <a href="https://github.com/Krazete/sgm" target="_blank" rel="noopener">Krazete/sgm · en.json / zh-cn.json</a>（官方名称）。',
-      'Sources: <a href="https://skullgirlsmobile.fandom.com/wiki/Modifiers" target="_blank" rel="noopener">Fandom · Modifiers</a> (values / counters / stacking / owners), <a href="https://wikiwiki.jp/mobarugawiki/%E7%89%B9%E6%AE%8A%E5%8A%B9%E6%9E%9C" target="_blank" rel="noopener">wikiwiki · Special Effects</a> (Japanese names / timing & permanent rules / details), <a href="https://github.com/Krazete/sgm" target="_blank" rel="noopener">Krazete/sgm · en.json / zh-cn.json</a> (official names).',
-      'Fuentes: <a href="https://skullgirlsmobile.fandom.com/wiki/Modifiers" target="_blank" rel="noopener">Fandom · Modifiers</a> (valores / contadores / acumulación / propietarios), <a href="https://wikiwiki.jp/mobarugawiki/%E7%89%B9%E6%AE%8A%E5%8A%B9%E6%9E%9C" target="_blank" rel="noopener">wikiwiki · Special Effects</a> (nombres japoneses / tiempos y reglas permanentes / detalles), <a href="https://github.com/Krazete/sgm" target="_blank" rel="noopener">Krazete/sgm · es.json / en.json / zh-cn.json</a> (nombres oficiales).'
+      '数据来源：<a href="https://skullgirlsmobile.fandom.com/wiki/Modifiers" target="_blank" rel="noopener">Fandom · Modifiers</a>（数值 / 替换克制 / 叠加 / 拥有者）、 <a href="https://wikiwiki.jp/mobarugawiki/%E7%89%B9%E6%AE%8A%E5%8A%B9%E6%9E%9C" target="_blank" rel="noopener">wikiwiki · 特殊効果</a>（日文名 / 计时与永久规则 / 细则）、 <a href="https://github.com/Krazete/sgm" target="_blank" rel="noopener">Krazete/sgm · en.json / zh-cn.json</a>（游戏客户端用词参考）。',
+      'Sources: <a href="https://skullgirlsmobile.fandom.com/wiki/Modifiers" target="_blank" rel="noopener">Fandom · Modifiers</a> (values / counters / stacking / owners), <a href="https://wikiwiki.jp/mobarugawiki/%E7%89%B9%E6%AE%8A%E5%8A%B9%E6%9E%9C" target="_blank" rel="noopener">wikiwiki · Special Effects</a> (Japanese names / timing & permanent rules / details), <a href="https://github.com/Krazete/sgm" target="_blank" rel="noopener">Krazete/sgm · en.json / zh-cn.json</a> (client wording reference).',
+      'Fuentes: <a href="https://skullgirlsmobile.fandom.com/wiki/Modifiers" target="_blank" rel="noopener">Fandom · Modifiers</a> (valores / contadores / acumulación / propietarios), <a href="https://wikiwiki.jp/mobarugawiki/%E7%89%B9%E6%AE%8A%E5%8A%B9%E6%9E%9C" target="_blank" rel="noopener">wikiwiki · Special Effects</a> (nombres japoneses / tiempos y reglas permanentes / detalles), <a href="https://github.com/Krazete/sgm" target="_blank" rel="noopener">Krazete/sgm · es.json / en.json / zh-cn.json</a> (referencia de términos del cliente).'
     );
-    if (i === 1) el.textContent = L(
-      '数值以 Fandom 表为准；两站冲突时以更新时间更近的日文 wiki 细则为补充说明。官方译名取自游戏本地化文本，个别条目在不同文本里有变体（如眩晕／晕眩）。',
-      'Values follow the Fandom table. Where the two wikis differ, the more recently updated Japanese wiki is used as a supplementary reference. Official names come from the game localization files.',
-      'Los valores siguen la tabla de Fandom. Si ambas wikis difieren, se usa como referencia el detalle más reciente de la wiki japonesa. Los nombres oficiales proceden de la localización del juego; algunos efectos tienen variantes según el texto.'
-    );
+    if (i === 1) el.textContent = evidenceNote[LANG];
     if (i === 2) el.textContent = L(
       '收录范围：Fandom 表中的 39 条通用效果；突袭／活动专属的规则效果（如「无法格挡」）不在此列。',
       'Scope: the 39 universal effects in the Fandom table. Raid / event-only rules (e.g. Unblockable) are excluded.',

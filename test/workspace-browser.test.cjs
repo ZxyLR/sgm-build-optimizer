@@ -277,25 +277,50 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await page.locator('#exportClarity').count(), 0, 'clarity option should be removed');
   });
 
-  await t.test('Stand Out prints 砸！瓦鲁多！ in the Chinese preview and downloaded HD PNG', async t => {
+  // Watch actual canvas output rather than only checking the data model. Canvas
+  // positions are in design units regardless of preview / exported pixel density.
+  function recordCollectorInk(){
+    const draw=CanvasRenderingContext2D.prototype.fillText;
+    window.collectorInk=[];
+    CanvasRenderingContext2D.prototype.fillText=function(value,x,y,maxWidth){
+      const m=this.measureText(value);
+      window.collectorInk.push({value:String(value),width:this.canvas.width,x,y,maxWidth,
+        fontSize:Number(this.font.match(/([0-9.]+)px/)?.[1]),ink:this.fillStyle,
+        top:y-m.actualBoundingBoxAscent,bottom:y+m.actualBoundingBoxDescent,
+        drawnWidth:Math.min(m.width,maxWidth??Infinity)});
+      return draw.apply(this,arguments);
+    };
+  }
+  function assertCreditHierarchy(ink,{width,clue,credit,origin}){
+    const marks=ink.filter(i=>i.width===width);
+    const primary=marks.find(i=>i.value===clue), secondary=marks.find(i=>i.value===credit);
+    assert.ok(primary && secondary,'both clue and independently credited source reach the '+width+'px canvas');
+    assert.ok(secondary.fontSize < primary.fontSize);
+    assert.notEqual(primary.ink,secondary.ink);
+    assert.equal(primary.x,secondary.x);
+    assert.ok(secondary.top > primary.bottom,'credit ink must not overlap the clue');
+    assert.ok(secondary.top >= 950 && secondary.bottom < 974,'keep credit between stat panel and divider badge');
+    assert.ok(secondary.x + secondary.drawnWidth <= 1235,'credit remains inside print margins');
+    assert.ok(!marks.some(i=>i.y<=primary.y && origin.test(i.value)),'origin must not leak onto the nameplate or large clue');
+  }
+
+  await t.test('Stand Out keeps its voice above a quiet source in the mobile preview and HD PNG', async t => {
     const page = await workspace(t, 390);
+    const {credit}=require('../data/variant-easter-eggs.json').variants.sOut;
+    assert.match(credit.zh,/DIO/i);
+    assert.match(credit.en,/DIO/i);
     await page.locator('#openFighter').click();
     await page.locator('#mpCharStrip [data-ch="el"]').click();
     await page.locator('#mpVariantGrid [data-id="sOut"]').click();
     await page.locator('#fighterSheet button[type=submit]').click();
     await page.locator('#calcBtn').click();
     await page.waitForFunction(() => document.querySelectorAll('#planBox .chip').length > 0, {timeout:60_000});
-    await page.evaluate(() => {
-      const original = CanvasRenderingContext2D.prototype.fillText;
-      window.worldDrawWidths = [];
-      CanvasRenderingContext2D.prototype.fillText = function (value, ...args) {
-        if (value === '砸！瓦鲁多！') window.worldDrawWidths.push(this.canvas.width);
-        return original.call(this, value, ...args);
-      };
-    });
+    await page.evaluate(recordCollectorInk);
     await page.locator('#exportPng').click();
     await page.waitForSelector('#exportDialog[open]');
-    await page.waitForFunction(() => window.worldDrawWidths.length > 0, {timeout:15_000});
+    await page.waitForFunction(v=>window.collectorInk.some(i=>i.value===v&&i.width===480),credit.zh,{timeout:15_000});
+    const zh={clue:'砸！瓦鲁多！',credit:credit.zh,origin:/DIO|星尘斗士|JoJo/i};
+    assertCreditHierarchy(await page.evaluate(()=>window.collectorInk),{width:480,...zh});
     if (process.env.SGM_EASTER_PREVIEW) {
       await page.waitForFunction(() => document.querySelector('#exportPreviewNote').textContent === '缩略预览', {timeout:15_000});
       const img = await page.locator('#exportPreviewCanvas').evaluate(c => c.toDataURL('image/png').split(',')[1]);
@@ -309,21 +334,42 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(bytes.readUInt32BE(16),1916);
     assert.equal(bytes.readUInt32BE(20),2052);
     assert.ok(bytes.length < 8 * 1024 * 1024);
-    assert.ok(await page.evaluate(() => window.worldDrawWidths.includes(1916)));
+    assertCreditHierarchy(await page.evaluate(()=>window.collectorInk),{width:1916,...zh});
     if (await page.locator('#exportDialog[open]').count()) await page.keyboard.press('Escape');
     await page.setViewportSize({width:1280,height:860});
     await page.locator('.locale-select').first().selectOption('en');
     await page.waitForFunction(() => document.documentElement.lang === 'en');
-    await page.evaluate(() => {
-      const prior = CanvasRenderingContext2D.prototype.fillText;
-      window.originalVoice = [];
-      CanvasRenderingContext2D.prototype.fillText = function (value, ...args) {
-        if (value === 'ザ・ワールド！' || value === 'DIO / JOJO') window.originalVoice.push(value);
-        return prior.call(this, value, ...args);
-      };
-    });
+    await page.evaluate(()=>window.collectorInk.length=0);
     await page.locator('#exportPng').click();
-    await page.waitForFunction(() => window.originalVoice.includes('ザ・ワールド！') && window.originalVoice.includes('DIO / JOJO'), {timeout:15_000});
+    await page.waitForFunction(v=>window.collectorInk.some(i=>i.value===v&&i.width===480),credit.en,{timeout:15_000});
+    assertCreditHierarchy(await page.evaluate(()=>window.collectorInk),{width:480,clue:'ザ・ワールド！',credit:credit.en,origin:/DIO|JoJo/i});
+  });
+
+  await t.test('Raw Nerv credits its palette in small print only and keeps Shinji’s cue as the headline', async t => {
+    const page=await workspace(t);
+    const {credit}=require('../data/variant-easter-eggs.json').variants.rNerv;
+    assert.match(credit.zh,/初号机/);
+    await page.locator('#charSel').selectOption('pw');
+    await page.locator('#varSel').selectOption('rNerv');
+    await page.locator('#calcBtn').click();
+    await page.waitForFunction(() => document.querySelectorAll('#planBox .chip').length>0,{timeout:60_000});
+    await page.evaluate(recordCollectorInk);
+    await page.locator('#exportPng').click();
+    await page.waitForFunction(v=>window.collectorInk.some(i=>i.value===v&&i.width===480),credit.zh,{timeout:15_000});
+    await page.waitForFunction(() => document.querySelector('#exportPreviewNote').textContent==='缩略预览');
+    const ink=await page.evaluate(()=>window.collectorInk);
+    assert.ok(ink.some(i=>i.value==='铁音战士'));
+    assertCreditHierarchy(ink,{width:480,clue:'不能逃避，不能逃避，不能逃避！',credit:credit.zh,origin:/EVA|初号机|エヴァ|Evangelion/i});
+    if(process.env.SGM_WINK_PREVIEW) {
+      const data=await page.locator('#exportPreviewCanvas').evaluate(c=>c.toDataURL('image/png').split(',')[1]);
+      await fs.writeFile(process.env.SGM_WINK_PREVIEW,Buffer.from(data,'base64'));
+    }
+    if(process.env.SGM_RAW_HD) {
+      const downloading=page.waitForEvent('download',{timeout:30_000});
+      await page.locator('#exportGo').click();
+      const file=await downloading;
+      await file.saveAs(process.env.SGM_RAW_HD);
+    }
   });
 
   await t.test('language picker switches English, Spanish and Chinese on the live workspace', async t => {
@@ -394,6 +440,8 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       assert.equal(await page.locator('h1').innerText(), pack.ui['SGM 招式配点优化器']);
       assert.equal(await page.locator('html').getAttribute('lang'),id === 'pt-br' ? 'pt-BR' : id);
       assert.equal(await page.locator('.locale-select').first().locator('option').count(), 9);
+      assert.equal(await page.locator('.locale-select').first().locator('option[value="zh"]').textContent(), '简体中文');
+      assert.equal(await page.locator('#varSel option[value="unholy"]').getAttribute('label'),pack.game.variants.unholy);
       await page.locator('#calcBtn').click();
       await page.waitForFunction(() => document.querySelectorAll('#planBox .chip').length > 0,null,{timeout:30_000});
       assert.equal(await page.locator('#dmgDps').textContent(),'32,771');
@@ -433,6 +481,31 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       assert.equal(await page.locator('#pageTitle').textContent(),pack.raidUI.pageTitle);
       assert.deepEqual(errors,[]);
     });
+  });
+
+  await t.test('verified game names are rendered by fighter and guest move ID, not by a shared icon', async t => {
+    const page = await workspace(t);
+    const choose = async lang => {
+      await page.locator('.locale-select').first().selectOption(lang);
+      await page.waitForFunction(value => window.SGM_I18N.lang === value,lang);
+    };
+    await choose('ko');
+    await page.locator('#charSel').selectOption('fu');
+    await page.waitForFunction(() => document.querySelector('option[value="fu_drill_of_my_dreams"]')?.textContent === '꿈에 그렸던 드릴');
+    assert.equal(await page.locator('option[value="fu_twice_shy"]').first().textContent(),'두 번째는 망설임');
+    assert.equal(await page.locator('#move-g option[value="bdrain_gphantasm_a1"]').textContent(),'바람 · 블라스터 마스터 · 브레인스토밍');
+
+    await choose('de');
+    await page.locator('#charSel').selectOption('fi');
+    assert.equal(await page.locator('option[value="fi_blowout"]').first().textContent(),'Haaruption');
+    assert.equal(await page.locator('option[value="fi_drill_tempered"]').first().textContent(),'Bin ganz Bohr');
+    await choose('pt-br');
+    assert.equal(await page.locator('#charSel option[value="bd"]').textContent(),'Dália Negra');
+    await choose('ja');
+    await page.locator('#charSel').selectOption('do');
+    assert.match(await page.locator('#varSel option[value="xMorph"]').textContent(),/^生命線維/);
+    const guest = await page.evaluate(()=>window.SGM_I18N.guestTitle({id:'bdrain_gphantasm_a1'}));
+    assert.equal(guest,'ブレインボルト');
   });
 
   await t.test('corrupt local save data shows a recovery notice instead of breaking boot', async t => {

@@ -14,7 +14,7 @@
     "notes": [
       "与护甲互斥：破甲生效会直接顶掉对手全部护甲层数。"
     ],
-    "users": ["Star Child", "Chill Guy", "Freedom Fighter", "Martial Outlaw", "Blitz & Glamour", "Headstrong", "In Denile", "Lapis Luxury", "Bad Ms Frosty", "Idol Threat", "Rain Shadow", "Hack N' Splash", "Danger-Prone", "Iron Matron", "Pea Shooter", "That's All Folks!", "Blue Bomber", "Tidal Traveler", "Très Chic", "Wetwork"]
+    "users": ["Star Child", "Chill Guy", "Freedom Fighter", "Martial Outlaw", "Blitz & Glamour", "Headstrong", "In Denile", "Lapis Luxury", "Bad Ms Frosty", "Idol Threat", "Rain Shadow", "Hack n' Splash", "Danger-Prone", "Iron Matron", "Pea Shooter", "That's All Folks!", "Blue Bomber", "Tidal Traveler", "Très Chic", "Wetwork"]
   },
   {
     "id": "bleed",
@@ -49,7 +49,7 @@
     "notes": [
       "与狂怒互斥：削弱生效会清空全部狂怒层数。"
     ],
-    "users": ["Wulfsbane", "Headstrong", "Hack N' Splash", "Regally Blonde"]
+    "users": ["Wulfsbane", "Headstrong", "Hack n' Splash", "Regally Blonde"]
   },
   {
     "id": "curse",
@@ -182,7 +182,7 @@
     "jp": "ガードブレイク",
     "icon": "data/icons/modifiers/guard_break.jpg",
     "desc": "格挡时有 10% 概率格挡失败，最多叠 5 层。获得时移除自动格挡。",
-    "descEn": "10% chance while BLOCKING for the block to fail. Removes AUTO BLOCK upon activation. Can stack up to 5 times.",
+    "descEn": "10% chance while BLOCKING for the block to fail. Removes AUTO-BLOCK upon activation. Can stack up to 5 times.",
     "stack": 5,
     "replacedBy": ["autoblock"],
     "counteredBy": [],

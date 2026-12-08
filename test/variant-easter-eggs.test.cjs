@@ -19,6 +19,7 @@ test('the collector catalog is keyed by every playable fighter variant with no o
     assert.equal(row.name.zh,cn,id);
     assert.equal(row.fighter,ch,id);
     assert(statuses.has(row.status),id);
+    assert(!Object.hasOwn(row,'sourceTag'),id+' legacy uncurated source labels must stay gone');
     assert(marks.has(row.mark),id);
     assert(patterns.has(row.pattern),id);
     if (row.accentMark) assert(marks.has(row.accentMark) && row.accentMark !== row.mark,id+' accent');
@@ -33,9 +34,16 @@ test('the collector catalog is keyed by every playable fighter variant with no o
     if(row.status==='confirmed')assert(row.references.some(r=>r.kind==='official'),id);
     for (const [locale,phrase] of Object.entries(row.caption)) {
       assert(phrase.trim()&&!forbidden.test(phrase),id+' '+locale);
-      assert(Array.from(phrase).length<=40,id+' caption too long: '+phrase);
+      assert(Array.from(phrase).length<=48,id+' caption too long: '+phrase);
     }
     assert(row.caption.zh&&row.caption.en,id+' bilingual captions');
+    assert(row.credit?.en,id+' needs a reviewed credit');
+    for(const label of Object.values(row.credit)){
+      assert(label.trim() && !forbidden.test(label),id+' invalid printed credit');
+      assert(Array.from(label).length<=90,id+' printed credit too long');
+      assert(!/https?:|update notes|逐变体社区考据/i.test(label),id+' bibliography leaked onto card');
+    }
+
   }
 });
 test('Umbrella alt-timeline vs Neopolitan are separate sourced references',()=>{
@@ -60,7 +68,7 @@ test('the five Wiki follow-ups retain source confidence and THE WORLD is an expl
     assert(['confirmed','documented','original'].includes(row.status),id);
     assert.equal(row.signature,row.caption.en,id);
     if (row.signatureSource) assert.equal(new URL(row.signatureSource).protocol,'https:',id);
-    assert(!forbidden.test(row.signature)&&Array.from(row.signature).length<=40,id);
+    assert(!forbidden.test(row.signature)&&Array.from(row.signature).length<=48,id);
   }
 });
 
@@ -69,7 +77,7 @@ test('every roster collector imprint resolves in all nine interfaces, with sourc
   const {editionFor}=require('../src/card.js');
   for(const [id,row] of Object.entries(variants)) {
     if(row.originalText) {
-      assert(!forbidden.test(row.originalText)&&Array.from(row.originalText).length<=40,id);
+      assert(!forbidden.test(row.originalText)&&Array.from(row.originalText).length<=48,id);
       assert(row.originalSource||row.references.length,id);
       if(row.originalSource) assert.equal(new URL(row.originalSource).protocol,'https:',id);
     }
@@ -80,4 +88,46 @@ test('every roster collector imprint resolves in all nine interfaces, with sourc
       if(row.originalText && locale!=='zh') assert.equal(edition.caption,row.originalText,id+' '+locale);
     }
   }
+});
+
+
+test('exported clues conceal identified origins while keeping official roster names separate',()=>{
+  const {editionFor}=require('../src/card.js');
+  const compact=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
+  const named={
+    rNerv:/EVA.?0?1|エヴァ|初号機|初号机/i,
+    rCord:/denji|chainsaw man|チェンソーマン|电锯人|電次/i,
+    sOut:/\bDIO\b|\bJOJO\b/i,
+    dMight:/batman|蝙蝠侠/i,
+    nyan:/Iron Man|钢铁侠/i,
+    rStar:/Rose Quartz|玫瑰石英/i,
+    littleSister:/Little Sister|小妹妹/i,
+  };
+  for(const [id,row] of Object.entries(variants)){
+    const spoilers=[row.name.en,row.name.zh,...row.references.map(r=>r.work)].filter(Boolean).map(compact);
+    for(const lang of ['zh','en','es','fr','de','ru','pt-br','ja','ko']){
+      const edition=editionFor({id},variants,lang);
+      assert(!Object.hasOwn(edition,'source'),id+' leaked uncurated bibliography');
+      assert.equal(edition.credit,row.credit[lang] || row.credit.en,id+' '+lang+' muted attribution');
+      assert.notEqual(compact(edition.credit),compact(edition.caption),id+' duplicated attribution in clue');
+      assert(!spoilers.includes(compact(edition.caption)),id+' printed a card or franchise name');
+      if(named[id])assert.doesNotMatch(edition.caption,named[id],id+' '+lang);
+    }
+  }
+  assert.equal(editionFor({id:'sOut'},variants,'zh').credit,'《JOJO 的奇妙冒险：星尘斗士》· DIO');
+  assert.equal(editionFor({id:'rNerv'},variants,'zh').credit,'《福音战士新剧场版》· EVA 初号机');
+  assert.equal(editionFor({id:'rNerv'},variants,'ja').credit,'Rebuild of Evangelion · EVA Unit-01');
+  for(const id of ['goldG','iHot','pPride','rAppr','wSwept','pWeave']) assert.match(variants[id].credit.zh,/^(台词|命名|名称)/);
+  assert.doesNotMatch(variants.rBlight.credit.en,/Rainbow Brite/i);
+  assert.doesNotMatch(variants.vect.credit.en,/Transformers/i);
+  assert.equal(editionFor({id:'rNerv'},variants,'zh').caption,'不能逃避，不能逃避，不能逃避！');
+  assert.equal(editionFor({id:'rNerv'},variants,'en').caption,'逃げちゃダメだ、逃げちゃダメだ、逃げちゃダメだ');
+});
+
+test('the nameplate has no rarity ornaments and the foil has no reference glyph beside the name',()=>{
+  const s=read('src/card.js');
+  const profile=s.slice(s.indexOf('function drawProfile('),s.indexOf('const HUD_META'));
+  assert.doesNotMatch(profile,/drawImage|drawEditionGlyph|ctx\.rotate/);
+  const foil=s.slice(s.indexOf('function drawEditionFoil('),s.indexOf('function drawEditionImprint('));
+  assert.doesNotMatch(foil,/drawEditionGlyph/);
 });

@@ -10,8 +10,8 @@
 <title>Raid Boss 图鉴 · SGM 团队副本首领</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L16 20.8l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z' fill='%23111113'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./tokens.css?v=20261209-v70">
-<link rel="stylesheet" href="./styles.css?v=20261209-v70">
+<link rel="stylesheet" href="./tokens.css?v=20261208-v71">
+<link rel="stylesheet" href="./styles.css?v=20261208-v71">
 <style>
   :root{
     --raid:#b45309; --raid-strong:#92400e; --raid-soft:#fff7ed; --raid-line:#f1d5b5;
@@ -271,7 +271,7 @@
   input,select{caret-color:var(--n-tint)}
   @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
-<link rel="stylesheet" href="./navigation.css?v=20261209-v70">
+<link rel="stylesheet" href="./navigation.css?v=20261208-v71">
 </head>
 <body class="mobile-screen raid-page notranslate" translate="no">
 <div class="wrap" id="top">
@@ -319,14 +319,15 @@
 
   <footer class="raid-footer">
     <p id="sourceLine">数据来源：<a href="https://github.com/Krazete/sgm" target="_blank" rel="noopener">Krazete/sgm</a></p>
+    <p id="abilityLevelLine"></p>
     <p id="updateLine">资料核对：2026-12-06 · 游戏 9.0</p>
     <p><a class="footer-top" href="#top" id="topLink">↑ 返回顶部</a></p>
   </footer>
   </div>
 </div>
 
-<script src="./src/locales.js?v=20261209-v70"></script>
-<script src="./src/site-nav.js?v=20261209-v70"></script>
+<script src="./src/locales.js?v=20261208-v71"></script>
+<script src="./src/site-nav.js?v=20261208-v71"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 
@@ -464,6 +465,12 @@ function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
 }
 
+function portraitAlt(name) {
+  return ({zh:`${name}头像`,en:`${name} portrait`,es:`Retrato de ${name}`,fr:`Portrait de ${name}`,
+    de:`Porträt: ${name}`,ja:`${name}のポートレート`,ko:`${name} 초상화`,ru:`Портрет: ${name}`,
+    'pt-br':`Retrato de ${name}`})[LANG];
+}
+
 function liftNumbers(text) {
   return esc(text).replace(/(\d[\d,]*(?:\.\d+)?%?)/g, '<b>$1</b>');
 }
@@ -494,6 +501,17 @@ function renderChrome() {
   $('#jumpBar').setAttribute('aria-label', L('快速定位', 'Quick jump', 'Ir a'));
   if ($('#loading')) $('#loading').textContent = t.loading;
   $('#sourceLine').innerHTML = t.source;
+  const evidenceNote = {
+    zh:'能力数值按各条目的所选等级展示，并非所有难度通用。', en:'Ability values are shown at selected feature levels; they are not universal across difficulties.',
+    es:'Los valores de habilidad corresponden a niveles seleccionados, no a todas las dificultades.',
+    ja:'能力値は各項目で選んだレベルのもので、すべての難易度に共通ではありません。',
+    ko:'능력 수치는 선택된 항목 레벨 기준이며 모든 난이도에 공통으로 적용되지 않습니다.',
+    fr:'Les valeurs correspondent à des niveaux choisis, pas à toutes les difficultés.',
+    de:'Die Werte gelten für die ausgewählten Fähigkeitsstufen, nicht für alle Schwierigkeitsgrade.',
+    ru:'Значения указаны для выбранных уровней способностей и зависят от сложности.',
+    'pt-br':'Os valores correspondem aos níveis selecionados, não a todas as dificuldades.'
+  };
+  $('#abilityLevelLine').textContent = DATA?.meta?.abilityLevels ? evidenceNote[LANG] : '';
   $('#updateLine').textContent = t.update(DATA?.meta?.gameVersion || '9.0', DATA?.meta?.updatedAt || '2026-12-06');
   $('#topLink').textContent = t.top;
   applyTheme(theme);
@@ -526,7 +544,7 @@ function bossCard(b) {
   return `<article class="boss elem-${esc(b.element.key)}" id="boss-${esc(b.id)}" aria-labelledby="boss-name-${esc(b.id)}">
     <div class="boss-visual" data-no="${String(b.order).padStart(2, '0')}">
       <span class="element-badge"><img src="${icon}" alt="" width="15" height="15">${esc(element)}${esc(elementSecondary)}</span>
-      <img class="boss-portrait" src="${esc(b.portrait)}" alt="${esc(L(`${primary}头像`, `${primary} portrait`, `Retrato de ${primary}`))}" width="192" height="300" loading="lazy">
+      <img class="boss-portrait" src="${esc(b.portrait)}" alt="${esc(portraitAlt(primary))}" width="192" height="300" loading="lazy">
       <div class="boss-visual-meta"><span>${esc(t.raid)}</span><span>${esc(t.tier)}</span></div>
     </div>
     <div class="boss-body">

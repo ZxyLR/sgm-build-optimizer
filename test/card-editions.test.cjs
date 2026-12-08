@@ -23,10 +23,10 @@ test('an unverified attribution is not printed; neutral and missing catalog case
   assert.equal(entry('b').accent,null); assert.equal(entry('b').mark,'generic'); assert.equal(entry('b').caption,'Red velvet');
   assert.equal(entry('c').mark,'generic'); assert.doesNotMatch(entry('c').caption,/crossover|parasol/);
   for (const key of ['zh','en','es','de','fr','ru','ko','ja','pt-br']) {
-    assert.ok(entry('missing',key,null).caption); assert.equal(entry('missing',key,null).mark,'generic');
+    assert.equal(entry('missing',key,null).caption,''); assert.equal(entry('missing',key,null).mark,'generic');
   }
   assert.notEqual(entry('first').seed,entry('second').seed);
-  assert.notEqual(entry('first').caption,entry('second').caption);
+  assert.equal(entry('first').caption,entry('second').caption);
 });
 test('only an explicit, distinct, allowlisted secondary motif is rendered on the foil', () => {
   const item=accentMark=>entry('x','en',{x:{status:'documented',mark:'parasol',accentMark}});
@@ -59,14 +59,50 @@ test('offline data never blocks export; concurrent requests share the successful
 
 test('recognizable shorthand can travel across locales without exposing tentative lore', () => {
   const catalog = {
-    a: {status:'documented', mark:'clock', signature:'THE WORLD', originalText:'ザ・ワールド！', sourceTag:'DIO / JOJO', caption:{en:'THE WORLD', zh:'砸！瓦鲁多！', ja:'英訳より原文'}},
-    b: {status:'inferred', signature:'Unproven alias', originalText:'Unproven quote', sourceTag:'False origin', neutralCaption:{zh:'原创短句'}},
+    a: {status:'documented', mark:'clock', signature:'THE WORLD', originalText:'ザ・ワールド！', credit:{zh:'DIO · 星尘斗士',en:'DIO · Stardust Crusaders'}, caption:{en:'THE WORLD', zh:'砸！瓦鲁多！', ja:'英訳より原文'}},
+    b: {status:'inferred', signature:'Unproven alias', originalText:'Unproven quote', credit:{en:'False origin'}, neutralCaption:{en:'Neutral clue',zh:'原创短句'}},
   };
   assert.equal(entry('a','zh',catalog).caption,'砸！瓦鲁多！');
   assert.equal(entry('a','zh-CN',catalog).caption,'砸！瓦鲁多！');
   for(const lang of ['en','es','fr','de','pt-br','ru','ja','ko']) assert.equal(entry('a',lang,catalog).caption,'ザ・ワールド！',lang);
-  assert.equal(entry('a','zh',catalog).source,'DIO / JOJO');
-  assert.equal(entry('b','en',catalog).source,'');
+  assert.equal(entry('a','zh-CN',catalog).credit,'DIO · 星尘斗士');
+  assert.equal(entry('a','ja',catalog).credit,'DIO · Stardust Crusaders');
+  assert.equal(entry('b','en',catalog).credit,'');
   assert.equal(entry('b','zh',catalog).caption,'原创短句');
   assert.doesNotMatch(entry('b','pt-br',catalog).caption,/Unproven alias/);
+});
+
+
+test('the collector never falls back to variant names, origin names or serials', () => {
+  const c={v:{status:'documented',name:{en:'Official Variant',zh:'正式变体名'},sourceTag:'Source Character',
+    references:[{title:'Source Character',work:'Source Franchise'}],caption:{en:'Recognizable prop'}}};
+  assert.equal(entry('v','ko',c).caption,'Recognizable prop');
+  c.v.caption={};
+  for(const locale of ['zh','en','es','de','fr','ru','ko','ja','pt-br']){
+    const e=entry('v',locale,c);
+    assert.equal(e.caption,'');
+    assert.equal(e.credit,'');
+  }
+});
+
+test('credit is opt-in, independently localized and never used as the large caption', () => {
+  const v={status:'original',caption:{zh:'小道具',en:'A prop'},sourceTag:'Unreviewed legacy tag',
+    references:[{title:'A likely candidate',work:'Not a confirmed source'}]};
+  for (const status of ['original','documented','confirmed']) {
+    v.status=status;
+    assert.equal(entry('v','en',{v}).credit,'');
+    v.credit={en:' Origin\u202E name ',ja:'作品名'};
+    assert.equal(entry('v','en',{v}).credit,'Origin  name');
+    assert.equal(entry('v','ja',{v}).credit,'作品名');
+    assert.equal(entry('v','zh',{v}).credit,'Origin  name');
+    const missing={...v,caption:{},name:{en:'Variant'}};
+    assert.equal(entry('v','en',{v:missing}).credit,'');
+    assert.equal(entry('v','en',{v:missing}).caption,'');
+    delete v.credit;
+  }
+  for (const status of ['inferred','unknown','unexpected']) {
+    const row={...v,status,neutralCaption:{en:'Safe clue'},credit:{en:'Candidate'}};
+    assert.equal(entry('v','en',{v:row}).caption,'Safe clue');
+    assert.equal(entry('v','en',{v:row}).credit,'');
+  }
 });
