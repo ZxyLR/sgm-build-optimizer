@@ -16,7 +16,7 @@ const lines=[
  `覆盖当前优化器的 ${roster.length} 个可选变体，按角色分组。来源记录与卡面设计是两件事：前者给出证据，后者是本站自己的抽象处理，不代表发行方授权或认证。`, '',
  '- **官方明确**：发行方或开发者明确指出对应关系。**有出处的考据**：可回查的社区资料或互相印证的配色、命名线索；不等于官方确认。**原作设定**：与《骷髅女孩》自身设定有关。**推测 / 未确认**：没有足以定案的证据，导出不显示推测的外部角色或原作台词。',
  '- 同一条可区分配色、姿势、名称、技能或形态；不是每个变体都来自别的作品。',
- '- 卡片只使用原创几何暗纹、微章和短句，不引入标识、角色立绘或逐字引用；游戏内已有头像和原有面板保持原样。',
+ '- 暗纹与微章是原创几何图形。题签按变体选用可查的标志性短句、招式、道具名或原创文案；不搬运长台词、歌词、第三方标识或角色立绘。游戏内已有头像与原有面板保持原样。',
  '',
  '证据分类：'+Object.entries(counts).map(([k,n])=>`${labels[k]} ${n}`).join('；')+'。',''
 ];
@@ -29,8 +29,8 @@ for(const group of Object.values(Object.groupBy(roster,x=>x.ch))){
    const refs=row.references.filter(s=>s.kind!=='roster');
    const works=[...new Set(refs.map(x=>x.work).filter(Boolean))].join(' / ');
    const evidence=(works?works+'：':'')+row.note;
-   const caption=row.neutralCaption||row.caption;
-   lines.push(`| ${clean(v.cn)} · ${clean(v.en)} | ${labels[row.status]} | ${clean(evidence)} | ${clean(row.motif)}（${row.mark} / ${row.pattern}） | ${clean(caption.zh)} / ${clean(caption.en)} | ${row.references.map((ref,i)=>link(['来源','官方','社区'][ref.kind==='official'?1:ref.kind==='community'?2:0]+(row.references.length>1?' '+(i+1):''),ref.url)).join(' · ')} |`);
+   const caption=(['confirmed','documented','original'].includes(row.status)?row.caption:row.neutralCaption) ?? {};
+   lines.push(`| ${clean(v.cn)} · ${clean(v.en)} | ${labels[row.status]} | ${clean(evidence)} | ${clean(row.motif)}（${row.mark} / ${row.pattern}） | ${clean(caption.zh)} / ${clean(caption.en)} | ${row.references.map((ref,i)=>link(['来源','官方','社区'][ref.kind==='official'?1:ref.kind==='community'?2:0]+(row.references.length>1?' '+(i+1):''),ref.url)).join(' · ')}${row.signatureSource?' · '+link('标志特征',row.signatureSource):''} |`);
  }
  lines.push('');
 }

@@ -56,3 +56,15 @@ test('offline data never blocks export; concurrent requests share the successful
   assert.equal(a,rows); assert.equal(b,rows);
   assert.equal(await editionCatalog(),rows); assert.equal(calls,2);
 });
+
+test('recognizable shorthand can travel across locales without exposing tentative lore', () => {
+  const catalog = {
+    a: {status:'documented', mark:'clock', signature:'THE WORLD', caption:{en:'THE WORLD', ja:'ザ・ワールド'}},
+    b: {status:'inferred', signature:'Unproven alias', neutralCaption:{zh:'原创短句'}},
+  };
+  assert.equal(entry('a','zh',catalog).caption,'THE WORLD');
+  assert.equal(entry('a','ja',catalog).caption,'ザ・ワールド');
+  assert.equal(entry('a','pt-br',catalog).caption,'THE WORLD');
+  assert.equal(entry('b','zh',catalog).caption,'原创短句');
+  assert.doesNotMatch(entry('b','pt-br',catalog).caption,/Unproven alias/);
+});

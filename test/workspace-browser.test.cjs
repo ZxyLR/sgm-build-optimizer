@@ -234,6 +234,41 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await page.locator('#exportClarity').count(), 0, 'clarity option should be removed');
   });
 
+  await t.test('Stand Out prints THE WORLD in the Chinese preview and downloaded HD PNG', async t => {
+    const page = await workspace(t, 390);
+    await page.locator('#openFighter').click();
+    await page.locator('#charSel').selectOption('el');
+    await page.locator('#varSel').selectOption('sOut');
+    await page.locator('#fighterSheet button[type=submit]').click();
+    await page.locator('#calcBtn').click();
+    await page.waitForFunction(() => document.querySelectorAll('#planBox .chip').length > 0, {timeout:60_000});
+    await page.evaluate(() => {
+      const original = CanvasRenderingContext2D.prototype.fillText;
+      window.worldDrawWidths = [];
+      CanvasRenderingContext2D.prototype.fillText = function (value, ...args) {
+        if (value === 'THE WORLD') window.worldDrawWidths.push(this.canvas.width);
+        return original.call(this, value, ...args);
+      };
+    });
+    await page.locator('#exportPng').click();
+    await page.waitForSelector('#exportDialog[open]');
+    await page.waitForFunction(() => window.worldDrawWidths.length > 0, {timeout:15_000});
+    if (process.env.SGM_EASTER_PREVIEW) {
+      await page.waitForFunction(() => document.querySelector('#exportPreviewNote').textContent === '缩略预览', {timeout:15_000});
+      const img = await page.locator('#exportPreviewCanvas').evaluate(c => c.toDataURL('image/png').split(',')[1]);
+      await fs.writeFile(process.env.SGM_EASTER_PREVIEW, Buffer.from(img, 'base64'));
+    }
+    const downloadPromise = page.waitForEvent('download', {timeout:30_000});
+    await page.locator('#exportGo').click();
+    const download = await downloadPromise;
+    const bytes = await fs.readFile(await download.path());
+    assert.deepEqual(Array.from(bytes.subarray(0,8)), [137,80,78,71,13,10,26,10]);
+    assert.equal(bytes.readUInt32BE(16),1916);
+    assert.equal(bytes.readUInt32BE(20),2052);
+    assert.ok(bytes.length < 8 * 1024 * 1024);
+    assert.ok(await page.evaluate(() => window.worldDrawWidths.includes(1916)));
+  });
+
   await t.test('language picker switches English, Spanish and Chinese on the live workspace', async t => {
     const page = await workspace(t);
     await page.keyboard.press('Tab');

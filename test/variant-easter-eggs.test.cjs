@@ -7,7 +7,7 @@ const read = p => fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 const game = vm.runInNewContext(read('data/variants.js')+'\nVARIANTS');
 const {schema,variants}=JSON.parse(read('data/variant-easter-eggs.json'));
 const statuses=new Set(['confirmed','documented','inferred','original','unknown']);
-const marks=new Set('parasol comet clock halo mask crown rose wing moon star flame bolt wave drop snow gem eye key blade card paw gear note orbit spiral cross screen mushroom feather bell hat ribbon heart book leaf skull glove thread shell tower claw prism generic'.split(' '));
+const marks=new Set('parasol comet clock halo mask crown rose wing moon star flame bolt wave drop snow gem eye key blade card paw gear note orbit spiral cross screen mushroom feather bell hat ribbon heart book leaf skull glove thread shell tower claw prism generic sandwich vacuum camera glasses zipper mallet cup shield banana redring dolphin chair diving scales shears'.split(' '));
 const patterns=new Set('rays ripple lattice sparks weave orbits'.split(' '));
 const forbidden=/[\p{Cc}\p{Cf}<>\n]/u;
 test('the collector catalog is keyed by every playable fighter variant with no orphans',()=>{
@@ -44,4 +44,21 @@ test('Umbrella alt-timeline vs Neopolitan are separate sourced references',()=>{
   assert.doesNotMatch(death.references.map(x=>x.work||'').join(' '),/RWBY/i);
   assert.match(neo.references.map(x=>x.work||'').join(' '),/RWBY/i);
   assert.notEqual(neo.mark,death.mark);
+});
+
+test('the five Wiki follow-ups retain source confidence and THE WORLD is an explicit imprint', () => {
+  for(const id of ['bBox','rBlight']) assert.equal(variants[id].status,'original',id);
+  for(const id of ['lSick','gGremlin','rCord']) {
+    assert.equal(variants[id].status,'documented',id);
+    assert(variants[id].references.some(r=>r.kind==='community'&&new URL(r.url).hostname==='wikiwiki.jp'),id);
+  }
+  assert.equal(variants.sOut.signature,'THE WORLD');
+  assert.equal(variants.sOut.caption.zh,'THE WORLD');
+  assert.equal(variants.sOut.mark,'clock');
+  for(const [id,row] of Object.entries(variants)) if(row.signature) {
+    assert(['confirmed','documented','original'].includes(row.status),id);
+    assert.equal(row.signature,row.caption.en,id);
+    if (row.signatureSource) assert.equal(new URL(row.signatureSource).protocol,'https:',id);
+    assert(!forbidden.test(row.signature)&&Array.from(row.signature).length<=40,id);
+  }
 });

@@ -123,11 +123,14 @@
       "note": "配色被列为原创；官方 2.4 公告证实早期在 Combo Breaker 赛事发放，不将其误写成主办方的标志配色。",
       "mark": "bolt",
       "pattern": "lattice",
-      "motif": "赛事对阵线被一道折角截断",
+      "motif": "让拳套击断连击线；指赛事名",
       "caption": {
-        "en": "Break the bracket",
-        "zh": "打断对阵线"
-      }
+        "en": "Combo Breaker",
+        "zh": "COMBO BREAKER"
+      },
+      "signature": "Combo Breaker",
+      "signatureSource": "https://forum.skullgirlsmobile.com/threads/official-2-4-update-notes-live.3170/",
+      "accentMark": "glove"
     },
     "dHeat": {
       "fighter": "sq",
@@ -237,11 +240,14 @@
       "note": "配色对应小骑士，而非同名 Boss 空洞骑士；Nail 指其武器骨钉。",
       "mark": "blade",
       "pattern": "rays",
-      "motif": "一柄骨钉状尖杆留在空壳的负空间中",
+      "motif": "骨钉和空白虫面具，不借用大黄蜂的喊声",
       "caption": {
-        "en": "Echo in the shell",
-        "zh": "空壳留响"
-      }
+        "en": "Old Nail",
+        "zh": "旧骨钉"
+      },
+      "signature": "Old Nail",
+      "signatureSource": "https://www.teamcherry.com.au/blog/introducing-hollow-knight",
+      "accentMark": "mask"
     },
     "dArtist": {
       "fighter": "sq",
@@ -261,11 +267,14 @@
       "note": "配色对应灶门祢豆子，命名指血鬼术；原创火纹暗示她的血焰。",
       "mark": "flame",
       "pattern": "weave",
-      "motif": "一道竹节隔开两簇粉色焰尖",
+      "motif": "抽象火焰包住血滴",
       "caption": {
-        "en": "Flame at the bamboo seam",
-        "zh": "竹节藏焰"
-      }
+        "en": "Exploding Blood",
+        "zh": "血鬼术·爆血"
+      },
+      "signature": "Exploding Blood",
+      "signatureSource": "https://store.aniplexusa.com/demonslayer/nezuko-kamado-exploding-blood/",
+      "accentMark": "drop"
     },
     "shriek": {
       "fighter": "sq",
@@ -291,11 +300,14 @@
       "note": "致敬《Thriller》音乐录像里的僵尸舞形象，保留节拍暗示而不复制歌词或舞姿。",
       "mark": "note",
       "pattern": "rays",
-      "motif": "节拍线上交错落下两排舞步",
+      "motif": "月下舞步；不从其他 MV 借月球步",
       "caption": {
-        "en": "Midnight on the downbeat",
-        "zh": "午夜踩重拍"
-      }
+        "en": "Thriller",
+        "zh": "颤栗"
+      },
+      "signature": "Thriller",
+      "signatureSource": "https://www.youtube.com/watch?v=sOnqjkJTMaA",
+      "accentMark": "moon"
     },
     "bExor": {
       "fighter": "sq",
@@ -321,11 +333,14 @@
       "note": "社区指向 1989 动画版；用西装条纹提示角色。",
       "mark": "spiral",
       "pattern": "weave",
-      "motif": "斜置的黑白西装纹掠过怪诞漩涡",
+      "motif": "三段黑白条纹和亡灵剪影",
       "caption": {
-        "en": "Stripes after midnight",
-        "zh": "午夜条纹客"
-      }
+        "en": "Say it three times",
+        "zh": "连喊三次他的名字"
+      },
+      "signature": "Say it three times",
+      "signatureSource": "https://www.youtube.com/watch?v=WR6kF7tkKvs",
+      "accentMark": "skull"
     },
     "polter": {
       "fighter": "sq",
@@ -375,11 +390,14 @@
       "note": "配色对应亚北音留，手机呼应《Triple Baka》；不将她误写为官方发行的独立声库。",
       "mark": "screen",
       "pattern": "ripple",
-      "motif": "手机方屏旁浮出三格振动节拍",
+      "motif": "电话按键和音符；使用歌曲名",
       "caption": {
-        "en": "One bar, three beats",
-        "zh": "一格信号，三声拍"
-      }
+        "en": "Triple Baka",
+        "zh": "三重笨蛋"
+      },
+      "signature": "Triple Baka",
+      "signatureSource": "https://skullgirlsmobile.fandom.com/wiki/Yellow_One",
+      "accentMark": "note"
     },
     "fRemains": {
       "fighter": "sq",
@@ -397,13 +415,16 @@
         }
       ],
       "note": "配色指向艾莎；原创冰冠取代电影图标与歌词。",
-      "mark": "crown",
+      "mark": "snow",
       "pattern": "rays",
-      "motif": "一枚负形冰冠在六向晶棱上生长",
+      "motif": "雪花配冰晶冠；短句仅用歌曲名",
       "caption": {
-        "en": "A crown cut from frost",
-        "zh": "霜雕的冠冕"
-      }
+        "en": "Let It Go",
+        "zh": "随它吧"
+      },
+      "signature": "Let It Go",
+      "signatureSource": "https://video.disney.com/watch/disney-s-frozen-let-it-go-sequence-performed-by-idina-menzel-4ecd3e729706a16e5090f1de",
+      "accentMark": "crown"
     },
     "pTwist": {
       "fighter": "sq",
@@ -427,13 +448,16 @@
         }
       ],
       "note": "丝魁莉和利维坦分别呼应恐怖游戏版爱丽丝和柴郡猫，并非迪士尼动画版。",
-      "mark": "card",
+      "mark": "blade",
       "pattern": "lattice",
-      "motif": "错位的纸牌边沿留下一道猫笑的空隙",
+      "motif": "无标识刃形、纸牌和柴郡猫的咧嘴弧",
       "caption": {
-        "en": "The margin grins",
-        "zh": "书页边缘在笑"
-      }
+        "en": "Vorpal Blade",
+        "zh": "斩首之刃"
+      },
+      "signature": "Vorpal Blade",
+      "signatureSource": "https://mysterymanor.net/gamemanuals/American%20McGees%20Alice%20Manual.pdf#page=8",
+      "accentMark": "card"
     },
     "mFlow": {
       "fighter": "sq",
@@ -453,11 +477,14 @@
       "note": "对应菲伦而非芙莉莲本人；用克制而精准的单线施法提示角色。",
       "mark": "prism",
       "pattern": "lattice",
-      "motif": "杖尖细线穿过一层六角魔法屏障",
+      "motif": "魔力折射成一道直线",
       "caption": {
-        "en": "Quiet aim, clear sky",
-        "zh": "静候一线晴空"
-      }
+        "en": "Zoltraak",
+        "zh": "一般攻击魔法"
+      },
+      "signature": "Zoltraak",
+      "signatureSource": "https://frieren-anime.jp/special/magic/",
+      "accentMark": "bolt"
     },
     "loveCraft": {
       "fighter": "sq",
@@ -511,13 +538,16 @@
         }
       ],
       "note": "社区分别对应僵尸与末影龙；击败敌人后的经验光球意象也呼应原作。",
-      "mark": "gem",
+      "mark": "wing",
       "pattern": "lattice",
-      "motif": "几颗方形经验光点沿像素龙翼散落",
+      "motif": "末影龙翼和末地水晶；用成就名",
       "caption": {
-        "en": "The last orb drops",
-        "zh": "最后一颗经验球"
-      }
+        "en": "Free the End",
+        "zh": "解放末地"
+      },
+      "signature": "Free the End",
+      "signatureSource": "https://minecraft.wiki/w/Advancement",
+      "accentMark": "gem"
     },
     "dCrypt": {
       "fighter": "el",
@@ -591,11 +621,14 @@
       "note": "社区图鉴指认死之国女王奥黛特；以王冠空隙画出负形骸骨。",
       "mark": "crown",
       "pattern": "weave",
-      "motif": "hollow bone crown",
+      "motif": "骨白王冠和空洞剪影",
       "caption": {
-        "en": "Court below",
-        "zh": "冥庭开席"
-      }
+        "en": "Queen of the Dead",
+        "zh": "死者女王"
+      },
+      "signature": "Queen of the Dead",
+      "signatureSource": "https://odinsphere.fandom.com/wiki/Queen_Odette",
+      "accentMark": "skull"
     },
     "gloom": {
       "fighter": "el",
@@ -615,11 +648,14 @@
       "note": "社区记录配色来自渡鸦，随从另取野兽小子的配色；额心红宝石和斗篷折线是卡片设计。",
       "mark": "gem",
       "pattern": "lattice",
-      "motif": "forehead gem framed by a hood fold",
+      "motif": "渡鸦额饰用悬空宝石抽象表现",
       "caption": {
-        "en": "Quiet under the hood",
-        "zh": "兜帽下的静默"
-      }
+        "en": "Azarath Metrion Zinthos!",
+        "zh": "Azarath Metrion Zinthos!"
+      },
+      "signature": "Azarath Metrion Zinthos!",
+      "signatureSource": "https://dwaynemcduffie.com/wp-content/uploads/2025/06/WEBSITE_TT_ep205_Fear_Itself_SCRIPT_D2.pdf",
+      "accentMark": "wing"
     },
     "bValen": {
       "fighter": "el",
@@ -639,11 +675,14 @@
       "note": "社区配色清单列明菲·瓦伦丁，另列两位随从对应斯派克与杰特；用一张翻面的赌牌指向菲。",
       "mark": "card",
       "pattern": "orbits",
-      "motif": "turned playing card with a slanted orbit",
+      "motif": "红色飞船尾迹穿过牌角",
       "caption": {
-        "en": "Last chip in orbit",
-        "zh": "最后一枚筹码"
-      }
+        "en": "Red Tail",
+        "zh": "红尾号"
+      },
+      "signature": "Red Tail",
+      "signatureSource": "https://cowboybebop.fandom.com/wiki/Red_Tail",
+      "accentMark": "comet"
     },
     "sViper": {
       "fighter": "el",
@@ -663,11 +702,14 @@
       "note": "社区图鉴记录其向 C. Viper 致敬；用科技手套和断续电弧而非原作徽记。",
       "mark": "glove",
       "pattern": "sparks",
-      "motif": "insulated knuckles and a forked spark",
+      "motif": "闪电穿出手套",
       "caption": {
-        "en": "Live knuckles",
-        "zh": "指节通电"
-      }
+        "en": "Thunder Knuckle",
+        "zh": "雷电拳"
+      },
+      "signature": "Thunder Knuckle",
+      "signatureSource": "https://game.capcom.com/cfn/sfv/column-130310?lang=en",
+      "accentMark": "bolt"
     },
     "iPiece": {
       "fighter": "el",
@@ -693,11 +735,13 @@
       "note": "社区图鉴指认阿珍；原作开发者描述她能把同伴容纳于内心。图案用数个内圈合为一环。",
       "mark": "orbit",
       "pattern": "orbits",
-      "motif": "party of nested inner rings",
+      "motif": "以一圈轨道表现内在世界",
       "caption": {
-        "en": "A crowd within",
-        "zh": "心中有同伴"
-      }
+        "en": "Inner Realm",
+        "zh": "内心世界"
+      },
+      "signature": "Inner Realm",
+      "signatureSource": "https://indivisible-game.com/incarnation-upgrades/"
     },
     "lLux": {
       "fighter": "el",
@@ -717,11 +761,14 @@
       "note": "社区图鉴指认青金石；一滴水展成双翼，不复刻人物或宝石切面。",
       "mark": "wing",
       "pattern": "ripple",
-      "motif": "droplet unfurling into two watery wings",
+      "motif": "一对滴水飞翼",
       "caption": {
-        "en": "Tide takes flight",
-        "zh": "潮水展翼"
-      }
+        "en": "Water Wings",
+        "zh": "水之翼"
+      },
+      "signature": "Water Wings",
+      "signatureSource": "https://steven-universe.fandom.com/wiki/Lapis_Lazuli",
+      "accentMark": "drop"
     },
     "dInterv": {
       "fighter": "el",
@@ -747,11 +794,14 @@
       "note": "社区图鉴指认尤里安；Capcom 将反射镜 Aegis Reflector 列为其代表招式。",
       "mark": "screen",
       "pattern": "lattice",
-      "motif": "tilted reflector and returning pulse",
+      "motif": "竖立屏障折返一道光",
       "caption": {
-        "en": "Mirror returns fire",
-        "zh": "镜面回击"
-      }
+        "en": "Aegis Reflector",
+        "zh": "神盾反射镜"
+      },
+      "signature": "Aegis Reflector",
+      "signatureSource": "https://game.capcom.com/cfn/sfv/character/urien/movelist?lang=en",
+      "accentMark": "gem"
     },
     "bBath": {
       "fighter": "el",
@@ -801,11 +851,14 @@
       "note": "社区资料指认薇尔维特；弯链两端的晶体来自她的锁链灵晶兵器意象。",
       "mark": "gem",
       "pattern": "orbits",
-      "motif": "twin crystals swinging from a chain",
+      "motif": "宝石被抽象链纹贯穿",
       "caption": {
-        "en": "Crimson chain dance",
-        "zh": "绯链起舞"
-      }
+        "en": "Graveryl",
+        "zh": "锁链灵晶 Graveryl"
+      },
+      "signature": "Graveryl",
+      "signatureSource": "https://odinsphere.fandom.com/wiki/Graveryl",
+      "accentMark": "thread"
     },
     "dNaire": {
       "fighter": "el",
@@ -825,11 +878,14 @@
       "note": "社区图鉴将配色对应到凝光；用数枚菱形玉片排成屏扇。",
       "mark": "prism",
       "pattern": "lattice",
-      "motif": "jade facets standing in a screen",
+      "motif": "几何玉屏折出一道光",
       "caption": {
-        "en": "Jade holds court",
-        "zh": "凝玉为屏"
-      }
+        "en": "Jade Screen",
+        "zh": "璇玑屏"
+      },
+      "signature": "Jade Screen",
+      "signatureSource": "https://wiki.hoyolab.com/pc/genshin/entry/8/",
+      "accentMark": "screen"
     },
     "sOut": {
       "fighter": "el",
@@ -852,15 +908,18 @@
           "kind": "community"
         }
       ],
-      "note": "社区跨作图鉴同时记录 DIO 与替身「世界」；JOJO 官方角色页证实时停能力，但不是《骷髅女孩》官方对配色的声明。定格指针代替原作台词。",
+      "note": "社区图鉴记录 DIO 与替身「世界」的配色关联；JOJO 官方角色页证实替身名称及时停能力，不等于《骷髅女孩》官方确认。卡面采用替身招呼与停住的钟摆。",
       "mark": "clock",
       "pattern": "orbits",
-      "motif": "interrupted dial with a single frozen hand",
+      "motif": "停在刻度之间的指针，外圈出现时停波纹",
       "caption": {
-        "en": "A second refuses",
-        "zh": "这一秒不走"
+        "en": "THE WORLD",
+        "zh": "THE WORLD",
+        "ja": "ザ・ワールド"
       },
-      "accentMark": "orbit"
+      "accentMark": "orbit",
+      "signature": "THE WORLD",
+      "signatureSource": "https://jojo-portal.com/anime/sc/character/07/"
     },
     "Draccy": {
       "fighter": "el",
@@ -880,11 +939,13 @@
       "note": "社区图鉴明确记录为《恶魔城》的德古拉，不是泛指吸血鬼；以城楼与蝠翼般的负形窗格设计。",
       "mark": "tower",
       "pattern": "rays",
-      "motif": "forked castle window with bat-wing negative space",
+      "motif": "吸血鬼城堡剪影和酒杯轮廓",
       "caption": {
-        "en": "Castle past midnight",
-        "zh": "午夜过后，城醒"
-      }
+        "en": "What is a man?",
+        "zh": "人究竟是什么？"
+      },
+      "signature": "What is a man?",
+      "signatureSource": "https://www.timeextension.com/news/2026/06/its-fun-to-have-an-iconic-phrase-castlevanias-most-famous-dracula-reflects-on-a-legendary-performance"
     },
     "mDear": {
       "fighter": "el",
@@ -904,11 +965,14 @@
       "note": "社区配色清单指认鬼龙院罗晓、生命战维；细丝排成不闭合的光谱冠冕。",
       "mark": "thread",
       "pattern": "weave",
-      "motif": "spectral strands rising into a fan",
+      "motif": "霓虹织线区别于另一张生命战维卡",
       "caption": {
-        "en": "Spectrum stitched",
-        "zh": "光谱缝线"
-      }
+        "en": "Life Fibers · Ragyo",
+        "zh": "生命战维 · 罗晓"
+      },
+      "signature": "Life Fibers · Ragyo",
+      "signatureSource": "https://www.kill-la-kill-game.jp/pdf/onlinemanual/en/ps4.pdf",
+      "accentMark": "prism"
     },
     "kTime": {
       "fighter": "el",
@@ -934,11 +998,14 @@
       "note": "日文社区图鉴指认为冥界公主墨利诺厄。原作设定是追击时间泰坦；不把配色误归给她的哥哥扎格列欧斯。",
       "mark": "moon",
       "pattern": "orbits",
-      "motif": "witch's crescent crossing an hour mark",
+      "motif": "月牙和计时轮廓",
       "caption": {
-        "en": "Moon against the hour",
-        "zh": "弦月追时"
-      }
+        "en": "Death to Chronos.",
+        "zh": "克洛诺斯必须死。"
+      },
+      "signature": "Death to Chronos.",
+      "signatureSource": "https://www.youtube.com/watch?v=fNracXPHEic",
+      "accentMark": "clock"
     },
     "pIcon": {
       "fighter": "el",
@@ -956,13 +1023,16 @@
         }
       ],
       "note": "社区图鉴指认布鲁诺·布加拉提；用两列拉链齿在中央打开一道缝，暗指其替身能力。",
-      "mark": "thread",
+      "mark": "zipper",
       "pattern": "weave",
-      "motif": "unzipped seam splitting a shadow",
+      "motif": "用展开的拉链代替手绘替身",
       "caption": {
-        "en": "A seam in space",
-        "zh": "空间开线"
-      }
+        "en": "Arrivederci!",
+        "zh": "Arrivederci!"
+      },
+      "signature": "Arrivederci!",
+      "signatureSource": "https://jojowiki.com/Bruno_Buccellati",
+      "accentMark": "thread"
     },
     "nSense": {
       "fighter": "do",
@@ -1036,11 +1106,14 @@
       "note": "The homunculus Envy supplies the colors; its circular serpent is abstracted rather than copied.",
       "mark": "orbit",
       "pattern": "orbits",
-      "motif": "A broken serpent ring closing around a second silhouette",
+      "motif": "闭合的蛇形圆环，不复刻纹身",
       "caption": {
-        "en": "A borrowed skin",
-        "zh": "借来一身皮"
-      }
+        "en": "Envy’s Ouroboros",
+        "zh": "嫉妒的衔尾蛇"
+      },
+      "signature": "Envy’s Ouroboros",
+      "signatureSource": "https://fullmetalalchemistusa.com/character/",
+      "accentMark": "eye"
     },
     "dLicious": {
       "fighter": "do",
@@ -1114,11 +1187,14 @@
       "note": "The Water Temple boss is reinforced by the actual signature ability name MORPHA.",
       "mark": "wave",
       "pattern": "ripple",
-      "motif": "A small solid nucleus suspended in a curling wave",
+      "motif": "水流中悬一枚几何核心",
       "caption": {
-        "en": "The water has a pulse",
-        "zh": "水底有脉搏"
-      }
+        "en": "MORPHA",
+        "zh": "莫尔法"
+      },
+      "signature": "MORPHA",
+      "signatureSource": "https://skullgirlsmobile.fandom.com/wiki/Temple_Tyrant",
+      "accentMark": "orbit"
     },
     "xMorph": {
       "fighter": "do",
@@ -1150,8 +1226,20 @@
         "en": "Rainbow Blight",
         "zh": "彩虹疫疾"
       },
-      "status": "inferred",
+      "status": "original",
       "references": [
+        {
+          "title": "Double #19：众筹支持者的双彩虹配色",
+          "work": "Skullgirls",
+          "url": "https://wiki.biligame.com/skullgirls/Double",
+          "kind": "community"
+        },
+        {
+          "title": "Double palette #19: backer color",
+          "work": "Skullgirls",
+          "url": "https://skullheart.com/threads/the-palettes-of-skullgirls.478/page-11",
+          "kind": "community"
+        },
         {
           "title": "Rainbow Brite (possible name pun)",
           "work": "Rainbow Brite",
@@ -1165,19 +1253,16 @@
           "kind": "community"
         }
       ],
-      "note": "Community sources identify a backer palette; the Rainbow Brite link concerns the NAME and is tentative. The game caption separately plays on Skittles advertising.",
+      "note": "配色源自众筹支持者委托的双彩虹原创配色（Double #19）；Rainbow Brite 只是未证实的名字双关，游戏简介另有彩虹糖广告梗。不把两者当作配色来源。",
       "mark": "prism",
       "pattern": "rays",
-      "motif": "A chipped prism scattering five uneven bands",
+      "motif": "两道折射的几何彩虹",
       "caption": {
-        "en": "A spectrum gone sour",
-        "zh": "虹光变了味"
+        "en": "Double Rainbow",
+        "zh": "双彩虹"
       },
-      "neutralMark": "prism",
-      "neutralCaption": {
-        "zh": "色谱悄悄走调",
-        "en": "A spectrum out of tune"
-      }
+      "accentMark": "wave",
+      "signature": "Double Rainbow"
     },
     "sWitch": {
       "fighter": "do",
@@ -1197,11 +1282,14 @@
       "note": "The sea witch's pendant that captures a voice inspires the shell, not a portrait.",
       "mark": "shell",
       "pattern": "ripple",
-      "motif": "A spiral shell catches a single outgoing sound wave",
+      "motif": "贝壳项坠和音符；短句仅用歌曲名",
       "caption": {
-        "en": "A voice on loan",
-        "zh": "借声有价"
-      }
+        "en": "Poor Unfortunate Souls",
+        "zh": "可怜的灵魂"
+      },
+      "signature": "Poor Unfortunate Souls",
+      "signatureSource": "https://video.disney.com/watch/the-little-mermaid-lyric-video-poor-unfortunate-souls-sing-along-532c51926bc35696bbdd755d",
+      "accentMark": "note"
     },
     "cTheory": {
       "fighter": "do",
@@ -1275,11 +1363,13 @@
       "note": "The parasitic fibers themselves are the reference, not a named human fighter.",
       "mark": "thread",
       "pattern": "weave",
-      "motif": "A loose red stitch that reverses the weave",
+      "motif": "三股纤维聚成一条线",
       "caption": {
-        "en": "The seam is alive",
-        "zh": "缝线在呼吸"
-      }
+        "en": "Life Fibers",
+        "zh": "生命战维"
+      },
+      "signature": "Life Fibers",
+      "signatureSource": "https://www.kill-la-kill-game.jp/pdf/onlinemanual/KLK_manual_EN_PAD.pdf#page=5"
     },
     "cHabit": {
       "fighter": "do",
@@ -1377,11 +1467,13 @@
       "note": "The reference is her fast-moving yokai form, distinct from the lucky-cat form used elsewhere.",
       "mark": "comet",
       "pattern": "rays",
-      "motif": "Speed lines emerging from a tunnel-mouth arch",
+      "motif": "人形高速拖影，不改作招财猫",
       "caption": {
-        "en": "The tunnel overtakes you",
-        "zh": "隧道追上你"
-      }
+        "en": "100 km/h Granny",
+        "zh": "时速百公里的婆婆"
+      },
+      "signature": "100 km/h Granny",
+      "signatureSource": "https://dandadan.fandom.com/wiki/Turbo_Granny"
     },
     "hDarkn": {
       "fighter": "do",
@@ -1443,8 +1535,14 @@
         "en": "Beat Box",
         "zh": "口技大师"
       },
-      "status": "unknown",
+      "status": "original",
       "references": [
+        {
+          "title": "Big Band 原创配色表",
+          "work": "Skullgirls",
+          "url": "https://skullgirls.fandom.com/wiki/Big_Band#Color_Palettes",
+          "kind": "community"
+        },
         {
           "title": "Beatbox（音乐技法）",
           "work": "Human beatboxing",
@@ -1458,19 +1556,14 @@
           "kind": "community"
         }
       ],
-      "note": "名字和口技节奏有关；社区表把配色列为原创，未找到开发者对配色来源的说明。徽章只取口技，不映射到某位表演者。",
+      "note": "社区配色表将其列为原创配色；名字来自人声口技（beatbox），并不指向特定表演者。",
       "mark": "wave",
       "pattern": "weave",
       "motif": "一道气流分出底鼓、军鼓和踩镲三条波形",
       "caption": {
         "en": "One mouth, three drums",
         "zh": "一张嘴，三件鼓"
-      },
-      "neutralCaption": {
-        "en": "One mouth, three drums",
-        "zh": "一张嘴，三件鼓"
-      },
-      "neutralMark": "wave"
+      }
     },
     "vVirt": {
       "fighter": "bb",
@@ -1518,13 +1611,16 @@
         }
       ],
       "note": "配色对应《高级战争》的 Sturm；名称与文案的另一层梗来自《生化危机》，不是把 Jill 当配色原型。",
-      "mark": "mask",
+      "mark": "comet",
       "pattern": "lattice",
-      "motif": "呼吸面罩下方三道滤栅与战棋格",
+      "motif": "外太空的陨石经过面罩",
       "caption": {
-        "en": "Storm over the last tile",
-        "zh": "最后一格上空的风暴"
-      }
+        "en": "Meteor Strike",
+        "zh": "陨石打击"
+      },
+      "signature": "Meteor Strike",
+      "signatureSource": "https://www.nintendo.com/eu/media/downloads/games_8/emanuals/game_boy_advance_8/Manual_GameBoyAdvance_AdvanceWars2BlackHoleRising_EN_DE_FR_ES_IT.pdf#page=17",
+      "accentMark": "mask"
     },
     "tMake": {
       "fighter": "bb",
@@ -1568,11 +1664,13 @@
       "note": "变体名和银黑配色均呼应机械战警；纹样只保留一条观察窗。",
       "mark": "mask",
       "pattern": "rays",
-      "motif": "银色护盔的一线视窗与扫描短划",
+      "motif": "一道狭长机械警盔视窗",
       "caption": {
-        "en": "Night shift, visor down",
-        "zh": "夜班开始，面罩落下"
-      }
+        "en": "Dead or alive, you’re coming with me.",
+        "zh": "不论死活，你都得跟我走。"
+      },
+      "signature": "Dead or alive, you’re coming with me.",
+      "signatureSource": "https://www.youtube.com/watch?v=gtJlseQAlkw"
     },
     "mSonic": {
       "fighter": "bb",
@@ -1616,11 +1714,14 @@
       "note": "配色对应漫画侦探迪克·特雷西；用其腕式通讯设备暗示身份，而不复刻脸部。",
       "mark": "clock",
       "pattern": "ripple",
-      "motif": "表盘旁一圈无线电回波",
+      "motif": "腕牌向外发射几何电波",
       "caption": {
-        "en": "The wristwatch calls back",
-        "zh": "腕表那头有回音"
-      }
+        "en": "Two-Way Wrist Radio",
+        "zh": "双向腕式电台"
+      },
+      "signature": "Two-Way Wrist Radio",
+      "signatureSource": "https://www.dicktracymuseum.com/new-page",
+      "accentMark": "wave"
     },
     "eSax": {
       "fighter": "bb",
@@ -1668,13 +1769,15 @@
         }
       ],
       "note": "配色取自海底城的大老爹；游戏内题词另引 Andrew Ryan，但本卡短句为新写。",
-      "mark": "eye",
+      "mark": "diving",
       "pattern": "orbits",
-      "motif": "潜水盔观察孔围成一枚深海微光",
+      "motif": "潜水头盔灯孔和气泡；称呼来自小妹妹",
       "caption": {
-        "en": "Lights beneath the harbor",
-        "zh": "港湾底下还有灯"
-      }
+        "en": "Mr. Bubbles",
+        "zh": "泡泡先生"
+      },
+      "signature": "Mr. Bubbles",
+      "accentMark": "drop"
     },
     "rhythm": {
       "fighter": "bb",
@@ -1694,11 +1797,14 @@
       "note": "社区记载配色对应卢西奥，速度和回复效果又呼应他的切歌能力。",
       "mark": "wave",
       "pattern": "ripple",
-      "motif": "两条相互穿越的音轨绕过一只轮印",
+      "motif": "音墙冲出扬声器",
       "caption": {
-        "en": "Switch tracks at the bend",
-        "zh": "过弯时切歌"
-      }
+        "en": "Oh, let’s break it down!",
+        "zh": "哦，在这停顿！"
+      },
+      "signature": "Oh, let’s break it down!",
+      "signatureSource": "https://overwatch.fandom.com/wiki/L%C3%BAcio/Quotes",
+      "accentMark": "note"
     },
     "unbearable": {
       "fighter": "bb",
@@ -1724,11 +1830,14 @@
       "note": "日语手游 Wiki 将配色辨认为《女神异闻录4》的熊。官方 8.9 公告发布变体但未在正文点名原型。",
       "mark": "screen",
       "pattern": "weave",
-      "motif": "电视雪花中露出一道玩偶服拉链",
+      "motif": "电视屏和爪印并列，保留英文语音双关",
       "caption": {
-        "en": "There's a zip in the static",
-        "zh": "雪花屏里有道拉链"
-      }
+        "en": "Bear-sona!",
+        "zh": "Bear-sona!"
+      },
+      "signature": "Bear-sona!",
+      "signatureSource": "https://www.siliconera.com/a-roundtable-persona-4-interview-with-atlus-usa/",
+      "accentMark": "paw"
     },
     "gJazz": {
       "fighter": "bb",
@@ -1838,11 +1947,14 @@
       "note": "社区资料对承太郎或白金之星谁是直接配色对象有分歧；共同指向这对组合，不断言只对应其中一方。",
       "mark": "glove",
       "pattern": "rays",
-      "motif": "拳影沿一个停顿的小节连续错位",
+      "motif": "白金之星的拳套和星爆，与 THE WORLD 成对",
       "caption": {
-        "en": "A hundred beats in one rest",
-        "zh": "一个休止符，百记重拍"
-      }
+        "en": "ORA ORA ORA!",
+        "zh": "欧拉欧拉欧拉！"
+      },
+      "signature": "ORA ORA ORA!",
+      "signatureSource": "https://jojowiki.com/Star_Platinum",
+      "accentMark": "star"
     },
     "bBandit": {
       "fighter": "bb",
@@ -1868,11 +1980,14 @@
       "note": "配色对应瓦力欧；社区还将冲刺残影与《瓦力欧大陆4》联系起来。没有复刻 W 字标。",
       "mark": "gem",
       "pattern": "rays",
-      "motif": "折角宝石后拖出冲刺的三道残影",
+      "motif": "夺宝游戏里的宝石掠过金色尾迹；台词不限于配色所指作",
       "caption": {
-        "en": "The loot takes the fast lane",
-        "zh": "宝物抄了条快道"
-      }
+        "en": "Wario time!",
+        "zh": "瓦力欧时间！"
+      },
+      "signature": "Wario time!",
+      "signatureSource": "https://www.mariowiki.com/List_of_quotes_from_the_Mario_Kart_series",
+      "accentMark": "comet"
     },
     "rerun": {
       "fighter": "pe",
@@ -1964,11 +2079,14 @@
       "note": "社区配色对照指向小丑；用牌角和一抹不对称弧线代替角色脸。",
       "mark": "card",
       "pattern": "lattice",
-      "motif": "错位纸牌角与弯月形笑弧",
+      "motif": "纸牌和弧月形笑口；变体技能/漫画题名",
       "caption": {
-        "en": "The deck grins back",
-        "zh": "翻过牌，笑的是它"
-      }
+        "en": "The Killing Joke",
+        "zh": "致命玩笑"
+      },
+      "signature": "The Killing Joke",
+      "signatureSource": "https://www.dc.com/graphic-novels/batman-the-killing-joke",
+      "accentMark": "moon"
     },
     "ink": {
       "fighter": "pe",
@@ -2024,11 +2142,14 @@
       "note": "配色指向麦片吉祥物 Lucky。台词另有《疤面煞星》来源；名字也有玩家联想到豌豆射手，不是配色证据。",
       "mark": "leaf",
       "pattern": "orbits",
-      "motif": "分离的草叶瓣与一串糖果圆点",
+      "motif": "四叶草糖与星形碎屑",
       "caption": {
-        "en": "Luck rattles in the box",
-        "zh": "晃晃盒子，好运作响"
-      }
+        "en": "Magically delicious!",
+        "zh": "好吃得有魔法！"
+      },
+      "signature": "Magically delicious!",
+      "signatureSource": "https://www.generalmills.com/our-food/brands/lucky-charms",
+      "accentMark": "star"
     },
     "mOne": {
       "fighter": "pe",
@@ -2048,11 +2169,13 @@
       "note": "社区图鉴对应格林奇；微章刻画夸张的小心脏与松枝剪影。",
       "mark": "heart",
       "pattern": "ripple",
-      "motif": "松针间层层长大的小心形",
+      "motif": "三道轮廓表示长大的心脏",
       "caption": {
-        "en": "A heart outgrows its ribbon",
-        "zh": "心长大了，丝带系不住"
-      }
+        "en": "Three sizes bigger",
+        "zh": "心大了三号"
+      },
+      "signature": "Three sizes bigger",
+      "signatureSource": "https://www.drseuss.com/books/how-the-grinch-stole-christmas-9780394800790"
     },
     "tAFolks": {
       "fighter": "pe",
@@ -2072,11 +2195,14 @@
       "note": "黑白色是对早期动画的整体致意，名称则来自《乐一通》片尾；不把配色归给特定卡通人物。",
       "mark": "orbit",
       "pattern": "ripple",
-      "motif": "偏心的黑白片尾光圈与细小胶片孔",
+      "motif": "复古画框套层；闭幕标语",
       "caption": {
-        "en": "Last frame, lights down",
-        "zh": "最后一格，熄灯"
-      }
+        "en": "That’s all, folks!",
+        "zh": "各位，就到这里！"
+      },
+      "signature": "That’s all, folks!",
+      "signatureSource": "https://skullgirlsmobile.fandom.com/wiki/That%27s_All_Folks!",
+      "accentMark": "screen"
     },
     "uViolent": {
       "fighter": "pe",
@@ -2120,11 +2246,14 @@
       "note": "资料将配色对应到电系道馆主兼主播奇树；用双极信号波代替发饰原图。",
       "mark": "bolt",
       "pattern": "ripple",
-      "motif": "一正一负的发夹电极与直播信号波",
+      "motif": "直播画面和电系闪光",
       "caption": {
-        "en": "Both poles are on air",
-        "zh": "正负两极都开播了"
-      }
+        "en": "Iono Zone",
+        "zh": "奇树奇述直播"
+      },
+      "signature": "Iono Zone",
+      "signatureSource": "https://press.pokemon.com/en-NZ/MEDIA-ALERT-INTRODUCING-A-NEW-GYM-LEADER-AND-A-NEW-POKEMON-DISCOVERED-",
+      "accentMark": "screen"
     },
     "pProdigy": {
       "fighter": "pe",
@@ -2144,11 +2273,13 @@
       "note": "资料将配色对应到魔人啾啾；头盔下的脑沟化作迷宫刻线。",
       "mark": "spiral",
       "pattern": "weave",
-      "motif": "圆顶护罩内的脑纹迷宫",
+      "motif": "魔人卷曲轮廓；按游戏内短句",
       "caption": {
-        "en": "Plotting under glass",
-        "zh": "坏主意在罩子里打转"
-      }
+        "en": "CURSES!",
+        "zh": "见鬼！"
+      },
+      "signature": "CURSES!",
+      "signatureSource": "https://skullgirlsmobile.fandom.com/wiki/Primal_Prodigy"
     },
     "sGold": {
       "fighter": "pe",
@@ -2214,13 +2345,16 @@
         }
       ],
       "note": "社区图鉴明确对应茶杯头；把条纹吸管和杯缘压缩为角标，不复刻角色或字体。",
-      "mark": "ribbon",
+      "mark": "cup",
       "pattern": "weave",
-      "motif": "弯折条纹吸管、杯沿与一滴飞溅",
+      "motif": "茶杯和折弯吸管",
       "caption": {
-        "en": "A sip before the next act",
-        "zh": "大幕一开，先抿一口"
-      }
+        "en": "Don’t Deal with the Devil",
+        "zh": "别和魔鬼做交易"
+      },
+      "signature": "Don’t Deal with the Devil",
+      "signatureSource": "https://studiomdhr.com/press-kits/",
+      "accentMark": "ribbon"
     },
     "fFrame": {
       "fighter": "pe",
@@ -2240,11 +2374,13 @@
       "note": "社区对照为《东方》的冰之妖精；用六枚菱形冰翼提示而非照描。",
       "mark": "snow",
       "pattern": "rays",
-      "motif": "六枚菱形碎晶组成冰翼",
+      "motif": "雪花旁叠加说明书圈九梗和变体原卡题签",
       "caption": {
-        "en": "Six shards take flight",
-        "zh": "六瓣冰晶起飞"
-      }
+        "en": "⑨ · I’m the strongest!",
+        "zh": "⑨ · 我是最强的！"
+      },
+      "signature": "⑨ · I’m the strongest!",
+      "signatureSource": "https://touhougarakuta.com/article/220616/"
     },
     "iFluencer": {
       "fighter": "pe",
@@ -2264,11 +2400,14 @@
       "note": "社区图鉴对应偶像 Pearl；皇冠下的声波与墨滴取代原作标志。",
       "mark": "crown",
       "pattern": "ripple",
-      "motif": "小皇冠、跳动音轨与一滴油墨",
+      "motif": "皇冠和发射前的音波；游戏内短截",
       "caption": {
-        "en": "Bass loud, ink louder",
-        "zh": "低音够响，墨点更响"
-      }
+        "en": "Booyah!",
+        "zh": "哟——哈！"
+      },
+      "signature": "Booyah!",
+      "signatureSource": "https://github.com/Krazete/sgm/blob/main/data/en.json",
+      "accentMark": "note"
     },
     "dCatch": {
       "fighter": "pe",
@@ -2312,11 +2451,14 @@
       "note": "社区配色表将安妮对应索尔、萨根对应凯；用火与电区分两人。",
       "mark": "flame",
       "pattern": "rays",
-      "motif": "火焰劈开的缺口里藏一折闪电",
+      "motif": "火焰和电光分别对应两名斗士",
       "caption": {
-        "en": "Fire leaves room for lightning",
-        "zh": "火焰给闪电让一线"
-      }
+        "en": "Gun Flame / Stun Edge",
+        "zh": "Gun Flame / Stun Edge"
+      },
+      "signature": "Gun Flame / Stun Edge",
+      "signatureSource": "https://guiltygear.wiki.gg/wiki/Special_Attack",
+      "accentMark": "bolt"
     },
     "starC": {
       "fighter": "an",
@@ -2348,11 +2490,14 @@
       "note": "官方角色介绍展示安妮与萨根本色，社区表列为默认配色；此处是角色自身的电视节目梗。",
       "mark": "star",
       "pattern": "orbits",
-      "motif": "演播室开拍灯绕星形眼罩亮起",
+      "motif": "原作电视节目和表演者的星",
       "caption": {
-        "en": "Studio light, starlight",
-        "zh": "棚灯一亮，星星登场"
-      }
+        "en": "Annie of the Stars",
+        "zh": "群星安妮"
+      },
+      "signature": "Annie of the Stars",
+      "signatureSource": "https://forum.skullgirlsmobile.com/threads/official-4-4-1-update-notes-now-available.16919/",
+      "accentMark": "screen"
     },
     "triple": {
       "fighter": "an",
@@ -2396,11 +2541,13 @@
       "note": "配色来自忍·雅可布斯，社区另将变体招式名与她的 Sonic Sword 对应。",
       "mark": "blade",
       "pattern": "rays",
-      "motif": "刀锋离鞘的一线留白与弧形音切",
+      "motif": "标志性刃形后拖一圈音浪",
       "caption": {
-        "en": "A bell rings; steel answers",
-        "zh": "铃声未落，刀已出鞘"
-      }
+        "en": "Sonic Sword",
+        "zh": "音速剑"
+      },
+      "signature": "Sonic Sword",
+      "accentMark": "wave"
     },
     "mMercury": {
       "fighter": "an",
@@ -2444,11 +2591,14 @@
       "note": "安妮的配色对应卡魔拉，萨根对应格鲁特，两者都在纹样中留下线索。",
       "mark": "leaf",
       "pattern": "weave",
-      "motif": "刃口相反的一侧抽出两枚树芽",
+      "motif": "同时保留格鲁特翠叶与卡魔拉刀形；台词是格鲁特说的",
       "caption": {
-        "en": "A sapling rides shotgun",
-        "zh": "副驾坐着一株树苗"
-      }
+        "en": "I am Groot.",
+        "zh": "我是格鲁特。"
+      },
+      "signature": "I am Groot.",
+      "signatureSource": "https://www.youtube.com/watch?v=7hqiI8nw52U",
+      "accentMark": "blade"
     },
     "aWond": {
       "fighter": "an",
@@ -2468,11 +2618,14 @@
       "note": "社区配色表对应神奇女侠；用真言套索的线条语言，不使用人物标志。",
       "mark": "ribbon",
       "pattern": "orbits",
-      "motif": "金色绳圈围住一道护腕反光",
+      "motif": "金色套索绕星点折返",
       "caption": {
-        "en": "Truth travels in a loop",
-        "zh": "真话绕成一圈"
-      }
+        "en": "Lasso of Truth",
+        "zh": "真言套索"
+      },
+      "signature": "Lasso of Truth",
+      "signatureSource": "https://www.dc.com/blog/2021/09/30/five-things-you-probably-didnt-know-about-wonder-woman",
+      "accentMark": "star"
     },
     "rForce": {
       "fighter": "an",
@@ -2496,13 +2649,16 @@
         }
       ],
       "note": "配色对应阿索卡与鸟莫莱。徽章以成对弧线代双剑，不引角色原台词。",
-      "mark": "wing",
+      "mark": "blade",
       "pattern": "rays",
-      "motif": "一只小翼从两道反向弧光之间穿过",
+      "motif": "阿索卡双持意象和羽状弧线",
       "caption": {
-        "en": "Two arcs and a wingbeat",
-        "zh": "两道弧光，一次振翅"
-      }
+        "en": "I am no Jedi.",
+        "zh": "我不是绝地武士。"
+      },
+      "signature": "I am no Jedi.",
+      "signatureSource": "https://www.starwars.com/news/i-am-no-jedi-talking-ahsoka-with-e-k-johnston-plus-win-a-copy",
+      "accentMark": "wing"
     },
     "hero": {
       "fighter": "an",
@@ -2522,11 +2678,13 @@
       "note": "对应《时之笛》的林克和娜薇；用陶笛与伴飞精灵而不是复制系列徽标。",
       "mark": "wing",
       "pattern": "orbits",
-      "motif": "四片小翼在陶笛指孔旁发亮",
+      "motif": "妖精翅膀和提示音；说话的是 Navi",
       "caption": {
-        "en": "The fairy keeps the downbeat",
-        "zh": "小精灵给陶笛打拍子"
-      }
+        "en": "Hey! Listen!",
+        "zh": "嘿！听我说！"
+      },
+      "signature": "Hey! Listen!",
+      "accentMark": "note"
     },
     "moon": {
       "fighter": "an",
@@ -2546,11 +2704,14 @@
       "note": "对应月野兔与黑猫露娜；一处月牙同时提示主角与伙伴。",
       "mark": "moon",
       "pattern": "orbits",
-      "motif": "月牙尖端探出一对小猫耳",
+      "motif": "新月折射出变身棱镜",
       "caption": {
-        "en": "A crescent on the windowsill",
-        "zh": "窗沿蹲着一弯月"
-      }
+        "en": "Moon Prism Power, Make Up!",
+        "zh": "月棱镜威力，变身！"
+      },
+      "signature": "Moon Prism Power, Make Up!",
+      "signatureSource": "https://www.crunchyroll.com/hi/news/guides/2026/3/7/sailor-moon-transformations",
+      "accentMark": "prism"
     },
     "aTeen": {
       "fighter": "an",
@@ -2592,13 +2753,16 @@
         }
       ],
       "note": "据社区配色表，安妮扮克劳德，萨根扮莫古利；圆孔呼应魔晶石系统。",
-      "mark": "gem",
+      "mark": "blade",
       "pattern": "lattice",
-      "motif": "厚刃侧面两枚圆珠槽，末端一粒绒球",
+      "motif": "剑柄两枚魔晶石，辅以莫古利绒球纹",
       "caption": {
-        "en": "Two sockets, one pom-pom",
-        "zh": "两个珠槽，一颗绒球"
-      }
+        "en": "Buster Sword",
+        "zh": "破坏剑"
+      },
+      "signature": "Buster Sword",
+      "signatureSource": "https://na.store.square-enix-games.com/square-enix-masterline-final-fantasy-vii-rebirth-1_4-scale---cloud-strife",
+      "accentMark": "gem"
     },
     "dDefier": {
       "fighter": "an",
@@ -2622,13 +2786,16 @@
         }
       ],
       "note": "官方 8.8 介绍其濒死续战机制；社区将当前配色辨认为扎格列欧斯。官方补丁未直接点名《哈迪斯》。",
-      "mark": "leaf",
+      "mark": "skull",
       "pattern": "rays",
-      "motif": "石榴籽从焦红月桂叶间一粒粒滚下",
+      "motif": "月桂从断裂的骷髅轮廓中长出",
       "caption": {
-        "en": "One seed per escape",
-        "zh": "每次出逃，留一颗石榴籽"
-      }
+        "en": "Death Defiance",
+        "zh": "死里逃生"
+      },
+      "signature": "Death Defiance",
+      "signatureSource": "https://hades.wiki.gg/wiki/Hades%3ACombat",
+      "accentMark": "leaf"
     },
     "sRose": {
       "fighter": "an",
@@ -2672,11 +2839,14 @@
       "note": "社区所列双重映射为星蝶公主和小马头；卡面不再使用单一通用星章。",
       "mark": "star",
       "pattern": "sparks",
-      "motif": "星杖旁分出马鬃状的彩带流苏",
+      "motif": "将魔法星光变为独角鲸水浪",
       "caption": {
-        "en": "The wand leaves a mane",
-        "zh": "星杖一挥，拖出鬃毛"
-      }
+        "en": "Narwhal Blast!",
+        "zh": "独角鲸冲击！"
+      },
+      "signature": "Narwhal Blast!",
+      "signatureSource": "https://starvstheforcesofevil.fandom.com/wiki/Spells",
+      "accentMark": "wave"
     },
     "model": {
       "fighter": "an",
@@ -2720,11 +2890,13 @@
       "note": "配色取自克里斯的暗世界形态。未查到可靠的萨根配色对应，故不补写。",
       "mark": "heart",
       "pattern": "lattice",
-      "motif": "一颗游离的小心形偏出暗色方格",
+      "motif": "细线鸟笼和一颗红心",
       "caption": {
-        "en": "The heart missed its mark",
-        "zh": "心形光点偏了一格"
-      }
+        "en": "A SOUL in a birdcage",
+        "zh": "鸟笼里的红心"
+      },
+      "signature": "A SOUL in a birdcage",
+      "signatureSource": "https://deltarune.wiki/w/SOUL"
     },
     "heat": {
       "fighter": "an",
@@ -2756,11 +2928,14 @@
       "note": "现版指贝雷丝与苏谛斯。官方 4.5.3 证实旧 Heat Synced 已更名改色；旧版《英雄联盟》安妮不是现版原型。",
       "mark": "blade",
       "pattern": "weave",
-      "motif": "剑身节片弯成一条断续的骨白弧线",
+      "motif": "分段剑旁有微小逆转时钟",
       "caption": {
-        "en": "The blade remembers its joints",
-        "zh": "剑也记得自己的关节"
-      }
+        "en": "Sword of the Creator",
+        "zh": "天帝之剑"
+      },
+      "signature": "Sword of the Creator",
+      "signatureSource": "https://www.nintendo.com/jp/fe/en/feature/engage/detail/byleth.html",
+      "accentMark": "clock"
     },
     "jKit": {
       "fighter": "mf",
@@ -2852,11 +3027,14 @@
       "note": "配色指女浩克；Ms. Trial 又与 mistrial（无效审判）同音，呼应她的律师身份。",
       "mark": "book",
       "pattern": "lattice",
-      "motif": "厚卷宗被一枚重拳形印章压出凹痕。",
+      "motif": "法典与拳套；律师身份不限定改编版本",
       "caption": {
-        "en": "A heavier verdict",
-        "zh": "法槌不够重"
-      }
+        "en": "Attorney at Law",
+        "zh": "超人类律师"
+      },
+      "signature": "Attorney at Law",
+      "signatureSource": "https://www.marvel.com/tv-shows/she-hulk-attorney-at-law/1",
+      "accentMark": "glove"
     },
     "pUp": {
       "fighter": "mf",
@@ -2876,11 +3054,14 @@
       "note": "对应弗兰肯斯坦所造的生物，不是创造者本人。",
       "mark": "thread",
       "pattern": "weave",
-      "motif": "两片布边由阶梯状缝线拼合，针脚末端跃出电火花。",
+      "motif": "粗缝线旁落下一道闪电；怪物说的话",
       "caption": {
-        "en": "Thunder in the seam",
-        "zh": "缝隙里有雷"
-      }
+        "en": "Misery made me a fiend.",
+        "zh": "是苦难让我成了恶魔。"
+      },
+      "signature": "Misery made me a fiend.",
+      "signatureSource": "https://www.gutenberg.org/files/84/84-h/84-h",
+      "accentMark": "bolt"
     },
     "lucky": {
       "fighter": "mf",
@@ -2930,11 +3111,14 @@
       "note": "配色指卡波耶拉格斗家艾莲娜，手环与回旋腿的节奏替代角色剪影。",
       "mark": "ribbon",
       "pattern": "orbits",
-      "motif": "两枚腕环悬在一段低扫腿弧线上，圆点标出节拍。",
+      "motif": "猫耳发带与回复爱心",
       "caption": {
-        "en": "Rhythm on the heel",
-        "zh": "足尖打拍"
-      }
+        "en": "Healing!",
+        "zh": "治愈！"
+      },
+      "signature": "Healing!",
+      "signatureSource": "https://game.capcom.com/cfn/sfv/column/132051?lang=en",
+      "accentMark": "heart"
     },
     "rogue": {
       "fighter": "mf",
@@ -2978,11 +3162,13 @@
       "note": "视觉参照是 PlayStation 3 主机，并非从 Splash 一词推定的其他游戏。",
       "mark": "screen",
       "pattern": "ripple",
-      "motif": "弯拱的机壳下留一条吸入式光驱狭缝。",
+      "motif": "复古主机显示线",
       "caption": {
-        "en": "Disc into the dark",
-        "zh": "光盘滑进夜里"
-      }
+        "en": "It Only Does Everything.",
+        "zh": "它无所不能。"
+      },
+      "signature": "It Only Does Everything.",
+      "signatureSource": "https://blog.playstation.com/2009/08/27/it-only-does-everything/"
     },
     "tThief": {
       "fighter": "mf",
@@ -3002,11 +3188,14 @@
       "note": "配色对应猎空；错开的倒带弧线取自她的闪现与时间回溯。",
       "mark": "clock",
       "pattern": "orbits",
-      "motif": "三枚渐短的位移弧向中央时芯倒卷。",
+      "motif": "时间回拨和闪现轨迹",
       "caption": {
-        "en": "My echo got here first",
-        "zh": "刚才的我先走了"
-      }
+        "en": "The cavalry’s here!",
+        "zh": "别担心，交给我！"
+      },
+      "signature": "The cavalry’s here!",
+      "signatureSource": "https://news.blizzard.com/en-us/article/20097939/tracer-hero-week",
+      "accentMark": "bolt"
     },
     "fur": {
       "fighter": "mf",
@@ -3048,13 +3237,15 @@
         }
       ],
       "note": "配色参考首版 Xbox 360，不是初代 Xbox。",
-      "mark": "orbit",
+      "mark": "redring",
       "pattern": "orbits",
-      "motif": "四段开机灯围成圆环，留一处猫爪形缺口。",
+      "motif": "象征三红故障的三段圆环和一处缺口",
       "caption": {
-        "en": "Fourth light on the ring",
-        "zh": "绿灯第四格"
-      }
+        "en": "Red Ring of Death",
+        "zh": "死亡三红"
+      },
+      "signature": "Red Ring of Death",
+      "signatureSource": "https://news.xbox.com/en-us/2009/04/14/xbox-360-warranty-extended-for-e74/"
     },
     "fCookie": {
       "fighter": "mf",
@@ -3074,11 +3265,14 @@
       "note": "配色为《迷宫饭》的莞苞（Izutsumi）；菌菇梗来自她对食材的挑剔。",
       "mark": "mushroom",
       "pattern": "weave",
-      "motif": "盘沿一道爪痕把蘑菇轻轻推到碟子外。",
+      "motif": "菌菇和猫爪；短句采用游戏卡面",
       "caption": {
-        "en": "You can have the mushroom",
-        "zh": "蘑菇留给你"
-      }
+        "en": "I hate mushrooms.",
+        "zh": "我讨厌蘑菇。"
+      },
+      "signature": "I hate mushrooms.",
+      "signatureSource": "https://skullgirlsmobile.fandom.com/wiki/Fortune_Cookie",
+      "accentMark": "paw"
     },
     "fFury": {
       "fighter": "mf",
@@ -3120,13 +3314,16 @@
         }
       ],
       "note": "配色指天仓澪；红蝶和射影机来自《零·红蝶》。",
-      "mark": "wing",
+      "mark": "camera",
       "pattern": "ripple",
-      "motif": "两瓣不对称蝶翼嵌在取景框角，中心仅留一圈光圈。",
+      "motif": "相机光圈和红蝶",
       "caption": {
-        "en": "Wings outside the frame",
-        "zh": "取景框外的红蝶"
-      }
+        "en": "Camera Obscura",
+        "zh": "射影机"
+      },
+      "signature": "Camera Obscura",
+      "signatureSource": "https://www.koeitecmoamerica.com/fatalframe/crimson-re/us/index.html",
+      "accentMark": "wing"
     },
     "wStalk": {
       "fighter": "mf",
@@ -3170,11 +3367,14 @@
       "note": "是《街头霸王 6》版韩蛛俐；旋踢配上风水引擎的眼部意象。",
       "mark": "eye",
       "pattern": "orbits",
-      "motif": "眼心被一圈旋踢尾迹切开，内圈留三段紫光。",
+      "motif": "启动的单眼与旋纹",
       "caption": {
-        "en": "One eye, a spinning heel",
-        "zh": "睁眼就是回旋"
-      }
+        "en": "Feng Shui Engine",
+        "zh": "风水引擎"
+      },
+      "signature": "Feng Shui Engine",
+      "signatureSource": "https://game.capcom.com/cfn/sfv/column/131111?lang=en",
+      "accentMark": "spiral"
     },
     "pType": {
       "fighter": "rf",
@@ -3230,11 +3430,13 @@
       "note": "配色与机型式名字共同呼应礼仪机器人 C-3PO。",
       "mark": "gear",
       "pattern": "ripple",
-      "motif": "两圈金色机械关节围住对话声波",
+      "motif": "金色传动部件；短签为专长",
       "caption": {
-        "en": "Protocol: purr",
-        "zh": "礼仪协议：呼噜"
-      }
+        "en": "Human-cyborg relations",
+        "zh": "人机关系专家"
+      },
+      "signature": "Human-cyborg relations",
+      "signatureSource": "https://www.starwars.com/news/star-wars-trivia"
     },
     "vect": {
       "fighter": "rf",
@@ -3290,11 +3492,14 @@
       "note": "红金装甲指向钢铁侠，选择掌心光束，不临摹胸口反应堆图形。",
       "mark": "prism",
       "pattern": "rays",
-      "motif": "嵌套的能量环中央留出一束掌心光",
+      "motif": "几何反应核心；卡面引用电影说法，不改漫画配色判断",
       "caption": {
-        "en": "Palm light online",
-        "zh": "掌心灯就绪"
-      }
+        "en": "I am Iron Man.",
+        "zh": "我就是钢铁侠。"
+      },
+      "signature": "I am Iron Man.",
+      "signatureSource": "https://www.marvel.com/articles/movies/iron-man-kevin-feige-jon-favreau-15-anniversary-interview",
+      "accentMark": "orbit"
     },
     "purr": {
       "fighter": "rf",
@@ -3320,11 +3525,14 @@
       "note": "致敬终结者的机械骨架，英文名也把 purr 与 Terminator 合在一起。",
       "mark": "eye",
       "pattern": "lattice",
-      "motif": "一道红色感光点亮在金属骨架缝里",
+      "motif": "机器人单眼与扫过的显示线",
       "caption": {
-        "en": "One eye stays lit",
-        "zh": "独眼未熄"
-      }
+        "en": "I’ll be back.",
+        "zh": "我会回来的。"
+      },
+      "signature": "I’ll be back.",
+      "signatureSource": "https://www.youtube.com/watch?v=jHiZNeADqKs",
+      "accentMark": "screen"
     },
     "bBomb": {
       "fighter": "rf",
@@ -3350,11 +3558,14 @@
       "note": "蓝色装甲指向经典洛克人；点状弹轨不复刻角色剪影。",
       "mark": "bolt",
       "pattern": "sparks",
-      "motif": "三粒像素光弹依次离开臂部轮廓",
+      "motif": "几何能量脉冲；采用变体招牌技能",
       "caption": {
-        "en": "Three pixels downrange",
-        "zh": "三点像素已出膛"
-      }
+        "en": "MEGA BUSTER",
+        "zh": "洛克炮"
+      },
+      "signature": "MEGA BUSTER",
+      "signatureSource": "https://skullgirlsmobile.fandom.com/wiki/Blue_Bomber",
+      "accentMark": "gear"
     },
     "pAssist": {
       "fighter": "rf",
@@ -3380,11 +3591,14 @@
       "note": "对应《女神异闻录3》的埃癸斯；用领结与机械关节暗示人形兵器身份。",
       "mark": "ribbon",
       "pattern": "weave",
-      "motif": "装甲关节上系着一枚折叠的细领结",
+      "motif": "颈带与机械伙伴标记",
       "caption": {
-        "en": "A ribbon of resolve",
-        "zh": "缎带里的决心"
-      }
+        "en": "Palladion",
+        "zh": "帕拉迪翁"
+      },
+      "signature": "Palladion",
+      "signatureSource": "https://p3re.jp/en/",
+      "accentMark": "gear"
     },
     "dExposure": {
       "fighter": "rf",
@@ -3404,11 +3618,14 @@
       "note": "对应天仓茧，不是妹妹天仓澪；双蝶重影呼应副标题与摄影题材。",
       "mark": "wing",
       "pattern": "orbits",
-      "motif": "取景框两角浮着错位的双蝶翼",
+      "motif": "取景框里只留红蝶",
       "caption": {
-        "en": "Two wings in the viewfinder",
-        "zh": "取景框里的双翼"
-      }
+        "en": "Crimson Butterfly",
+        "zh": "红蝶"
+      },
+      "signature": "Crimson Butterfly",
+      "signatureSource": "https://www.gamecity.com.tw/zero/crimson-re/sch/story/",
+      "accentMark": "camera"
     },
     "metro": {
       "fighter": "rf",
@@ -3434,11 +3651,14 @@
       "note": "配色对应萨姆斯的 Varia Suit；使用扫描面甲而不描摹头盔外形。",
       "mark": "mask",
       "pattern": "rays",
-      "motif": "孤立的面甲光带上反射一束扫描线",
+      "motif": "面罩和肩球弧；与密码卡分开设计",
       "caption": {
-        "en": "Visor in the dark",
-        "zh": "暗处的面甲光"
-      }
+        "en": "Varia Suit",
+        "zh": "Varia Suit"
+      },
+      "signature": "Varia Suit",
+      "signatureSource": "https://metroid.nintendo.com/dread/samus/",
+      "accentMark": "orbit"
     },
     "tByte": {
       "fighter": "rf",
@@ -3572,11 +3792,14 @@
       "note": "配色对应士官长，用金色面罩和环形天际线提示作品。",
       "mark": "halo",
       "pattern": "orbits",
-      "motif": "破开的轨道圆环倒映在一条面罩反光中",
+      "motif": "环带背后露出士官长头盔视窗",
       "caption": {
-        "en": "Amber on the horizon",
-        "zh": "地平线上的琥珀光"
-      }
+        "en": "Sir, finishing this fight.",
+        "zh": "长官，我来结束战斗。"
+      },
+      "signature": "Sir, finishing this fight.",
+      "signatureSource": "https://www.halowaypoint.com/news/wip-your-halo-story-chapter-12",
+      "accentMark": "mask"
     },
     "rei": {
       "fighter": "rf",
@@ -3596,11 +3819,14 @@
       "note": "配色原型是绫波丽；用抽象防护场表现，而不复刻组织徽标。",
       "mark": "prism",
       "pattern": "ripple",
-      "motif": "层叠的八角屏障中只留一线光",
+      "motif": "碎片叠成一只眼",
       "caption": {
-        "en": "Silence within the field",
-        "zh": "屏障之内无声"
-      }
+        "en": "I am not just a doll.",
+        "zh": "我不是人偶。"
+      },
+      "signature": "I am not just a doll.",
+      "signatureSource": "https://skullgirlsmobile.fandom.com/wiki/Reimaged",
+      "accentMark": "eye"
     },
     "zeraora": {
       "fighter": "rf",
@@ -3620,11 +3846,14 @@
       "note": "配色对应捷拉奥拉；电爪与脉冲相呼应，不使用精灵球徽标。",
       "mark": "claw",
       "pattern": "sparks",
-      "motif": "三道兽爪末端迸发细短电弧",
+      "motif": "猫爪成拳劈出电光",
       "caption": {
-        "en": "Static under the claws",
-        "zh": "爪尖藏电"
-      }
+        "en": "Plasma Fists",
+        "zh": "等离子闪电拳"
+      },
+      "signature": "Plasma Fists",
+      "signatureSource": "https://www.youtube.com/watch?v=FZBhlCZq5kE",
+      "accentMark": "bolt"
     },
     "clock": {
       "fighter": "rf",
@@ -3674,11 +3903,13 @@
       "note": "配色指向《瓦力欧制造》的阿什莉；星尖法杖是本卡的原创简化。",
       "mark": "star",
       "pattern": "sparks",
-      "motif": "小星坠在歪斜的法杖端点",
+      "motif": "抽象魔法星和魔药光点",
       "caption": {
-        "en": "Small witch, big hex",
-        "zh": "小女巫，大咒术"
-      }
+        "en": "You might be the ingredient I seek…",
+        "zh": "你也许就是我要找的素材……"
+      },
+      "signature": "You might be the ingredient I seek…",
+      "signatureSource": "https://skullgirlsmobile.fandom.com/wiki/Moody_Magus"
     },
     "mmaid": {
       "fighter": "ma",
@@ -3744,13 +3975,16 @@
         }
       ],
       "note": "配色来自牧场主碧翠丝，以吸入软泥的动线暗示她的工具。",
-      "mark": "drop",
+      "mark": "vacuum",
       "pattern": "ripple",
-      "motif": "软团排成一列，向吸口收拢",
+      "motif": "真空背包吸入一枚史莱姆水滴",
       "caption": {
-        "en": "One more for the corral",
-        "zh": "再捉一团回牧场"
-      }
+        "en": "Vacpack",
+        "zh": "真空背包"
+      },
+      "signature": "Vacpack",
+      "signatureSource": "https://monomipark.com/games/",
+      "accentMark": "drop"
     },
     "sCharmer": {
       "fighter": "ma",
@@ -3794,11 +4028,14 @@
       "note": "配色来自诺艾尔；玫瑰、护盾和女仆身份组成卡面暗号。",
       "mark": "rose",
       "pattern": "lattice",
-      "motif": "折面的护盾上留下一朵小玫瑰",
+      "motif": "抽象盾和胸前的玫瑰饰",
       "caption": {
-        "en": "Polished to a shield",
-        "zh": "连盾牌也擦亮"
-      }
+        "en": "Maid of Favonius",
+        "zh": "西风骑士团女仆"
+      },
+      "signature": "Maid of Favonius",
+      "signatureSource": "https://genshin.hoyoverse.com/en/character/mondstadt?char=11&lang=en",
+      "accentMark": "shield"
     },
     "mCorpse": {
       "fighter": "ma",
@@ -3818,11 +4055,14 @@
       "note": "配色指向《斯普拉遁》的饭田；墨色和调音台融成一段小音轨。",
       "mark": "note",
       "pattern": "ripple",
-      "motif": "墨滴连成四拍的推子波形",
+      "motif": "音乐波形和墨滴；不占用 Pearl 的卡片短句",
       "caption": {
-        "en": "Drop ink on the downbeat",
-        "zh": "墨滴落在重拍"
-      }
+        "en": "Off the Hook · Marina",
+        "zh": "触手组合 · 饭田"
+      },
+      "signature": "Off the Hook · Marina",
+      "signatureSource": "https://splatoon.nintendo.com/en/news/a-look-back-at-the-three-biggest-groups/",
+      "accentMark": "drop"
     },
     "gReaper": {
       "fighter": "ma",
@@ -3866,11 +4106,13 @@
       "note": "日文社区资料将配色对应战争恶魔夜。官方 9.0 更新确认变体及技能，未点名致敬来源。",
       "mark": "eye",
       "pattern": "orbits",
-      "motif": "瞳孔里嵌两道同心圆，眼侧一道断线",
+      "motif": "同心瞳和一道斜痕",
       "caption": {
-        "en": "The other gaze",
-        "zh": "眼底的另一道目光"
-      }
+        "en": "War Devil",
+        "zh": "战争恶魔"
+      },
+      "signature": "War Devil",
+      "signatureSource": "https://www.shonenjump.com/j/rensai/_list/chainsaw/index.html"
     },
     "gDigger": {
       "fighter": "ma",
@@ -3890,11 +4132,14 @@
       "note": "配色对应拓芙；石层纹和向外扩散的涟漪暗示震动感知。",
       "mark": "wave",
       "pattern": "ripple",
-      "motif": "层叠岩片向外传递一道脚步波",
+      "motif": "地层里扩散的感知波；卡面短句",
       "caption": {
-        "en": "Hear the floor shift",
-        "zh": "脚下的石头会说话"
-      }
+        "en": "I know who I am.",
+        "zh": "我知道自己是谁。"
+      },
+      "signature": "I know who I am.",
+      "signatureSource": "https://skullgirlsmobile.fandom.com/wiki/Gravedigger",
+      "accentMark": "prism"
     },
     "pWrangler": {
       "fighter": "ma",
@@ -3912,13 +4157,16 @@
         }
       ],
       "note": "玛丽的配色对应路易吉，设备对应吸鬼机；不是《捉鬼敢死队》的角色配色。",
-      "mark": "spiral",
+      "mark": "vacuum",
       "pattern": "orbits",
-      "motif": "一缕幽灵形烟线卷进吸口",
+      "motif": "吸鬼机背包和盘绕吸气流",
       "caption": {
-        "en": "Vacuum after midnight",
-        "zh": "午夜吸尘班"
-      }
+        "en": "Poltergust 3000",
+        "zh": "吸鬼机 3000"
+      },
+      "signature": "Poltergust 3000",
+      "signatureSource": "https://www.nintendo.com/en-gb/Games/Nintendo-GameCube/Luigi-s-Mansion-268236.html",
+      "accentMark": "spiral"
     },
     "fRein": {
       "fighter": "ma",
@@ -3938,11 +4186,14 @@
       "note": "对应芙莉莲，小花与魔导书是对漫长旅途中收集魔法的原创提示。",
       "mark": "book",
       "pattern": "weave",
-      "motif": "合拢的魔导书里夹一枝小花",
+      "motif": "魔法书书脊旁长出花田",
       "caption": {
-        "en": "A spell worth the detour",
-        "zh": "为一条小魔法绕路"
-      }
+        "en": "Field of Flowers",
+        "zh": "变出花田的魔法"
+      },
+      "signature": "Field of Flowers",
+      "signatureSource": "https://frieren-anime.jp/special/magic/index.html",
+      "accentMark": "rose"
     },
     "lRegent": {
       "fighter": "ma",
@@ -4010,11 +4261,13 @@
       "note": "配色对应寻找黑暗者安瑟姆；变体名另指无心者，而非以索拉为配色原型。",
       "mark": "heart",
       "pattern": "rays",
-      "motif": "空心轮廓沉入暗色门廊",
+      "motif": "被四周暗纹吞没的空心",
       "caption": {
-        "en": "Beyond the unlit door",
-        "zh": "走过没有灯的门"
-      }
+        "en": "Every heart returns to the darkness.",
+        "zh": "每颗心终将归于黑暗。"
+      },
+      "signature": "Every heart returns to the darkness.",
+      "signatureSource": "https://skullgirlsmobile.fandom.com/wiki/Heartless"
     },
     "sSeraph": {
       "fighter": "ma",
@@ -4034,11 +4287,14 @@
       "note": "配色对应衫斯；方框与单侧亮眼是原创极简组合。",
       "mark": "eye",
       "pattern": "lattice",
-      "motif": "方形战斗框中只有一侧眼窝亮起",
+      "motif": "一只发光的眼与战斗曲音符",
       "caption": {
-        "en": "One pixel keeps watching",
-        "zh": "有一格像素还醒着"
-      }
+        "en": "MEGALOVANIA",
+        "zh": "MEGALOVANIA"
+      },
+      "signature": "MEGALOVANIA",
+      "signatureSource": "https://www.materiacollective.com/music/undertale-soundtrack/track/AAPFXMJ5L6WE4NMNX35I",
+      "accentMark": "note"
     },
     "mMalice": {
       "fighter": "ma",
@@ -4058,11 +4314,14 @@
       "note": "玛丽配色对应爱丽丝，吸尘器对应柴郡猫；不指认某部特定改编作品。",
       "mark": "card",
       "pattern": "weave",
-      "motif": "纸牌游离成弧，弧顶留一道无主的笑",
+      "motif": "猫爪、纸牌和渐隐的笑弧",
       "caption": {
-        "en": "The grin arrived first",
-        "zh": "笑容比猫先到"
-      }
+        "en": "We’re all mad here.",
+        "zh": "我们这儿全是疯子。"
+      },
+      "signature": "We’re all mad here.",
+      "signatureSource": "https://www.gutenberg.org/files/11/11-h/11-h.htm#chap06",
+      "accentMark": "paw"
     },
     "iHot": {
       "fighter": "va",
@@ -4160,11 +4419,14 @@
       "note": "不知火舞是配色原型，以扇骨及火焰表现，不采用现成的扇面图形。",
       "mark": "flame",
       "pattern": "rays",
-      "motif": "五根放射扇骨托起一簇火苗",
+      "motif": "赢姿的纸伞与火焰",
       "caption": {
-        "en": "Embers in the fan",
-        "zh": "焰藏扇骨"
-      }
+        "en": "Nippon Ichi!",
+        "zh": "日本第一！"
+      },
+      "signature": "Nippon Ichi!",
+      "signatureSource": "https://www.megahobby.jp/products/item/5796/?dmode=pc",
+      "accentMark": "parasol"
     },
     "gShift": {
       "fighter": "va",
@@ -4208,11 +4470,14 @@
       "note": "配色指向宝可梦中心的乔伊小姐；用并排护理球槽而不复刻宝可梦图标。",
       "mark": "heart",
       "pattern": "ripple",
-      "motif": "一颗心下排列六个浅圆托槽",
+      "motif": "治疗站小徽章和吉利蛋的轮廓意象",
       "caption": {
-        "en": "Six beds ready",
-        "zh": "六床就绪"
-      }
+        "en": "Pokémon Center",
+        "zh": "宝可梦中心"
+      },
+      "signature": "Pokémon Center",
+      "signatureSource": "https://www.pokemon.com/us/animation/seasons/9/episode-41-overjoyed",
+      "accentMark": "cross"
     },
     "sGeneral": {
       "fighter": "va",
@@ -4316,34 +4581,32 @@
         "en": "Lovesick",
         "zh": "相思成疾"
       },
-      "status": "inferred",
+      "status": "documented",
       "references": [
+        {
+          "title": "ヴィーラ（配色元ネタ）",
+          "work": "Granblue Fantasy",
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%B4%E3%82%A1%E3%83%AC%E3%83%B3%E3%82%BF%E3%82%A4%E3%83%B3_%E6%81%8B%E7%85%A9%E3%81%84",
+          "kind": "community"
+        },
         {
           "title": "Lovesick: Knight’s Devotion (variant only)",
           "work": "Skullgirls Mobile update 8.12",
           "url": "https://hub.skullgirlsmobile.com/news/updates/game-update-812-patch-notes-cutest-obsession-grim-outlook",
           "kind": "roster"
-        },
-        {
-          "title": "Vira (community interpretation)",
-          "work": "Granblue Fantasy",
-          "url": "https://www.reddit.com/r/SkullGirlsMobile/comments/1xi8qbf/november_2026_patch_update/",
-          "kind": "community"
         }
       ],
-      "note": "官方补丁只确认技能与骑士主题；玩家按姿势、机制和名称推测原型是薇拉，未见官方点名。",
+      "note": "日文玩家 Wiki 将配色归于薇拉；官方补丁仅确认变体与骑士主题，不确认联动。卡面以蔷薇与誓约表现薇拉对卡塔莉娜的执念。",
       "mark": "rose",
       "pattern": "weave",
-      "motif": "一枝玫瑰绕住骑士剑柄",
+      "motif": "骑士佩剑缠绕荆棘蔷薇；原创题签，不是原话",
       "caption": {
-        "en": "A vow in thorns",
-        "zh": "誓言生刺"
+        "en": "For Katalina",
+        "zh": "为了卡塔莉娜"
       },
-      "neutralMark": "heart",
-      "neutralCaption": {
-        "zh": "心跳没有按拍",
-        "en": "A heartbeat off the beat"
-      }
+      "accentMark": "blade",
+      "signature": "For Katalina",
+      "signatureSource": "https://rising.granbluefantasy.jp/en/characters/detail?char=vira"
     },
     "fFang": {
       "fighter": "va",
@@ -4363,11 +4626,14 @@
       "note": "配色关联旗木卡卡西，以单眼与闪电留白暗示其招式，不描摹写轮眼图案。",
       "mark": "eye",
       "pattern": "sparks",
-      "motif": "护额般的斜线只露出一眼，细电弧沿线散开",
+      "motif": "单眼与一束雷光",
       "caption": {
-        "en": "One eye on the storm",
-        "zh": "只眼候雷"
-      }
+        "en": "Lightning Blade",
+        "zh": "雷切"
+      },
+      "signature": "Lightning Blade",
+      "signatureSource": "https://naruto-official.com/en/news/01_1327",
+      "accentMark": "bolt"
     },
     "aTach": {
       "fighter": "va",
@@ -4411,11 +4677,14 @@
       "note": "取自「天使」的配色；分段羽翼和落在伤员位置的光束指向战地救援。",
       "mark": "wing",
       "pattern": "rays",
-      "motif": "三折光羽下落一道细救援光束",
+      "motif": "复活羽翼和光环",
       "caption": {
-        "en": "Wings on call",
-        "zh": "听召展翼"
-      }
+        "en": "Heroes never die!",
+        "zh": "英雄不朽！"
+      },
+      "signature": "Heroes never die!",
+      "signatureSource": "https://overwatch.blizzard.com/en-gb/news/23223599/take-flight-in-mercy-s-recall-challenge/",
+      "accentMark": "halo"
     },
     "wWork": {
       "fighter": "va",
@@ -4433,13 +4702,16 @@
         }
       ],
       "note": "取飞龙的红围巾及其在侧卷轴画面中穿行的动作，而非复制角色剪影。",
-      "mark": "ribbon",
+      "mark": "blade",
       "pattern": "weave",
-      "motif": "飘带绕过两块斜切的高台",
+      "motif": "收束的光刃旁有一截飞巾",
       "caption": {
-        "en": "Scarf above the roofs",
-        "zh": "檐上绯影"
-      }
+        "en": "Cypher",
+        "zh": "Cypher 光刃"
+      },
+      "signature": "Cypher",
+      "signatureSource": "https://static.capcom.com/umvc3/manuals/05k_Strider.pdf#page=1",
+      "accentMark": "ribbon"
     },
     "aGreed": {
       "fighter": "va",
@@ -4481,13 +4753,16 @@
         }
       ],
       "note": "配色原型是 2B；以横向黑色目罩和断续扫描线表现人造人主题。",
-      "mark": "screen",
+      "mark": "mask",
       "pattern": "lattice",
-      "motif": "两条中断扫描线横过单色目罩",
+      "motif": "眼罩轮廓与作战面板；寄叶部队共同口号",
       "caption": {
-        "en": "Signal beneath the visor",
-        "zh": "目罩下的讯号"
-      }
+        "en": "Glory to mankind",
+        "zh": "人类荣光永存"
+      },
+      "signature": "Glory to mankind",
+      "signatureSource": "https://www.square-enix-games.com/en_GB/games/nier-automata",
+      "accentMark": "screen"
     },
     "tChic": {
       "fighter": "va",
@@ -4589,13 +4864,16 @@
         }
       ],
       "note": "社区配色表将雨伞女孩对应海盗梅，将饥饿伞对应她的海豚伙伴。",
-      "mark": "wave",
+      "mark": "dolphin",
       "pattern": "ripple",
-      "motif": "两段跃起的浪脊留出海豚背鳍形负空间",
+      "motif": "海豚跃过波浪；这是突进喊声而非海豚名",
       "caption": {
-        "en": "A fin in the puddle",
-        "zh": "水坑里冒出一片背鳍"
-      }
+        "en": "Totsugeki!",
+        "zh": "突击！"
+      },
+      "signature": "Totsugeki!",
+      "signatureSource": "https://guiltygear.wiki.gg/wiki/May/Gallery",
+      "accentMark": "wave"
     },
     "roseTinted": {
       "fighter": "um",
@@ -4619,13 +4897,16 @@
         }
       ],
       "note": "社区资料将紫伞对应艾咪·罗斯，饥饿伞对应艾咪的大锤；卡片把挥锤落点藏在花瓣断开的地方。",
-      "mark": "rose",
+      "mark": "mallet",
       "pattern": "sparks",
-      "motif": "玫瑰花瓣和锤头落下时的弧形冲击线",
+      "motif": "艾咪的几何玩具锤与玫瑰",
       "caption": {
-        "en": "Petals after the impact",
-        "zh": "花瓣是被锤风吹散的"
-      }
+        "en": "Piko Piko Hammer",
+        "zh": "皮可皮可锤"
+      },
+      "signature": "Piko Piko Hammer",
+      "signatureSource": "https://manuals.sega.com/wp-content/uploads/2022/06/SM_Sonic_Origin_En_220617.pdf#page=7",
+      "accentMark": "rose"
     },
     "candyCrusher": {
       "fighter": "um",
@@ -4777,11 +5058,14 @@
       "note": "社区条目对应怪盗团的摩尔加纳。斜角面具和小爪印是原创谜面，不使用怪盗团团徽。",
       "mark": "mask",
       "pattern": "lattice",
-      "motif": "面具一角嵌着猫爪负形，像一张匿名预告函",
+      "motif": "小面具和故意藏在角落的猫爪",
       "caption": {
-        "en": "The calling card has pawprints",
-        "zh": "预告函上有串爪印"
-      }
+        "en": "I am NOT a cat!",
+        "zh": "我才不是猫！"
+      },
+      "signature": "I am NOT a cat!",
+      "signatureSource": "https://www.cookandbecker.com/en/artwork/2540/morgana-persona-5-atlus.html",
+      "accentMark": "paw"
     },
     "fullSail": {
       "fighter": "um",
@@ -4805,13 +5089,16 @@
         }
       ],
       "note": "配色表对应航海少女莫阿娜，饥饿伞对应随船的公鸡憨憨。用羽毛在潮头点出第二个角色。",
-      "mark": "feather",
+      "mark": "wave",
       "pattern": "ripple",
-      "motif": "小羽毛漂过星位标记与潮线",
+      "motif": "主标用选择莫阿娜的海浪，辅标用随行公鸡的羽毛",
       "caption": {
-        "en": "A feather beyond the reef",
-        "zh": "礁外漂过一根鸡毛"
-      }
+        "en": "The ocean chose me",
+        "zh": "大海选择了我"
+      },
+      "signature": "The ocean chose me",
+      "signatureSource": "https://news.disney.com/moana-quotes",
+      "accentMark": "feather"
     },
     "pKid": {
       "fighter": "um",
@@ -4831,11 +5118,14 @@
       "note": "社区记录紫伞对应读心的阿尼亚，饥饿伞对应能够预见未来的犬伙伴邦德。",
       "mark": "eye",
       "pattern": "orbits",
-      "motif": "小号心电波穿过瞳孔，末端化为犬爪点",
+      "motif": "亮起的眼睛配三点兴奋符号",
       "caption": {
-        "en": "The dog thought of tomorrow",
-        "zh": "狗狗刚想到了明天"
-      }
+        "en": "Waku waku!",
+        "zh": "哇酷哇酷！"
+      },
+      "signature": "Waku waku!",
+      "signatureSource": "https://www.sony.com/en/transcript/CrunchyrollAnimeAwards2024/Full.html",
+      "accentMark": "paw"
     },
     "wishfulEater": {
       "fighter": "um",
@@ -4884,13 +5174,16 @@
         }
       ],
       "note": "两种语言的玩家资料均对应海底城中的小妹妹；彩蛋选用舷窗内发光的双眼，不把这张卡误作 Big Sister。",
-      "mark": "eye",
+      "mark": "drop",
       "pattern": "orbits",
-      "motif": "两点微光从铆钉舷窗里望出",
+      "motif": "采集者能量滴和随行潜水盔",
       "caption": {
-        "en": "Two lights behind the porthole",
-        "zh": "舷窗后亮着一双眼睛"
-      }
+        "en": "Gatherer Little Sister",
+        "zh": "采集者小妹妹"
+      },
+      "signature": "Gatherer Little Sister",
+      "signatureSource": "https://assets.2k.com/1a6ngf98576c/44QfFXIkkvaGAIgYlRSARd/bccf98e53286dfe35bf5baceff9da93d/BIOSHOCK_PS3_MANUAL_ENG.pdf#page=14",
+      "accentMark": "diving"
     },
     "gGremlin": {
       "fighter": "um",
@@ -4898,12 +5191,12 @@
         "en": "Garish Gremlin",
         "zh": "浮夸小鬼"
       },
-      "status": "inferred",
+      "status": "documented",
       "references": [
         {
-          "title": "Cagliostro（玩家比对）",
+          "title": "カリオストロ（配色元ネタ）",
           "work": "Granblue Fantasy",
-          "url": "https://www.reddit.com/r/SkullGirlsMobile/comments/1xi8qbf/november_2026_patch_update/",
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%A2%E3%83%B3%E3%83%96%E3%83%AC%E3%83%A9_%E3%82%AE%E3%83%A9%E3%82%AE%E3%83%A9%E3%82%B0%E3%83%AC%E3%83%A0%E3%83%AA%E3%83%B3",
           "kind": "community"
         },
         {
@@ -4913,19 +5206,17 @@
           "kind": "official"
         }
       ],
-      "note": "更新讨论中有玩家将她和《碧蓝幻想》的炼金术师卡莉奥斯特萝相联系，尤其是陷阱与气泡的玩法。官方说明只确认气泡机制，未确认原型。",
-      "mark": "drop",
+      "note": "日文玩家 Wiki 指向《碧蓝幻想》的卡莉奥斯特萝，并指出橙色泡泡；官方仅证实气泡机制。暗纹采用原创炼金同心圆，不临摹原作符号。",
+      "mark": "orbit",
       "pattern": "ripple",
-      "motif": "逐级膨大的三枚气泡排成回弹弧线",
+      "motif": "炼金同心圆围绕三颗气泡；角色称号",
       "caption": {
-        "en": "Three bubbles, one bad idea",
-        "zh": "第三颗泡泡开始打坏主意"
+        "en": "The Prettiest Alchemist",
+        "zh": "最可爱的炼金术师"
       },
-      "neutralMark": "drop",
-      "neutralCaption": {
-        "zh": "第三颗泡泡开始打坏主意",
-        "en": "The third bubble has plans"
-      }
+      "accentMark": "drop",
+      "signature": "The Prettiest Alchemist",
+      "signatureSource": "https://rising.granbluefantasy.jp/en/characters/detail?char=cagliostro"
     },
     "reigningChamp": {
       "fighter": "um",
@@ -4981,12 +5272,14 @@
       "note": "社区已指出三色配色指向 Neo，伞对应 Hush；官方展示可核对外观，不单凭展示视频当作官方确认原型。",
       "mark": "parasol",
       "pattern": "weave",
-      "motif": "三段错位伞面、三角裂镜与静默留白。",
+      "motif": "新月伞面和折射棱镜；Hush 是伞名",
       "caption": {
-        "zh": "三色伞下，静默换幕",
-        "en": "A silent turn of the canopy"
+        "zh": "Hush · 静默之伞",
+        "en": "Hush"
       },
-      "accentMark": "prism"
+      "accentMark": "prism",
+      "signature": "Hush",
+      "signatureSource": "https://rwby.fandom.com/wiki/Hush"
     },
     "rCopy_": {
       "fighter": "fu",
@@ -5102,11 +5395,14 @@
       "note": "对应艾尔马克；以被聚合的灵魂区别于其他忍者配色。",
       "mark": "orbit",
       "pattern": "orbits",
-      "motif": "数枚灵火汇入一圈面罩轮廓",
+      "motif": "数道灵魂暗纹围绕无名面孔",
       "caption": {
-        "en": "Many sparks, one mask",
-        "zh": "百魂共一面"
-      }
+        "en": "We are many.",
+        "zh": "我们即是万千。"
+      },
+      "signature": "We are many.",
+      "signatureSource": "https://www.mortalkombatwarehouse.com/mkx/dialogue/",
+      "accentMark": "mask"
     },
     "rain": {
       "fighter": "fu",
@@ -5126,11 +5422,14 @@
       "note": "角色配色对应忍者 Rain，歌曲 Purple Rain 是该变体台词层面的另一条线索。",
       "mark": "drop",
       "pattern": "ripple",
-      "motif": "雨点停在三层紫色涟漪的圆心",
+      "motif": "紫色抽象雨线，短签为片名和专辑名",
       "caption": {
-        "en": "Violet weather warning",
-        "zh": "紫雨将至"
-      }
+        "en": "Purple Rain",
+        "zh": "紫雨"
+      },
+      "signature": "Purple Rain",
+      "signatureSource": "https://skullgirlsmobile.fandom.com/wiki/Rain_Shadow",
+      "accentMark": "wave"
     },
     "hBelle": {
       "fighter": "fu",
@@ -5174,11 +5473,14 @@
       "note": "配色对应高卷杏的怪盗身份 Panther；猫形轮廓和鞭弧均为原创笔画。",
       "mark": "mask",
       "pattern": "weave",
-      "motif": "猫耳形负空间搭配一圈长鞭弧线",
+      "motif": "面具与艳色蔷薇",
       "caption": {
-        "en": "Velvet claws after dark",
-        "zh": "夜幕下的绒爪"
-      }
+        "en": "Panther · Carmen",
+        "zh": "Panther · 卡门"
+      },
+      "signature": "Panther · Carmen",
+      "signatureSource": "https://persona5.jp/sp/character/anne.html",
+      "accentMark": "rose"
     },
     "nTerr": {
       "fighter": "fu",
@@ -5198,11 +5500,14 @@
       "note": "不是普通制服的缠流子，而是被操控时的版本；强化生命纤维般的线纹。",
       "mark": "thread",
       "pattern": "weave",
-      "motif": "斜缝线在一截剪刀刃旁突然绷紧",
+      "motif": "白织线与利刃，区别于另一变体的剪刀",
       "caption": {
-        "en": "A stitch pulled too tight",
-        "zh": "被拉紧的那根线"
-      }
+        "en": "Kamui Junketsu",
+        "zh": "神衣·纯洁"
+      },
+      "signature": "Kamui Junketsu",
+      "signatureSource": "https://www.killlakill.com/story/21.html",
+      "accentMark": "blade"
     },
     "feath": {
       "fighter": "fu",
@@ -5222,11 +5527,14 @@
       "note": "配色来自法尔科；飞行轨迹与羽毛呼应其飞行员身份。",
       "mark": "feather",
       "pattern": "rays",
-      "motif": "一根斜羽切过极简的飞行瞄线",
+      "motif": "尾翼上抖出一枚飞羽；法尔科说的反讽",
       "caption": {
-        "en": "Blue wing, sharp turn",
-        "zh": "蓝翼急转"
-      }
+        "en": "Hey, Einstein!",
+        "zh": "嘿，爱因斯坦！"
+      },
+      "signature": "Hey, Einstein!",
+      "signatureSource": "https://starfox.fandom.com/wiki/Falco_Lombardi/Quotes",
+      "accentMark": "wing"
     },
     "fPower": {
       "fighter": "fu",
@@ -5246,11 +5554,14 @@
       "note": "配色对应黛西公主；圆瓣花和冠形留白，不画原作徽章。",
       "mark": "crown",
       "pattern": "rays",
-      "motif": "圆花瓣围住一枚短冠形负空间",
+      "motif": "花朵托起小王冠",
       "caption": {
-        "en": "Petals take the podium",
-        "zh": "雏菊也登上领奖台"
-      }
+        "en": "Hi, I’m Daisy!",
+        "zh": "嗨，我是黛西！"
+      },
+      "signature": "Hi, I’m Daisy!",
+      "signatureSource": "https://www.mariowiki.com/Daisy",
+      "accentMark": "rose"
     },
     "vaporW": {
       "fighter": "fu",
@@ -5294,11 +5605,13 @@
       "note": "配色对应穗香；原卡台词另借《花木兰》的歌曲，不把两条来源混为一谈。",
       "mark": "glove",
       "pattern": "ripple",
-      "motif": "拳套的错位描边反射在一条镜缝两侧",
+      "motif": "双拳互映表示模仿流派",
       "caption": {
-        "en": "A fist in the looking glass",
-        "zh": "镜子里也攥着拳"
-      }
+        "en": "Honoka Fu",
+        "zh": "穗香流"
+      },
+      "signature": "Honoka Fu",
+      "signatureSource": "https://teamninja-studio.com/doa6/us/chara_honoka.html"
     },
     "teto": {
       "fighter": "fu",
@@ -5318,11 +5631,14 @@
       "note": "配色对应重音 Teto；左右螺旋连成声波，不借用原曲歌词。",
       "mark": "spiral",
       "pattern": "ripple",
-      "motif": "两股钻头状发卷画成左右声道",
+      "motif": "成对钻头卷发和面包形弧",
       "caption": {
-        "en": "Twin drills in stereo",
-        "zh": "双钻头，双声道"
-      }
+        "en": "Twin drills & a baguette",
+        "zh": "双钻头与法棍"
+      },
+      "signature": "Twin drills & a baguette",
+      "signatureSource": "https://kasaneteto.jp/about/",
+      "accentMark": "note"
     },
     "puppet": {
       "fighter": "fu",
@@ -5342,12 +5658,14 @@
       "note": "配色对应夏特，招牌技能亦呼应 Chaos Control；断裂钟刻代表时间冻结。",
       "mark": "bolt",
       "pattern": "rays",
-      "motif": "断开的钟刻旁拖出两道速度残光，与 DIO 的停摆表盘区分。",
+      "motif": "瞬移闪电切过停顿时钟",
       "caption": {
-        "en": "A second outrun",
-        "zh": "跑在这一秒前面"
+        "en": "Chaos Control!",
+        "zh": "混沌控制！"
       },
-      "accentMark": "clock"
+      "accentMark": "clock",
+      "signature": "Chaos Control!",
+      "signatureSource": "https://sonic.sega.jp/SonicChannel/character/shadow.html"
     },
     "dDemon": {
       "fighter": "fu",
@@ -5367,11 +5685,14 @@
       "note": "配色对应豪鬼；念珠和气焰代替直接临摹背后的文字。",
       "mark": "flame",
       "pattern": "orbits",
-      "motif": "一串无字念珠围住一簇无色火焰",
+      "motif": "拳痕旁浮现斗气",
       "caption": {
-        "en": "Count the beads, not blows",
-        "zh": "数念珠，不数拳"
-      }
+        "en": "Raging Demon",
+        "zh": "瞬狱杀"
+      },
+      "signature": "Raging Demon",
+      "signatureSource": "https://blog.playstation.com/2024/04/29/akuma-rages-into-street-fighter-6-on-may-22/",
+      "accentMark": "glove"
     },
     "aComp": {
       "fighter": "fu",
@@ -5391,11 +5712,13 @@
       "note": "配色对应《蔚蓝》中的另一面 Badeline，而非主角 Madeline 的普通配色。",
       "mark": "prism",
       "pattern": "rays",
-      "motif": "破镜碎片沿山脊留下数道冲刺残影",
+      "motif": "镜面折出另一重身影",
       "caption": {
-        "en": "Race the mirror uphill",
-        "zh": "与镜中的自己登顶"
-      }
+        "en": "Part of You",
+        "zh": "另一个你"
+      },
+      "signature": "Part of You",
+      "signatureSource": "https://celestegame.fandom.com/wiki/Badeline"
     },
     "trueself": {
       "fighter": "fu",
@@ -5415,11 +5738,14 @@
       "note": "社区对应里中千枝；日文资料以金瞳进一步解释为影千枝，非官方亲自点名。",
       "mark": "screen",
       "pattern": "lattice",
-      "motif": "一道踢腿弧线撕开电视扫描线",
+      "motif": "深夜电视里露出反光的瞳",
       "caption": {
-        "en": "Kick through the static",
-        "zh": "一脚踢穿雪花屏"
-      }
+        "en": "I am a shadow…",
+        "zh": "我即是影……"
+      },
+      "signature": "I am a shadow…",
+      "signatureSource": "https://game-scripts-wiki.blogspot.com/2018/07/persona-4-transcript.html",
+      "accentMark": "eye"
     },
     "tMett": {
       "fighter": "pw",
@@ -5517,11 +5843,14 @@
       "note": "本体角色资料将手游专属配色列为比利木偶；颊侧漩涡和三轮车轮是识别线索。",
       "mark": "spiral",
       "pattern": "orbits",
-      "motif": "一对偏心脸颊旋纹和第三枚小车轮",
+      "motif": "双颊螺纹与木偶脸；木偶传达 Jigsaw 的话",
       "caption": {
-        "en": "Three wheels down the hall",
-        "zh": "三只轮子滚过走廊"
-      }
+        "en": "I want to play a game.",
+        "zh": "我想玩个游戏。"
+      },
+      "signature": "I want to play a game.",
+      "signatureSource": "https://www.youtube.com/watch?v=28mphVwKoRA",
+      "accentMark": "mask"
     },
     "bDrive": {
       "fighter": "pw",
@@ -5571,11 +5900,13 @@
       "note": "配色为原创，社区图鉴只将卡面短句对应到绿巨人；别把颜色当成浩克造型。",
       "mark": "glove",
       "pattern": "ripple",
-      "motif": "小拳印震裂了原本整齐的格线",
+      "motif": "放大拳形；此处采用变体台词，配色仍为原创",
       "caption": {
-        "en": "Pastel with a short fuse",
-        "zh": "粉彩色也会发火"
-      }
+        "en": "You won’t like me when I’m angry.",
+        "zh": "你不会喜欢我生气的样子。"
+      },
+      "signature": "You won’t like me when I’m angry.",
+      "signatureSource": "https://skullgirlsmobile.fandom.com/wiki/Rage_Appropriate"
     },
     "tRant": {
       "fighter": "pw",
@@ -5625,11 +5956,13 @@
       "note": "社区配色表列为原创；手游资料将短句对应到《真人快打》的终结环节，并非某位角色的配色。",
       "mark": "gear",
       "pattern": "rays",
-      "motif": "一道血条尾格和锯齿轮影",
+      "motif": "齿轮骤停；采用变体游戏内改写",
       "caption": {
-        "en": "The last notch hums",
-        "zh": "最后一格还在嗡鸣"
-      }
+        "en": "FINISH HER!",
+        "zh": "终结她！"
+      },
+      "signature": "FINISH HER!",
+      "signatureSource": "https://skullgirlsmobile.fandom.com/wiki/Buzzkill"
     },
     "bCold": {
       "fighter": "pw",
@@ -5709,11 +6042,13 @@
       "note": "社区配色表对应船身；手游图鉴也把变体名称对应到这部太空西部剧。",
       "mark": "comet",
       "pattern": "rays",
-      "motif": "尾部发光的船影和三段尾迹",
+      "motif": "飞船尾迹；使用飞船名而非主题曲",
       "caption": {
-        "en": "One light past the rim",
-        "zh": "边境外，还有一盏灯"
-      }
+        "en": "Serenity",
+        "zh": "宁静号"
+      },
+      "signature": "Serenity",
+      "signatureSource": "https://skullgirlsmobile.fandom.com/wiki/Firefly"
     },
     "rNerv": {
       "fighter": "pw",
@@ -5733,11 +6068,13 @@
       "note": "社区配色表特别注明新剧场版设计；用轮廓单角与发光装甲缝表现，不移植组织徽记。",
       "mark": "bolt",
       "pattern": "rays",
-      "motif": "一根机甲额角切开两条装甲光缝",
+      "motif": "独角和斜切荧光",
       "caption": {
-        "en": "One horn breaks the skyline",
-        "zh": "一道机角刺破天际线"
-      }
+        "en": "EVA-01",
+        "zh": "EVA 初号机"
+      },
+      "signature": "EVA-01",
+      "signatureSource": "https://tamashiiweb.com/item/?wo=Evangelion+&wovn=en"
     },
     "wCrawler": {
       "fighter": "pw",
@@ -5757,11 +6094,13 @@
       "note": "基础色取自蜘蛛侠，特定动作会变为黑白共生体配色；把其中一股网丝做成分叉的暗线。",
       "mark": "thread",
       "pattern": "weave",
-      "motif": "蛛网的一股线渐变为共生体黑丝",
+      "motif": "蛛网；卡面采用缩短的游戏内致敬",
       "caption": {
-        "en": "One strand pulls back",
-        "zh": "有一根蛛丝往回拽"
-      }
+        "en": "With great suffering…",
+        "zh": "痛苦越大，责任越大。"
+      },
+      "signature": "With great suffering…",
+      "signatureSource": "https://skullgirlsmobile.fandom.com/wiki/Web_Crawler"
     },
     "fTrap": {
       "fighter": "pw",
@@ -5781,11 +6120,14 @@
       "note": "社区配色对照指向食肉植物 Audrey II；用叶脉和啮合花萼表示，不绘制角色本体。",
       "mark": "leaf",
       "pattern": "weave",
-      "motif": "两片带齿花萼围出张口轮廓",
+      "motif": "食人植物的唇叶与锯齿",
       "caption": {
-        "en": "The greenhouse wants seconds",
-        "zh": "温室还想再来一份"
-      }
+        "en": "Feed me, Seymour!",
+        "zh": "西摩，喂我！"
+      },
+      "signature": "Feed me, Seymour!",
+      "signatureSource": "https://www.neptunetheatre.com/artists/little-shop-of-horrors",
+      "accentMark": "claw"
     },
     "nMance": {
       "fighter": "pw",
@@ -5817,34 +6159,31 @@
         "en": "Ripcord",
         "zh": "紧急脱险"
       },
-      "status": "inferred",
+      "status": "documented",
       "references": [
         {
-          "title": "电次（Denji）",
+          "title": "デンジ（配色とレイジ時の変化）",
           "work": "Chainsaw Man",
-          "url": "https://merkmal-for-someone.hatenablog.com/entry/2026/12/05/220000",
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%9A%E3%82%A4%E3%83%B3%E3%83%9B%E3%82%A4%E3%83%BC%E3%83%AB_%E3%83%AA%E3%83%83%E3%83%97%E3%82%B3%E3%83%BC%E3%83%89",
           "kind": "community"
         },
         {
-          "title": "9.0 更新（变体身份与机制）",
+          "title": "9.0 更新：变体与机制",
           "work": "Skullgirls Mobile",
-          "url": "https://hub.skullgirlsmobile.com/pt/news/updates/game-update-90-patch-notes-blood-war-total-meltdown",
+          "url": "https://hub.skullgirlsmobile.com/news/updates/game-update-90-patch-notes-blood-war-total-meltdown",
           "kind": "roster"
         }
       ],
-      "note": "日文玩家考据与讨论都将配色和台词联想到电次。官方公告只证实变体上线与机制，不视为指名确认。",
-      "mark": "thread",
+      "note": "日文玩家 Wiki 将配色与暴怒时变色的头发／面罩归于电次及其变身。官方更新仅确认变体与机制；图标只取机械链轮和启动绳意象。",
+      "mark": "gear",
       "pattern": "weave",
-      "motif": "胸前短拉绳与一列抽象链齿",
+      "motif": "抽象链轮叠加胸前启动绳",
       "caption": {
-        "en": "A heartbeat on a pull cord",
-        "zh": "把心跳系在启动绳上"
+        "en": "Pull to Transform",
+        "zh": "拉绳变身"
       },
-      "neutralMark": "generic",
-      "neutralCaption": {
-        "zh": "纹章自成一格",
-        "en": "A signature of its own"
-      }
+      "accentMark": "thread",
+      "signature": "Pull to Transform"
     },
     "mMen": {
       "fighter": "pw",
@@ -5864,11 +6203,14 @@
       "note": "本体资料记录造型对应骷髅小子，手游额外用漂浮光点表现妖精 Tael。",
       "mark": "mask",
       "pattern": "orbits",
-      "motif": "尖角面具旁悬着孤单的妖精光点",
+      "motif": "抽象面具后方是将落的月亮",
       "caption": {
-        "en": "The little light knows the way",
-        "zh": "那点微光认得路"
-      }
+        "en": "Three days until moonfall",
+        "zh": "距月落还有三天"
+      },
+      "signature": "Three days until moonfall",
+      "signatureSource": "https://www.nintendo.com/jp/titles/20010000022747.html",
+      "accentMark": "moon"
     },
     "fEnds": {
       "fighter": "fi",
@@ -5946,13 +6288,16 @@
         }
       ],
       "note": "社区图鉴指认维尔玛；用一个歪斜镜框和第二枚未对齐的镜片指向她的眼镜。",
-      "mark": "eye",
+      "mark": "glasses",
       "pattern": "lattice",
-      "motif": "misplaced square glasses lens",
+      "motif": "维尔玛的方框眼镜",
       "caption": {
-        "en": "One lens short",
-        "zh": "少一片镜片"
-      }
+        "en": "Jinkies!",
+        "zh": "Jinkies!"
+      },
+      "signature": "Jinkies!",
+      "signatureSource": "https://www.youtube.com/watch?v=CvfmXqYKwnY",
+      "accentMark": "eye"
     },
     "rStar": {
       "fighter": "fi",
@@ -5970,13 +6315,16 @@
         }
       ],
       "note": "社区图鉴指认为史蒂文；把宝石盾画成由中心小点向外扩散的玫瑰色圆盾。",
-      "mark": "gem",
+      "mark": "shield",
       "pattern": "ripple",
-      "motif": "faceted rose shield with concentric rims",
+      "motif": "蔷薇嵌入圆盾，侧边留石英光泽",
       "caption": {
-        "en": "Shield for two",
-        "zh": "盾后还有你"
-      }
+        "en": "Rose Quartz Shield",
+        "zh": "玫瑰石英之盾"
+      },
+      "signature": "Rose Quartz Shield",
+      "signatureSource": "https://www.youtube.com/watch?v=9yZ6zkBJsd0",
+      "accentMark": "rose"
     },
     "bMFrosty": {
       "fighter": "fi",
@@ -6054,13 +6402,16 @@
         }
       ],
       "note": "社区图鉴把配色对应断头台阿乌拉，技能名也呼应服从天平；一条倾斜横梁分开两枚秤盘。",
-      "mark": "blade",
+      "mark": "scales",
       "pattern": "lattice",
-      "motif": "inclined balance with a blade-like pointer",
+      "motif": "两盘天平和灵魂宝石；不把芙莉莲的命令错记成阿乌拉台词",
       "caption": {
-        "en": "One pan sinks",
-        "zh": "一端沉下"
-      }
+        "en": "Scales of Obedience",
+        "zh": "服从天平"
+      },
+      "signature": "Scales of Obedience",
+      "signatureSource": "https://frieren-anime.jp/character/chara_group2/2-2/",
+      "accentMark": "gem"
     },
     "iThreat": {
       "fighter": "fi",
@@ -6080,11 +6431,14 @@
       "note": "社区图鉴记录初音未来配色；用两条对称的声波拖尾暗示标志性双马尾。",
       "mark": "note",
       "pattern": "ripple",
-      "motif": "two descending twin-tail waveforms",
+      "motif": "双马尾形飘带和合成音符",
       "caption": {
-        "en": "Two tails on air",
-        "zh": "双尾开麦"
-      }
+        "en": "CV01 · Hatsune Miku",
+        "zh": "CV01 · 初音未来"
+      },
+      "signature": "CV01 · Hatsune Miku",
+      "signatureSource": "https://ec.crypton.co.jp/pages/prod/virtualsinger/cv01",
+      "accentMark": "ribbon"
     },
     "cScout": {
       "fighter": "fi",
@@ -6104,11 +6458,13 @@
       "note": "社区图鉴将菲利娅对应菲奥娜；兔耳帽是主视觉，不因外传片名就把萨姆森认定为 Cake。",
       "mark": "hat",
       "pattern": "lattice",
-      "motif": "two long ears folded over a travel map",
+      "motif": "凸出帽沿的长耳造型",
       "caption": {
-        "en": "Hood up, trail on",
-        "zh": "兔耳出发"
-      }
+        "en": "Bunny-Eared Hat",
+        "zh": "兔耳帽"
+      },
+      "signature": "Bunny-Eared Hat",
+      "signatureSource": "https://adventuretime.fandom.com/wiki/Fionna/Outfits"
     },
     "pWeave": {
       "fighter": "fi",
@@ -6188,11 +6544,14 @@
       "note": "社区配色清单具体指向米莉娅的 Xrd 造型；金发卷成一枚正要张开的刀环。",
       "mark": "blade",
       "pattern": "orbits",
-      "motif": "loop of hair tapering to an edge",
+      "motif": "高速旋转的金发之环",
       "caption": {
-        "en": "Gold at the edge",
-        "zh": "金发成刃"
-      }
+        "en": "Tandem Top",
+        "zh": "Tandem Top"
+      },
+      "signature": "Tandem Top",
+      "signatureSource": "https://guiltygear.wiki.gg/wiki/Millia_Rage/Commands",
+      "accentMark": "orbit"
     },
     "mCurl": {
       "fighter": "fi",
@@ -6242,11 +6601,14 @@
       "note": "社区配色清单记录为桑塔；WayForward 将甩发和舞蹈列为她的特点。用一道卷曲发鞭画出节拍。",
       "mark": "spiral",
       "pattern": "ripple",
-      "motif": "whipping ponytail with a dotted dance beat",
+      "motif": "回旋舞步和飞扬丝带",
       "caption": {
-        "en": "Beat of the braid",
-        "zh": "发梢踩拍"
-      }
+        "en": "Ret-2-Go!",
+        "zh": "Ret-2-Go!"
+      },
+      "signature": "Ret-2-Go!",
+      "signatureSource": "https://wayforward.com/news/shantae-advance-costume-concept-art-gallery/",
+      "accentMark": "ribbon"
     },
     "sForce": {
       "fighter": "fi",
@@ -6266,11 +6628,14 @@
       "note": "社区图鉴将其对应绿谷出久，亦记录大招时的绿色电流特效；用指节间的碎电弧表现蓄力。",
       "mark": "bolt",
       "pattern": "sparks",
-      "motif": "knuckle-shaped gap splitting a green current",
+      "motif": "护手边缘迸发闪电",
       "caption": {
-        "en": "Charge the knuckles",
-        "zh": "拳间蓄电"
-      }
+        "en": "One For All",
+        "zh": "One For All"
+      },
+      "signature": "One For All",
+      "signatureSource": "https://www.crunchyroll.com/watch/GN7UNJJEQ/one-for-all",
+      "accentMark": "glove"
     },
     "cCutter": {
       "fighter": "fi",
@@ -6288,13 +6653,16 @@
         }
       ],
       "note": "社区配色清单指认缠流子；只画一片半剪刃与一小段红线，避免复刻角色画像。",
-      "mark": "blade",
+      "mark": "shears",
       "pattern": "weave",
-      "motif": "single half-shear dividing a red thread",
+      "motif": "半片剪刃与裁缝线",
       "caption": {
-        "en": "Half a pair",
-        "zh": "半把剪"
-      }
+        "en": "Scissor Blade",
+        "zh": "片太剪刀"
+      },
+      "signature": "Scissor Blade",
+      "signatureSource": "https://www.killlakill.com/character/",
+      "accentMark": "thread"
     },
     "bStreak": {
       "fighter": "fi",
@@ -6320,11 +6688,14 @@
       "note": "社区图鉴列出索尼克及其金色超级形态；空心圆环配一条斜向速度线，区别于暗影木偶的时空停顿。",
       "mark": "orbit",
       "pattern": "rays",
-      "motif": "open ring crossed by a blue speed trail",
+      "motif": "卷成球的加速波；采用变体的招牌技能名",
       "caption": {
-        "en": "One ring ahead",
-        "zh": "领先一环"
-      }
+        "en": "Gotta go fast!",
+        "zh": "得再快点！"
+      },
+      "signature": "Gotta go fast!",
+      "signatureSource": "https://forum.skullgirlsmobile.com/threads/official-5-4-1-update-notes-parallel-realms-and-the-backstage-pass.20179/",
+      "accentMark": "spiral"
     },
     "cStones": {
       "fighter": "be",
@@ -6344,11 +6715,13 @@
       "note": "The name reverses the wrestler's ring name; the palette itself is original.",
       "mark": "prism",
       "pattern": "lattice",
-      "motif": "A cracked pane with one splinter hanging free",
+      "motif": "碎石与摔角梗；只指向名字不指向配色",
       "caption": {
-        "en": "Glass before the bell",
-        "zh": "铃前碎玻璃"
-      }
+        "en": "Austin 3:16",
+        "zh": "奥斯汀 3:16"
+      },
+      "signature": "Austin 3:16",
+      "signatureSource": "https://www.wwe.com/videos/playlists/austin-316-appreciation-playlist"
     },
     "uDog": {
       "fighter": "be",
@@ -6390,13 +6763,16 @@
         }
       ],
       "note": "The palette and Number One nickname point to the first officer.",
-      "mark": "star",
+      "mark": "chair",
       "pattern": "orbits",
-      "motif": "A slanted chair back against a stippled starfield",
+      "motif": "微斜的椅背与舰桥星点",
       "caption": {
-        "en": "One seat on the bridge",
-        "zh": "舰桥留一席"
-      }
+        "en": "The Riker Maneuver",
+        "zh": "莱克式跨椅"
+      },
+      "signature": "The Riker Maneuver",
+      "signatureSource": "https://www.startrek.com/news/frakes-answers-fans-questions-part-1",
+      "accentMark": "star"
     },
     "wresX": {
       "fighter": "be",
@@ -6416,11 +6792,13 @@
       "note": "The colors match Wolverine. The name also plays on Weapon X.",
       "mark": "claw",
       "pattern": "rays",
-      "motif": "Three parallel incisions opening into a small fan",
+      "motif": "三道弹出的爪线",
       "caption": {
-        "en": "Canvas needs stitches",
-        "zh": "擂台又裂了"
-      }
+        "en": "SNIKT!",
+        "zh": "SNIKT!"
+      },
+      "signature": "SNIKT!",
+      "signatureSource": "https://www.marvel.com/characters/wolverine-james-howlett"
     },
     "fFav": {
       "fighter": "be",
@@ -6462,13 +6840,16 @@
         }
       ],
       "note": "Community sources identify Alex, the red-bandana wrestler.",
-      "mark": "ribbon",
+      "mark": "glove",
       "pattern": "rays",
-      "motif": "Two long headband tails over a rising meter",
+      "motif": "手套与环弧组成竞技摔投",
       "caption": {
-        "en": "Tie it tight",
-        "zh": "头巾再紧些"
-      }
+        "en": "Hyper Bomb",
+        "zh": "超级爆弹摔"
+      },
+      "signature": "Hyper Bomb",
+      "signatureSource": "https://streetfighter.fandom.com/wiki/Hyper_Bomb",
+      "accentMark": "ribbon"
     },
     "cGuy": {
       "fighter": "be",
@@ -6488,11 +6869,13 @@
       "note": "Refers to the pilot, not to the similarly named internet dog meme.",
       "mark": "wing",
       "pattern": "weave",
-      "motif": "A pair of level wings with contrails crossing behind",
+      "motif": "并行的两道翼线；电影里说话的是 Iceman",
       "caption": {
-        "en": "Ice on the horizon",
-        "zh": "地平线结霜"
-      }
+        "en": "You can be my wingman anytime.",
+        "zh": "你随时都能当我的僚机。"
+      },
+      "signature": "You can be my wingman anytime.",
+      "signatureSource": "https://assets.scriptslug.com/live/pdf/scripts/top-gun-1986.pdf#page=113"
     },
     "wWarr": {
       "fighter": "be",
@@ -6560,11 +6943,14 @@
       "note": "Japanese community trivia identifies James; the fog and repressed memories reinforce that reading.",
       "mark": "thread",
       "pattern": "ripple",
-      "motif": "A half-open letter disappearing into fog bands",
+      "motif": "一封被折叠的旧信",
       "caption": {
-        "en": "The fog kept your letter",
-        "zh": "雾里有来信"
-      }
+        "en": "Mary’s Letter",
+        "zh": "玛丽的来信"
+      },
+      "signature": "Mary’s Letter",
+      "signatureSource": "https://www.konami.com/games/silenthill/2r/us/en/",
+      "accentMark": "card"
     },
     "pBall": {
       "fighter": "be",
@@ -6584,11 +6970,14 @@
       "note": "The palette points to the Namekian mentor, not a pickleball player.",
       "mark": "spiral",
       "pattern": "orbits",
-      "motif": "Twin diagonal energy lines coiling to one point",
+      "motif": "一道缠住核心光束的螺旋",
       "caption": {
-        "en": "A lesson in dodging",
-        "zh": "这一课要躲"
-      }
+        "en": "Special Beam Cannon",
+        "zh": "魔贯光杀炮"
+      },
+      "signature": "Special Beam Cannon",
+      "signatureSource": "https://en.dragon-ball-official.com/news/01_1179.html",
+      "accentMark": "bolt"
     },
     "fFight": {
       "fighter": "be",
@@ -6606,13 +6995,16 @@
         }
       ],
       "note": "The shield-bearing hero is the palette reference; use flight arcs, not a replica shield insignia.",
-      "mark": "orbit",
+      "mark": "shield",
       "pattern": "orbits",
-      "motif": "A plain disc skips past two broken return arcs",
+      "motif": "原创圆盾和星刻，不画原标志",
       "caption": {
-        "en": "Always on the rebound",
-        "zh": "盾总会回来"
-      }
+        "en": "I can do this all day.",
+        "zh": "我可以这样打上一整天。"
+      },
+      "signature": "I can do this all day.",
+      "signatureSource": "https://www.youtube.com/watch?v=sfsMq3DWZHg",
+      "accentMark": "star"
     },
     "dBrawl": {
       "fighter": "be",
@@ -6632,11 +7024,14 @@
       "note": "Yamcha's palette is reinforced here with a wolf-fang motion rather than a Dragon Ball logo.",
       "mark": "paw",
       "pattern": "rays",
-      "motif": "Four knuckle points become a leaping wolf trail",
+      "motif": "狼爪与迅速收束的拳",
       "caption": {
-        "en": "Fangs meet canvas",
-        "zh": "狼牙落擂"
-      }
+        "en": "Wolf Fang Fist",
+        "zh": "狼牙风风拳"
+      },
+      "signature": "Wolf Fang Fist",
+      "signatureSource": "https://en.dragon-ball-official.com/news/01_302.html",
+      "accentMark": "glove"
     },
     "bKing": {
       "fighter": "be",
@@ -6654,13 +7049,16 @@
         }
       ],
       "note": "Ganondorf is the palette. The falling moon in this variant's effects is a separate Majora's Mask nod.",
-      "mark": "moon",
+      "mark": "prism",
       "pattern": "orbits",
-      "motif": "A low moon about to touch a crenellated horizon",
+      "motif": "抽象三棱镜与落月副标，不照描三角神力图",
       "caption": {
-        "en": "The moon comes ringside",
-        "zh": "月亮也来观擂"
-      }
+        "en": "Triforce of Power",
+        "zh": "力量三角神力"
+      },
+      "signature": "Triforce of Power",
+      "signatureSource": "https://www.nintendo.com/jp/character/zelda/triforce/index.html",
+      "accentMark": "moon"
     },
     "bYaga": {
       "fighter": "be",
@@ -6686,11 +7084,14 @@
       "note": "Japanese community trivia identifies the film character; the official reveal alludes to the Boogeyman line.",
       "mark": "paw",
       "pattern": "orbits",
-      "motif": "A dog's paw stamped into the edge of a hotel coin",
+      "motif": "以一枚犬爪与酒店圆章表现角色",
       "caption": {
-        "en": "One coin. One friend.",
-        "zh": "一枚币，一位故友"
-      }
+        "en": "Yeah, I’m thinking I’m back.",
+        "zh": "没错，我想我回来了。"
+      },
+      "signature": "Yeah, I’m thinking I’m back.",
+      "signatureSource": "https://www.youtube.com/watch?v=FMxbzIThWNA",
+      "accentMark": "orbit"
     },
     "sBite": {
       "fighter": "be",
@@ -6708,13 +7109,16 @@
         }
       ],
       "note": "Palette is Naked Snake; the source distinguishes another Snake as the caption speaker.",
-      "mark": "eye",
+      "mark": "card",
       "pattern": "weave",
-      "motif": "One narrow eye beneath a sweeping band of jungle shade",
+      "motif": "把纸箱折片与藏身者的目光叠在一起",
       "caption": {
-        "en": "The leaves stayed still",
-        "zh": "连树叶都没动"
-      }
+        "en": "Cardboard Box",
+        "zh": "瓦楞纸箱"
+      },
+      "signature": "Cardboard Box",
+      "signatureSource": "https://metalgear.konami.net/manual/mc1/mgs3/pc/en/page22.html",
+      "accentMark": "eye"
     },
     "oGre": {
       "fighter": "be",
@@ -6734,11 +7138,14 @@
       "note": "The green ogre and onion metaphor inform the nested bulb outline.",
       "mark": "drop",
       "pattern": "ripple",
-      "motif": "An onion sliced into four uneven nested rings",
+      "motif": "逐层展开的洋葱层纹",
       "caption": {
-        "en": "Peel past the pinfall",
-        "zh": "压制后再剥一层"
-      }
+        "en": "Ogres are like onions.",
+        "zh": "怪物就像洋葱。"
+      },
+      "signature": "Ogres are like onions.",
+      "signatureSource": "https://www.lego.com/cdn/product-assets/product.bi.core.pdf/6651559.pdf#page=6",
+      "accentMark": "orbit"
     },
     "dMight": {
       "fighter": "be",
@@ -6756,13 +7163,16 @@
         }
       ],
       "note": "The palette evokes Batman; the original fighter caption is sourced to the 1989 film.",
-      "mark": "tower",
+      "mark": "wing",
       "pattern": "rays",
-      "motif": "A rooftop spotlight over two stepped towers, without a bat emblem",
+      "motif": "夜翼与城市剪影，不画原标志",
       "caption": {
-        "en": "Rooftops keep watch",
-        "zh": "屋顶还醒着"
-      }
+        "en": "I’m Batman.",
+        "zh": "我是蝙蝠侠。"
+      },
+      "signature": "I’m Batman.",
+      "signatureSource": "https://www.youtube.com/watch?v=DDcWeaI2aCo",
+      "accentMark": "tower"
     },
     "uStudy": {
       "fighter": "ce",
@@ -6782,11 +7192,14 @@
       "note": "Default Cerebella palette; the living hat is the game character's own signature.",
       "mark": "hat",
       "pattern": "rays",
-      "motif": "A tilted stage hat above the oval of a circus spotlight",
+      "motif": "双臂从活体帽两侧伸出",
       "caption": {
-        "en": "The understudy takes centre",
-        "zh": "替角登台"
-      }
+        "en": "Vice-Versa",
+        "zh": "活体帽 Vice-Versa"
+      },
+      "signature": "Vice-Versa",
+      "signatureSource": "https://skullgirls.com/guides/Skullgirls_CharacterGuide_EN_ARCADE.pdf#page=3",
+      "accentMark": "glove"
     },
     "hStrong": {
       "fighter": "ce",
@@ -6854,11 +7267,14 @@
       "note": "The large wrestler Hugo supplies the palette; the circus-themed variant name is not a separate character attribution.",
       "mark": "glove",
       "pattern": "lattice",
-      "motif": "A broad wrestling palm framed by two ring ropes",
+      "motif": "大手套和环旋擒抱",
       "caption": {
-        "en": "The ropes sag first",
-        "zh": "擂绳先弯"
-      }
+        "en": "Gigas Breaker",
+        "zh": "Gigas Breaker"
+      },
+      "signature": "Gigas Breaker",
+      "signatureSource": "https://game.capcom.com/manual/sfxtk/zh-Hans/page-42.html",
+      "accentMark": "spiral"
     },
     "goliath": {
       "fighter": "ce",
@@ -6878,11 +7294,14 @@
       "note": "Goliath's daylight stone sleep is evoked by the fractured wing.",
       "mark": "wing",
       "pattern": "lattice",
-      "motif": "A folded stone wing splitting along one sunrise crack",
+      "motif": "石翼和夜间月相；动画开场旁白",
       "caption": {
-        "en": "Stone until sundown",
-        "zh": "日落方醒"
-      }
+        "en": "Stone by day, warriors by night",
+        "zh": "白昼化石，夜为战士"
+      },
+      "signature": "Stone by day, warriors by night",
+      "signatureSource": "https://shows.disney.com/gargoyles",
+      "accentMark": "moon"
     },
     "gMatt": {
       "fighter": "ce",
@@ -6926,11 +7345,14 @@
       "note": "Two characters share this palette: a one-eyed monster and his spotted partner.",
       "mark": "eye",
       "pattern": "lattice",
-      "motif": "A single green eye in a doorframe flecked with uneven spots",
+      "motif": "麦克的单眼和苏利文的爪；称呼来自阿布",
       "caption": {
-        "en": "Next door: one scare",
-        "zh": "隔壁一声惊叫"
-      }
+        "en": "Kitty!",
+        "zh": "大猫咪！"
+      },
+      "signature": "Kitty!",
+      "signatureSource": "https://movies.disney.com/monsters-inc",
+      "accentMark": "paw"
     },
     "hQuin": {
       "fighter": "ce",
@@ -6950,11 +7372,14 @@
       "note": "The classic jester colors evoke Harley Quinn; the card uses abstract suit geometry.",
       "mark": "card",
       "pattern": "lattice",
-      "motif": "Three off-kilter rhombi spill out of a blank playing card",
+      "motif": "抽象方片扑克牌配小丑帽",
       "caption": {
-        "en": "The deck laughs last",
-        "zh": "牌堆笑到最后"
-      }
+        "en": "Clown Princess of Crime",
+        "zh": "犯罪小丑公主"
+      },
+      "signature": "Clown Princess of Crime",
+      "signatureSource": "https://www.dc.com/characters/harley-quinn",
+      "accentMark": "hat"
     },
     "aForce": {
       "fighter": "ce",
@@ -7076,11 +7501,14 @@
       "note": "Twintelle fights with her hair; the twin coils carry that distinction into the card.",
       "mark": "spiral",
       "pattern": "weave",
-      "motif": "Mirrored hair-coils wind outward into two boxing loops",
+      "motif": "螺旋发束进入银幕边框",
       "caption": {
-        "en": "A curl with reach",
-        "zh": "发梢够得着"
-      }
+        "en": "The Silver Screen Queen",
+        "zh": "银幕女王"
+      },
+      "signature": "The Silver Screen Queen",
+      "signatureSource": "https://www.nintendo.com/en-gb/games/oms/ARMS/fighters/07/",
+      "accentMark": "screen"
     },
     "sSpang": {
       "fighter": "ce",
@@ -7130,11 +7558,14 @@
       "note": "The pilot and mech vocabulary inspires the mark without reproducing D.Va's bunny emblem.",
       "mark": "screen",
       "pattern": "lattice",
-      "motif": "Two earlike aerials rise from a simplified cockpit window",
+      "motif": "机甲屏幕弹出抽象过载闪电",
       "caption": {
-        "en": "Queue from the cockpit",
-        "zh": "驾驶舱里开排"
-      }
+        "en": "Nerf this!",
+        "zh": "这太 IMBA 了！"
+      },
+      "signature": "Nerf this!",
+      "signatureSource": "https://overwatch.fandom.com/wiki/D.Va/Quotes",
+      "accentMark": "bolt"
     },
     "cCyclone": {
       "fighter": "ce",
@@ -7160,11 +7591,14 @@
       "note": "The palette follows his Street Fighter 6 look; the original game card's quotation instead comes from Wreck-It Ralph.",
       "mark": "spiral",
       "pattern": "orbits",
-      "motif": "A single spiral rolls through three wrestling-ring ropes",
+      "motif": "旋转摔投化成一圈厚线螺旋",
       "caption": {
-        "en": "The ring spins too",
-        "zh": "擂台也在转"
-      }
+        "en": "Spinning Piledriver",
+        "zh": "螺旋打桩摔"
+      },
+      "signature": "Spinning Piledriver",
+      "signatureSource": "https://static.capcom.com/streetfighter/manuals/SFIV_TM_SE_02252009_SML.pdf#page=12",
+      "accentMark": "glove"
     },
     "hHanded": {
       "fighter": "ce",
@@ -7182,13 +7616,16 @@
         }
       ],
       "note": "The Heavy supplies the palette; the sandwich and glove are a gentler class-specific nod.",
-      "mark": "glove",
+      "mark": "sandwich",
       "pattern": "rays",
-      "motif": "An enormous fingerless glove balances a triangular sandwich",
+      "motif": "三角三明治和一只厚手套",
       "caption": {
-        "en": "Lunch carries weight",
-        "zh": "午餐有分量"
-      }
+        "en": "Sandvich",
+        "zh": "Sandvich 三明治"
+      },
+      "signature": "Sandvich",
+      "signatureSource": "https://www.teamfortress.com/heavy/sandvich.htm",
+      "accentMark": "glove"
     },
     "hReign": {
       "fighter": "pa",
@@ -7256,11 +7693,13 @@
       "note": "配色参照达芙妮；丝巾是辨认原型的线索。",
       "mark": "ribbon",
       "pattern": "weave",
-      "motif": "结成侦探路线的丝巾，末尾落在一枚脚印边。",
+      "motif": "保留绿色丝巾所化的几何丝带",
       "caption": {
-        "en": "A clue in the scarf",
-        "zh": "线索系在颈间"
-      }
+        "en": "Jeepers!",
+        "zh": "天哪！"
+      },
+      "signature": "Jeepers!",
+      "signatureSource": "https://mysteryincorporated.com/characters/daphne-blake"
     },
     "iLeague": {
       "fighter": "pa",
@@ -7362,13 +7801,16 @@
         }
       ],
       "note": "致敬《公主新娘》的是名字和卡面文字，配色在社区色表中记为原创；不认定具体角色。",
-      "mark": "book",
+      "mark": "blade",
       "pattern": "weave",
-      "motif": "翻开的故事书两侧各站一把细剑，书脊托住小冠。",
+      "motif": "招牌决斗说法；剑和童话书页",
       "caption": {
-        "en": "A duel between the pages",
-        "zh": "故事书里的决斗"
-      }
+        "en": "To the pain!",
+        "zh": "承受痛苦吧！"
+      },
+      "signature": "To the pain!",
+      "signatureSource": "https://skullgirlsmobile.fandom.com/wiki/Primed",
+      "accentMark": "book"
     },
     "iDom": {
       "fighter": "pa",
@@ -7388,11 +7830,14 @@
       "note": "配色指玛奇玛。用同心圆眼纹呼应支配主题，不复刻角色。",
       "mark": "eye",
       "pattern": "orbits",
-      "motif": "同心虹膜向下牵出一缕极细的绳线。",
+      "motif": "同心瞳与拉紧的线；一个字的命令",
       "caption": {
-        "en": "A leash made of looks",
-        "zh": "目光握着牵绳"
-      }
+        "en": "Sit.",
+        "zh": "坐下。"
+      },
+      "signature": "Sit.",
+      "signatureSource": "https://skullgirlsmobile.fandom.com/wiki/Indomitable",
+      "accentMark": "thread"
     },
     "hRuler": {
       "fighter": "pa",
@@ -7410,13 +7855,16 @@
         }
       ],
       "note": "采用《旷野之息》版塞尔达；花与野外观察笔记呼应她的研究爱好。",
-      "mark": "leaf",
+      "mark": "rose",
       "pattern": "lattice",
-      "motif": "一朵纤细的六瓣公主花嵌在简化的研究笔记边缘。",
+      "motif": "花苞和叶片构成静谧公主意象",
       "caption": {
-        "en": "A princess studies petals",
-        "zh": "静候花开"
-      }
+        "en": "Silent Princess",
+        "zh": "静谧公主"
+      },
+      "signature": "Silent Princess",
+      "signatureSource": "https://media.nintendo.com/zelda/breath-of-the-wild/assets/ExplorersGuide.pdf#page=44",
+      "accentMark": "leaf"
     },
     "sCross": {
       "fighter": "pa",
@@ -7436,11 +7884,14 @@
       "note": "配色是本作星之安妮；把帕拉索尔对她的仰慕做成微小追光。",
       "mark": "star",
       "pattern": "rays",
-      "motif": "一枚星点在摄影棚追光下分成双影。",
+      "motif": "以星形道具点出电视节目的扮装",
       "caption": {
-        "en": "A fan in the spotlight",
-        "zh": "追光也是追星"
-      }
+        "en": "Annie of the Stars · Cosplay",
+        "zh": "星之安妮 · 扮装"
+      },
+      "signature": "Annie of the Stars · Cosplay",
+      "signatureSource": "https://2e.skullgirls.com/",
+      "accentMark": "screen"
     },
     "rBlonde": {
       "fighter": "pa",
@@ -7460,11 +7911,14 @@
       "note": "配色指奥利维亚·米拉·阿姆斯特朗；虽卡面文字另借《冰雪奇缘》，不能把此配色标成艾莎。",
       "mark": "blade",
       "pattern": "weave",
-      "motif": "剑刃轮廓当作雪线，后方叠着北境要塞的垛口。",
+      "motif": "雪花切过北壁的佩剑",
       "caption": {
-        "en": "The northern wall holds",
-        "zh": "北墙不退"
-      }
+        "en": "Northern Wall of Briggs",
+        "zh": "布里古兹的北壁"
+      },
+      "signature": "Northern Wall of Briggs",
+      "signatureSource": "https://fullmetalalchemistusa.com/character/",
+      "accentMark": "snow"
     },
     "bigSister": {
       "fighter": "pa",
@@ -7508,11 +7962,14 @@
       "note": "参考初代《银河战士》Justin Bailey 密码下的萨姆斯，而非经典橙色装甲。",
       "mark": "orbit",
       "pattern": "lattice",
-      "motif": "蜷成球的圆点滚过单屏迷宫，留一行空密码格。",
+      "motif": "变形球和复古密码输入屏幕",
       "caption": {
-        "en": "Password to the planet",
-        "zh": "密码尽头是星球"
-      }
+        "en": "JUSTIN BAILEY",
+        "zh": "JUSTIN BAILEY"
+      },
+      "signature": "JUSTIN BAILEY",
+      "signatureSource": "https://www.lolsuite.org/npower/Nintendo%20Power%20Issue%20218%20%28August%202007%29.pdf#page=72",
+      "accentMark": "screen"
     },
     "sSalt": {
       "fighter": "pa",
@@ -7536,13 +7993,16 @@
         }
       ],
       "note": "人物配色对应柔柔；伞 Krieg 的配色则对应本作小伞的活体武器 Hungern，分开记录。",
-      "mark": "wing",
+      "mark": "eye",
       "pattern": "ripple",
-      "motif": "三瓣细小蝶翼掠过伞沿，伞内侧藏一枚牙齿。",
+      "motif": "一只安静的眼配蝴蝶羽翼",
       "caption": {
-        "en": "Wings above tiny teeth",
-        "zh": "蝶翼掠过伞牙"
-      }
+        "en": "The Stare",
+        "zh": "凝视"
+      },
+      "signature": "The Stare",
+      "signatureSource": "https://www.youtube.com/watch?v=gRNu60jrtQo",
+      "accentMark": "wing"
     },
     "bShell": {
       "fighter": "pa",
@@ -7562,11 +8022,13 @@
       "note": "配色与战斗中换装呼应芭比；不复刻商标字样。",
       "mark": "ribbon",
       "pattern": "sparks",
-      "motif": "衣架上挂着三块可翻的色样，像袖珍更衣橱。",
+      "motif": "亮粉色丝带；电影问候不作为配色证据",
       "caption": {
-        "en": "One more look in the closet",
-        "zh": "衣橱里还有一套"
-      }
+        "en": "Hi, Barbie!",
+        "zh": "嗨，芭比！"
+      },
+      "signature": "Hi, Barbie!",
+      "signatureSource": "https://wwws.warnerbros.co.jp/barbie/barbieland/"
     },
     "wBorne": {
       "fighter": "pa",
@@ -7586,11 +8048,14 @@
       "note": "日文社区图鉴明确指认玛丽亚，而非玛丽；迷雾与蝶纹做成成对的虚实剪影。",
       "mark": "wing",
       "pattern": "ripple",
-      "motif": "一扇雾窗上留下半枚蝴蝶轮廓，另一半被雾吞去。",
+      "motif": "蝴蝶翅与凝视",
       "caption": {
-        "en": "Someone in the fog remembers",
-        "zh": "雾里有人记得"
-      }
+        "en": "Do I look like a ghost?",
+        "zh": "我看起来像幽灵吗？"
+      },
+      "signature": "Do I look like a ghost?",
+      "signatureSource": "https://skullgirlsmobile.fandom.com/wiki/Windborne",
+      "accentMark": "eye"
     },
     "rGing": {
       "fighter": "pa",
@@ -7610,11 +8075,14 @@
       "note": "配色源于歌手杰西卡·兔，用夜总会麦克风暗示舞台身份。",
       "mark": "note",
       "pattern": "rays",
-      "motif": "立式麦克风上的一道高光弯成舞台帷幕。",
+      "motif": "歌声与造型笔触；采用短版",
       "caption": {
-        "en": "The spotlight likes red",
-        "zh": "聚光灯偏爱红色"
-      }
+        "en": "I’m just drawn that way.",
+        "zh": "只是画风如此。"
+      },
+      "signature": "I’m just drawn that way.",
+      "signatureSource": "https://skullgirlsmobile.fandom.com/wiki/Risky_Ginger",
+      "accentMark": "feather"
     },
     "bBelle": {
       "fighter": "pa",
@@ -7634,11 +8102,13 @@
       "note": "配色指蒂法·洛克哈特。用格斗拳套和她经营的第七天堂酒吧呼应。",
       "mark": "glove",
       "pattern": "weave",
-      "motif": "拳套收紧的腕带绕在七刻度的吧台杯垫外。",
+      "motif": "拳套暗纹配第七天堂的名字",
       "caption": {
-        "en": "Last round after closing",
-        "zh": "打烊后再打一场"
-      }
+        "en": "Seventh Heaven",
+        "zh": "第七天堂"
+      },
+      "signature": "Seventh Heaven",
+      "signatureSource": "https://en.ffviiec.com/character/tifa/"
     },
     "trigger": {
       "fighter": "bd",
@@ -7704,13 +8174,16 @@
         }
       ],
       "note": "Blue machine plating and the singular sensor point to V1.",
-      "mark": "eye",
+      "mark": "drop",
       "pattern": "rays",
-      "motif": "A lone round lens with a coin mid-arc in its sightline",
+      "motif": "燃料水滴和光学单眼；游戏标语",
       "caption": {
-        "en": "Coin in the crosslight",
-        "zh": "硬币穿过光束"
-      }
+        "en": "BLOOD IS FUEL",
+        "zh": "鲜血即燃料"
+      },
+      "signature": "BLOOD IS FUEL",
+      "signatureSource": "https://store.steampowered.com/app/1229490/ULTRAKILL/",
+      "accentMark": "eye"
     },
     "dame": {
       "fighter": "bd",
@@ -7730,11 +8203,14 @@
       "note": "Green armor and the Doom pun identify the Slayer.",
       "mark": "mask",
       "pattern": "lattice",
-      "motif": "A low visor floating over a cracked red horizon",
+      "motif": "原创头盔轮廓和灼热暗纹",
       "caption": {
-        "en": "Hell lost a hinge",
-        "zh": "地狱的门掉了"
-      }
+        "en": "Rip and tear",
+        "zh": "撕裂，粉碎"
+      },
+      "signature": "Rip and tear",
+      "signatureSource": "https://bethesda.net/en-US/news/raze-hell-doom-eternal",
+      "accentMark": "flame"
     },
     "bHazard": {
       "fighter": "bd",
@@ -7752,13 +8228,16 @@
         }
       ],
       "note": "The Jill sandwich gag is echoed by the fighter's signature ability.",
-      "mark": "key",
+      "mark": "sandwich",
       "pattern": "lattice",
-      "motif": "An old warded key between two compressed slabs",
+      "motif": "双层几何三明治与开锁钥匙；梗来自 Barry",
       "caption": {
-        "en": "Hold the ceiling",
-        "zh": "先顶住天花板"
-      }
+        "en": "Jill sandwich",
+        "zh": "吉尔三明治"
+      },
+      "signature": "Jill sandwich",
+      "signatureSource": "https://residentevil.fandom.com/wiki/Jill_Sandwich",
+      "accentMark": "key"
     },
     "soulC": {
       "fighter": "bd",
@@ -7778,11 +8257,14 @@
       "note": "Ivy's segmented sword suggests a flexible rather than solid blade.",
       "mark": "blade",
       "pattern": "weave",
-      "motif": "Seven narrowing blade fragments bend into a curve",
+      "motif": "靠分节的螺纹表现蛇腹剑",
       "caption": {
-        "en": "Steel learns to coil",
-        "zh": "钢也会盘旋"
-      }
+        "en": "Ivy Blade",
+        "zh": "常春藤蛇腹剑"
+      },
+      "signature": "Ivy Blade",
+      "signatureSource": "https://en.bandainamcoent.eu/soulcalibur/news/ivy-character-announcement-trailer",
+      "accentMark": "spiral"
     },
     "sHuntress": {
       "fighter": "bd",
@@ -7802,11 +8284,14 @@
       "note": "The Stellaron Hunter's thread imagery supplies the composition.",
       "mark": "thread",
       "pattern": "weave",
-      "motif": "A taut wire loops around three offset star pinpricks",
+      "motif": "红线随低语扩散",
       "caption": {
-        "en": "Stars on a string",
-        "zh": "群星悬于丝"
-      }
+        "en": "Spirit Whisper",
+        "zh": "言灵"
+      },
+      "signature": "Spirit Whisper",
+      "signatureSource": "https://hsr.gachabase.net/characters/1005/kafka/release?lang=en",
+      "accentMark": "note"
     },
     "martialO": {
       "fighter": "bd",
@@ -7826,11 +8311,14 @@
       "note": "The gun-arm palette is Barret, not Bionic Commando's Spencer.",
       "mark": "gear",
       "pattern": "lattice",
-      "motif": "A heavy cuff with one green orb nested in its seam",
+      "motif": "机械纹与魔晶石；雪崩是组织名",
       "caption": {
-        "en": "For the planet below",
-        "zh": "为了脚下星球"
-      }
+        "en": "AVALANCHE",
+        "zh": "雪崩"
+      },
+      "signature": "AVALANCHE",
+      "signatureSource": "https://www.square-enix.com/ffvii/en-us/games/rebirth/characters/barret-wallace/",
+      "accentMark": "gem"
     },
     "psyco": {
       "fighter": "bd",
@@ -7850,11 +8338,14 @@
       "note": "The dictator's red uniform and Psycho Power identify the palette.",
       "mark": "hat",
       "pattern": "sparks",
-      "motif": "A peaked brim lifting above crooked energy strips",
+      "motif": "帽檐与精神能量，台词出自电影版",
       "caption": {
-        "en": "Even Tuesday trembles",
-        "zh": "连周二都发抖"
-      }
+        "en": "For me, it was Tuesday.",
+        "zh": "对我来说，那只是星期二。"
+      },
+      "signature": "For me, it was Tuesday.",
+      "signatureSource": "https://www.youtube.com/watch?v=Q6m8UikcfkU",
+      "accentMark": "bolt"
     },
     "unfazed": {
       "fighter": "bd",
@@ -7920,13 +8411,16 @@
         }
       ],
       "note": "The palette is Queen; the in-game caption belongs to Susie.",
-      "mark": "screen",
+      "mark": "banana",
       "pattern": "ripple",
-      "motif": "A pixel wink above a tilted glass with digital bubbles",
+      "motif": "将香蕉弯弧做成屏幕笑点",
       "caption": {
-        "en": "Battery vintage",
-        "zh": "电池佳酿"
-      }
+        "en": "Potassium",
+        "zh": "钾"
+      },
+      "signature": "Potassium",
+      "signatureSource": "https://deltarune.wiki/w/Kris_get_the_banana",
+      "accentMark": "screen"
     },
     "unholy": {
       "fighter": "bd",
@@ -7946,12 +8440,14 @@
       "note": "Community sources agree on the castle's hostess. Use an original tilted brim rather than her face, crest, or a line from the game.",
       "mark": "hat",
       "pattern": "weave",
-      "motif": "A wide tilted brim above three thin claw crescents",
+      "motif": "阔檐礼帽和三线利爪，数字是连帽带跟的身高",
       "caption": {
-        "en": "Tea for the last guest",
-        "zh": "给末席客人斟茶"
+        "en": "Lady Dimitrescu · 2.9 m",
+        "zh": "八尺夫人 · 2.9 米"
       },
-      "accentMark": "claw"
+      "accentMark": "claw",
+      "signature": "Lady Dimitrescu · 2.9 m",
+      "signatureSource": "https://x.com/RE_Games/status/1356391885816823808"
     },
     "hCaliber": {
       "fighter": "bd",
@@ -7969,13 +8465,16 @@
         }
       ],
       "note": "The palette follows the third game's incarnation.",
-      "mark": "wing",
+      "mark": "clock",
       "pattern": "orbits",
-      "motif": "Two asymmetric butterfly wings crossing a time dial",
+      "motif": "时钟边缘掠过蝴蝶双翼",
       "caption": {
-        "en": "Time caught a butterfly",
-        "zh": "蝴蝶停住了时间"
-      }
+        "en": "Witch Time",
+        "zh": "魔女时间"
+      },
+      "signature": "Witch Time",
+      "signatureSource": "https://www.nintendo.com/us/whatsnew/get-ready-for-a-devilishly-good-time-in-bayonetta-3-available-now/",
+      "accentMark": "wing"
     },
     "dLocked": {
       "fighter": "bd",
@@ -7995,11 +8494,14 @@
       "note": "Dahlia takes on the spirit-bound heroine's palette and life-draining theme.",
       "mark": "glove",
       "pattern": "weave",
-      "motif": "A spectral hand crossed by a single contract thread",
+      "motif": "两股相反的生命能量在手间交换",
       "caption": {
-        "en": "The debt has a pulse",
-        "zh": "欠债也有心跳"
-      }
+        "en": "Soul Exchange",
+        "zh": "灵魂互换"
+      },
+      "signature": "Soul Exchange",
+      "signatureSource": "https://deadlock.wiki/Lady_Geist",
+      "accentMark": "heart"
     },
     "furM": {
       "fighter": "bd",

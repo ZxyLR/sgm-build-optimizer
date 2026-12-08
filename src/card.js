@@ -2070,6 +2070,21 @@
     tower: 'M5 21L7 9 5 8 5 3H8V6H11V3H14V6H17V3H20V8L17 9 19 21ZM10 21V16Q12 12 14 16V21',
     claw: 'M4 21Q10 13 10 4Q6 9 5 15M10 21Q16 13 16 3Q12 9 11 15M16 21Q22 13 22 5Q17 10 17 15',
     prism: 'M12 3L22 20H2ZM12 3L15 16 22 20M2 20L15 16',
+    sandwich: 'M3 11L19 5Q22 5 22 8V16L5 21Q2 21 2 18V14ZM2 14L22 8M3 18L22 12M6 15L9 15 11 13 14 13 16 11',
+    vacuum: 'M4 5H12Q16 5 16 9V18H4ZM7 5V3H13M7 10H13M8 14H12M16 10Q22 9 22 14V20H19M4 20H15',
+    camera: 'M3 7H7L9 4H15L17 7H21V19H3ZM16 13A4 4 0 1 1 8 13A4 4 0 1 1 16 13ZM18 10H19',
+    glasses: 'M2 8H9L11 10H13L15 8H22L20 16H15L13 11H11L9 16H4ZM1 9L3 7M21 7L23 9',
+    zipper: 'M9 3H15V7L13 10H11L9 7ZM12 10V15M10 13H14M10 16H14M11 18L6 22M13 18L18 22M8 20L6 19M16 20L18 19',
+    mallet: 'M8 5L17 2 21 5 19 11 10 14 6 11ZM9 6L12 9 20 6M12 9L10 14M10 14L6 22 3 21 7 13',
+    cup: 'M5 10H17L16 17Q13 22 9 21Q6 20 5 16ZM17 11H20Q24 14 19 16H16M12 10L14 3 19 2M3 22H20',
+    shield: 'M12 2L21 6V12Q20 18 12 22Q4 18 3 12V6ZM12 7L16 12 12 17 8 12Z',
+    banana: 'M6 4L8 2 11 5Q10 13 19 16L22 16 23 19Q14 25 7 17Q2 11 6 4ZM8 5Q5 14 15 19',
+    redring: 'M19 6A9 9 0 0 1 21 13M19 17A9 9 0 0 1 12 21M8 20A9 9 0 0 1 3 12M12 8V12M15 10A4 4 0 1 1 9 10',
+    dolphin: 'M2 16Q4 12 8 13Q13 6 18 9L21 9 23 11 20 12Q17 17 11 16L6 20 6 17ZM10 12L10 7 14 10M15 15L14 19',
+    chair: 'M8 2H18V13L8 15ZM8 15L4 17H16L18 13M6 17L4 22M15 17L16 22M18 4L21 6V14L19 17',
+    diving: 'M5 17V11Q5 4 12 3Q19 4 19 11V17L22 19V21H2V19ZM16 11A4 4 0 1 1 8 11A4 4 0 1 1 16 11ZM6 18H18M3 12H5M19 12H21',
+    scales: 'M12 3V21M7 21H17M3 7L12 5 21 7M5 7L2 14H8ZM19 7L16 14H22ZM2 14Q5 18 8 14M16 14Q19 18 22 14',
+    shears: 'M3 4L12 12M21 3L11 14M12 12L18 18M11 14L6 18M8 19A3 3 0 1 1 2 19A3 3 0 1 1 8 19ZM22 19A3 3 0 1 1 16 19A3 3 0 1 1 22 19Z',
   });
   const EDITION_ALIASES = Object.freeze({ umbrella:'parasol', meteor:'comet', speed:'comet', stopwatch:'clock',
     time:'clock', watch:'clock', flower:'rose', blossom:'rose', bat:'wing', wings:'wing', crescent:'moon',
@@ -2121,7 +2136,10 @@
     const captions = direct ? row.caption : row?.neutralCaption;
     const langKey = String(lang || 'zh').toLowerCase().replace('_','-');
     const localized = captions && Object.hasOwn(captions,langKey) ? captions[langKey] : null;
-    const clean = typeof localized === 'string' ? Array.from(localized.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/gu,' ').trim()).slice(0,100).join('') : '';
+    // An explicitly catalogued signature travels across locales unless translated.
+    // Never expose a signature from an uncertain palette attribution.
+    const phrase = localized || (direct ? row.signature : null);
+    const clean = typeof phrase === 'string' ? Array.from(phrase.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/gu,' ').trim()).slice(0,100).join('') : '';
     const serial = editionHash(id).toString(16).toUpperCase().padStart(8,'0');
     const label = Object.hasOwn(EDITION_LABEL,langKey) ? EDITION_LABEL[langKey] : EDITION_LABEL.en;
     return { mark, accent, seed, pattern, caption: clean || label+' · '+serial.slice(-5) };
@@ -2156,7 +2174,7 @@
         ctx.moveTo(x+10,642);ctx.lineTo(x-(e.pattern==='weave'?154:105),805); }
     }
     ctx.stroke();
-    ctx.strokeStyle=theme.nameGrad[0]; ctx.globalAlpha=.12;
+    ctx.strokeStyle=e.mark === 'redring' ? '#ff484d' : theme.nameGrad[0]; ctx.globalAlpha=.12;
     drawEditionGlyph(ctx,e.mark,rx-3,ry+8,111,.75);
     // A second, explicitly art-directed symbol is allowed only on supported
     // origins and original palettes. Keep it off the tiny readable name signet.
@@ -2173,7 +2191,7 @@
     // from the elemental crest and the official rarity stars.
     chamferPath(ctx,x-21,y-18,42,36,7);
     ctx.fillStyle='#152437'; ctx.fill(); ctx.strokeStyle='#a8997f';ctx.lineWidth=1.35;ctx.stroke();
-    ctx.strokeStyle=theme.nameGrad[0];
+    ctx.strokeStyle=e.mark === 'redring' ? '#ff484d' : theme.nameGrad[0];
     drawEditionGlyph(ctx,e.mark,x,y,26);
     const notches=1+(e.seed>>>24)%4;
     for(let i=0;i<notches;i++) line(ctx,x-12+4*i,y+15,x-10+4*i,y+15,'rgba(236,214,166,.75)',1);
