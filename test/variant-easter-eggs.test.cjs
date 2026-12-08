@@ -124,10 +124,12 @@ test('exported clues conceal identified origins while keeping official roster na
   assert.equal(editionFor({id:'rNerv'},variants,'en').caption,'逃げちゃダメだ、逃げちゃダメだ、逃げちゃダメだ');
 });
 
-test('the nameplate has no rarity ornaments and the foil has no reference glyph beside the name',()=>{
+test('the mastery emblem is the only identity-stage texture, not a nameplate decoration',()=>{
   const s=read('src/card.js');
   const profile=s.slice(s.indexOf('function drawProfile('),s.indexOf('const HUD_META'));
+  const background=s.slice(s.indexOf('function drawBackground('),s.indexOf('function drawOuterFrame('));
   assert.doesNotMatch(profile,/drawImage|drawEditionGlyph|ctx\.rotate/);
-  const foil=s.slice(s.indexOf('function drawEditionFoil('),s.indexOf('function drawEditionImprint('));
-  assert.doesNotMatch(foil,/drawEditionGlyph/);
+  assert.doesNotMatch(s,/drawEditionFoil/);
+  assert.doesNotMatch(background,/ctx\.rotate|ctx\.moveTo|ctx\.lineTo/);
+  assert.match(background,/drawImage\(charTotem, GRID\.identityCenter/);
 });

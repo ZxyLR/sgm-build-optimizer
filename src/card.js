@@ -6,9 +6,9 @@
   // Coordinates are design pixels and remain unchanged at every export scale.
   const GRID = Object.freeze({
     inset: 36, ledgerTop: 32, ledgerHead: 132, statStep: 69,
-    identityX: 406, characterBase: 668, titleBase: 737, subtitleBase: 771,
-    ruleY: 789, badgeY: 809, portraitY: 788, portraitRadius: 137,
-    hudX: 826, hudTop: 635, hudBottom: 907, cueBase: 898, creditBase: 924,
+    identityCenter: 608, characterBase: 665, titleBase: 731, subtitleBase: 761,
+    ruleY: 772, badgeY: 779, signetY: 853, portraitY: 788, portraitRadius: 137,
+    hudX: 826, hudTop: 635, hudBottom: 907, cueBase: 896, creditBase: 922,
     divider: 950, allocationY: 973, slotY: 1176, moveNameBase: 1290, gutter: 12,
   });
   const PANEL_BOTTOM = GRID.ledgerHead + 7 * GRID.statStep;
@@ -546,7 +546,7 @@
     });
   }
 
-  function drawTrackedText(ctx, str, x, y, size, color, tracking = 3, { weight = 700, maxWidth = 380, baseline = 'middle' } = {}) {
+  function drawTrackedText(ctx, str, x, y, size, color, tracking = 3, { weight = 700, maxWidth = 380, baseline = 'middle', align = 'left' } = {}) {
     if (!str) return;
     ctx.save();
     ctx.font = `${weight} ${size}px ${FONT}`;
@@ -568,7 +568,8 @@
     ctx.shadowColor = 'rgba(2,7,18,0.65)';
     ctx.shadowBlur = 4;
     ctx.shadowOffsetY = 1.5;
-    let cx = x;
+    const finalWidth = chars.reduce((sum, ch) => sum + ctx.measureText(ch).width, 0) + Math.max(0, chars.length - 1) * effTrack;
+    let cx = align === 'center' ? x - finalWidth / 2 : x;
     for (const ch of chars) {
       ctx.fillText(ch, cx, y);
       cx += ctx.measureText(ch).width + effTrack;
@@ -727,66 +728,23 @@
     ctx.fillStyle = base;
     ctx.fillRect(0, 0, CARD_W, CARD_H);
 
-    // 角色图腾仅保留在外围底纹；名称周围不叠加符号。
+    // The fighter's mastery emblem is ink in the background, not a
+    // symbol beside the name. Upright tiles replace the diagonal foil.
     if (charTotem) {
       ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, 0, CARD_W, CARD_H);
-      ctx.rect(GRID.identityX - 16, GRID.hudTop - 6, GRID.hudX - GRID.identityX + 8, GRID.creditBase - GRID.hudTop + 14);
-      ctx.clip('evenodd');
       ctx.globalCompositeOperation = 'screen';
-      ctx.globalAlpha = 0.062;
-      ctx.translate(CARD_W / 2, CARD_H / 2);
-      ctx.rotate(-0.28);
-      const stepX = 168, stepY = 152, iconSize = 86;
-      for (let row = -6; row <= 6; row++) {
-        const offsetX = (row % 2 === 0) ? 0 : stepX / 2;
-        for (let col = -6; col <= 6; col++) {
-          const tx = col * stepX + offsetX;
-          const ty = row * stepY;
-          ctx.drawImage(charTotem, tx - iconSize / 2, ty - iconSize / 2, iconSize, iconSize);
+      ctx.globalAlpha = .043;
+      const stepX = 168, stepY = 152, iconSize = 76;
+      for (let y = 76; y < CARD_H; y += stepY) {
+        for (let x = 50; x < CARD_W; x += stepX) {
+          ctx.drawImage(charTotem, x - iconSize / 2, y - iconSize / 2, iconSize, iconSize);
         }
       }
+      const heroSize = 328;
+      ctx.globalAlpha = .108;
+      ctx.drawImage(charTotem, GRID.identityCenter - heroSize / 2, 777 - heroSize / 2, heroSize, heroSize);
       ctx.restore();
-
     }
-
-    // 1920s Dark Deco 剧场放射聚光束 + 漫画半调网点（仅作用于中段角色舞台区）
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(24, PANEL_BOTTOM - 8, CARD_W - 48, GRID.divider - PANEL_BOTTOM);
-    ctx.clip();
-    const rays = 14;
-    ctx.translate(200, GRID.portraitY);
-    for (let i = 0; i < rays; i++) {
-      const a0 = (i / rays) * Math.PI * 2;
-      const a1 = a0 + (Math.PI / rays) * 0.56;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.arc(0, 0, 560, a0, a1);
-      ctx.closePath();
-      const rayGrad = ctx.createRadialGradient(0, 0, 60, 0, 0, 520);
-      rayGrad.addColorStop(0, theme.glow);
-      rayGrad.addColorStop(0.55, theme.rim[1]);
-      rayGrad.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.globalAlpha = 0.16;
-      ctx.fillStyle = rayGrad;
-      ctx.fill();
-    }
-    ctx.globalAlpha = 0.13;
-    ctx.fillStyle = theme.border;
-    const dotStep = 18;
-    for (let dy = -210; dy <= 210; dy += dotStep) {
-      for (let dx = -210; dx <= 290; dx += dotStep) {
-        const dist = Math.hypot(dx, dy);
-        if (dist < 118 || dist > 260) continue;
-        const r = Math.max(0.7, (1 - (dist - 118) / 145) * 2.2);
-        ctx.beginPath();
-        ctx.arc(dx, dy, r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-    ctx.restore();
 
     // 按元素色系渲染更通透的氛围光晕
     const sheen = ctx.createRadialGradient(210, 790, 24, 210, 790, 620);
@@ -1243,7 +1201,7 @@
   }
 
   function drawProfile(ctx, variant, theme) {
-    const left = GRID.identityX;
+    const axis = GRID.identityCenter;
     const charLabel = isIntl() ? (window.SGM_I18N?.charName(variant.ch) || variant.chCN) : variant.chCN;
     const title = isES() || isExtra() ? (window.SGM_I18N?.variantName(variant) || variant.en || variant.cn)
       : isEN() ? (variant.en || variant.cn) : variant.cn;
@@ -1255,30 +1213,30 @@
     idGrad.addColorStop(0, theme.nameGrad[0]);
     idGrad.addColorStop(1, theme.border);
     const idSize = fitTextSize(ctx, charLabel, 36, 396, 700, 26);
-    text(ctx, charLabel, left, GRID.characterBase, idSize, idGrad, {
-      baseline: 'alphabetic', weight: 700, maxWidth: 396, shadow: true, strokeColor: 'rgba(4,10,22,0.62)', strokeWidth: 2,
+    text(ctx, charLabel, axis, GRID.characterBase, idSize, idGrad, {
+      align: 'center', baseline: 'alphabetic', weight: 700, maxWidth: 396, shadow: true, strokeColor: 'rgba(4,10,22,0.62)', strokeWidth: 2,
     });
 
     const titleGrad = ctx.createLinearGradient(0, GRID.titleBase - 64, 0, GRID.titleBase + 3);
     titleGrad.addColorStop(0, theme.nameGrad[0]);
     titleGrad.addColorStop(1, theme.nameGrad[1]);
     const titleSize = fitTextSize(ctx, title, 64, 404, 800, 36);
-    text(ctx, title, left, GRID.titleBase, titleSize, titleGrad, {
-      baseline: 'alphabetic', weight: 800, maxWidth: 404, shadow: true, strokeColor: 'rgba(4,10,22,0.78)', strokeWidth: 2.8,
+    text(ctx, title, axis, GRID.titleBase, titleSize, titleGrad, {
+      align: 'center', baseline: 'alphabetic', weight: 800, maxWidth: 404, shadow: true, strokeColor: 'rgba(4,10,22,0.78)', strokeWidth: 2.8,
     });
 
     if (subTitle) {
-      drawTrackedText(ctx, subTitle, left, GRID.subtitleBase, isLatin() ? 16 : 15.5, 'rgba(232,208,162,0.76)', isLatin() ? 2 : 3.8, {
-        weight: 700, maxWidth: 386, baseline: 'alphabetic',
+      drawTrackedText(ctx, subTitle, axis, GRID.subtitleBase, isLatin() ? 16 : 15.5, 'rgba(232,208,162,0.76)', isLatin() ? 2 : 3.8, {
+        weight: 700, maxWidth: 386, baseline: 'alphabetic', align: 'center',
       });
     }
 
-    const accentRule = ctx.createLinearGradient(left, 0, left + 206, 0);
-    accentRule.addColorStop(0, theme.border);
-    accentRule.addColorStop(0.55, theme.glow);
+    const accentRule = ctx.createLinearGradient(axis - 103, 0, axis + 103, 0);
+    accentRule.addColorStop(0, 'rgba(255,255,255,0)');
+    accentRule.addColorStop(.5, theme.border);
     accentRule.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = accentRule;
-    ctx.fillRect(left, GRID.ruleY, 206, 2);
+    ctx.fillRect(axis - 103, GRID.ruleY, 206, 2);
 
     const tierLabels = isExtra() ? [0,1,2,3].map(window.SGM_I18N.tierName) : isES() ? ['Bronce', 'Plata', 'Oro', 'Diamante'] : isEN() ? ['Bronze', 'Silver', 'Gold', 'Diamond'] : ['原铜', '原银', '原金', '自然钻'];
     const tiers = tierLabels.map((label, i) => [
@@ -1289,6 +1247,7 @@
     ][i]);
     const tInfo = tiers[variant?.tier] || tiers[3];
     const pillW = isLatin() ? (tInfo.label === 'Diamond' || tInfo.label === 'Diamante' ? 118 : 102) : (tInfo.label.length > 2 ? 110 : 90);
+    const left = axis - (222 + pillW) / 2;
     const lvBg = ctx.createLinearGradient(left, GRID.badgeY, left, GRID.badgeY + 46);
     lvBg.addColorStop(0, '#192d47');
     lvBg.addColorStop(1, '#101f33');
@@ -2110,60 +2069,33 @@
     ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = thickness;
     ctx.stroke(editionPaths.get(mark)); ctx.restore();
   }
-  // Foil only covers the identity stage: no ink in the solver panel, move
-  // allocations, portrait, or colophon. Restrict the densest etching to its edge.
-  function drawEditionFoil(ctx, e, theme) {
-    ctx.save(); ctx.beginPath(); ctx.rect(GRID.identityX - 15,GRID.hudTop - 6,GRID.hudX - GRID.identityX + 6,GRID.creditBase - GRID.hudTop + 6); ctx.clip();
-    const ink = ctx.createLinearGradient(555,0,818,0);
-    ink.addColorStop(0,'rgba(238,224,196,0)'); ink.addColorStop(1,theme.nameGrad[0]);
-    ctx.strokeStyle = ink; ctx.lineWidth = 1.35; ctx.globalAlpha = 0.16;
-    const rx=782, ry=691, phase=(e.seed >>> 10)%21;
-    ctx.beginPath();
-    if (e.pattern === 'rays') {
-      for (let j=-6;j<9;j++) { const sx=rx-236+j*21, sy=ry+118+phase;
-        ctx.moveTo(sx,sy); ctx.lineTo(sx+160,sy-125); }
-    } else if (e.pattern === 'orbits' || e.pattern === 'ripple') {
-      for (let j=1;j<6;j++) { const r=25+j*18+phase;
-        ctx.moveTo(rx+r,ry); ctx.ellipse(rx,ry,r,r*(e.pattern==='ripple'?.49:1),0,0,Math.PI*2); }
-    } else if (e.pattern === 'sparks') {
-      for (let j=0;j<24;j++) { const n=editionHash(e.seed+':'+j), x=618+n%196, y=652+(n>>>12)%145, s=2+(n>>>22)%7;
-        ctx.moveTo(x-s,y);ctx.lineTo(x+s,y);ctx.moveTo(x,y-s);ctx.lineTo(x,y+s); }
-    } else {
-      for(let j=-10;j<10;j++) { const x=rx+j*24+phase;
-        ctx.moveTo(x,642);ctx.lineTo(x+105,805);
-        ctx.moveTo(x+10,642);ctx.lineTo(x-(e.pattern==='weave'?154:105),805); }
-    }
-    ctx.stroke();
-    ctx.restore();
-  }
   function drawEditionImprint(ctx, e, theme) {
     if (!e.caption) return;
-    const x=GRID.identityX-31,y=GRID.cueBase-8;
+    const x = GRID.identityCenter, y = GRID.signetY;
     ctx.save();
     // A clipped-corner brass signet echoes the existing frame but is separate
     // from the elemental crest and the uncluttered nameplate.
-    chamferPath(ctx,x-21,y-18,42,36,7);
+    chamferPath(ctx,x-18,y-17,36,34,6);
     ctx.fillStyle='#152437'; ctx.fill(); ctx.strokeStyle='#a8997f';ctx.lineWidth=1.35;ctx.stroke();
     ctx.strokeStyle=e.mark === 'redring' ? '#ff484d' : theme.nameGrad[0];
-    drawEditionGlyph(ctx,e.mark,x-(e.accent?3:0),y,26);
+    drawEditionGlyph(ctx,e.mark,x,y,23);
     if (e.accent) {
       ctx.globalAlpha=.64;
-      drawEditionGlyph(ctx,e.accent,x+12,y+6,11,1.25);
+      drawEditionGlyph(ctx,e.accent,x+10,y+7,9,1.25);
       ctx.globalAlpha=1;
     }
     const notches=1+(e.seed>>>24)%4;
-    for(let i=0;i<notches;i++) line(ctx,x-12+4*i,y+15,x-10+4*i,y+15,'rgba(236,214,166,.75)',1);
+    for(let i=0;i<notches;i++) line(ctx,x-2*(notches-1)-1+4*i,y+13,x-2*(notches-1)+1+4*i,y+13,'rgba(236,214,166,.75)',1);
     ctx.restore();
-    // The signet hangs in the margin. The variant name, cue and quieter source
-    // share a left rail and true alphabetic baselines, independent of script.
-    const left = GRID.identityX, cueWidth = GRID.hudX - left - 16;
+    // Each piece has its own row on the variant name's centerline.
+    const cueWidth = 404;
     const quoteSize = fitTextSize(ctx,e.caption,26,cueWidth,720,16);
-    text(ctx,e.caption,left,GRID.cueBase,quoteSize,'#f0e7d5',{weight:720,baseline:'alphabetic',maxWidth:cueWidth,shadow:true});
+    text(ctx,e.caption,x,GRID.cueBase,quoteSize,'#f0e7d5',{align:'center',weight:720,baseline:'alphabetic',maxWidth:cueWidth,shadow:true});
     if (e.credit) {
-      const width = CARD_W - GRID.inset - left - 12;
+      const width = 656; // Keep long credits clear of the portrait emblem.
       const creditMax = Math.min(17,quoteSize-3);
       const size = fitTextSize(ctx,e.credit,creditMax,width,500,Math.min(14,creditMax));
-      text(ctx,e.credit,left,GRID.creditBase,size,'#939eaf',{weight:500,baseline:'alphabetic',maxWidth:width});
+      text(ctx,e.credit,x,GRID.creditBase,size,'#939eaf',{align:'center',weight:500,baseline:'alphabetic',maxWidth:width});
     }
   }
 
@@ -2238,7 +2170,6 @@
 
     const edition = editionFor(variant,catalog,window.SGM_I18N?.lang);
     drawBackground(ctx, theme, charTotem);
-    drawEditionFoil(ctx,edition,theme);
     drawPanel(ctx, panel, kit, variant);
     drawPortraitFrame(ctx, kit.portraitFrame, theme, 200, GRID.portraitY, GRID.portraitRadius);
     drawProfile(ctx, variant, theme);

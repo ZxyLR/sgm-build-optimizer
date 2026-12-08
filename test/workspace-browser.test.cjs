@@ -358,17 +358,33 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
   // positions are in design units regardless of preview / exported pixel density.
   function recordCollectorInk(){
     const draw=CanvasRenderingContext2D.prototype.fillText;
+    const stroke=CanvasRenderingContext2D.prototype.stroke;
+    const drawImage=CanvasRenderingContext2D.prototype.drawImage;
     window.collectorInk=[];
+    CanvasRenderingContext2D.prototype.stroke=function(path){
+      if (path instanceof Path2D) {
+        const t=this.getTransform(), width=this.canvas.width, scale=width/1277;
+        window.collectorInk.push({kind:'glyph',width,
+          center:(t.e+12*t.a)/scale, y:(t.f+12*t.d)/scale, size:24*t.a/scale});
+      }
+      return stroke.apply(this,arguments);
+    };
+    CanvasRenderingContext2D.prototype.drawImage=function(img,x,y,w,h){
+      if (img?.src?.includes('_MasteryIcon.png')) {
+        window.collectorInk.push({kind:'totem',width:this.canvas.width,center:x+w/2,y:y+h/2,size:w,opacity:this.globalAlpha});
+      }
+      return drawImage.apply(this,arguments);
+    };
     CanvasRenderingContext2D.prototype.fillText=function(value,x,y,maxWidth){
       const m=this.measureText(value);
-      window.collectorInk.push({value:String(value),width:this.canvas.width,x,y,maxWidth,
+      window.collectorInk.push({value:String(value),width:this.canvas.width,x,y,maxWidth,align:this.textAlign,
         fontSize:Number(this.font.match(/([0-9.]+)px/)?.[1]),ink:this.fillStyle,baseline:this.textBaseline,
         top:y-m.actualBoundingBoxAscent,bottom:y+m.actualBoundingBoxDescent,
         drawnWidth:Math.min(m.width,maxWidth??Infinity)});
       return draw.apply(this,arguments);
     };
   }
-  function assertCreditHierarchy(ink,{width,clue,credit,origin}){
+  function assertCreditHierarchy(ink,{width,title,clue,credit,origin}){
     const marks=ink.filter(i=>i.width===width);
     const primary=marks.find(i=>i.value===clue), secondary=marks.find(i=>i.value===credit);
     assert.ok(primary && secondary,'both clue and independently credited source reach the '+width+'px canvas');
@@ -376,13 +392,19 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.ok(secondary.fontSize <= 17,'keep source type smaller than the old 19px maximum');
     assert.notEqual(primary.ink,secondary.ink);
     assert.equal(primary.x,secondary.x);
-    assert.equal(secondary.x,406,'source and clue use the identity text rail');
+    const heading=marks.find(i=>i.value===title && i.y<primary.y);
+    assert.ok(heading,'capture the printed variant name');
+    assert.equal(secondary.x,heading.x,'use the printed title axis, not the edge of a text box');
+    assert.ok([heading,primary,secondary].every(i=>i.align==='center'));
+    assert.ok(marks.some(i=>i.kind==='glyph'&&Math.abs(i.center-heading.x)<1&&Math.abs(i.y-853)<1&&i.size>22));
+    assert.ok(marks.some(i=>i.kind==='totem'&&i.center===heading.x&&i.size>=300&&i.opacity<.15));
+    assert.ok(marks.filter(i=>i.kind==='totem').length>10,'render both the large watermark and the tiled emblems');
     assert.equal(secondary.baseline,'alphabetic');
     assert.equal(primary.baseline,'alphabetic');
     assert.ok(secondary.top > primary.bottom,'credit ink must not overlap the clue');
-    assert.ok(secondary.top >= 907 && secondary.bottom < 935,'keep credit between stat panel and divider badge');
-    assert.ok(secondary.x + secondary.drawnWidth <= 1235,'credit remains inside print margins');
-    assert.ok(!marks.some(i=>i.y<=primary.y && origin.test(i.value)),'origin must not leak onto the nameplate or large clue');
+    assert.ok(secondary.top >= 904 && secondary.bottom < 935,'keep credit between stat panel and divider badge');
+    assert.ok(secondary.x+secondary.drawnWidth/2<=1235 && secondary.x-secondary.drawnWidth/2>=280,'credit remains inside print margins');
+    assert.ok(!marks.some(i=>i.y<=primary.y && origin.test(i.value || '')),'origin must not leak onto the nameplate or large clue');
   }
 
   await t.test('Stand Out keeps its voice above a quiet source in the mobile preview and HD PNG', async t => {
@@ -400,7 +422,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.locator('#exportPng').click();
     await page.waitForSelector('#exportDialog[open]');
     await page.waitForFunction(v=>window.collectorInk.some(i=>i.value===v&&i.width===480),credit.zh,{timeout:15_000});
-    const zh={clue:'砸！瓦鲁多！',credit:credit.zh,origin:/DIO|星尘斗士|JoJo/i};
+    const zh={title:'万众瞩目',clue:'砸！瓦鲁多！',credit:credit.zh,origin:/DIO|星尘斗士|JoJo/i};
     assertCreditHierarchy(await page.evaluate(()=>window.collectorInk),{width:480,...zh});
     if (process.env.SGM_EASTER_PREVIEW) {
       await page.waitForFunction(() => document.querySelector('#exportPreviewNote').textContent === '缩略预览', {timeout:15_000});
@@ -423,7 +445,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.evaluate(()=>window.collectorInk.length=0);
     await page.locator('#exportPng').click();
     await page.waitForFunction(v=>window.collectorInk.some(i=>i.value===v&&i.width===480),credit.en,{timeout:15_000});
-    assertCreditHierarchy(await page.evaluate(()=>window.collectorInk),{width:480,clue:'ザ・ワールド！',credit:credit.en,origin:/DIO|JoJo/i});
+    assertCreditHierarchy(await page.evaluate(()=>window.collectorInk),{width:480,title:'Stand Out',clue:'ザ・ワールド！',credit:credit.en,origin:/DIO|JoJo/i});
   });
 
   await t.test('Raw Nerv credits its palette in small print only and keeps Shinji’s cue as the headline', async t => {
@@ -440,7 +462,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.waitForFunction(() => document.querySelector('#exportPreviewNote').textContent==='缩略预览');
     const ink=await page.evaluate(()=>window.collectorInk);
     assert.ok(ink.some(i=>i.value==='铁音战士'));
-    assertCreditHierarchy(ink,{width:480,clue:'不能逃避，不能逃避，不能逃避！',credit:credit.zh,origin:/EVA|初号机|エヴァ|Evangelion/i});
+    assertCreditHierarchy(ink,{width:480,title:'铁音战士',clue:'不能逃避，不能逃避，不能逃避！',credit:credit.zh,origin:/EVA|初号机|エヴァ|Evangelion/i});
     if(process.env.SGM_WINK_PREVIEW) {
       const data=await page.locator('#exportPreviewCanvas').evaluate(c=>c.toDataURL('image/png').split(',')[1]);
       await fs.writeFile(process.env.SGM_WINK_PREVIEW,Buffer.from(data,'base64'));
