@@ -361,6 +361,13 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
 
   // Watch actual canvas output rather than only checking the data model. Canvas
   // positions are in design units regardless of preview / exported pixel density.
+  const collectorCatalog = require('../data/variant-easter-eggs.json').variants;
+  const collectorImprints = require('../data/variant-imprints.json');
+  const sourceLine = (id, lang = 'zh') => {
+    const work = collectorImprints.works[id], name = collectorCatalog[id].characterCredit;
+    return [work?.[lang] || work?.en, name?.[lang] || name?.en].filter(Boolean).join(' · ');
+  };
+
   function recordCollectorInk(){
     const draw=CanvasRenderingContext2D.prototype.fillText;
     const stroke=CanvasRenderingContext2D.prototype.stroke;
@@ -375,10 +382,10 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       }
       return stroke.apply(this,arguments);
     };
-    CanvasRenderingContext2D.prototype.fill=function(){
-      if (['#80b847','#855437'].includes(this.fillStyle)) {
+    CanvasRenderingContext2D.prototype.fill=function(path){
+      if (path instanceof Path2D) {
         const t=this.getTransform(), width=this.canvas.width, scale=width/1277;
-        window.collectorInk.push({kind:'grass',width,color:this.fillStyle,center:(t.e+12*t.a)/scale,y:(t.f+12*t.d)/scale,size:24*t.a/scale});
+        window.collectorInk.push({kind:'svg',width,color:this.fillStyle,center:(t.e+12*t.a)/scale,y:(t.f+12*t.d)/scale,size:24*t.a/scale});
       }
       return fill.apply(this,arguments);
     };
@@ -397,7 +404,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       return draw.apply(this,arguments);
     };
   }
-  function assertCreditHierarchy(ink,{width,title,clue,credit,origin,grass=false}){
+  function assertCreditHierarchy(ink,{width,title,clue,credit,origin}){
     const marks=ink.filter(i=>i.width===width);
     const primary=marks.find(i=>i.value===clue), secondary=marks.find(i=>i.value===credit);
     assert.ok(primary && secondary,'both clue and character credit reach the '+width+'px canvas');
@@ -408,12 +415,12 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(secondary.x,heading.x,'source stays on the title centerline');
     assert.ok([heading,primary,secondary].every(i=>i.align==='center'));
     const opticalY=(primary.top+primary.bottom)/2;
-    const glyph=marks.find(i=>i.kind===(grass?'grass':'glyph')&&Math.abs(i.y-opticalY)<1&&i.size>22);
+    const glyph=marks.find(i=>i.kind==='svg'&&Math.abs(i.y-opticalY)<1&&i.size>22);
     assert.ok(glyph,'place full size signet on the same visual line as the clue');
-    if (grass) assert.deepEqual([...new Set(marks.filter(i=>i.kind==='grass'&&Math.abs(i.y-opticalY)<1).map(i=>i.color))].sort(),['#80b847','#855437']);
-    const groupLeft=glyph.center-18, groupRight=primary.x+primary.drawnWidth/2;
+    assert.ok(new Set(marks.filter(i=>i.kind==='svg' && Math.abs(i.y-opticalY)<1).map(i=>i.color)).size>=2,'render the object’s distinct fill colors');
+    const groupLeft=glyph.center-21, groupRight=primary.x+primary.drawnWidth/2;
     assert.ok(Math.abs((groupLeft+groupRight)/2-heading.x)<1,'center the icon and clue together as one line');
-    assert.ok(primary.x-primary.drawnWidth/2>=glyph.center+18,'clear spacing between signet and clue');
+    assert.ok(primary.x-primary.drawnWidth/2>=glyph.center+21,'clear spacing between signet and clue');
     assert.ok(marks.some(i=>i.kind==='totem'&&i.center===heading.x&&i.size>=300&&i.opacity<.15));
     assert.ok(marks.filter(i=>i.kind==='totem').length>10,'retain large and tiled mastery emblems');
     assert.equal(secondary.baseline,'alphabetic');
@@ -424,7 +431,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
 
   await t.test('Stand Out keeps its voice above a quiet source in the mobile preview and HD PNG', async t => {
     const page = await workspace(t, 390);
-    const {characterCredit:credit}=require('../data/variant-easter-eggs.json').variants.sOut;
+    const credit={zh:sourceLine('sOut'),en:sourceLine('sOut','en')};
     assert.match(credit.zh,/DIO/i);
     assert.match(credit.en,/DIO/i);
     await page.locator('#openFighter').click();
@@ -465,7 +472,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
 
   await t.test('Raw Nerv credits its palette in small print only and keeps Shinji’s cue as the headline', async t => {
     const page=await workspace(t);
-    const {characterCredit:credit}=require('../data/variant-easter-eggs.json').variants.rNerv;
+    const credit={zh:sourceLine('rNerv'),en:sourceLine('rNerv','en')};
     assert.match(credit.zh,/初号机/);
     await page.locator('#charSel').selectOption('pw');
     await page.locator('#varSel').selectOption('rNerv');
@@ -490,9 +497,9 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     }
   });
 
-  await t.test('Grave Danger pairs a pixel grass block with its clue and only character names below', async t => {
+  await t.test('Grave Danger pairs a pixel grass block with its clue and Minecraft attribution below', async t => {
     const page=await workspace(t);
-    const {characterCredit:credit,caption}=require('../data/variant-easter-eggs.json').variants.gDanger;
+    const {caption}=collectorCatalog.gDanger, credit={zh:sourceLine('gDanger')};
     await page.locator('#charSel').selectOption('sq');
     await page.locator('#varSel').selectOption('gDanger');
     await page.locator('#calcBtn').click();
@@ -501,9 +508,9 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.locator('#exportPng').click();
     await page.waitForFunction(v=>window.collectorInk.some(i=>i.value===v&&i.width===480),credit.zh,{timeout:15000});
     const ink=await page.evaluate(()=>window.collectorInk);
-    assert.doesNotMatch(credit.zh,/Minecraft|我的世界/i);
+    assert.equal(credit.zh,'我的世界 · 僵尸、末影龙');
     assertCreditHierarchy(ink,{width:480,title:'还魂恶灵',clue:caption.zh,credit:credit.zh,
-      origin:/Minecraft|我的世界|末影龙|僵尸/i,grass:true});
+      origin:/Minecraft|我的世界|末影龙|僵尸/i});
     if(process.env.SGM_GRASS_PREVIEW) {
       await page.waitForFunction(()=>document.querySelector('#exportPreviewNote').textContent==='缩略预览');
       const data=await page.locator('#exportPreviewCanvas').evaluate(c=>c.toDataURL('image/png').split(',')[1]);
@@ -513,33 +520,37 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
 
   await t.test('every custom signet is visible and stays within its drawing box', async t => {
     const page=await workspace(t);
-    const catalog=require('../data/variant-easter-eggs.json').variants;
-    const vectors=Object.entries(catalog).filter(([,v])=>v.markVector).map(([id,v])=>[id,v.markVector]);
-    assert.ok(vectors.length>100,'the catalog should exercise the whole custom signet library');
+    const vectors=Object.entries(collectorImprints.icons);
+    assert.equal(vectors.length,Object.keys(collectorCatalog).length,'exercise the full variant SVG library');
     const bad=await page.evaluate(items=>{
       const canvas=document.createElement('canvas');
       canvas.width=32; canvas.height=32;
       const ctx=canvas.getContext('2d',{willReadFrequently:true});
       ctx.lineWidth=1.55;ctx.lineJoin='round';ctx.lineCap='round';
-      return items.flatMap(([id,path])=>{
+      return items.flatMap(([id,layers])=>{
         ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,32,32);
-        ctx.translate(4,4);ctx.stroke(new Path2D(path));
+        ctx.translate(4,4);
+        for (const {d,fill,stroke,sw} of layers) {
+          const path = new Path2D(d);
+          if (fill) { ctx.fillStyle=fill==='accent'?'#fff':fill;ctx.fill(path); }
+          if (stroke) { ctx.lineWidth=sw??1.4;ctx.strokeStyle=stroke==='accent'?'#fff':stroke;ctx.stroke(path); }
+        }
         const pixels=ctx.getImageData(0,0,32,32).data;
         let count=0, border=0;
         for(let y=0;y<32;y++)for(let x=0;x<32;x++) if(pixels[(y*32+x)*4+3]>40){
           count++;
           if(x===0||y===0||x===31||y===31)border++;
         }
-        return count<10||border ? [{id,count,border}] : [];
+        return count<24||border ? [{id,count,border}] : [];
       });
     },vectors);
     assert.deepEqual(bad,[]);
   });
 
-  await t.test('all eight audited credits reach the exported card as plain names or archetypes', async t => {
+  await t.test('all eight audited credits and the three requested examples reach exported cards', async t => {
     const page=await workspace(t);
     const catalog=require('../data/variant-easter-eggs.json').variants;
-    const ids=['xMorph','bigSister','clock','aSent','pPride','wSwept','iFiber','goldG'];
+    const ids=['xMorph','bigSister','clock','aSent','pPride','wSwept','iFiber','goldG','dBrawl','rei','mMercury','fFly','dHeat'];
     await page.evaluate(() => {
       const original=CanvasRenderingContext2D.prototype.fillText;
       window.auditedInk=[];
@@ -557,8 +568,8 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       await page.evaluate(()=>{window.auditedInk.length=0;});
       await page.locator('#exportPng').click();
       await page.waitForFunction(([name,credit])=>window.auditedInk.some(i=>i.value===name&&i.y<800)
-        && window.auditedInk.some(i=>i.value===credit&&i.y===910),[row.name.zh,row.characterCredit.zh],{timeout:15000});
-      assert.deepEqual(await page.evaluate(()=>[...new Set(window.auditedInk.filter(x=>x.y===910).map(x=>x.value))]),[row.characterCredit.zh]);
+        && window.auditedInk.some(i=>i.value===credit&&i.y===910),[row.name.zh,sourceLine(id)],{timeout:15000});
+      assert.deepEqual(await page.evaluate(()=>[...new Set(window.auditedInk.filter(x=>x.y===910).map(x=>x.value))]),[sourceLine(id)]);
       if(process.env.SGM_AUDITED_CARD_DIR){
         await page.waitForFunction(()=>document.querySelector('#exportPreviewNote').textContent==='缩略预览');
         const img=await page.locator('#exportPreviewCanvas').evaluate(c=>c.toDataURL('image/png').split(',')[1]);

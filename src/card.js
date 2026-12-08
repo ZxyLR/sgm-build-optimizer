@@ -2009,19 +2009,36 @@
   const EDITION_PREFERRED = { parasol:'lattice', comet:'rays', clock:'orbits', hat:'weave', wave:'ripple',
     thread:'weave', orbit:'orbits', bolt:'rays', star:'sparks', snow:'lattice', gem:'lattice', drop:'ripple' };
   const editionPaths = new Map();
-  let editionCatalogPromise;
-  function editionCatalog() {
-    if (!editionCatalogPromise) {
-      const ac = new AbortController();
-      const timer = setTimeout(() => ac.abort(), 2600);
-      editionCatalogPromise = Promise.resolve().then(() => fetch('data/variant-easter-eggs.json', {signal:ac.signal}))
-        .then(r => r.ok ? r.json() : null)
-        .then(x => x?.variants && typeof x.variants === 'object' && !Array.isArray(x.variants) ? x.variants : null)
-        .catch(() => null)
-        .then(x => { if (!x) editionCatalogPromise = null; return x; })
-        .finally(() => clearTimeout(timer));
-    }
-    return editionCatalogPromise;
+  function editionAsset(file, normalize) {
+    let pending;
+    return () => {
+      if (!pending) {
+        const ac = new AbortController();
+        const timer = setTimeout(() => ac.abort(), 2600);
+        pending = Promise.resolve().then(() => fetch(file, {signal:ac.signal}))
+          .then(r => r.ok ? r.json() : null)
+          .then(normalize)
+          .catch(() => null)
+          .then(value => { if (!value) pending = null; return value; })
+          .finally(() => clearTimeout(timer));
+      }
+      return pending;
+    };
+  }
+  const isEditionRecord = value => value && typeof value === 'object' && !Array.isArray(value);
+  const editionCatalog = editionAsset('data/variant-easter-eggs.json', x => isEditionRecord(x?.variants) ? x.variants : null);
+  const editionImprints = editionAsset('data/variant-imprints.json', x =>
+    x?.schema === 1 && isEditionRecord(x.works) && isEditionRecord(x.icons) ? x : null);
+  const editionColor = value => typeof value === 'string' && (value === 'accent' || /^#[0-9a-f]{6}$/i.test(value));
+  function editionLayers(layers) {
+    if (!Array.isArray(layers) || !layers.length || layers.length > 18) return null;
+    return layers.every(layer => isEditionRecord(layer)
+      && typeof layer.d === 'string' && layer.d.length <= 1300 && /^M[\s\d.,+AaCcHhLlMmQqSsTtVvZzEe-]+$/.test(layer.d)
+      && (editionColor(layer.fill) || editionColor(layer.stroke))
+      && (layer.fill === undefined || editionColor(layer.fill))
+      && (layer.stroke === undefined || editionColor(layer.stroke))
+      && (layer.sw === undefined || (Number.isFinite(layer.sw) && layer.sw >= .4 && layer.sw <= 3)))
+      ? layers : null;
   }
   function editionHash(s) {
     let h = 2166136261;
@@ -2034,7 +2051,7 @@
     const alias = Object.hasOwn(EDITION_ALIASES,key) ? EDITION_ALIASES[key] : key;
     return Object.hasOwn(EDITION_MARKS,alias) ? alias : null;
   }
-  function editionFor(variant, catalog, lang) {
+  function editionFor(variant, catalog, lang, imprints) {
     const id = variant?.id || '?';
     const row = catalog && Object.hasOwn(catalog,id) ? catalog[id] : null;
     const direct = ['confirmed','documented','original'].includes(row?.status);
@@ -2060,13 +2077,19 @@
     const cleanText = (value,max) => typeof value === 'string'
       ? Array.from(value.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/gu,' ').trim()).slice(0,max).join('') : '';
     const clean = cleanText(phrase,100);
-    // Only reviewed source character names go on the second line. Works,
-    // editorial notes and non-character inspirations remain in the catalog.
-    const credits = row?.characterCredit;
     const creditKey = isChinese ? 'zh' : langKey;
-    const pickCredit = key => credits && Object.hasOwn(credits,key) ? cleanText(credits[key],120) : '';
-    const credit = clean && direct ? pickCredit(creditKey) || pickCredit('en') : '';
-    return { mark, accent, seed, pattern, caption: clean, credit, ...(vector ? {vector} : {}) };
+    const get = (obj, key) => obj && Object.hasOwn(obj, key) ? obj[key] : null;
+    const localizedCredit = (labels, max) => cleanText(get(labels, creditKey), max)
+      || cleanText(get(labels, 'en'), max);
+    const work = get(imprints?.works, id);
+    const credit = clean && direct ? [
+      localizedCredit(work, 88),
+      localizedCredit(row.characterCredit, 90),
+    ].filter(Boolean).join(' · ') : '';
+    // Artwork for unsure origins must remain neutral; neither an unverified
+    // moniker nor third-party asset URL is ever passed to the canvas renderer.
+    const layers = direct ? editionLayers(get(imprints?.icons, id)) : null;
+    return { mark, accent, seed, pattern, caption: clean, credit, ...(vector ? {vector} : {}), ...(layers ? {layers} : {}) };
   }
   function drawGrassBlock(ctx) {
     const face = (color, points) => {
@@ -2108,9 +2131,31 @@
     }
     ctx.restore();
   }
+  function drawEditionSvg(ctx, layers, x, y, size, accent) {
+    // Path2D consumes original SVG path commands directly at the export
+    // resolution, avoiding image fetches, raster intermediates and CORS.
+    ctx.save(); ctx.translate(x-size/2,y-size/2); ctx.scale(size/24,size/24);
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    try {
+      const paths = layers.map(({d}) => {
+        if (!editionPaths.has(d)) editionPaths.set(d, new Path2D(d));
+        return editionPaths.get(d);
+      });
+      layers.forEach(({fill,stroke,sw},i) => {
+        if (fill) { ctx.fillStyle = fill === 'accent' ? accent : fill; ctx.fill(paths[i]); }
+        if (stroke) {
+          ctx.strokeStyle = stroke === 'accent' ? accent : stroke;
+          ctx.lineWidth = sw ?? 1.4;
+          ctx.stroke(paths[i]);
+        }
+      });
+      return true;
+    } catch { return false; }
+    finally { ctx.restore(); }
+  }
   function drawEditionImprint(ctx, e, theme) {
     if (!e.caption) return;
-    const axis = GRID.identityCenter, rowWidth = 404, badgeWidth = 36, gap = 10;
+    const axis = GRID.identityCenter, rowWidth = 404, badgeWidth = 42, gap = 8;
     const cueWidth = rowWidth-badgeWidth-gap, quoteSize = fitTextSize(ctx,e.caption,26,cueWidth,720,16);
     ctx.save();
     ctx.font = '720 '+quoteSize+'px '+FONT;
@@ -2121,20 +2166,18 @@
     const drop = (m.actualBoundingBoxDescent || 0);
     const y = GRID.cueBase+(drop-rise)/2, left = axis-(badgeWidth+gap+width)/2;
     const x = left+badgeWidth/2;
-    chamferPath(ctx,left,y-17,badgeWidth,34,6);
-    ctx.fillStyle='#152437'; ctx.fill(); ctx.strokeStyle='#a8997f'; ctx.lineWidth=1.35; ctx.stroke();
-    ctx.strokeStyle=e.mark === 'redring' ? '#ff484d' : theme.nameGrad[0];
-    drawEditionGlyph(ctx,e.mark,x,y,e.mark === 'grassBlock' ? 27 : 24,1.55,e.vector);
-    if (e.accent) {
-      ctx.globalAlpha=.64;
-      drawEditionGlyph(ctx,e.accent,x+10,y+7,9,1.25);
+    const accentColor = theme.nameGrad[0];
+    const painted = e.layers && drawEditionSvg(ctx,e.layers,x,y,42,accentColor);
+    if (!painted) {
+      ctx.strokeStyle = e.mark === 'redring' ? '#ff484d' : accentColor;
+      drawEditionGlyph(ctx,e.mark,x,y,31,1.55,e.vector);
     }
     ctx.restore();
     text(ctx,e.caption,left+badgeWidth+gap+width/2,GRID.cueBase,quoteSize,'#f0e7d5',{
       align:'center',weight:720,baseline:'alphabetic',maxWidth:cueWidth,shadow:true,
     });
     if (e.credit) {
-      const creditMax=17, size=fitTextSize(ctx,e.credit,creditMax,rowWidth,500,14);
+      const creditMax=17, size=fitTextSize(ctx,e.credit,creditMax,rowWidth,500,13);
       text(ctx,e.credit,axis,GRID.creditBase,size,'#939eaf',{align:'center',weight:500,baseline:'alphabetic',maxWidth:rowWidth});
     }
   }
@@ -2150,6 +2193,7 @@
   function preloadBuildCardAssets({ variant, loadout, movesById }) {
     if (!variant) return;
     editionCatalog();
+    editionImprints();
     const theme = resolveTheme(variant);
     Object.values(KIT_FILES).forEach(file => loadImage(CARD_BASE + file));
     loadPortrait(variant);
@@ -2189,8 +2233,8 @@
     });
     const totemKey = PORTRAIT_FALLBACK[variant?.ch];
     const charTotemPromise = totemKey ? loadAsset(`data/art/official/${totemKey}_MasteryIcon.png`) : Promise.resolve(null);
-    const [kitEntries, portrait, elemIcon, charTotem, moves, catalog] = await Promise.all([
-      kitPromise, loadPortrait(variant, assetTimeout), loadAsset(theme.icon), charTotemPromise, Promise.all(movePromises), editionCatalog(),
+    const [kitEntries, portrait, elemIcon, charTotem, moves, catalog, imprints] = await Promise.all([
+      kitPromise, loadPortrait(variant, assetTimeout), loadAsset(theme.icon), charTotemPromise, Promise.all(movePromises), editionCatalog(), editionImprints(),
     ]);
     const kit = Object.fromEntries(kitEntries);
     if (!fast) await document.fonts?.ready;
@@ -2208,7 +2252,7 @@
     } catch {}
     ctx.scale(scale, scale);
 
-    const edition = editionFor(variant,catalog,window.SGM_I18N?.lang);
+    const edition = editionFor(variant,catalog,window.SGM_I18N?.lang,imprints);
     drawBackground(ctx, theme, charTotem);
     drawPanel(ctx, panel, kit, variant);
     drawPortraitFrame(ctx, kit.portraitFrame, theme, 200, GRID.portraitY, GRID.portraitRadius);
@@ -2338,7 +2382,7 @@
 
   // Permit data and offline-failure tests in Node without a DOM shim.
   if (typeof window === 'undefined') {
-    if (typeof module === 'object') module.exports = {editionFor, editionCatalog, moveNameLines, drawBonusHud};
+    if (typeof module === 'object') module.exports = {editionFor, editionCatalog, editionLayers, moveNameLines, drawBonusHud};
     return;
   }
   window.renderBuildCard = renderBuildCard;

@@ -6,6 +6,7 @@ const {test} = require('node:test');
 const read = p => fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 const game = vm.runInNewContext(read('data/variants.js')+'\nVARIANTS');
 const {schema,variants}=JSON.parse(read('data/variant-easter-eggs.json'));
+const imprints=JSON.parse(read('data/variant-imprints.json'));
 const statuses=new Set(['confirmed','documented','inferred','original','unknown']);
 const marks=new Set('parasol comet clock halo mask crown rose wing moon star flame bolt wave drop snow gem eye key blade card paw gear note orbit spiral cross screen mushroom feather bell hat ribbon heart book leaf skull glove thread shell tower claw prism generic sandwich vacuum camera glasses zipper mallet cup shield banana redring dolphin chair diving scales shears triforce gamepad headset'.split(' '));
 const patterns=new Set('rays ripple lattice sparks weave orbits'.split(' '));
@@ -111,17 +112,18 @@ test('exported clues conceal identified origins while keeping official roster na
   for(const [id,row] of Object.entries(variants)){
     const spoilers=[row.name.en,row.name.zh,...row.references.map(r=>r.work)].filter(Boolean).map(compact);
     for(const lang of ['zh','en','es','fr','de','ru','pt-br','ja','ko']){
-      const edition=editionFor({id},variants,lang);
+      const edition=editionFor({id},variants,lang,imprints);
       assert(!Object.hasOwn(edition,'source'),id+' leaked uncurated bibliography');
-      assert.equal(edition.credit,row.characterCredit?.[lang] || row.characterCredit?.en || '',id+' '+lang+' muted attribution');
+      assert.equal(edition.credit,[imprints.works[id]?.[lang] || imprints.works[id]?.en,
+        row.characterCredit?.[lang] || row.characterCredit?.en].filter(Boolean).join(' · '),id+' '+lang+' muted attribution');
       assert.notEqual(compact(edition.credit),compact(edition.caption),id+' duplicated attribution in clue');
       assert(!spoilers.includes(compact(edition.caption)),id+' printed a card or franchise name');
       if(named[id])assert.doesNotMatch(edition.caption,named[id],id+' '+lang);
     }
   }
-  assert.equal(editionFor({id:'sOut'},variants,'zh').credit,'DIO');
-  assert.equal(editionFor({id:'rNerv'},variants,'zh').credit,'EVA 初号机');
-  assert.equal(editionFor({id:'rNerv'},variants,'ja').credit,'EVA Unit-01');
+  assert.equal(editionFor({id:'sOut'},variants,'zh',imprints).credit,'JOJO的奇妙冒险系列 · DIO');
+  assert.equal(editionFor({id:'rNerv'},variants,'zh',imprints).credit,'EVA系列 · EVA 初号机');
+  assert.equal(editionFor({id:'rNerv'},variants,'ja',imprints).credit,'エヴァンゲリオンシリーズ · EVA Unit-01');
   for (const id of ['iHot','pWeave','rBlight','dHeat','fFly']) assert.equal(variants[id].characterCredit,null,id);
   assert.equal(editionFor({id:'gDanger'},variants,'zh').mark,'grassBlock');
   assert.match(variants.gDanger.characterCredit.zh,/僵尸.*末影龙/);
@@ -158,4 +160,27 @@ test('v77 attributes only four evidenced archetypes and four original in-game qu
   assert.equal(variants.goldG.characterCredit.en,'Francisco Scaramanga');
   assert.equal(variants.fFly.caption.en,'Burn the land and boil the sea');
   assert.equal(Object.values(variants).filter(v=>!v.characterCredit).length,63);
+});
+
+test('full SVG coverage, bounded layer inputs and reviewed, locale-aware source titles',()=>{
+  const {editionFor,editionLayers}=require('../src/card.js');
+  assert.equal(imprints.schema,1);
+  assert.deepEqual(Object.keys(imprints.icons).sort(),Object.keys(variants).sort());
+  for(const [id, layers] of Object.entries(imprints.icons)) {
+    assert(editionLayers(layers),id+' invalid SVG');
+    assert(new Set(layers.flatMap(p=>[p.fill,p.stroke]).filter(Boolean)).size>=2,id+' lacks an independently colored detail');
+  }
+  for(const [id, labels] of Object.entries(imprints.works)) {
+    assert(['confirmed','documented','original'].includes(variants[id]?.status),id);
+    assert(labels.en&&labels.zh,id);
+    assert(Object.values(labels).every(label=>!forbidden.test(label)&&!label.includes('https:')&&label.length<=88),id);
+  }
+  assert.equal(editionFor({id:'dBrawl'},variants,'zh-CN',imprints).credit,'龙珠系列 · 雅木茶');
+  assert.equal(editionFor({id:'rei'},variants,'zh',imprints).credit,'EVA系列 · 绫波丽');
+  assert.equal(editionFor({id:'mMercury'},variants,'zh',imprints).credit,'亚当斯一家系列 · 星期三·亚当斯／伊特表哥');
+  assert.equal(editionFor({id:'fFly'},variants,'zh',imprints).credit,'萤火虫');
+  assert.equal(editionFor({id:'dHeat'},variants,'zh',imprints).credit,'Au Sable');
+  assert.equal(editionLayers([{d:'M1 1L2 2Z',fill:'url(javascript:bad)'}]),null);
+  assert.equal(editionLayers([{d:'<rect width="7" />',fill:'#aabbcc'}]),null);
+  assert.equal(editionLayers([{d:'M1 1L2 2Z',stroke:'#aabbcc',sw:30}]),null);
 });
