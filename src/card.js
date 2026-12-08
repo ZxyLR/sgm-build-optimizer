@@ -2,7 +2,17 @@
 (function () {
   const CARD_W = 1277;
   const CARD_H = 1368;
-  const PANEL_BOTTOM = 628;
+  // One print grid for the ledger, identity block and six move columns.
+  // Coordinates are design pixels and remain unchanged at every export scale.
+  const GRID = Object.freeze({
+    inset: 36, ledgerTop: 32, ledgerHead: 132, statStep: 69,
+    identityX: 406, characterBase: 668, titleBase: 737, subtitleBase: 771,
+    ruleY: 789, badgeY: 809, portraitY: 788, portraitRadius: 137,
+    hudX: 826, hudTop: 635, hudBottom: 907, cueBase: 898, creditBase: 924,
+    divider: 950, allocationY: 973, slotY: 1176, moveNameBase: 1290, gutter: 12,
+  });
+  const PANEL_BOTTOM = GRID.ledgerHead + 7 * GRID.statStep;
+  const SLOT_COL = (CARD_W - 2 * GRID.inset - 5 * GRID.gutter) / 6;
   const SLOT_FRAME_SIZE = 172;
   const BB_FRAME_SIZE = 194;
   const SLOT_ICON_SIZE = 116;
@@ -402,13 +412,13 @@
   }
 
   function text(ctx, value, x, y, size, color, {
-    align = 'left', weight = 650, maxWidth, shadow = false, strokeColor, strokeWidth = 4,
+    align = 'left', weight = 650, maxWidth, shadow = false, strokeColor, strokeWidth = 4, baseline = 'middle',
   } = {}) {
     ctx.save();
     ctx.font = `${weight} ${size}px ${FONT}`;
     ctx.fillStyle = color;
     ctx.textAlign = align;
-    ctx.textBaseline = 'middle';
+    ctx.textBaseline = baseline;
     if (shadow) {
       ctx.shadowColor = 'rgba(3,9,20,.88)';
       ctx.shadowBlur = 10;
@@ -518,8 +528,9 @@
   function drawNumberWithUnit(ctx, numStr, unitStr, rightX, y, size, color, {
     weight = 800, unitScale = 0.78, unitColor = null, shadow = true, gap = 1,
   } = {}) {
+    const base = y + size * 0.31;
     if (!unitStr) {
-      text(ctx, numStr, rightX, y, size, color, { align: 'right', weight, shadow });
+      text(ctx, numStr, rightX, base, size, color, { align: 'right', weight, shadow, baseline: 'alphabetic' });
       return;
     }
     const uSize = Math.max(10, Math.round(size * unitScale));
@@ -527,19 +538,19 @@
     ctx.font = `${Math.max(500, weight - 120)} ${uSize}px ${FONT}`;
     const uW = ctx.measureText(unitStr).width;
     ctx.restore();
-    text(ctx, unitStr, rightX, y + (size - uSize) * 0.12, uSize, unitColor || color, {
-      align: 'right', weight: Math.max(500, weight - 120), shadow,
+    text(ctx, unitStr, rightX, base, uSize, unitColor || color, {
+      align: 'right', weight: Math.max(500, weight - 120), shadow, baseline: 'alphabetic',
     });
-    text(ctx, numStr, rightX - uW - gap, y, size, color, {
-      align: 'right', weight, shadow,
+    text(ctx, numStr, rightX - uW - gap, base, size, color, {
+      align: 'right', weight, shadow, baseline: 'alphabetic',
     });
   }
 
-  function drawTrackedText(ctx, str, x, y, size, color, tracking = 3, { weight = 700, maxWidth = 380 } = {}) {
+  function drawTrackedText(ctx, str, x, y, size, color, tracking = 3, { weight = 700, maxWidth = 380, baseline = 'middle' } = {}) {
     if (!str) return;
     ctx.save();
     ctx.font = `${weight} ${size}px ${FONT}`;
-    ctx.textBaseline = 'middle';
+    ctx.textBaseline = baseline;
     ctx.textAlign = 'left';
     const chars = Array.from(str);
     let totalW = chars.reduce((s, ch) => s + ctx.measureText(ch).width, 0) + Math.max(0, chars.length - 1) * tracking;
@@ -721,7 +732,7 @@
       ctx.save();
       ctx.beginPath();
       ctx.rect(0, 0, CARD_W, CARD_H);
-      ctx.rect(390, 645, 430, 270);
+      ctx.rect(GRID.identityX - 16, GRID.hudTop - 6, GRID.hudX - GRID.identityX + 8, GRID.creditBase - GRID.hudTop + 14);
       ctx.clip('evenodd');
       ctx.globalCompositeOperation = 'screen';
       ctx.globalAlpha = 0.062;
@@ -743,10 +754,10 @@
     // 1920s Dark Deco 剧场放射聚光束 + 漫画半调网点（仅作用于中段角色舞台区）
     ctx.save();
     ctx.beginPath();
-    ctx.rect(24, PANEL_BOTTOM - 8, CARD_W - 48, 992 - PANEL_BOTTOM);
+    ctx.rect(24, PANEL_BOTTOM - 8, CARD_W - 48, GRID.divider - PANEL_BOTTOM);
     ctx.clip();
     const rays = 14;
-    ctx.translate(200, 814);
+    ctx.translate(200, GRID.portraitY);
     for (let i = 0; i < rays; i++) {
       const a0 = (i / rays) * Math.PI * 2;
       const a1 = a0 + (Math.PI / rays) * 0.56;
@@ -974,8 +985,9 @@
   }
 
   function drawPanel(ctx, { headline, rows, meta }, kit, variant) {
-    const left = 42, right = CARD_W - left, center = CARD_W / 2;
-    const top = 38, headerLine = 138, bottom = PANEL_BOTTOM, rowHeight = 70;
+    const left = GRID.inset, right = CARD_W - left, center = CARD_W / 2;
+    const top = GRID.ledgerTop, headerLine = GRID.ledgerHead, bottom = PANEL_BOTTOM, rowHeight = GRID.statStep;
+    const headMid = (top + headerLine) / 2;
     const surface = ctx.createLinearGradient(0, top, 0, bottom);
     surface.addColorStop(0, '#19304d');
     surface.addColorStop(.20, '#13263e');
@@ -1019,13 +1031,13 @@
         ctx.shadowColor = 'rgba(2,7,18,.68)';
         ctx.shadowBlur = 12;
         ctx.shadowOffsetY = 4;
-        ctx.drawImage(icon, x + 26, 58, 62, 62);
+        ctx.drawImage(icon, x + 26, headMid - 31, 62, 62);
         ctx.restore();
       }
       const baseVal = stat.base ?? fallbackBases[i];
       const bonus = baseVal != null ? Math.round(stat.value - baseVal) : 0;
       const headChanged = baseVal != null && bonus > 0;
-      text(ctx, statLabel(stat.label), x + (icon ? 104 : 28), 89, 34, headChanged ? '#e6eefb' : 'rgba(204,218,238,0.52)', {
+      text(ctx, statLabel(stat.label), x + (icon ? 104 : 28), headMid, 34, headChanged ? '#e6eefb' : 'rgba(204,218,238,0.52)', {
         weight: headChanged ? 700 : 620, shadow: headChanged,
       });
 
@@ -1050,11 +1062,11 @@
         ctx.font = `650 ${pSize}px ${FONT}`;
         const pW = ctx.measureText(plusStr).width;
         ctx.restore();
-        text(ctx, bonusStr, end, 89, size, COLORS.accent, { align: 'right', weight: 800, shadow: true });
-        text(ctx, plusStr, end - nW, 89, pSize, 'rgba(125,242,104,0.82)', { align: 'right', weight: 650, shadow: true });
-        text(ctx, baseStr, end - nW - pW, 89, size, COLORS.ink, { align: 'right', weight: 700, shadow: true });
+        text(ctx, bonusStr, end, headMid, size, COLORS.accent, { align: 'right', weight: 800, shadow: true });
+        text(ctx, plusStr, end - nW, headMid, pSize, 'rgba(125,242,104,0.82)', { align: 'right', weight: 650, shadow: true });
+        text(ctx, baseStr, end - nW - pW, headMid, size, COLORS.ink, { align: 'right', weight: 700, shadow: true });
       } else {
-        text(ctx, fmt.format(stat.value), end, 89, 40, 'rgba(210,224,242,0.46)',
+        text(ctx, fmt.format(stat.value), end, headMid, 40, 'rgba(210,224,242,0.46)',
           { align: 'right', weight: 700, maxWidth: 330, shadow: false });
       }
     });
@@ -1222,16 +1234,16 @@
       const stat = rows[index][0];
       if (!stat) continue;
       const changed = statChanged(stat, panel?.meta);
-      const y = 138 + index * 70 + 35;
+      const y = GRID.ledgerHead + (index + 0.5) * GRID.statStep;
       const lblText = statLabel(stat.label);
       const lblSize = fitTextSize(ctx, lblText, 30, 310, changed ? 680 : 580, 23);
-      text(ctx, lblText, 70, y, lblSize, changed ? '#e8f1ff' : 'rgba(194,210,234,0.38)',
+      text(ctx, lblText, GRID.inset + 28, y, lblSize, changed ? '#e8f1ff' : 'rgba(194,210,234,0.38)',
         { weight: changed ? 680 : 580, maxWidth: 310, strokeColor: changed ? 'rgba(2,7,18,.88)' : 'rgba(2,7,18,.52)', strokeWidth: changed ? 2.6 : 1.8 });
     }
   }
 
   function drawProfile(ctx, variant, theme) {
-    const left = 408;
+    const left = GRID.identityX;
     const charLabel = isIntl() ? (window.SGM_I18N?.charName(variant.ch) || variant.chCN) : variant.chCN;
     const title = isES() || isExtra() ? (window.SGM_I18N?.variantName(variant) || variant.en || variant.cn)
       : isEN() ? (variant.en || variant.cn) : variant.cn;
@@ -1239,25 +1251,25 @@
       ? (variant.cn || '').trim()
       : (variant.en || '').trim().toUpperCase();
 
-    const idGrad = ctx.createLinearGradient(0, 692, 0, 734);
+    const idGrad = ctx.createLinearGradient(0, GRID.characterBase - 36, 0, GRID.characterBase + 3);
     idGrad.addColorStop(0, theme.nameGrad[0]);
     idGrad.addColorStop(1, theme.border);
     const idSize = fitTextSize(ctx, charLabel, 36, 396, 700, 26);
-    text(ctx, charLabel, left, 712, idSize, idGrad, {
-      weight: 700, maxWidth: 396, shadow: true, strokeColor: 'rgba(4,10,22,0.62)', strokeWidth: 2,
+    text(ctx, charLabel, left, GRID.characterBase, idSize, idGrad, {
+      baseline: 'alphabetic', weight: 700, maxWidth: 396, shadow: true, strokeColor: 'rgba(4,10,22,0.62)', strokeWidth: 2,
     });
 
-    const titleGrad = ctx.createLinearGradient(0, 738, 0, 810);
+    const titleGrad = ctx.createLinearGradient(0, GRID.titleBase - 64, 0, GRID.titleBase + 3);
     titleGrad.addColorStop(0, theme.nameGrad[0]);
     titleGrad.addColorStop(1, theme.nameGrad[1]);
     const titleSize = fitTextSize(ctx, title, 64, 404, 800, 36);
-    text(ctx, title, left - 2, 774, titleSize, titleGrad, {
-      weight: 800, maxWidth: 404, shadow: true, strokeColor: 'rgba(4,10,22,0.78)', strokeWidth: 2.8,
+    text(ctx, title, left, GRID.titleBase, titleSize, titleGrad, {
+      baseline: 'alphabetic', weight: 800, maxWidth: 404, shadow: true, strokeColor: 'rgba(4,10,22,0.78)', strokeWidth: 2.8,
     });
 
     if (subTitle) {
-      drawTrackedText(ctx, subTitle, left + 2, 818, isLatin() ? 16 : 15.5, 'rgba(232,208,162,0.76)', isLatin() ? 2 : 3.8, {
-        weight: 700, maxWidth: 386,
+      drawTrackedText(ctx, subTitle, left, GRID.subtitleBase, isLatin() ? 16 : 15.5, 'rgba(232,208,162,0.76)', isLatin() ? 2 : 3.8, {
+        weight: 700, maxWidth: 386, baseline: 'alphabetic',
       });
     }
 
@@ -1266,7 +1278,7 @@
     accentRule.addColorStop(0.55, theme.glow);
     accentRule.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = accentRule;
-    ctx.fillRect(left, 838.8, 206, 2.4);
+    ctx.fillRect(left, GRID.ruleY, 206, 2);
 
     const tierLabels = isExtra() ? [0,1,2,3].map(window.SGM_I18N.tierName) : isES() ? ['Bronce', 'Plata', 'Oro', 'Diamante'] : isEN() ? ['Bronze', 'Silver', 'Gold', 'Diamond'] : ['原铜', '原银', '原金', '自然钻'];
     const tiers = tierLabels.map((label, i) => [
@@ -1277,23 +1289,23 @@
     ][i]);
     const tInfo = tiers[variant?.tier] || tiers[3];
     const pillW = isLatin() ? (tInfo.label === 'Diamond' || tInfo.label === 'Diamante' ? 118 : 102) : (tInfo.label.length > 2 ? 110 : 90);
-    const lvBg = ctx.createLinearGradient(left, 860, left, 910);
+    const lvBg = ctx.createLinearGradient(left, GRID.badgeY, left, GRID.badgeY + 46);
     lvBg.addColorStop(0, '#192d47');
     lvBg.addColorStop(1, '#101f33');
-    decoBox(ctx, left, 860, 212, 50, 7, lvBg, 'rgba(221,186,127,.52)', 'rgba(221,186,127,0.18)', true, false);
-    text(ctx, tr('等级', 'Level'), left + 18, 885, 23, COLORS.gold, { weight: 700 });
+    decoBox(ctx, left, GRID.badgeY, 212, 46, 7, lvBg, 'rgba(221,186,127,.52)', 'rgba(221,186,127,0.18)', true, false);
+    text(ctx, tr('等级', 'Level'), left + 18, GRID.badgeY + 24, 23, COLORS.gold, { weight: 700 });
     ctx.save();
     ctx.font = `650 21px ${FONT}`;
     const denomW = ctx.measureText(' / 60').width;
     ctx.restore();
-    text(ctx, ' / 60', left + 194, 886, 21, COLORS.quiet, { align: 'right', weight: 650 });
-    text(ctx, '60', left + 194 - denomW, 885, 28, COLORS.ink, { align: 'right', weight: 800, shadow: true });
+    text(ctx, ' / 60', left + 194, GRID.badgeY + 24, 21, COLORS.quiet, { align: 'right', weight: 650 });
+    text(ctx, '60', left + 194 - denomW, GRID.badgeY + 24, 28, COLORS.ink, { align: 'right', weight: 800, shadow: true });
 
-    const tierBg = ctx.createLinearGradient(left + 224, 860, left + 224 + pillW, 910);
+    const tierBg = ctx.createLinearGradient(left + 222, GRID.badgeY, left + 222 + pillW, GRID.badgeY + 46);
     tierBg.addColorStop(0, tInfo.bg);
     tierBg.addColorStop(1, tInfo.bg2);
-    decoBox(ctx, left + 224, 860, pillW, 50, 7, tierBg, tInfo.edge, 'rgba(255,255,255,0.12)', true, false);
-    text(ctx, tInfo.label, left + 224 + pillW / 2, 885, isLatin() ? 20 : 23, tInfo.ink, { align: 'center', weight: 750, shadow: true });
+    decoBox(ctx, left + 222, GRID.badgeY, pillW, 46, 7, tierBg, tInfo.edge, 'rgba(255,255,255,0.12)', true, false);
+    text(ctx, tInfo.label, left + 222 + pillW / 2, GRID.badgeY + 24, isLatin() ? 20 : 23, tInfo.ink, { align: 'center', weight: 750, shadow: true });
 
 
   }
@@ -1347,10 +1359,10 @@
   }
 
   function drawBonusHud(ctx, panel, allocation, variant) {
-    const allBars = buildHudBars(panel, allocation, variant);
-    if (!allBars.length) return;
+    const bars = buildHudBars(panel, allocation, variant);
+    if (!bars.length) return;
 
-    const x = 832, y = 668, w = 403, h = 282;
+    const x = GRID.hudX, y = GRID.hudTop, w = CARD_W - GRID.inset - x, h = GRID.hudBottom - y;
     const bg = ctx.createLinearGradient(x, y, x, y + h);
     bg.addColorStop(0, '#162740');
     bg.addColorStop(1, '#101d32');
@@ -1367,9 +1379,7 @@
     text(ctx, tr('词条增益总览', 'STAT BONUSES'), x + 34, y + 20, 15, COLORS.gold, { weight: 750 });
     line(ctx, x + 16, y + headH, x + w - 16, y + headH, 'rgba(148,180,220,0.18)');
 
-    const twoCol = allBars.length > 5;
-    const maxSlots = twoCol ? 10 : 5;
-    const bars = allBars.slice(0, maxSlots);
+    const twoCol = bars.length > 5;
     const maxVal = Math.max(100, ...bars.map(b => b.value || 0));
     const bodyY = y + headH + 8;
     const bodyH = h - headH - 18;
@@ -1420,7 +1430,7 @@
 
         const lbl = item.full || item.label;
         const fitLbl = fitTextSize(ctx, lbl, fontSize, innerW - 96, 650, 15);
-        text(ctx, lbl, x + padX + 18, textY, fitLbl, COLORS.soft, { weight: 650 });
+        text(ctx, lbl, x + padX + 18, textY, fitLbl, COLORS.soft, { weight: 650, maxWidth: innerW - 96 });
         const valNum = `${item.signed ? '-' : ''}${fmt.format(item.value)}`;
         drawNumberWithUnit(ctx, valNum, '%', x + w - padX, textY, valSize, COLORS.ink, {
           weight: 800, unitScale: 0.78, unitColor: 'rgba(218,230,248,0.72)', shadow: true, gap: 1,
@@ -1432,12 +1442,13 @@
       return;
     }
 
-    // 6 ~ 10 项：双列布局 + 中央细分隔线
+    // Two balanced columns; do not discard a bonus from a diverse build.
     const padX = 16, colGap = 18;
     const colW = (w - padX * 2 - colGap) / 2;
     const rowsPerCol = Math.ceil(bars.length / 2);
     const step = bodyH / rowsPerCol;
-    const barH = 6.5;
+    const dense = rowsPerCol > 5;
+    const barH = dense ? 4.5 : 6.5;
     line(ctx, x + w / 2, bodyY + 2, x + w / 2, bodyY + bodyH - 4, 'rgba(148,180,220,0.14)');
 
     bars.forEach((item, i) => {
@@ -1458,10 +1469,10 @@
       ctx.restore();
 
       const lbl = item.short || item.label;
-      const fitLbl = fitTextSize(ctx, lbl, 17, colW - 66, 650, 13);
-      text(ctx, lbl, cx0 + 13, textY, fitLbl, COLORS.soft, { weight: 650 });
+      const fitLbl = fitTextSize(ctx, lbl, dense ? 15 : 17, colW - 66, 650, 13);
+      text(ctx, lbl, cx0 + 13, textY, fitLbl, COLORS.soft, { weight: 650, maxWidth: colW - 66 });
       const valText = `${item.signed ? '-' : ''}${fmt.format(item.value)}%`;
-      text(ctx, valText, cx0 + colW, textY, 18, COLORS.ink, { align: 'right', weight: 800, shadow: true });
+      text(ctx, valText, cx0 + colW, textY, dense ? 16 : 18, COLORS.ink, { align: 'right', weight: 800, shadow: true });
 
       const ratio = Math.max(0.06, Math.min(1, (item.value || 0) / maxVal));
       drawBarTrack(cx0, barY, colW, barH, ratio, item.color);
@@ -1526,79 +1537,46 @@
     ctx.restore();
   }
 
-  function drawMoveName(ctx, name, center, baseY) {
-    const maxWidth = 182;
-    if (isLatin()) {
-      const buildLines = (value, size) => {
-        ctx.save();
-        ctx.font = `650 ${size}px ${FONT}`;
-        const words = String(value).split(/\s+/).filter(Boolean);
-        const lines = [];
-        let line = '';
-        for (const word of words) {
-          const candidate = line ? `${line} ${word}` : word;
-          if (line && ctx.measureText(candidate).width > maxWidth) {
-            lines.push(line);
-            line = word;
-          } else {
-            line = candidate;
-          }
-        }
-        if (line) lines.push(line);
-        ctx.restore();
-        return lines;
-      };
-      let size = 21;
-      let lines = buildLines(name, size);
-      if (lines.length > 2) {
-        size = 18;
-        lines = buildLines(name, size);
+  // Keep official move names intact; every column begins on the same baseline,
+  // even when the adjacent translation wraps to two or three lines.
+  function moveNameLines(name, latin, measure, maxWidth) {
+    const tokens = latin ? String(name).trim().split(/\s+/u) : Array.from(String(name));
+    const separator = latin ? ' ' : '';
+    const startSize = latin ? 21 : 23;
+    for (let size = startSize; size >= 15; size--) {
+      const lines = [];
+      let line = '';
+      for (const token of tokens) {
+        const next = line ? line + separator + token : token;
+        if (line && measure(next, size) > maxWidth) {
+          lines.push(line); line = token;
+        } else line = next;
       }
-      if (lines.length > 2) {
-        // Very long guest names: keep two readable lines and trim the tail.
-        lines = [lines[0], lines.slice(1).join(' ')];
-        ctx.save();
-        ctx.font = `650 ${size}px ${FONT}`;
-        while (lines[1].length && ctx.measureText(`${lines[1]}…`).width > maxWidth) lines[1] = lines[1].slice(0, -1);
-        ctx.restore();
-        lines[1] = `${lines[1].trim()}…`;
+      if (line) lines.push(line);
+      if ((lines.length <= 3 && lines.every(l => measure(l, size) <= maxWidth)) || size === 15) {
+        if (lines.length > 3) lines.splice(2, lines.length - 2, lines.slice(2).join(separator));
+        return { size, lines };
       }
-      lines.forEach((label, i) => {
-        const y = (lines.length === 1 ? baseY + 13 : baseY + 1) + i * 25;
-        text(ctx, label, center, y, size, COLORS.ink, {
-          align: 'center', weight: 700, shadow: true, strokeColor: 'rgba(4,10,22,0.82)', strokeWidth: 2.6,
-        });
-      });
-      return;
     }
+  }
 
-    const lines = [''];
+  function drawMoveName(ctx, name, center, baseY) {
+    const maxWidth = SLOT_COL - 5;
     ctx.save();
-    ctx.font = `650 23px ${FONT}`;
-    for (const char of name) {
-      const i = lines.length - 1;
-      if (ctx.measureText(lines[i] + char).width <= maxWidth) {
-        lines[i] += char;
-      } else if (i === 0) {
-        lines.push(char);
-      } else {
-        while (lines[i].length && ctx.measureText(lines[i] + '…').width > maxWidth) lines[i] = lines[i].slice(0, -1);
-        lines[i] += '…';
-        break;
-      }
-    }
+    const { size, lines } = moveNameLines(name, isLatin(), (line, point) => {
+      ctx.font = `700 ${point}px ${FONT}`;
+      return ctx.measureText(line).width;
+    }, maxWidth);
     ctx.restore();
-    lines.forEach((label, i) => {
-      const y = (lines.length === 1 ? baseY + 13 : baseY + 1) + i * 27;
-      text(ctx, label, center, y, 23, COLORS.ink, {
-        align: 'center', weight: 700, shadow: true, strokeColor: 'rgba(4,10,22,0.82)', strokeWidth: 2.6,
-      });
-    });
+    lines.forEach((label, i) => text(ctx, label, center, baseY + i * 24, size, COLORS.ink, {
+      align: 'center', baseline: 'alphabetic', maxWidth, weight: 700,
+      shadow: true, strokeColor: 'rgba(4,10,22,0.82)', strokeWidth: 2.6,
+    }));
   }
 
   function drawAllocation(ctx, rows, center, isGuest = false, theme = null) {
-    const left = center - 92, right = center + 92, w = right - left;
-    const boxY = 1008, boxH = 96;
+    const w = SLOT_COL, left = center - w / 2, right = center + w / 2;
+    const boxY = GRID.allocationY, boxH = 96;
     const bg = ctx.createLinearGradient(left, boxY, left, boxY + boxH);
     bg.addColorStop(0, isGuest ? '#1c2f4c' : '#182c46');
     bg.addColorStop(1, '#0f1e31');
@@ -1641,7 +1619,7 @@
       const valColor = pts >= 7 ? '#a3ff78' : pts >= 5 ? COLORS.accent : '#8bc89a';
       const unitColor = pts >= 7 ? 'rgba(163,255,120,0.76)' : pts >= 5 ? 'rgba(125,242,104,0.72)' : 'rgba(139,200,154,0.68)';
       const lblColor = pts >= 5 ? '#dbe7f7' : COLORS.soft;
-      text(ctx, shown, left + 10, y, lblSize, lblColor, { weight: pts >= 6 ? 700 : 620 });
+      text(ctx, shown, left + 10, y, lblSize, lblColor, { weight: pts >= 6 ? 700 : 620, maxWidth: lblMax });
       const rawPct = percent(value);
       const numPart = rawPct.endsWith('%') ? rawPct.slice(0, -1) : rawPct;
       drawNumberWithUnit(ctx, numPart, rawPct.endsWith('%') ? '%' : '', right - (isLatin() ? 48 : 47), y, isLatin() ? 17 : 19, valColor, {
@@ -1654,7 +1632,7 @@
   }
 
   function drawSlotFrame(ctx, kit, move, center, guest) {
-    const centerY = 1206;
+    const centerY = GRID.slotY;
     if (!move) {
       tile(ctx, center - 56, centerY - 54, 112, 108, 12, 'rgba(54,76,108,.12)', COLORS.divider, true);
       text(ctx, '—', center, centerY, 35, COLORS.quiet, { align: 'center' });
@@ -1693,20 +1671,20 @@
   }
 
   function drawSkills(ctx, kit, moves, loadout, allocation, theme, elemIcon) {
-    const midX = CARD_W / 2;
-    const edgeL = ctx.createLinearGradient(42, 0, midX - 28, 0);
+    const midX = CARD_W / 2, left = GRID.inset, right = CARD_W - left, y = GRID.divider;
+    const edgeL = ctx.createLinearGradient(left, 0, midX - 28, 0);
     edgeL.addColorStop(0, 'rgba(213,171,110,.10)');
     edgeL.addColorStop(1, '#d8b77c');
-    line(ctx, 42, 989, midX - 28, 989, edgeL, 1.8);
-    const edgeR = ctx.createLinearGradient(midX + 28, 0, 1235, 0);
+    line(ctx, left, y, midX - 28, y, edgeL, 1.8);
+    const edgeR = ctx.createLinearGradient(midX + 28, 0, right, 0);
     edgeR.addColorStop(0, '#d8b77c');
     edgeR.addColorStop(1, 'rgba(213,171,110,.10)');
-    line(ctx, midX + 28, 989, 1235, 989, edgeR, 1.8);
+    line(ctx, midX + 28, y, right, y, edgeR, 1.8);
 
     // 分隔线中央原版元素徽章锚点
     ctx.save();
     ctx.beginPath();
-    ctx.arc(midX, 989, 16, 0, Math.PI * 2);
+    ctx.arc(midX, y, 15, 0, Math.PI * 2);
     ctx.fillStyle = '#0f1e32';
     ctx.fill();
     ctx.lineWidth = 1.4;
@@ -1715,13 +1693,13 @@
     if (elemIcon) {
       ctx.shadowColor = theme?.glow || 'rgba(0,0,0,0.4)';
       ctx.shadowBlur = 8;
-      ctx.drawImage(elemIcon, midX - 11.5, 989 - 11.5, 23, 23);
+      ctx.drawImage(elemIcon, midX - 11.5, y - 11.5, 23, 23);
     }
     ctx.restore();
 
 
 
-    const centers = moves.map((_, index) => 137 + index * 200.6);
+    const centers = moves.map((_, index) => left + SLOT_COL / 2 + index * (SLOT_COL + GRID.gutter));
     const openings = moves.map((move, index) => drawSlotFrame(ctx, kit, move, centers[index], index === 0));
     moves.forEach((move, index) => {
       const guest = index === 0;
@@ -1735,7 +1713,7 @@
           : isES() || isExtra() ? (window.SGM_I18N?.moveName(move) || move.en || move.cn || emptyName)
           : tr(move.cn || move.en || emptyName, move.en || move.cn || emptyName);
       }
-      drawMoveName(ctx, name, centers[index], 1312);
+      drawMoveName(ctx, name, centers[index], GRID.moveNameBase);
     });
     centers.forEach((center, index) => drawAllocation(ctx, allocation[index], center, index === 0, theme));
   }
@@ -2135,7 +2113,7 @@
   // Foil only covers the identity stage: no ink in the solver panel, move
   // allocations, portrait, or colophon. Restrict the densest etching to its edge.
   function drawEditionFoil(ctx, e, theme) {
-    ctx.save(); ctx.beginPath(); ctx.rect(391,645,427,321); ctx.clip();
+    ctx.save(); ctx.beginPath(); ctx.rect(GRID.identityX - 15,GRID.hudTop - 6,GRID.hudX - GRID.identityX + 6,GRID.creditBase - GRID.hudTop + 6); ctx.clip();
     const ink = ctx.createLinearGradient(555,0,818,0);
     ink.addColorStop(0,'rgba(238,224,196,0)'); ink.addColorStop(1,theme.nameGrad[0]);
     ctx.strokeStyle = ink; ctx.lineWidth = 1.35; ctx.globalAlpha = 0.16;
@@ -2160,7 +2138,7 @@
   }
   function drawEditionImprint(ctx, e, theme) {
     if (!e.caption) return;
-    const x=429,y=942;
+    const x=GRID.identityX-31,y=GRID.cueBase-8;
     ctx.save();
     // A clipped-corner brass signet echoes the existing frame but is separate
     // from the elemental crest and the uncluttered nameplate.
@@ -2176,16 +2154,16 @@
     const notches=1+(e.seed>>>24)%4;
     for(let i=0;i<notches;i++) line(ctx,x-12+4*i,y+15,x-10+4*i,y+15,'rgba(236,214,166,.75)',1);
     ctx.restore();
-    const quoteSize=fitTextSize(ctx,e.caption,26,349,720,16);
-    text(ctx,e.caption,462,e.credit ? y-5 : y,quoteSize,'#f0e7d5',{weight:720,maxWidth:349,shadow:true});
+    // The signet hangs in the margin. The variant name, cue and quieter source
+    // share a left rail and true alphabetic baselines, independent of script.
+    const left = GRID.identityX, cueWidth = GRID.hudX - left - 16;
+    const quoteSize = fitTextSize(ctx,e.caption,26,cueWidth,720,16);
+    text(ctx,e.caption,left,GRID.cueBase,quoteSize,'#f0e7d5',{weight:720,baseline:'alphabetic',maxWidth:cueWidth,shadow:true});
     if (e.credit) {
-      // The stats panel ends at y=950 and the move divider begins at y=973.
-      // Use their full-width gutter rather than squeezing long work titles
-      // into the narrow quote column or wrapping into the move slots.
-      const width = 753;
-      const creditMax = Math.min(19,quoteSize-3);
-      const size = fitTextSize(ctx,e.credit,creditMax,width,520,Math.min(15,creditMax));
-      text(ctx,e.credit,462,962,size,'#a0a9ba',{weight:520,maxWidth:width});
+      const width = CARD_W - GRID.inset - left - 12;
+      const creditMax = Math.min(17,quoteSize-3);
+      const size = fitTextSize(ctx,e.credit,creditMax,width,500,Math.min(14,creditMax));
+      text(ctx,e.credit,left,GRID.creditBase,size,'#939eaf',{weight:500,baseline:'alphabetic',maxWidth:width});
     }
   }
 
@@ -2262,7 +2240,7 @@
     drawBackground(ctx, theme, charTotem);
     drawEditionFoil(ctx,edition,theme);
     drawPanel(ctx, panel, kit, variant);
-    drawPortraitFrame(ctx, kit.portraitFrame, theme, 200, 814, 137);
+    drawPortraitFrame(ctx, kit.portraitFrame, theme, 200, GRID.portraitY, GRID.portraitRadius);
     drawProfile(ctx, variant, theme);
     drawBonusHud(ctx, panel, allocation, variant);
     drawSkills(ctx, kit, moves, loadout, allocation, theme, elemIcon);
@@ -2272,7 +2250,7 @@
     if (!fast) applyFilmPostFX(canvas, preset);
     // 头像本体与底部元素图腾置于最上层，完全不受胶片颗粒与色相差影响
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    drawPortraitTop(ctx, portrait, elemIcon, 200, 814, 137, fast);
+    drawPortraitTop(ctx, portrait, elemIcon, 200, GRID.portraitY, GRID.portraitRadius, fast);
     drawPanelTail(ctx, panel);
     drawEditionImprint(ctx,edition,theme);
     const rawWm = normalizeWatermark(watermark).replace(/\s*[·•|-]?\s*v\d+$/i, '').trim();
@@ -2389,7 +2367,7 @@
 
   // Permit data and offline-failure tests in Node without a DOM shim.
   if (typeof window === 'undefined') {
-    if (typeof module === 'object') module.exports = {editionFor, editionCatalog};
+    if (typeof module === 'object') module.exports = {editionFor, editionCatalog, moveNameLines, drawBonusHud};
     return;
   }
   window.renderBuildCard = renderBuildCard;

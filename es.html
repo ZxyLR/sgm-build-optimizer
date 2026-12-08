@@ -11,13 +11,26 @@
 <link rel="alternate" hreflang="es" href="./index.html?lang=es">
 <title>Optimizador de builds de SGM · Español</title>
 <script>
-  location.replace('./index.html?lang=es');
+  const target = new URL('./index.html', location.href);
+  target.search = location.search;
+  target.searchParams.set('lang', 'es');
+  target.hash = location.hash;
+  location.replace(target.href);
 </script>
 <meta http-equiv="refresh" content="0; url=./index.html?lang=es">
+<style>
+  :root{color-scheme:light dark}
+  body{background:Canvas;color:CanvasText;margin:0;font:16px/1.55 system-ui,sans-serif;padding:24px}
+  main{max-width:36rem;margin:9vh auto;border:1px solid GrayText;border-radius:14px;padding:clamp(16px,5vw,32px)}
+  h1{font-size:clamp(20px,5vw,28px);line-height:1.2;margin:0 0 12px}
+  a{display:inline-block;color:LinkText;min-height:44px}
+</style>
 </head>
-<body style="font-family:system-ui,sans-serif;padding:24px;line-height:1.6">
-  <h1>Optimizador de builds de SGM</h1>
-  <p>Abriendo la versión en español…</p>
-  <p><a href="./index.html?lang=es">Abrir el optimizador en español</a></p>
+<body>
+  <main>
+    <h1>Optimizador de builds de SGM</h1>
+    <p>Abriendo la versión en español…</p>
+    <a href="./index.html?lang=es">Abrir el optimizador en español</a>
+  </main>
 </body>
 </html>

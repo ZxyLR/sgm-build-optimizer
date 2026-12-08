@@ -18,24 +18,24 @@
   --n-rim: rgba(255, 255, 255, 0.90);
   --n-rim-subtle: rgba(17, 17, 19, 0.06);
   --n-seg-active: #FFFFFF;
-  --n-shadow: 0 10px 30px rgba(17, 17, 19, 0.07);
+  --n-shadow: 0 3px 14px rgba(17, 17, 19, 0.06);
   --n-seg-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
   --n-error: #C2452D;
   --n-success: #3F7D58;
 
-  /* Native Radius Scale (no 12-16px cards) */
+  /* Corner scale: dense data wells inside quieter panel shells. */
   --n-r-track: 4px;
   --n-r-ribbon: 8px;
-  --n-r-tile: 24px;
-  --n-r-panel: 26px;
-  --n-r-hero: 28px;
+  --n-r-tile: 13px;
+  --n-r-panel: 19px;
+  --n-r-hero: 21px;
   --n-r-full: 9999px;
 
   /* Native Spacing */
   --n-page-hero: 20px;
   --n-page-list: 16px;
-  --n-panel-gap: 14px;
-  --n-panel-pad: 18px;
+  --n-panel-gap: 12px;
+  --n-panel-pad: 16px;
   --n-row: 54px;
   --n-row-two: 66px;
 
@@ -99,7 +99,7 @@
   --n-rim: rgba(255, 255, 255, 0.18);
   --n-rim-subtle: rgba(255, 255, 255, 0.10);
   --n-seg-active: #3A3A40;
-  --n-shadow: 0 10px 30px rgba(0, 0, 0, 0.24);
+  --n-shadow: 0 4px 16px rgba(0, 0, 0, 0.23);
   --n-seg-shadow: 0 1px 3px rgba(0, 0, 0, 0.36);
   --n-error: #E5705A;
   --n-success: #68B385;

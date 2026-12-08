@@ -16,7 +16,7 @@ https://zxylr.github.io/sgm-build-optimizer/
 `npm test` 使用 `test/run-all-tests.cjs` 显式枚举测试文件，不会误扫 `_backup/`。CI 在 `.github/workflows/test.yml` 中分单元测试和浏览器测试两个 job。
 
 ## 数据与模块分层
-- 首屏只加载 `data/guides-core.json`（配招核心），连招在打开攻略页时按需加载 `data/guides-combos.json`。
+- 优化器和「招式」标签共用 `data/guides-core.json`。连招页不再提供，也不会在前台请求连招数据；旧 `?view=guide` 链接转到招式页。
 - `data/guides.json` 仍是完整数据源；`node scripts/build-guides.mjs` 会同时生成 core/combos 两个投影，`npm run validate:data` 会校验三者一致。
 - 首屏招式徽章由轻量 `src/skill-badge.js` 渲染；完整配装卡 `src/card.js` 只在打开导出弹窗时按需加载。
 - HD/UHD 导出读取 `data/art/card/hd/` 的 2× PNG 招式框与 `data/icons-hd/` 的 2× 招式图标；高清 PNG 上限 8 MB。
@@ -26,11 +26,11 @@ https://zxylr.github.io/sgm-build-optimizer/
 
 「Raid Boss 图鉴」`raid.html`：收录暴击喵、末日陈述者、不朽者战士三名团队副本首领的敌方数值、元素、固有能力与中英文档案。数据在 `data/raid-bosses.json`，与普通 60 级配点池分离。
 
-配招页支持按角色自建多组技能搭配（技能1-5 + 支援嘉宾，本机自动保存）、模块化连招编辑（角色技能 + 通用动作），并可把最优分配、选中的多组搭配与多个连招导出为 PNG 图表。配装卡还可导出不超过 1.5 MB 的标清 JPG。
+优化器支持按角色自建多组技能搭配（技能 1–5 + 支援嘉宾，本机自动保存），并可把最优分配和选中的技能搭配导出为 PNG 配装卡。配装卡还可导出不超过 1.5 MB 的标清 JPG。
 
-本地方案、技能搭配和连招都保存在浏览器 localStorage；存储空间不足或被禁用时页面会提示先导出 JSON 备份，不会静默丢失。备份导入会过滤原型污染键并校验数组结构。
+本地方案、技能搭配和旧连招记录都保存在浏览器 localStorage；下线连招页不删除已有记录。存储空间不足或被禁用时页面会提示先导出 JSON 备份。备份导入会过滤原型污染键并校验数组结构。
 
-从零开始只填每招的 3 个点数，词条由求解器计算；结果中点「微调词条」可把该方案导入现有词条继续调整。
+从零开始只填每招的 3 个点数，词条由求解器计算。基于现有词条微调时，录齐每个启用槽位后，求解器只把满足全部已选目标的方案列为达标，按实际重洗步数（含换位中转）取最少；资料不足、已证实无解或搜索未完成分别提示，不混用。
 
 首次打开会显示配点说明；关闭后不再自动弹出，可点标题旁的「?」再次查看。
 

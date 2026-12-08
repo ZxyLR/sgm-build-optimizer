@@ -539,7 +539,220 @@ function createSolverEngine() {
     }
   }
 
+  // Minimum real retakes is a feasibility problem, not a damage-vs-budget
+  // frontier. Search increasing budgets and stop at the FIRST provable witness.
+  // Never feed a near miss, partial input or an unfinished search to the UI.
+  function minimumRetakes(rows, regularCount, opt, dims, lower, upper, makePlan) {
+    let visits = 0;
+    const workLimit = Number.isSafeInteger(opt.strictRetakeWorkLimit)
+      ? Math.max(1, Math.min(4_000_000, opt.strictRetakeWorkLimit)) : 4_000_000;
+    // All actual gear values are integers, including guest and zero-point rolls.
+    lower = lower.map(Math.ceil); upper = upper.map(Math.floor);
+    let baseline = null;
+    const result = (status, plan = null) => ({
+      retakeStatus: status, minimumSteps: plan?.cost ?? null, minimumPlan: plan,
+      baseline, tiers: plan ? [...Array(plan.cost).fill(null), plan] : [],
+      incomplete: status === 'incomplete', states: visits,
+    });
+    let incomplete = rows.length === 0;
+    let totalBound = 0;
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      if (!row || !Array.isArray(row.pts) || row.pts.length !== 3 ||
+          ![0, 1, 2].every(k => Number.isSafeInteger(row.pts[k]) && row.pts[k] >= 0))
+        throw new RangeError('Invalid move point distribution');
+      const sum = row.pts.reduce((a, b) => a + b, 0);
+      totalBound += 18 + 3 * sum;
+      if (!Number.isSafeInteger(totalBound) || (i === regularCount && sum > 19))
+        throw new RangeError('Invalid move point total');
+      const current = row.cur || [];
+      if (current.length > 3 || current.some(s => s != null && !STAT_IDS.includes(s)) ||
+          new Set(current.filter(s => s != null)).size !== current.filter(s => s != null).length)
+        throw new RangeError('Invalid current move stats');
+      if ([0, 1, 2].some(k => current[k] == null)) incomplete = true;
+    }
+    if (incomplete) return result('incomplete');
+
+    const byRow = rows.map(row => row.cur.map((s, k) => [s, row.pts[k]]));
+    const within = v => lower.every((goal, d) => v[d] >= goal && v[d] <= upper[d]);
+    const summarize = (arrs, cost) => {
+      const totals = Array(MODELED_STATS).fill(0);
+      arrs.forEach((arr, i) => arr.forEach(([s, p]) => {
+        const d = dims.indexOf(s);
+        if (d >= 0) totals[d] += linePercent(s, p, i === regularCount);
+      }));
+      return makePlan(arrs, totals, cost, within(totals));
+    };
+    baseline = summarize(byRow, 0);
+    if (baseline.feasible) return result('optimal', baseline);
+    if (lower.some((n, d) => n > upper[d])) return result('infeasible');
+
+    const dimFor = STAT_IDS.map(s => dims.indexOf(s));
+    const required = dims.filter((s, d) => lower[d] > 0);
+    // For feasibility, any newly assigned stat with no floor is just a filler.
+    // Three unconstrained, distinct stats suffice to replace such fillers
+    // without increasing cost or introducing a swap cycle. Retain every
+    // original identity independently for actual step costs and slot locks.
+    const substitutes = dims.concat(STAT_IDS).filter((s, j, arr) =>
+      arr.indexOf(s) === j && (dimFor[s] < 0 || (lower[dimFor[s]] === 0 && upper[dimFor[s]] === Infinity))
+    ).slice(0, 3);
+    const tracked = dims.map((s, d) => d).filter(d => lower[d] > 0 || upper[d] < Infinity);
+    const lo = tracked.map(d => lower[d]), hi = tracked.map(d => upper[d]);
+    const size = lo.length, all = size;
+    const trackedOf = STAT_IDS.map(s => tracked.indexOf(dimFor[s]));
+    const groups = rows.map((row, index) => {
+      const guest = index === regularCount, cur = row.cur;
+      const pool = [...new Set([...cur, ...required, ...substitutes])];
+      const choices = cur.map((s, k) => (row.locks?.[k] || (guest && opt.keepGuest)) ? [s] : pool);
+      const byVector = new Map();
+      for (const a of choices[0]) for (const b of choices[1]) for (const c of choices[2]) {
+        if (a === b || a === c || b === c) continue;
+        const ids = [a, b, c], v = Array(size).fill(0);
+        for (let k = 0; k < 3; k++) {
+          const s = ids[k], d = trackedOf[s];
+          if (d >= 0) v[d] += linePercent(s, row.pts[k], guest);
+        }
+        if (v.some((n, d) => n > hi[d])) continue;
+        // Only clip unbounded goals. Rounding or clipping an upper-bounded
+        // dimension would conceal a raw panel overflow.
+        for (let d = 0; d < size; d++) if (hi[d] === Infinity) v[d] = Math.min(v[d], lo[d]);
+        const key = v.join(','), cost = retakeCostFast(...cur, a, b, c, true);
+        const old = byVector.get(key);
+        if (!old || cost < old.cost) byVector.set(key, { ids, v, cost });
+      }
+      const choicesByCost = [...byVector.values()].sort((a, b) => a.cost - b.cost);
+      return { index, choices: choicesByCost };
+    });
+    if (groups.some(g => !g.choices.length)) return result('infeasible');
+
+    // Resolve the guest first: remaining move rolls then lie on a 3-point grid.
+    groups.sort((a, b) => Number(b.index === regularCount) - Number(a.index === regularCount) ||
+      a.choices.length - b.choices.length);
+    const n = groups.length;
+    const maxB = groups.reduce((sum, g) => sum + g.choices.at(-1).cost, 0);
+    const zeros = () => Array(size + 1).fill(0);
+    const blank = () => ({ min: Array(size + 1).fill(Infinity), max: Array(size + 1).fill(-Infinity) });
+    // Each independent projection and the combined floor sum provide safe
+    // remaining contribution bounds, conditioned on the available steps.
+    const suffix = Array(n + 1);
+    suffix[n] = Array.from({ length: maxB + 1 }, () => ({ min: zeros(), max: zeros() }));
+    // A changed slot can end in only ONE stat. Project each stat separately,
+    // charging 1 for the changed slot producing it (not the full row cost).
+    // Sum these independent lower bounds: no step is charged twice. This
+    // detects deficits in count-of-rolls, not just total percentage points.
+    const paid = Array(n + 1);
+    const caps = hi.map((h, d) => Math.ceil(h === Infinity ? lo[d] : h));
+    let reachable = caps.map(cap => {
+      if (cap < 0 || cap > 250) return null;
+      const a = Array(cap + 1).fill(Infinity); a[0] = 0; return a;
+    });
+    function paidLookup(reachable) {
+      return reachable.map((r, d) => {
+        if (!r) return null;
+        const cap = caps[d], a = [];
+        for (let current = 0; current <= cap; current++) {
+          let best = Infinity;
+          const last = hi[d] === Infinity ? cap : Math.floor(hi[d] - current);
+          for (let v = Math.max(0, Math.ceil(lo[d] - current)); v <= last; v++)
+            best = Math.min(best, r[v]);
+          a.push(best);
+        }
+        return a;
+      });
+    }
+    paid[n] = paidLookup(reachable);
+    for (let i = n - 1; i >= 0; i--) {
+      const rowBounds = new Map();
+      for (const q of groups[i].choices) {
+        q.v[all] = q.v.reduce((sum, x, d) => sum + (lo[d] > 0 ? x : 0), 0);
+        const bound = rowBounds.get(q.cost) || blank();
+        for (let d = 0; d <= size; d++) {
+          bound.min[d] = Math.min(bound.min[d], q.v[d]); bound.max[d] = Math.max(bound.max[d], q.v[d]);
+        }
+        rowBounds.set(q.cost, bound);
+      }
+      suffix[i] = Array.from({ length: maxB + 1 }, (_, budget) => {
+        let res = null;
+        for (const [cost, left] of rowBounds) {
+          if (cost > budget) continue;
+          const right = suffix[i + 1][budget - cost];
+          if (!right) continue;
+          res ||= blank();
+          for (let d = 0; d <= size; d++) {
+            res.min[d] = Math.min(res.min[d], left.min[d] + right.min[d]);
+            res.max[d] = Math.max(res.max[d], left.max[d] + right.max[d]);
+          }
+        }
+        return res;
+      });
+      reachable = reachable.map((rest, d) => {
+        if (!rest) return null;
+        const cap = caps[d], stat = dims[tracked[d]], group = groups[i];
+        const add = new Map(), out = Array(cap + 1).fill(Infinity);
+        for (const q of group.choices) {
+          const slot = q.ids.indexOf(stat), v = q.v[d];
+          const c = Number(slot >= 0 && rows[group.index].cur[slot] !== stat);
+          add.set(v, Math.min(c, add.get(v) ?? Infinity));
+        }
+        for (const [v, c] of add) for (let k = 0; k <= cap; k++) {
+          const sum = hi[d] === Infinity ? Math.min(cap, k + v) : k + v;
+          if (sum <= cap) out[sum] = Math.min(out[sum], c + rest[k]);
+        }
+        return out;
+      });
+      paid[i] = paidLookup(reachable);
+    }
+    const path = Array(n), memo = groups.map(() => new Map());
+    const levels = Array.from({ length: n + 1 }, zeros);
+    function search(i, budget) {
+      // A limit is not a proof of impossibility. Use the worker's explicit
+      // calculation-error channel instead of returning a result or partial plan.
+      if (++visits > workLimit) throw new RangeError('STRICT_RETAKE_SEARCH_LIMIT');
+      const bound = suffix[i][budget];
+      if (!bound) return false;
+      const totals = levels[i];
+      let deficit = 0, minPaid = 0;
+      for (let d = 0; d < size; d++) {
+        if (totals[d] + bound.max[d] < lo[d] || totals[d] + bound.min[d] > hi[d]) return false;
+        if (paid[i][d]) minPaid += paid[i][d][totals[d]];
+        if (minPaid > budget) return false;
+        deficit += Math.max(0, lo[d] - totals[d]);
+      }
+      if (deficit > bound.max[all]) return false;
+      if (i === n) return true;
+      const key = totals.slice(0, size).join(',');
+      if ((memo[i].get(key) ?? -1) >= budget) return false;
+      const next = levels[i + 1];
+      for (const q of groups[i].choices) {
+        if (q.cost > budget) break;
+        for (let d = 0; d < size; d++) {
+          const val = totals[d] + q.v[d];
+          next[d] = hi[d] === Infinity ? Math.min(lo[d], val) : val;
+        }
+        path[i] = q;
+        if (search(i + 1, budget - q.cost)) return true;
+      }
+      // Dropping keys only loses acceleration, never completeness.
+      if (memo[i].size < 32_768) memo[i].set(key, budget);
+      return false;
+    }
+    for (let b = 1; b <= maxB; b++) {
+      if (!search(0, b)) continue;
+      const solution = Array(n);
+      let cost = 0;
+      groups.forEach(({ index }, i) => {
+        solution[index] = path[i].ids.map((s, k) => [s, rows[index].pts[k]]);
+        cost += retakeChanges(rows[index].cur, solution[index]).steps;
+      });
+      const plan = summarize(solution, cost);
+      if (!plan.feasible || cost !== b) throw new Error('Invalid minimum-retake witness');
+      return result('optimal', plan);
+    }
+    return result('infeasible');
+  }
+
   function solve(moves, guestMove, opt) {
+    const strict = opt.mode === 'retake' && opt.strictRetake === true;
     const defense = opt.objective === 'defense';
     const [baseCR, baseCD] = critBase(opt.tree, opt.noCritTree);
     const critTarget = opt.precision ? 0 : opt.crTarget;
@@ -552,7 +765,7 @@ function createSolverEngine() {
       baseCD: baseCD + 100 - 100 / critScale,
       critScale, critCap: opt.precision ? 100 : Math.min(100, critTarget),
       baseEB: opt.useEB ? 20 : 0, useEB: !!opt.useEB, combatAtk: opt.combatAtk || 0, enemyDef,
-      pierceCap: enemyDef > 0 ? Math.min(opt.pierceTarget, PIERCE_CAP) : 0,
+      pierceCap: (strict ? !opt.deadeye : enemyDef > 0) ? Math.min(opt.pierceTarget, PIERCE_CAP) : 0,
     };
     const allowOverflow = opt.allowOverflow;
     const noOverflow = allowOverflow === false;
@@ -685,7 +898,7 @@ function createSolverEngine() {
 
     const guest = Array.isArray(guestMove) ? { pts: guestMove } : guestMove;
     const rows = moves.concat(guest ? [guest] : []);
-    const groups = rows.map((move, i) => {
+    const groups = strict ? rows.map(() => []) : rows.map((move, i) => {
       const isGuest = i === moves.length;
       const row = retake && isGuest && opt.keepGuest
         ? { ...move, locks: [true, true, true] } : move;
@@ -697,7 +910,7 @@ function createSolverEngine() {
       return genConfigs(row, pool, isGuest, active, metric, defense ? GUARD_DIMENSIONS : null,
         defense ? null : [reqCooldownGear, reqMeter, reqAccuracy, reqTagCooldownGear], upperLimits);
     });
-    if (groups.some(group => !group.length)) return null;
+    if (!strict && groups.some(group => !group.length)) return null;
 
     // Resolve the guest first. The remaining moves then share the same 3% grid.
     // Among normal moves, small groups constrain the rest of the search first.
@@ -708,6 +921,36 @@ function createSolverEngine() {
       (a.index === moves.length ? -1 : a.group.length) -
       (b.index === moves.length ? -1 : b.group.length));
     const count = order.length;
+    if (strict) {
+      const dims = defense ? GUARD_DIMENSIONS : [0, 1, 2, 3, 4, 5, 6, 7, TAG_STAT];
+      // Damage/EHP are reported for the witness, not extra player-selected
+      // floors. In particular opponent CR is not a requested CR-resist value.
+      const low = defense ? [Math.max(0, rawDefTarget - guard.baseDef), 0, 0, rawResTarget, rawAccTarget]
+        : [0, opt.deadeye ? 0 : opt.pierceTarget || 0, 0, Math.max(0, (critTarget || 0) - ctx.baseCR), 0,
+            reqCooldownGear, reqMeter, reqAccuracy, reqTagCooldownGear];
+      const high = dims.map(() => Infinity);
+      if (defense && opt.noCritRes) high[1] = 0;
+      if (noOverflow && defense) {
+        high[0] = 50 - guard.baseDef;
+        high[1] = opt.noCritRes ? 0 : Math.min(100, guard.enemyCR);
+        high[3] = 50; high[4] = 50;
+      } else if (noOverflow) {
+        high[1] = !opt.deadeye && opt.pierceTarget > 0 ? opt.pierceTarget : PIERCE_CAP;
+        // A custom raw CR goal can exceed 100% (only its damage benefit caps).
+        high[3] = !opt.precision && critTarget > 0 ? critTarget - baseCR : 100 - baseCR;
+        if (ctx.useEB) high[4] = ELEMENT_CAP - ctx.baseEB;
+        high[5] = 100 - cooldownFromTree; high[6] = 100; high[7] = 50; high[8] = 100 - tagCooldownFromTree;
+      }
+      // Even with raw overflow allowed, an impossible EFFECTIVE target (e.g.
+      // 51 effective Piercing) must not be reported as satisfied.
+      const effectiveCaps = defense ? [50 - guard.baseDef, 100, Infinity, 50, 50] :
+        [Infinity, PIERCE_CAP, Infinity, Infinity, Infinity, 100 - cooldownFromTree, 100, 50, 100 - tagCooldownFromTree];
+      low.forEach((goal, d) => { if (goal > effectiveCaps[d]) high[d] = effectiveCaps[d]; });
+      return minimumRetakes(rows, moves.length, opt, dims, low, high, (arrs, totals, cost, feasible) => {
+        const configs = order.map(({ index }) => ({ arr: arrs[index] }));
+        return { ...buildPlan({ configs, totals, cost, value: valueOf(...totals) }), feasible };
+      });
+    }
     const zeroBound = {
       min: Array(MODELED_STATS).fill(0), max: Array(MODELED_STATS).fill(0),
       budget: 0, max13: 0, max01: 0, max34: 0, max034: 0, max0134: 0, max5678: 0, maxAll: 0,

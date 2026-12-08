@@ -10,87 +10,42 @@
 <title>Raid Boss 图鉴 · SGM 团队副本首领</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L16 20.8l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z' fill='%23111113'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./tokens.css?v=20261209-v72">
-<link rel="stylesheet" href="./styles.css?v=20261209-v72">
+<link rel="stylesheet" href="./tokens.css?v=20261209-v73">
+<link rel="stylesheet" href="./styles.css?v=20261209-v73">
 <style>
   :root{
     --raid:#b45309; --raid-strong:#92400e; --raid-soft:#fff7ed; --raid-line:#f1d5b5;
-    --hero-grid:#b4530912;
   }
   :root[data-theme="dark"]{
     --raid:#f5b954; --raid-strong:#ffd38a; --raid-soft:#2b2111; --raid-line:#594724;
-    --hero-grid:#f5b95412;
   }
 
   .raid-head .sub{max-width:720px}
   .raid-head .head-tools{align-items:center}
   .raid-head .repo-link{padding:7px 10px}
 
-  .raid-hero{
-    position:relative; overflow:hidden; display:grid; grid-template-columns:minmax(0,1.45fr) minmax(270px,.55fr);
-    gap:28px; align-items:stretch; margin-top:6px; padding:30px 30px 28px;
-    border:1px solid var(--line); border-radius:var(--n-r-hero);
-    background:
-      radial-gradient(720px 300px at 10% -20%,var(--raid-soft),transparent 68%),
-      linear-gradient(135deg,var(--card),var(--surface));
-    box-shadow:0 1px 2px #10182808,0 16px 44px -34px #10182880;
-  }
-  .raid-hero::before{
-    content:""; position:absolute; inset:0; pointer-events:none; opacity:.52;
-    background-image:
-      linear-gradient(var(--hero-grid) 1px,transparent 1px),
-      linear-gradient(90deg,var(--hero-grid) 1px,transparent 1px);
-    background-size:46px 46px;
-    mask-image:linear-gradient(90deg,#000 0%,transparent 72%);
-  }
-  .raid-hero::after{
-    content:""; position:absolute; width:260px; height:260px; right:0; top:-100px;
-    border:1px solid var(--raid-line); border-radius:50%; opacity:.45; pointer-events:none;
-    box-shadow:0 0 0 34px #b4530908,0 0 0 68px #b4530905;
-  }
-  .hero-copy{position:relative; z-index:1; display:flex; flex-direction:column; justify-content:center; min-width:0}
-  .hero-kicker{
-    display:inline-flex; align-items:center; gap:8px; align-self:flex-start;
-    font-size:11px; font-weight:700; letter-spacing:.14em; color:var(--raid-strong);
-    padding:5px 9px; border:1px solid var(--raid-line); border-radius:6px; background:var(--raid-soft);
-  }
-  .hero-kicker .pulse{width:6px; height:6px; border-radius:50%; background:var(--raid); box-shadow:0 0 0 4px #b4530918}
-  .raid-hero h2{
-    margin:18px 0 0; max-width:650px; color:var(--ink);
-    font-size:clamp(34px,4.4vw,58px); line-height:1.02; letter-spacing:-.045em; font-weight:800;
-  }
-  .raid-hero h2 em{font-style:normal; color:var(--raid-strong); white-space:nowrap}
-
-  .hero-metrics{
-    position:relative; z-index:1; display:grid; grid-template-columns:1fr; gap:0;
-    border-left:1px solid var(--line); padding-left:26px; align-content:center;
-  }
-  .hero-metric{padding:13px 0; border-bottom:1px solid var(--line)}
-  .hero-metric:last-child{border-bottom:0}
-  .hero-metric b{display:block; color:var(--ink); font-size:29px; line-height:1; letter-spacing:-.04em}
-  .hero-metric span{display:block; margin-top:6px; color:var(--ink3); font-size:11px; line-height:1.45; letter-spacing:.02em}
-
   .jump-bar{
-    display:flex; align-items:center; gap:14px; margin:16px 0 0; padding:10px 12px;
+    display:flex; align-items:center; gap:12px; margin:0; padding:6px 10px;
     border:1px solid var(--n-rim); border-radius:var(--n-r-tile); background:var(--n-glass); box-shadow:var(--n-shadow);
   }
   .jump-label{flex:none; color:var(--ink3); font-size:11.5px; letter-spacing:.04em}
   .jump-list{display:flex; gap:7px; min-width:0; overflow-x:auto; scrollbar-width:thin; padding:2px}
   .jump-btn{
-    flex:none; display:inline-flex; align-items:center; gap:7px; padding:6px 9px;
+    flex:none; display:inline-flex; align-items:center; gap:7px; padding:6px 10px;min-height:36px;
     border:1px solid transparent; border-radius:var(--n-r-full); background:var(--n-well);
     color:var(--ink2); font:inherit; font-size:12px; cursor:pointer; white-space:nowrap;
   }
+  .jump-btn[aria-pressed=true]{border-color:var(--raid-line);background:var(--raid-soft);color:var(--raid-strong)}
   .jump-btn:hover{border-color:var(--raid); color:var(--raid-strong)}
   .jump-btn .n{font-size:10.5px; font-weight:700; color:var(--raid-strong); letter-spacing:.06em}
   .jump-btn .e{width:12px; height:12px; object-fit:contain; flex:none}
   .jump-btn:focus-visible{outline:2px solid var(--raid); outline-offset:2px}
 
-  .boss-list{display:grid; gap:18px; margin-top:18px}
+  .boss-list{display:grid;gap:12px;margin-top:12px}
 
   .boss.flash{box-shadow:0 0 0 3px var(--elem-glow),0 16px 40px -34px #10182880}
   .boss{
-    display:grid; grid-template-columns:286px minmax(0,1fr); overflow:hidden;
+    display:grid; grid-template-columns:clamp(176px,19vw,245px) minmax(0,1fr); overflow:hidden;
     border:1px solid var(--line); border-radius:var(--n-r-hero); background:var(--card);
     box-shadow:0 1px 2px #10182808,0 16px 40px -34px #10182880;
     scroll-margin-top:18px;
@@ -104,7 +59,7 @@
 
   .boss-visual{
     position:relative; display:flex; align-items:center; justify-content:center;
-    min-height:388px; padding:48px 18px 42px; overflow:hidden;
+    min-height:260px; padding:26px 16px; overflow:hidden;
     background:
       radial-gradient(220px 230px at 50% 50%,var(--elem-glow),transparent 72%),
       linear-gradient(180deg,var(--elem-soft),var(--surface) 84%);
@@ -125,67 +80,50 @@
     filter:drop-shadow(0 20px 20px #00000022) drop-shadow(0 0 16px var(--elem-glow));
   }
   .element-badge{
-    position:absolute; z-index:2; top:16px; right:16px; display:inline-flex; align-items:center; gap:6px;
-    padding:5px 8px; border:1px solid var(--elem); border-radius:6px;
-    background:color-mix(in srgb,var(--card) 78%,transparent); color:var(--elem-strong);
-    font-size:11px; font-weight:650; letter-spacing:.02em; backdrop-filter:blur(4px);
+    display:inline-flex;align-items:center;gap:4px;min-width:0;
+    color:var(--elem-strong);font-size:12px;line-height:1.3;font-weight:650;
   }
   .element-badge img{width:15px; height:15px; object-fit:contain; flex:none}
-  .boss-visual-meta{
-    position:absolute; z-index:2; left:18px; right:18px; bottom:14px;
-    display:flex; justify-content:space-between; gap:8px; color:var(--ink3); font-size:10px; letter-spacing:.04em;
-  }
-  .boss-visual-meta span:first-child{color:var(--elem-strong); font-weight:700}
 
-  .boss-body{padding:25px 28px 22px; min-width:0; display:flex; flex-direction:column}
-  .boss-topline{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap}
-  .boss-type{
-    display:inline-flex; align-items:center; gap:7px; color:var(--raid-strong);
-    font-size:11px; font-weight:750; letter-spacing:.11em; text-transform:uppercase;
-  }
-  .boss-type::before{content:""; width:7px; height:7px; border:1px solid currentColor; transform:rotate(45deg); display:inline-block}
+  .boss-body{padding:18px clamp(16px,2.2vw,26px) 15px; min-width:0; display:flex; flex-direction:column}
+  .boss-topline{display:flex; align-items:center; gap:5px 10px; flex-wrap:wrap}
   .boss-tier{color:var(--ink3); font-size:11px; white-space:nowrap}
   .boss-name{
-    margin:11px 0 0; color:var(--ink); font-size:32px; line-height:1.1; letter-spacing:-.035em; font-weight:800;
+    margin:7px 0 0; color:var(--ink); font-size:clamp(24px,2.5vw,32px); line-height:1.16; letter-spacing:-.035em; font-weight:800;
     display:flex; align-items:baseline; gap:11px; flex-wrap:wrap;
   }
   .boss-name .latin{font-size:14px; line-height:1.2; letter-spacing:.01em; font-weight:600; color:var(--ink3)}
-  .boss-base{margin:7px 0 0; color:var(--ink2); font-size:13px}
+  .boss-base{margin:4px 0 0; color:var(--ink2); font-size:13px}
   .boss-base .latin{color:var(--ink3); font-size:11.5px; margin-left:7px}
-  .boss-summary{margin:15px 0 0; max-width:68ch; color:var(--ink2); font-size:13.5px; line-height:1.8}
-  .boss-stats{display:flex; gap:8px; flex-wrap:wrap; margin-top:16px}
+  .boss-summary{margin:10px 0 0; max-width:76ch; color:var(--ink2); font-size:13.5px; line-height:1.8}
+  .boss-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,320px);margin-top:10px;background:var(--n-well);border-radius:9px;padding:8px 0}
   .boss-stat{
-    min-width:118px; padding:9px 12px; border-radius:16px;
-    background:var(--n-well); display:flex; align-items:baseline; gap:9px;
+    min-width:0;padding:0 12px;display:flex;align-items:baseline;justify-content:space-between;gap:5px;flex-wrap:wrap;
   }
+  .boss-stat+.boss-stat{border-inline-start:1px solid var(--line)}
   .boss-stat span{font-size:10.5px; letter-spacing:.08em; color:var(--ink3); font-weight:650}
   .boss-stat b{font-size:19px; line-height:1; letter-spacing:-.02em; color:var(--ink)}
   .boss-stat small{font-size:10px; color:var(--ink3); margin-left:auto}
 
-  .ability-panel{margin-top:20px; padding-top:17px; border-top:1px dashed var(--line)}
+  .ability-panel{min-width:0;margin-top:14px; padding-top:12px; border-top:1px solid var(--line)}
   .ability-kicker{font-size:10.5px; font-weight:750; letter-spacing:.11em; color:var(--raid-strong); text-transform:uppercase}
   .ability-title{
     margin:5px 0 0; color:var(--ink); font-size:18px; line-height:1.35; font-weight:700;
     display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;
   }
   .ability-title .latin{font-size:11.5px; font-weight:500; color:var(--ink3); letter-spacing:.01em}
-  .abilities{list-style:none; margin:13px 0 0; display:grid; gap:0}
+  .abilities{list-style:none; margin:7px 0 0; display:grid; gap:0}
   .abilities li{
-    display:grid; grid-template-columns:27px minmax(0,1fr); gap:9px; align-items:start;
-    padding:9px 0; border-top:1px solid var(--line);
+    display:grid; grid-template-columns:2ch minmax(0,1fr); gap:10px; align-items:start;
+    padding:6px 0; border-top:1px solid var(--line);
   }
   .abilities li:first-child{border-top:0; padding-top:4px}
   .abilities .num{
     color:var(--elem-strong); font-size:10.5px; font-weight:750; letter-spacing:.06em;
     padding-top:3px; font-variant-numeric:tabular-nums;
   }
-  .abilities p{margin:0; color:var(--ink2); font-size:13px; line-height:1.75}
+  .abilities p{margin:0; color:var(--ink2); font-size:14px; line-height:1.62}
   .abilities p b{color:var(--ink); font-weight:700}
-  .boss-foot{
-    margin-top:auto; padding-top:15px; display:flex; justify-content:flex-end; gap:12px; flex-wrap:wrap;
-    color:var(--ink3); font-size:10.5px; line-height:1.6;
-  }
-  .boss-foot .dot-sep{opacity:.55; margin:0 5px}
 
   .raid-footer{
     margin:24px 0 0; padding:16px 2px 0; border-top:1px solid var(--line);
@@ -203,64 +141,31 @@
   }
   .empty a{color:var(--pri-d)}
 
-  @media(max-width:900px){
-    .raid-hero{grid-template-columns:1fr; gap:20px; padding:24px 22px}
-    .hero-metrics{grid-template-columns:repeat(3,1fr); border-left:0; border-top:1px solid var(--line); padding:4px 0 0}
-    .hero-metric{padding:12px 12px 4px 0; border-bottom:0; border-right:1px solid var(--line)}
-    .hero-metric:last-child{border-right:0; padding-right:0}
-    .boss{grid-template-columns:220px minmax(0,1fr)}
-    .boss-visual{min-height:350px; padding-left:14px; padding-right:14px}
-    .boss-portrait{width:min(176px,92%)}
-    .boss-body{padding:22px 20px 20px}
-    .boss-name{font-size:27px}
-  }
-  @media(max-width:680px){
-    .raid-head .head-tools .action{min-height:44px; padding:10px 12px; display:inline-flex; align-items:center}
-    .raid-hero h2{font-size:clamp(31px,9vw,44px)}
-    .jump-bar{align-items:flex-start; flex-direction:column; gap:8px}
-    .jump-list{width:100%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; overflow:visible}
-    .jump-btn{min-height:44px; padding:8px 6px; font-size:13px; justify-content:center; min-width:0}
-    .jump-btn span{min-width:0; white-space:normal; text-align:center; overflow-wrap:anywhere}
-    .boss{grid-template-columns:1fr}
-    .boss-visual{min-height:286px; border-right:0; border-bottom:1px solid var(--line); padding:38px 18px 34px}
-    .boss-portrait{width:min(150px,62%); max-height:255px}
-    .boss-visual::before{font-size:72px; top:8px}
-    .boss-visual::after{width:190px; height:190px; top:50%}
-    .boss-body{padding:20px 18px 18px}
-    .boss-base{font-size:14px}
-    .boss-name{font-size:26px}
-    .boss-summary{font-size:14px}
-    .boss-stat{flex:1 1 105px; min-width:0}
-    .abilities p{font-size:14px}
-    .boss-foot{font-size:11px}
-  }
-  @media(max-width:430px){
-    .hero-metrics{grid-template-columns:1fr 1fr 1fr}
-    .hero-metric b{font-size:24px}
-    .hero-metric span{font-size:10px}
-    .boss-stats{gap:6px}
-    .boss-stat{padding:8px 9px}
-    .boss-stat b{font-size:17px}
-  }
   @media (max-width: 768px), (max-width: 950px) and (max-height: 540px) and (pointer: coarse) {
-    .raid-hero{display:none}
     .raid-page .jump-bar{margin:0;padding:3px;gap:0;border-radius:12px}
     .raid-page .jump-label{display:none}
-    .raid-page .jump-list{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;gap:3px;padding:0}
-    .raid-page .jump-btn{min-height:40px;min-width:0;justify-content:center;border-radius:9px;padding:4px;font-size:12px;white-space:normal;text-align:center}
+    .raid-page .jump-list{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:0;overflow:visible}
+    .raid-page .jump-btn{min-height:42px;min-width:0;justify-content:center;gap:4px;border-radius:9px;padding:3px 4px;
+      font-size:12px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;text-align:center}
+    .raid-page .jump-btn span{min-width:0}
     .raid-page .jump-btn .n{display:none}
-    .raid-page .jump-btn[aria-pressed="true"]{background:var(--n-seg-active);color:var(--raid-strong)}
     .raid-page .boss-list{margin:0;gap:0}
     .raid-page .boss:not(.current-boss){display:none}
-    .raid-page .boss{border-radius:14px;grid-template-columns:minmax(0,1fr)}
-    .raid-page .boss-visual{min-height:0;padding:4px 12px;align-items:center;justify-content:flex-start;background:radial-gradient(110px 110px at 46px 50%,var(--elem-glow),transparent 72%),linear-gradient(180deg,var(--elem-soft),var(--surface) 84%)}
-    .raid-page .boss-visual::before,.raid-page .boss-visual-meta{display:none}
-    .raid-page .boss-visual::after{width:82px;height:82px;left:46px;top:50%}
-    .raid-page .boss-portrait{width:68px;max-height:80px}
-    .raid-page .element-badge{top:50%;right:12px;transform:translateY(-50%)}
-    .raid-page .boss-body{padding:12px}
-    .raid-page .boss-name{font-size:21px;overflow-wrap:break-word}
-    .raid-page .boss-summary{margin-top:8px}
+    .raid-page .boss{border-radius:14px;grid-template-columns:66px minmax(0,1fr);grid-template-rows:auto auto auto;
+      padding:12px;column-gap:10px;align-content:start;overflow-wrap:anywhere}
+    .raid-page .boss-body{display:contents}
+    .raid-page .boss-visual{grid-column:1;grid-row:1/4;padding:2px;min-height:0;border:0;border-radius:8px;
+      background:linear-gradient(160deg,var(--elem-soft),var(--elem-glow));align-self:stretch}
+    .raid-page .boss-visual::before,.raid-page .boss-visual::after{display:none}
+    .raid-page .boss-portrait{width:60px;height:72px;object-fit:contain;filter:none}
+    .raid-page :is(.boss-topline,.boss-name,.boss-base){grid-column:2}
+    .raid-page .boss-name{font-size:22px;gap:1px 7px;margin-top:3px}
+    .raid-page .boss-name .latin{font-size:12px}
+    .raid-page .boss-base{font-size:13px;margin-top:2px}
+    .raid-page :is(.boss-summary,.boss-stats,.ability-panel){grid-column:1/-1}
+    .raid-page .boss-summary{margin-top:9px;line-height:1.6}
+    .raid-page .boss-stats{width:100%}
+    .raid-page .ability-panel{margin-top:11px;padding-top:10px}
     .raid-page .raid-footer{padding-block:8px;font-size:11px}
   }
   @media(prefers-reduced-motion:reduce){
@@ -271,7 +176,7 @@
   input,select{caret-color:var(--n-tint)}
   @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
-<link rel="stylesheet" href="./navigation.css?v=20261209-v72">
+<link rel="stylesheet" href="./navigation.css?v=20261209-v73">
 </head>
 <body class="mobile-screen raid-page notranslate" translate="no">
 <div class="wrap" id="top">
@@ -295,18 +200,6 @@
   </header>
   <nav class="site-nav" id="siteNav" data-page="raid"></nav>
 
-  <section class="raid-hero" aria-labelledby="heroTitle">
-    <div class="hero-copy">
-      <div class="hero-kicker" id="heroKicker"><span class="pulse"></span>RAID BOSS ARCHIVE · 游戏 9.0</div>
-      <h2 id="heroTitle">三名团队副本首领</h2>
-    </div>
-    <div class="hero-metrics" id="heroMetrics" aria-label="Raid Boss 统计">
-      <div class="hero-metric"><b>03</b><span id="metricBosses">收录首领</span></div>
-      <div class="hero-metric"><b>600</b><span id="metricAtk">敌方 ATK</span></div>
-      <div class="hero-metric"><b>13,021</b><span id="metricHp">敌方 HP</span></div>
-    </div>
-  </section>
-
   <div class="jump-bar" id="jumpBar" aria-label="快速定位">
     <span class="jump-label" id="jumpLabel">快速定位</span>
     <div class="jump-list" id="jumpList"></div>
@@ -326,8 +219,8 @@
   </div>
 </div>
 
-<script src="./src/locales.js?v=20261209-v72"></script>
-<script src="./src/site-nav.js?v=20261209-v72"></script>
+<script src="./src/locales.js?v=20261209-v73"></script>
+<script src="./src/site-nav.js?v=20261209-v73"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 
@@ -491,13 +384,7 @@ function renderChrome() {
   $('#pageTitle').textContent = t.pageTitle;
   $('#pageSub').textContent = t.pageSub;
   $('#repoLink').setAttribute('aria-label', t.repoAria);
-  $('#heroKicker').innerHTML = `<span class="pulse"></span>${esc(t.kicker)}`;
-  $('#heroTitle').textContent = t.heroTitle;
-  $('#metricBosses').textContent = t.metricBosses;
-  $('#metricAtk').textContent = t.metricAtk;
-  $('#metricHp').textContent = t.metricHp;
   $('#jumpLabel').textContent = t.jump;
-  $('#heroMetrics').setAttribute('aria-label', L('Raid Boss 统计', 'Raid boss stats', 'Estadísticas de jefes de raid'));
   $('#jumpBar').setAttribute('aria-label', L('快速定位', 'Quick jump', 'Ir a'));
   if ($('#loading')) $('#loading').textContent = t.loading;
   $('#sourceLine').innerHTML = t.source;
@@ -521,7 +408,7 @@ function renderJump() {
   if (!DATA) return;
   const t = T();
   $('#jumpList').innerHTML = DATA.bosses.map((b) => `
-    <button type="button" class="jump-btn" data-jump="${esc(b.id)}" title="${esc(t.order(b.order))}">
+    <button type="button" class="jump-btn" aria-controls="boss-${esc(b.id)}" data-jump="${esc(b.id)}" title="${esc(t.order(b.order))}">
       <span class="n">${String(b.order).padStart(2, '0')}</span>
       <img class="e" src="${ELEM_META[b.element.key].icon}" alt="" width="12" height="12">
       <span>${esc(field(b.name, activePack()?.raidBosses?.[b.id]?.name))}</span>
@@ -543,13 +430,11 @@ function bossCard(b) {
   const icon = ELEM_META[b.element.key].icon;
   return `<article class="boss elem-${esc(b.element.key)}" id="boss-${esc(b.id)}" aria-labelledby="boss-name-${esc(b.id)}">
     <div class="boss-visual" data-no="${String(b.order).padStart(2, '0')}">
-      <span class="element-badge"><img src="${icon}" alt="" width="15" height="15">${esc(element)}${esc(elementSecondary)}</span>
       <img class="boss-portrait" src="${esc(b.portrait)}" alt="${esc(portraitAlt(primary))}" width="192" height="300" loading="lazy">
-      <div class="boss-visual-meta"><span>${esc(t.raid)}</span><span>${esc(t.tier)}</span></div>
     </div>
     <div class="boss-body">
       <div class="boss-topline">
-        <span class="boss-type">${esc(t.raid)}</span>
+        <span class="element-badge"><img src="${icon}" alt="" width="15" height="15">${esc(element)}${esc(elementSecondary)}</span>
         <span class="boss-tier">${esc(t.tier)}${LANG === 'zh' ? ' · Diamond' : ''}</span>
       </div>
       <h2 class="boss-name" id="boss-name-${esc(b.id)}">${esc(primary)}${secondary ? `<span class="latin">${esc(secondary)}</span>` : ''}</h2>
@@ -563,12 +448,9 @@ function bossCard(b) {
         <div class="ability-kicker">${esc(t.abilityLabel)}</div>
         <h3 class="ability-title">${esc(title)}${titleSecondary ? `<span class="latin">${esc(titleSecondary)}</span>` : ''}</h3>
         <ol class="abilities">
-          ${abilities.map((a, i) => `<li><span class="num">${String(i + 1).padStart(2, '0')}</span><p>${liftNumbers(a)}</p></li>`).join('')}
+          ${abilities.map((a, i) => `<li><span class="num" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span><p>${liftNumbers(a)}</p></li>`).join('')}
         </ol>
       </section>
-      <div class="boss-foot">
-        <span>${esc(t.checked)} ${esc(DATA?.meta?.updatedAt || '2026-12-06')}<span class="dot-sep">·</span>${esc(t.signature)} 5</span>
-      </div>
     </div>
   </article>`;
 }
@@ -621,7 +503,7 @@ $('#jumpList').addEventListener('click', (ev) => {
     $('#raidContent').scrollTop = 0;
     return;
   }
-  target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   target.classList.add('flash');
   setTimeout(() => target.classList.remove('flash'), 1500);
 });

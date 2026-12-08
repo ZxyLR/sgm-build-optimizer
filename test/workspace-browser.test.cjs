@@ -110,6 +110,42 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     if (process.env.SGM_RESULTS_PREVIEW) await sheet.screenshot({path:process.env.SGM_RESULTS_PREVIEW});
   });
 
+  await t.test('retakes show only a proven minimum, including zero and an impossible locked target', async t => {
+    const page = await workspace(t);
+    await page.locator('#calcBtn').click();
+    await page.locator('#planBox .chip').first().waitFor();
+    const current = await page.evaluate(() => lastChart.r);
+    await page.locator('#fineTunePlan').click();
+    await page.waitForFunction(() => document.body.dataset.planMode === 'retake');
+    assert.equal(await page.locator('#move-m1 .cur').first().inputValue(),'','fine tune must not substitute the scratch result for existing rolls');
+    await page.locator('#calcBtn').click();
+    await page.getByText('请先补全已启用招式的当前词条，才能确定最少重洗步数。',{exact:true}).filter({visible:true}).first().waitFor();
+    assert.ok(await page.locator('#exportPng').isDisabled());
+    await page.evaluate(plan => importPlanToSlots(plan,true),current);
+    await page.locator('#calcBtn').click();
+    await page.getByText('当前配装已满足所有目标，无需重洗。',{exact:true}).filter({visible:true}).first().waitFor();
+    assert.equal(await page.evaluate(()=>lastRetake.result.minimumSteps),0);
+    const unlock = await page.evaluate(() => {
+      const rows = [...document.querySelectorAll('#movesBox .mv')];
+      const currentAtk = rows[0].querySelector('.cur option[value="0"]:checked')?.parentElement;
+      if (!currentAtk) return false;
+      const candidate = currentAtk.closest('.slot-input').querySelector('.hard');
+      for (const lock of rows.flatMap(r=>[...r.querySelectorAll('.hard')])) setHardLock(lock,lock!==candidate);
+      return true;
+    });
+    assert.ok(unlock);
+    await page.locator('#reqAccuracy').fill('1');
+    await page.locator('#calcBtn').click();
+    await page.waitForFunction(()=>lastRetake?.result?.minimumSteps===1);
+    assert.ok(await page.getByText('最少达标步数',{exact:true}).first().isVisible());
+    assert.equal(await page.evaluate(()=>lastRetake.result.minimumPlan.feasible),true);
+    await page.evaluate(()=>[...document.querySelectorAll('#movesBox .hard')].forEach(lock=>setHardLock(lock,true)));
+    await page.locator('#reqAccuracy').fill('2');
+    await page.locator('#calcBtn').click();
+    await page.getByText('当前点数与锁定条件下，无法同时满足所有目标。',{exact:true}).filter({visible:true}).first().waitFor();
+    assert.ok(await page.locator('#exportPng').isDisabled());
+  });
+
   await t.test('grip drag previews a gap and reorders equipped moves on drop', async t => {
     const page = await workspace(t);
     await page.locator('#movesBox').scrollIntoViewIfNeeded();
@@ -242,14 +278,20 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.ok(!requests.some(url => url.includes('variant-easter-eggs.json')));
   });
 
-  await t.test('opening the guide tab fetches combos on demand', async t => {
-    const page = await workspace(t);
-    const comboResponse = page.waitForResponse(response => response.url().includes('guides-combos.json'), { timeout: 8000 });
+  await t.test('Moves remains a real tab and never opens or fetches the retired combo editor', async t => {
+    const requests = [];
+    const page = await workspace(t,390,null,url=>requests.push(url));
+    const original = await page.locator('#varSel').inputValue();
     await page.locator('#guideTab').click();
-    await comboResponse;
-    await page.waitForFunction(() => !document.querySelector('#guideStatus').textContent.includes('加载中'));
-    assert.equal(await page.locator('#guideView').isVisible(), true);
-    assert.equal(await page.locator('#guideStatus').textContent(), '');
+    await page.locator('#moveCatalogList [data-move-id]').first().waitFor();
+    assert.equal(await page.locator('#movesCatalog').isVisible(),true);
+    assert.equal(new URL(page.url()).searchParams.get('view'),'moves');
+    assert.equal(await page.locator('#comboEditor,#comboNew,#comboList').count(),0);
+    assert.ok(!requests.some(url=>/guides-combos\.json|\/data\/guides\.json/.test(url)));
+    await page.locator('#moveCatalogCharacter').selectOption('an');
+    await page.locator('#moveCatalogList [data-move-id^="an_"]').first().waitFor();
+    await page.locator('#optimizerTab').click();
+    assert.equal(await page.locator('#varSel').inputValue(),original);
   });
 
   await t.test('badge frames use preloaded thumbnails instead of full-size card assets', async t => {
@@ -320,7 +362,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     CanvasRenderingContext2D.prototype.fillText=function(value,x,y,maxWidth){
       const m=this.measureText(value);
       window.collectorInk.push({value:String(value),width:this.canvas.width,x,y,maxWidth,
-        fontSize:Number(this.font.match(/([0-9.]+)px/)?.[1]),ink:this.fillStyle,
+        fontSize:Number(this.font.match(/([0-9.]+)px/)?.[1]),ink:this.fillStyle,baseline:this.textBaseline,
         top:y-m.actualBoundingBoxAscent,bottom:y+m.actualBoundingBoxDescent,
         drawnWidth:Math.min(m.width,maxWidth??Infinity)});
       return draw.apply(this,arguments);
@@ -331,10 +373,14 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     const primary=marks.find(i=>i.value===clue), secondary=marks.find(i=>i.value===credit);
     assert.ok(primary && secondary,'both clue and independently credited source reach the '+width+'px canvas');
     assert.ok(secondary.fontSize < primary.fontSize);
+    assert.ok(secondary.fontSize <= 17,'keep source type smaller than the old 19px maximum');
     assert.notEqual(primary.ink,secondary.ink);
     assert.equal(primary.x,secondary.x);
+    assert.equal(secondary.x,406,'source and clue use the identity text rail');
+    assert.equal(secondary.baseline,'alphabetic');
+    assert.equal(primary.baseline,'alphabetic');
     assert.ok(secondary.top > primary.bottom,'credit ink must not overlap the clue');
-    assert.ok(secondary.top >= 950 && secondary.bottom < 974,'keep credit between stat panel and divider badge');
+    assert.ok(secondary.top >= 907 && secondary.bottom < 935,'keep credit between stat panel and divider badge');
     assert.ok(secondary.x + secondary.drawnWidth <= 1235,'credit remains inside print margins');
     assert.ok(!marks.some(i=>i.y<=primary.y && origin.test(i.value)),'origin must not leak onto the nameplate or large clue');
   }
@@ -415,16 +461,16 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.waitForFunction(() => document.documentElement.lang === 'en');
     assert.match(await page.locator('h1').textContent(), /SGM/);
     await page.waitForFunction(() => document.querySelector('#copyLink').textContent === 'Copy Config Link');
-    assert.equal(await page.locator('.skip-link').textContent(), 'Skip to build inputs');
+    assert.equal(await page.locator('#skipInputs').textContent(), 'Skip to build inputs');
     await page.locator('.locale-select').first().selectOption('es');
     await page.waitForFunction(() => document.documentElement.lang === 'es');
     assert.equal(await page.locator('h1').textContent(), 'Optimizador de builds de SGM');
     await page.waitForFunction(() => document.querySelector('#copyLink').textContent === 'Copiar enlace de configuración');
-    assert.equal(await page.locator('.skip-link').textContent(), 'Saltar a los puntos de la build');
+    assert.equal(await page.locator('#skipInputs').textContent(), 'Saltar a los puntos de la build');
     await page.locator('.locale-select').first().selectOption('zh');
     await page.waitForFunction(() => document.documentElement.lang === 'zh-CN');
     await page.waitForFunction(() => document.querySelector('#copyLink').textContent === '复制配置链接');
-    assert.equal(await page.locator('.skip-link').textContent(), '跳到配点输入');
+    assert.equal(await page.locator('#skipInputs').textContent(), '跳到配点输入');
   });
 
   await t.test('codex pages localize to Spanish and allow switching to English and Chinese', async t => {
@@ -462,7 +508,36 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.deepEqual(errors, []);
   });
 
-  await t.test('all six new languages retain locale across optimizer, combos and both codices', async t => {
+  await t.test('optimizer, Moves and both codices fit narrow phones and wide desktop without horizontal scrolling', async t => {
+    const base = 'http://127.0.0.1:' + server.address().port;
+    const page = await workspace(t,320);
+    const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));
+    const surfaces=[
+      ['index.html','#movesBox .mv','optimizer'],
+      ['es.html?view=guide','#moveCatalogList [data-move-id]','moves'],
+      ['modifiers.html?lang=de','#board article','modifiers'],
+      ['raid.html?lang=de','.boss','raid']
+    ];
+    for (const width of [320,1440]) {
+      await page.setViewportSize({width,height:880});
+      for (const [url,visible,name] of surfaces) {
+        await page.goto(base+'/'+url);
+        await page.locator(visible).first().waitFor();
+        if (name==='moves') {
+          assert.equal(new URL(page.url()).searchParams.get('lang'),'es');
+          assert.equal(new URL(page.url()).searchParams.get('view'),'moves');
+        }
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),name+' overflows at '+width+'px');
+        if (process.env.SGM_NIGHT_SCREEN_DIR) {
+          await page.screenshot({path:path.join(process.env.SGM_NIGHT_SCREEN_DIR,name+'-'+width+'.png')});
+        }
+      }
+    }
+    assert.deepEqual(errors,[]);
+  });
+
+  await t.test('all six new languages retain locale across optimizer, Moves and both codices', async t => {
     const base = 'http://127.0.0.1:' + server.address().port;
     const locales = ['ja', 'ko', 'fr', 'de', 'ru', 'pt-br'];
     for (const id of locales.filter(id => !process.env.SGM_TEST_LANGUAGE || process.env.SGM_TEST_LANGUAGE === id)) await t.test(id, async t => {
@@ -503,7 +578,10 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       if (await page.locator('#resultsSheet').evaluate(el=>el.open)) await page.locator('#resultsSheet form button').click();
       await page.goto(base + '/index.html?view=guide&lang=' + id);
       await page.waitForFunction(lang => window.SGM_I18N?.lang === lang,id);
-      assert.ok((await page.locator('#comboTitle').innerText()).endsWith(pack.ui['连招流程']));
+      await page.locator('#moveCatalogList [data-move-id]').first().waitFor();
+      assert.equal(new URL(page.url()).searchParams.get('view'),'moves');
+      assert.equal(new URL(page.url()).searchParams.get('lang'),id);
+      assert.equal(await page.locator('#moveCatalogTitle').innerText(),pack.ui['招式']);
       const mod = await page.locator('#modifiersTab').getAttribute('href');
       assert.equal(new URL(mod).searchParams.get('lang'), id);
       await page.goto(mod);

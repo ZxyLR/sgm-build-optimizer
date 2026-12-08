@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { editionFor, editionCatalog } = require('../src/card.js');
+const { editionFor, editionCatalog, moveNameLines, drawBonusHud } = require('../src/card.js');
 const rows = {
   a: { status:'documented', mark:'parasol', accentMark:'glass', pattern:'weave', caption:{en:'Paper umbrella',zh:'纸伞','pt-br':'Guarda-chuva de papel'} },
   b: { status:'inferred', accentMark:'comet', mark:'parasol', caption:{en:'Unsubstantiated crossover'}, neutralCaption:{en:'Red velvet'} },
@@ -104,5 +104,48 @@ test('credit is opt-in, independently localized and never used as the large capt
     const row={...v,status,neutralCaption:{en:'Safe clue'},credit:{en:'Candidate'}};
     assert.equal(entry('v','en',{v:row}).caption,'Safe clue');
     assert.equal(entry('v','en',{v:row}).credit,'');
+  }
+});
+
+test('the six print columns preserve complete move names, including long, unbroken and CJK labels', () => {
+  const width = 185;
+  // Font-independent wrapping stress test: use one em per code point.
+  const measure = (str, size) => Array.from(str).length * size;
+  const names = [
+    ['A Very Long Official Name To Span More Than Two Lines', true],
+    ['EinsehrlangeszusammengesetztesWort', true],
+    ['風・超絶必殺技のとても長い名前', false],
+    ['特別招式的完整中文官方名稱不得被省略', false],
+    ['그랜드 브레인 드레인 소환', false],
+    ['A', true],
+  ];
+  for (const [name, latin] of names) {
+    const { size, lines } = moveNameLines(name, latin, measure, width);
+    assert.equal(lines.join(latin ? ' ' : ''), name);
+    assert.ok(lines.length >= 1 && lines.length <= 3);
+    assert.ok(size >= 15);
+    assert.ok(!lines.some(line => line.includes('…')));
+  }
+});
+
+test('a diversified build prints every bonus and its value inside the two-column HUD', t => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  Object.defineProperty(globalThis, 'window', { value: { SGM_I18N: { lang: 'en' } }, configurable: true });
+  t.after(() => original ? Object.defineProperty(globalThis, 'window', original) : delete globalThis.window);
+  const printed = [];
+  const ctx = new Proxy({
+    createLinearGradient: () => ({ addColorStop() {} }),
+    measureText: v => ({ width: String(v).length * 8 }),
+    fillText: (value, x, y) => printed.push({value, x, y}),
+  }, { get: (o, k) => k in o ? o[k] : () => {} });
+  const hud = Array.from({length: 13}, (_, i) => ({ short: 'Bonus ' + i, value: 20 + i, color: '#fff' }));
+  drawBonusHud(ctx, {hud}, [], {});
+  for (const {short, value} of hud) {
+    const name = printed.find(v => v.value === short);
+    const amount = printed.find(v => v.value === value + '%');
+    assert.ok(name && amount, short);
+    assert.equal(name.y, amount.y);
+    assert.ok(name.x < amount.x && amount.x < 1241);
+    assert.ok(name.y > 671 && name.y < 907);
   }
 });

@@ -3,7 +3,7 @@
   const routes = [
     ['optimizer', 'index.html', '配点', '配点优化器', 'Optimizer', 'Build Optimizer', 'Build', 'Optimizador de builds',
       'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6'],
-    ['guide', 'index.html?view=guide', '连招', '连招指南', 'Combos', 'Combo Guide', 'Combos', 'Guía de combos',
+    ['guide', 'index.html?view=moves', '招式', '招式', 'Moves', 'Moves', 'Movimientos', 'Movimientos',
       'M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z'],
     ['modifiers', 'modifiers.html', '状态', '状态图鉴', 'Status', 'Modifier Codex', 'Estados', 'Guía de estados',
       'M12 2l7 4v6c0 5-3 8-7 10-4-2-7-5-7-10V6l7-4z'],

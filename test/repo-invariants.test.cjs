@@ -178,10 +178,10 @@ test('createSolverEngine.toString() executes standalone in an isolated Web Worke
 
 test('fused loadout/optimizer UI contract and dead-code guardrails hold', () => {
   const indexHtml = readText('index.html');
-  for (const requiredId of ['id="loadoutBar"', 'id="movesBox"', 'id="comboPanel"', 'id="reqTagCooldown"', 'id="noCritRes"']) {
+  for (const requiredId of ['id="loadoutBar"', 'id="movesBox"', 'id="movesCatalog"', 'id="reqTagCooldown"', 'id="noCritRes"']) {
     assert.ok(indexHtml.includes(requiredId), `index.html must contain ${requiredId}`);
   }
-  for (const removedId of ['id="loadoutPanel"', 'id="guideTabs"']) {
+  for (const removedId of ['id="loadoutPanel"', 'id="guideTabs"', 'id="comboPanel"', 'id="comboNew"', 'id="comboEditor"']) {
     assert.ok(!indexHtml.includes(removedId), `index.html must not contain removed ${removedId}`);
   }
 

@@ -699,7 +699,6 @@ function selectObjective(value) {
   $('#attackRules').classList.toggle('hidden', defense);
   $('#defenseFields').classList.toggle('hidden', !defense);
   $('#defenseRules').classList.toggle('hidden', !defense);
-  $('#retakeTargetChoice').classList.toggle('hidden', defense);
   updateBase();
   syncAccuracy();
   syncAttackEffects();
@@ -746,10 +745,6 @@ function collect() {
       throw new Error('支援嘉宾的点数合计最多 19 点。');
     }
     if (new Set(known).size !== known.length) throw new Error(`${def.label}的词条有重复。`);
-    if (retake && ((def.guest && $('#keepGuest').checked && cur.includes(null)) ||
-        locks.some((locked, j) => locked && cur[j] == null))) {
-      throw new Error(`${def.label}有锁定的槽位尚未录入词条。`);
-    }
     return [{ pts, cur, locks, label: def.label, guest: !!def.guest }];
   });
   // Each point adds at most 3%, plus at most 12% in initial lines per move.
@@ -770,7 +765,6 @@ function collect() {
     inputs.push('#enemyDef');
     if (pieMode === 'custom') inputs.push('#pieCust');
   }
-  if (planMode === 'retake') inputs.push('#retakeTolerance');
   if (inputs.some(sel => !$(sel).validity.valid || !Number.isFinite(+$(sel).value))) throw new Error('请检查优化目标和局内加成的数值范围。');
   return {
     objective, tree, noCritTree, baseAtk, baseHp: Math.ceil(curVariant.hp * (tree ? 1.5 : 1) * 12.8),
@@ -779,9 +773,8 @@ function collect() {
     defTarget: 0, resTarget: +$('#resTarget').value, useAccuracy, accTarget: +$('#accTarget').value,
     noCritRes,
     useEB: $('#useEB').checked, mode: planMode, crStrict: $('#crStrict').checked, allowOverflow: $('#allowOverflow').checked,
-    costMetric: $('#costMetric').value, keepGuest: $('#keepGuest').checked,
-    requireRetakeTargets: defense || $('#requireRetakeTargets').checked,
-    tolerance: +$('#retakeTolerance').value,
+    strictRetake: planMode === 'retake', costMetric: 'steps', keepGuest: $('#keepGuest').checked,
+    requireRetakeTargets: true,
     combatAtk: +$('#combatAtk').value, enrage: +$('#enrage').value,
     reqCooldown, reqAccuracy, reqMeter, reqTagCooldown,
   };
@@ -834,9 +827,17 @@ function getSolverWorker() {
 function invalidateResult(validationMessage) {
   stopRun?.();
   const out = $('#out');
-  if (!lastPlan) return;
+  if (!lastPlan && !lastRetake) return;
   if (out.classList.contains('stale') && !validationMessage) return;
   out.classList.add('stale');
+  if (lastRetake) {
+    // An input or lock has changed. A number from the previous proof is
+    // not a certified minimum for these settings, even as a dimmed preview.
+    $('#outTitle').textContent = '最少达标步数';
+    $('#retakeResults').dataset.status = 'stale';
+    $('#retakeResults').classList.add('hidden');
+    $('#outTag').dataset.feasible = 'unknown';
+  }
   $('#outTag').textContent = validationMessage
     ? SGM_I18N.t('输入有误，预览未更新', 'Invalid input · preview not updated')
     : '参数已更新，请重新计算';
@@ -847,8 +848,21 @@ function invalidateResult(validationMessage) {
   $('#adoptPlan').disabled = true;
   $('#exportPng').disabled = true;
   lastChart = null;
-  $('#ladder').inert = true;
   $('#planStatus').textContent = '';
+}
+
+function revealSolverResult() {
+  if (mobileLayout.matches && !$('#optimizerView').hidden && !document.querySelector('dialog[open]')) {
+    blurActiveField();
+    $('#openResults').focus({ preventScroll: true });
+    $('#resultsSheetContent').scrollTop = 0;
+    $('#resultsSheet').showModal();
+  } else if (!mobileLayout.matches) {
+    const out = $('#out');
+    if (out.getBoundingClientRect().top > window.innerHeight * 0.75) {
+      out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
 }
 
 function run() {
@@ -860,7 +874,14 @@ function run() {
   try {
     c = collect();
   } catch (error) {
+    invalidateResult(error.message);
     status.textContent = error.message;
+    return;
+  }
+  if (c.strictRetake && c.moves.some(move => move.cur.includes(null))) {
+    lastRetake = { result: { retakeStatus: 'incomplete' }, c };
+    renderRetake();
+    revealSolverResult();
     return;
   }
   const normal = c.moves.filter(m => !m.guest);
@@ -902,8 +923,11 @@ function run() {
         'The search exceeded the browser limit and was stopped. Reduce selected or locked stats and try again.'
       ) || error;
     }
-    if (result?.baseline) {
-      lastRetake = { result, c, selected: -1 };
+    if (c.strictRetake) {
+      // A search cap is not an impossibility proof; the localized unknown
+      // state explains it without displaying an internal worker error token.
+      lastRetake = { result: result || { retakeStatus: 'unknown' }, c,
+        error: error === 'STRICT_RETAKE_SEARCH_LIMIT' ? null : error };
       renderRetake();
     } else if (result) {
       lastRetake = null;
@@ -911,17 +935,7 @@ function run() {
       $('#adoptPlan').classList.add('hidden');
       render(result, c);
     } else status.textContent = error || '没有符合槽位约束的配装。';
-    if (result && mobileLayout.matches && !$('#optimizerView').hidden && !document.querySelector('dialog[open]')) {
-      blurActiveField();
-      $('#openResults').focus({ preventScroll: true });
-      $('#resultsSheetContent').scrollTop = 0;
-      $('#resultsSheet').showModal();
-    } else if (result && !mobileLayout.matches) {
-      const out = $('#out');
-      if (out.getBoundingClientRect().top > window.innerHeight * 0.75) {
-        out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }
-    }
+    if (result || c.strictRetake) revealSolverResult();
   }
 
   try {
@@ -950,75 +964,53 @@ function run() {
   }
 }
 
-function formatGain(damage, baseline) {
-  const change = (damage / baseline - 1) * 100;
-  return `${change >= -1e-8 ? '+' : '−'}${fmt1(Math.abs(change))}%`;
-}
-
-const resultScore = plan => plan?.ehp ?? plan?.damage;
-
-function renderRetake(index) {
-  const { result, c } = lastRetake;
-  const { baseline, tiers } = result;
-  const ceiling = tiers[tiers.length - 1];
-  const steps = c.costMetric === 'steps';
-  const unit = steps ? '步' : '处';
-  const tolerance = $('#retakeTolerance').validity.valid ? +$('#retakeTolerance').value : c.tolerance;
-  const base = resultScore(baseline);
-  const peak = resultScore(ceiling);
-  const recommended = ceiling ? tiers.findIndex(plan => resultScore(plan) >= peak * (1 - tolerance / 100) - 1e-7) : -1;
-  const selected = index ?? recommended;
-  const separateBaseline = !tiers[0] || Math.abs(resultScore(tiers[0]) - base) > 1e-7;
-  const ninetyPercent = peak > base + 1e-7
-    ? tiers.findIndex(tier => resultScore(tier) >= base + .9 * (peak - base) - 1e-7) : -1;
-  const plan = tiers[selected] || baseline;
-  lastRetake.selected = selected;
-  const defense = c.objective === 'defense';
-  const baselineLabel = result.incomplete ? '0 改估算（含补齐）' : defense ? '当前 EHP' : '当前期望伤害';
-  const peakLabel = defense ? '达标 EHP 极限' : c.requireRetakeTargets ? '达标伤害极限' : '理论极限';
-  $('#retakeSummary').innerHTML = [
-    [baselineLabel, base, ''],
-    ['选中档位', resultScore(plan), formatGain(resultScore(plan), base)],
-    [peakLabel, peak, ceiling ? formatGain(peak, base) : '无达标方案'],
-  ].map(([label, damage, gain]) => `<div><span>${label}</span><b>${damage == null ? '—' : fmt(damage)}</b><small>${gain}</small></div>`).join('');
-  const cells = separateBaseline ? [{ index: -1, text: '现状 · 0 改' }] : [];
-  tiers.forEach((tier, k) => {
-    if (k === 0 && !tier) return;
-    const extreme = k > 0 && k === tiers.length - 1 ? '极限 · ' : '';
-    const cost = k === 0 && !separateBaseline ? '现状 · 0 改' : `${extreme}≤${k} ${unit}`;
-    const gain = (k > 0 || separateBaseline) && tier ? ` · ${formatGain(resultScore(tier), base)}` : '';
-    const badge = k === recommended ? ' · ★ 推荐' : k === ninetyPercent ? ' · ≥90% 理论涨幅' : '';
-    cells.push({ index: k, disabled: !tier, text: `${cost}${gain}${!tier ? ' · 未达标' : ''}${badge}` });
-  });
-  const ladder = $('#ladder');
-  ladder.replaceChildren(...cells.map(cell => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'action';
-    button.textContent = cell.text;
-    button.disabled = !!cell.disabled;
-    button.dataset.tier = cell.index;
-    button.setAttribute('aria-pressed', selected === cell.index);
-    return button;
-  }));
-  const rec = tiers[recommended];
-  const share = peak > base + 1e-7 ? (resultScore(rec) - base) / (peak - base) * 100 : null;
-  const messages = [];
-  if (rec) {
-    const within = peak > 0 ? Math.max(0, (1 - resultScore(rec) / peak) * 100) : 0;
-    messages.push(`推荐 ${rec.cost} ${unit}，距极限 ${fmt1(within)}%${share != null ? `，拿到 ${fmt1(share)}% 的理论涨幅` : ''}。`);
-  } else {
-    messages.push(defense ? '当前锁定和点数下，防御目标无法同时达到。' : '当前锁定和点数下，暴击率与穿透目标无法同时达到。');
+// An incomplete input, a search limit, and a proved infeasible build are
+// distinct results. None is a build that can be copied, adopted or exported.
+function renderRetake() {
+  const { result, c, error } = lastRetake;
+  const out = $('#out');
+  const plan = result.minimumPlan;
+  const steps = result.minimumSteps;
+  const proven = result.retakeStatus === 'optimal' && Number.isSafeInteger(steps) && steps >= 0 &&
+    plan?.feasible === true && plan.cost === steps;
+  const title = $('#outTitle');
+  const tag = $('#outTag');
+  const notice = $('#resultNotice');
+  const status = proven ? 'optimal' :
+    ['incomplete','infeasible'].includes(result.retakeStatus) ? result.retakeStatus : 'unknown';
+  $('#retakeResults').dataset.status = status;
+  if (!proven) {
+    $('#retakeResults').classList.add('hidden');
+    lastPlan = '';
+    lastChart = null;
+    out.style.display = 'block';
+    out.classList.remove('stale');
+    out.dataset.resultKind = 'retake';
+    title.textContent = '最少达标步数';
+    const impossible = result.retakeStatus === 'infeasible';
+    tag.textContent = impossible ? '无达标方案' : '—';
+    tag.dataset.feasible = impossible ? 'no' : 'unknown';
+    const message = impossible ? '当前点数与锁定条件下，无法同时满足所有目标。'
+      : result.retakeStatus === 'incomplete' ? '请先补全已启用招式的当前词条，才能确定最少重洗步数。'
+      : '搜索未完成，无法确定最少重洗步数。';
+    notice.replaceChildren(textElement('span', message));
+    if (error) notice.append(document.createTextNode(' '), textElement('span', error));
+    for (const id of ['resultAllocation','resultStats','resultSummary','resultConditions']) $('#'+id).classList.add('hidden');
+    for (const id of ['planBox','barsBox','warnBox','noteBox','retakeHint','planStatus']) $('#'+id).replaceChildren();
+    for (const id of ['copyPlan','exportPng','fineTunePlan','adoptPlan']) $('#'+id).disabled = true;
+    $('#fineTunePlan').classList.add('hidden');
+    $('#adoptPlan').classList.add('hidden');
+    $('#openResults').disabled = false;
+    return;
   }
-  if (ninetyPercent >= 0 && ninetyPercent !== recommended) {
-    messages.push(`${tiers[ninetyPercent].cost} ${unit}即可获得至少 90% 的理论涨幅。`);
-  }
-  if (selected > plan.cost) messages.push(`所选档位实际只需 ${plan.cost} ${unit}。`);
-  if (result.incomplete) messages.push(`未录入的词条按 0 改动补齐，当前${defense ? ' EHP' : '伤害'}为估算值。`);
-  $('#retakeHint').textContent = messages.join(' ');
-  $('#retakeResults').classList.remove('hidden');
-  $('#adoptPlan').classList.toggle('hidden', plan.cost === 0 && !result.incomplete);
   render(plan, c);
+  // Keep the certified minimum at the heading, before either a damage score
+  // or the list of slots. An unchanged optimal baseline explicitly costs zero.
+  title.replaceChildren(textElement('span','最少达标步数'), document.createTextNode(' '),
+    textElement('strong', String(steps), 'retake-step-count'));
+  $('#retakeResults').classList.remove('hidden');
+  $('#retakeHint').textContent = steps === 0 ? '当前配装已满足所有目标，无需重洗。' : '每次重洗计一步，互换所需的中转也计入。';
+  $('#adoptPlan').classList.toggle('hidden', steps === 0);
 }
 
 function importPlanToSlots(plan, clearLocks = false) {
@@ -1047,24 +1039,30 @@ function importPlanToSlots(plan, clearLocks = false) {
 
 function fineTuneFromPlan() {
   if (!lastChart || $('#out').classList.contains('stale')) return;
-  const { r, c } = lastChart;
-  if (c.mode === 'retake') {
-    adoptRetake();
-    return;
-  }
-  importPlanToSlots(r, true);
+  // From-scratch results are suggestions, not evidence of the player's
+  // current rolls. Never overwrite (or silently complete) the input baseline.
   planSource = 'existing';
-  selectPlanMode('fixed');
+  selectPlanMode('retake');
   const sheet = $('#resultsSheet');
   if (sheet?.open) sheet.close();
   invalidateResult();
-  $('#status').textContent = '已导入计算结果到现有词条，可调整后重新计算。';
+  const rows = [...document.querySelectorAll('.mv')].filter((_, i) => !MOVE_DEFS[i].guest || $('#guestOn').checked);
+  if (rows.every(row => statValues(row, '.cur').every(value => value != null))) {
+    run();
+  } else {
+    $('#status').textContent = '已保留当前词条和锁定，请补全后计算。';
+    const missing = rows.find(row => statValues(row, '.cur').some(value => value == null));
+    const input = mobileLayout.matches ? missing?.querySelector('.move-edit') :
+      [...(missing?.querySelectorAll('.cur') || [])].find(select => select.value === '');
+    input?.focus();
+  }
 }
 
 function adoptRetake() {
   if (!lastRetake || $('#out').classList.contains('stale')) return;
-  const { result, c, selected } = lastRetake;
-  const plan = result.tiers[selected] || result.baseline;
+  const { result, c } = lastRetake;
+  const plan = result.minimumPlan;
+  if (result.retakeStatus !== 'optimal' || !plan?.feasible || plan.cost !== result.minimumSteps) return;
   importPlanToSlots(plan);
   invalidateResult();
   run();
@@ -1119,6 +1117,7 @@ function render(r, c) {
   const out = $('#out');
   out.style.display = 'block';
   out.classList.remove('stale');
+  for (const id of ['resultAllocation','resultStats','resultSummary','resultConditions']) $('#'+id).classList.remove('hidden');
   $('#resultNotice').textContent = '';
   $('#copyPlan').disabled = false;
   $('#fineTunePlan').disabled = false;
@@ -1126,13 +1125,12 @@ function render(r, c) {
   $('#exportPng').disabled = false;
   $('#openResults').disabled = false;
   lastChart = { r, c, variant: curVariant };
-  $('#ladder').inert = false;
   const retake = c.mode === 'retake';
   $('#fineTunePlan').classList.toggle('hidden', retake || c.mode === 'custom');
   const defense = c.objective === 'defense';
   $('#primaryResultLabel').textContent = defense ? '最终生命 HP' : '局内攻击 ATK';
   $('#scoreResultLabel').textContent = defense ? '有效生命值 EHP' : '期望伤害 / 次';
-  $('#outTitle').textContent = retake ? '改动性价比阶梯' : defense ? '最佳防御分配' : '最优分配';
+  $('#outTitle').textContent = retake ? '最少达标步数' : defense ? '最佳防御分配' : '最优分配';
   out.dataset.resultKind = c.mode === 'custom' ? 'custom' : retake ? 'retake' : defense ? 'defense' : 'attack';
   $('#outTag').dataset.feasible = r.feasible ? 'yes' : 'no';
   $('#outTag').textContent = r.feasible ? '已满足配装目标' : '配装目标未同时达成';
@@ -1220,6 +1218,12 @@ function render(r, c) {
     { k: '暴击伤害 Crit DMG', short: '暴伤', v: r.cdPct, cap: null, color: 'var(--cd)' },
     { k: '暴击率 Crit Rate', short: '暴击率', v: r.crPct, raw: r.crPct, cap: crCapUsed > 0 ? crCapUsed : 0, color: 'var(--cr)' },
   ];
+  if (c.strictRetake) {
+    // Targets use panel values, even when the matchup grants no extra damage.
+    // Do not truncate a requested CR above 100% or call unused piercing a miss.
+    bars[1] = { k: es ? 'Perforación' : '穿透', v: r.piercePct, cap: 50, color: 'var(--pie)' };
+    bars[3].cap = null;
+  }
   if (r.ebPct > 0) {
     bars.push({ k: es ? 'Bonificación elemental' : '元素增益 Element Bonus', v: r.ebPct, raw: r.ebRawPct ?? r.ebPct, cap: 50, color: 'var(--eb)' });
   }
@@ -1244,9 +1248,9 @@ function render(r, c) {
   if (r.overflowFallback) {
     warns.push('当前锁定词条已超过属性上限，无法在严格不溢出条件下求解，已自动放宽上限限制。');
   }
-  const crTolerance = (c.crStrict || c.allowOverflow) ? .001 : 3.001;
-  const pieTolerance = c.allowOverflow ? .001 : 3.001;
-  if (pieCapUsed > 0 && r.effectivePierce < pieCapUsed - pieTolerance) {
+  const crTolerance = (c.strictRetake || c.crStrict || c.allowOverflow) ? .001 : 3.001;
+  const pieTolerance = c.strictRetake || c.allowOverflow ? .001 : 3.001;
+  if (pieCapUsed > 0 && (c.strictRetake ? r.piercePct : r.effectivePierce) < pieCapUsed - pieTolerance) {
     warns.push(`有效穿透 ${fmt1(r.effectivePierce)}%，低于 ${fmt1(pieCapUsed)}% 的目标。`);
   }
   if (!c.precision && c.crTarget > 0 && r.crPct < c.crTarget - crTolerance) {
@@ -1324,7 +1328,7 @@ function renderDefense(r, c, rows) {
   if (r.overflowFallback) {
     warns.push('当前锁定词条已超过属性上限，无法在严格不溢出条件下求解，已自动放宽上限限制。');
   }
-  const defTol = c.allowOverflow === false ? 3.001 : .001;
+  const defTol = c.allowOverflow === false && !c.strictRetake ? 3.001 : .001;
   for (const [name, actual, target] of [
     ['Debuff 抗性', r.resPct, c.resTarget],
     ['准度', r.accPct, c.useAccuracy ? c.accTarget : 0],
@@ -1847,23 +1851,14 @@ const ICON_BASE = './data/icons/';
 const REMOTE_ICON_BASE = 'https://raw.githubusercontent.com/Krazete/sgm/main/image/move/';
 const ICON_BASE_KEY = 'sgm_icon_base_v2';
 const MOVE_TYPES = { SM: '特招', BB1: '一级必杀', BB2: '二级必杀', BB3: '三级必杀', GUEST: '支援嘉宾' };
-const STEP_TYPES = { normal: '基础攻击', cancel: '移动 / 取消', sm: '特招', bb: '必杀', bb3: '三级必杀' };
 const SAMPLE_MOVES = {
-  bd_death_pendulum: { cn: '死亡钟摆', en: 'Death Pendulum', type: 'SM', icon: 'blackdahlia_sm8_deathpendulum.png' },
-  bd_empower: { cn: '大号弹药', en: 'Empower', type: 'BB1', icon: 'blackdahlia_bb3_empower.png' },
-  bd_stage_hazard: { cn: '墙角油桶', en: 'Stage Hazard', type: 'BB1', icon: 'blackdahlia_bb2_stagehazard.png' },
-  bd_medici_mousetrap: { cn: '梅迪希捕鼠器', en: 'Medici Mousetrap', type: 'SM', icon: 'blackdahlia_sm7_medicimousetrap.png' },
-  bd_last_call: { cn: '最后招待', en: 'Last Call', type: 'BB3', icon: 'blackdahlia_bb6_lastcall.png' },
+  bd_death_pendulum: { ch: 'bd', cn: '死亡钟摆', en: 'Death Pendulum', type: 'SM', icon: 'blackdahlia_sm8_deathpendulum.png' },
+  bd_empower: { ch: 'bd', cn: '大号弹药', en: 'Empower', type: 'BB1', icon: 'blackdahlia_bb3_empower.png' },
+  bd_stage_hazard: { ch: 'bd', cn: '墙角油桶', en: 'Stage Hazard', type: 'BB1', icon: 'blackdahlia_bb2_stagehazard.png' },
+  bd_medici_mousetrap: { ch: 'bd', cn: '梅迪希捕鼠器', en: 'Medici Mousetrap', type: 'SM', icon: 'blackdahlia_sm7_medicimousetrap.png' },
+  bd_last_call: { ch: 'bd', cn: '最后招待', en: 'Last Call', type: 'BB3', icon: 'blackdahlia_bb6_lastcall.png' },
 };
 const SAMPLE_GUIDES = {
-  combosByChar: {
-    bd: [{
-      tag: '基础射击衔接', category: '基础连段',
-      steps: [{ t: 'normal', label: '地面连' }, { t: 'cancel', label: '上挑浮空' },
-        { t: 'sm', label: '射击' }, { t: 'cancel', label: '冲刺攻击' }, { t: 'sm', label: '射击' }],
-    }],
-  },
-  combosByVariant: {},
   movesetsByVariant: {
     unholy: [{
       scene: '裂隙防守样例', source: '内置样例',
@@ -1877,11 +1872,8 @@ const SAMPLE_GUIDES = {
 let guides = SAMPLE_GUIDES;
 let guideMoves = SAMPLE_MOVES;
 let guideStatus = location.protocol === 'file:' ? 'sample' : 'idle';
-let guideCombosStatus = location.protocol === 'file:' ? 'sample' : 'idle';
 let guideLoad;
-let guideCombosLoad;
-let guideNeedsRender = true;
-let guideCombos = [];
+let catalogCharacter = '';
 let iconBase = ICON_BASE;
 
 function textElement(tag, text, className) {
@@ -1910,9 +1902,10 @@ function updateVariantLabels() {
 function showView(tab, updateHistory = true) {
   const guide = tab.id === 'guideTab';
   const page = guide ? 'guide' : 'optimizer';
+  const enteringCatalog = guide && document.body.dataset.page !== 'guide';
   if (updateHistory && location.protocol !== 'file:' && document.body.dataset.page !== page) {
     const url = new URL(location.href);
-    if (guide) url.searchParams.set('view', 'guide');
+    if (guide) url.searchParams.set('view', 'moves');
     else url.searchParams.delete('view');
     history.pushState(null, '', url);
   }
@@ -1922,15 +1915,26 @@ function showView(tab, updateHistory = true) {
   $('#guideView').hidden = !guide;
   if (guide) document.querySelectorAll('.optimizer-sheet[open]').forEach(sheet => sheet.close());
   placeCharacterPicker();
-  if (guide) {
-    if (guideStatus === 'idle') loadGuides();
-    loadGuideCombos();
+  for (const id of ['sharedCharacter', 'skipInputs', 'helpBtn', 'workspaceSubtitle', 'objectiveSeg']) {
+    document.getElementById(id).hidden = guide;
   }
-  if (guide && guideNeedsRender) renderGuide();
+  $('#skipMoves').hidden = !guide;
+  if (guide) {
+    if (enteringCatalog) catalogCharacter = curVariant?.ch || '';
+    if (guideStatus === 'idle') loadGuides();
+    renderGuide();
+  }
 }
 
 function showLocationView() {
-  const guide = new URLSearchParams(location.search).get('view') === 'guide';
+  const url = new URL(location.href);
+  const view = url.searchParams.get('view');
+  const guide = view === 'moves' || view === 'guide';
+  // Preserve saved links, the active locale, and an optimizer build in the hash.
+  if (view === 'guide' && location.protocol !== 'file:') {
+    url.searchParams.set('view', 'moves');
+    history.replaceState(history.state, '', url);
+  }
   showView(guide ? $('#guideTab') : $('#optimizerTab'), false);
 }
 
@@ -1948,6 +1952,7 @@ window.addEventListener('popstate', showLocationView);
 
 function placeCharacterPicker() {
   const picker = $('#sharedCharacter');
+  $('#skipInputs').setAttribute('href', mobileLayout.matches ? '#openFighter' : '#charSel');
   if (mobileLayout.matches && document.body.dataset.page !== 'guide') {
     $('#fighterSheetContent').prepend(picker);
   } else {
@@ -2056,7 +2061,7 @@ function setupIntroGuide() {
   dialog.addEventListener('close', () => trigger.focus({ preventScroll: true }));
   // Show once per browser. The ! button can reopen it at any time.
   window.setTimeout(() => {
-    if (hasSeen()) return;
+    if (hasSeen() || document.body.dataset.page === 'guide') return;
     if (dialog.open || document.querySelector('dialog[open]')) return;
     open();
   }, 320);
@@ -2108,7 +2113,7 @@ $('#saveIcons').addEventListener('click', () => {
   }
   try { localStorage.setItem(ICON_BASE_KEY, iconBase); } catch {}
   $('#iconDialog').close();
-  if (curVariant) renderMoveLoadouts();
+  if (curVariant) { renderMoveLoadouts(); renderGuide(); }
 });
 $('#testIcons').addEventListener('click', async () => {
   const status = $('#iconStatus');
@@ -2150,26 +2155,10 @@ $('#testIcons').addEventListener('click', async () => {
 
 /* --- 技能搭配（5 技能位 + 支援嘉宾，可存多组） --- */
 const LOADOUT_KEY = 'sgm_loadouts_v1';
-const CUSTOM_COMBO_KEY = 'sgm_custom_combos_v1';
 let loadoutStore = readStoredJson(LOADOUT_KEY);
-let customCombos = readStoredJson(CUSTOM_COMBO_KEY);
 const MOVE_ORDER = { SM: 0, BB1: 1, BB2: 2, BB3: 3, GUEST: 9 };
-const UNIVERSAL_STEPS = [
-  { t: 'cancel', label: '冲刺' },
-  { t: 'cancel', label: '二段冲刺' },
-  { t: 'cancel', label: '浮空' },
-  { t: 'cancel', label: '蓄力' },
-  { t: 'normal', label: '投技' },
-  { t: 'normal', label: '待机' },
-  { t: 'sm', label: '普通射击' },
-];
-let comboDraft = null;
-
 function saveLoadouts() {
   writeStoredJson(LOADOUT_KEY, loadoutStore, '技能配装');
-}
-function saveCustomCombos() {
-  writeStoredJson(CUSTOM_COMBO_KEY, customCombos, '自定义连招');
 }
 function characterMoves(ch) {
   return Object.entries(guideMoves)
@@ -2430,301 +2419,73 @@ function renderMoveLoadouts() {
   }
 }
 
-/* --- 连招：折叠列表 + 自定义编辑器 --- */
-function comboGroups() {
-  return [...document.querySelectorAll('#comboList details.combo-group')];
-}
-function syncComboToggle() {
-  const groups = comboGroups();
-  const allOpen = groups.length > 0 && groups.every(group => group.open);
-  $('#comboToggle').textContent = allOpen ? '全部收起' : '全部展开';
-}
-function currentCustomCombos() {
-  if (!curVariant) return [];
-  if (!Array.isArray(customCombos[curVariant.ch])) customCombos[curVariant.ch] = [];
-  return customCombos[curVariant.ch];
-}
-function comboCategories() {
-  const set = new Set(guideCombos.map(({ combo }) => combo.category).filter(Boolean));
-  for (const combo of currentCustomCombos()) if (combo.category) set.add(combo.category);
-  set.add('自定义');
-  return [...set];
-}
-function comboStepChip(step, onRemove, onLeft, onRight) {
-  const chip = document.createElement('span');
-  chip.className = 'ce-step';
-  chip.dataset.step = step.t;
-  chip.append(textElement('span', step.label));
-  for (const [label, handler, title] of [['◀', onLeft, '前移'], ['▶', onRight, '后移'], ['✕', onRemove, '移除']]) {
-    const button = textElement('button', label);
-    button.type = 'button';
-    button.title = title;
-    button.disabled = !handler;
-    button.addEventListener('click', handler);
-    chip.append(button);
-  }
-  return chip;
-}
-function refreshComboSeq() {
-  const seq = $('#ceSeq');
-  if (!seq || !comboDraft) return;
-  seq.replaceChildren();
-  if (!comboDraft.steps.length) {
-    seq.append(textElement('span', '点上面的卡片加入动作，按 ◀ ▶ 调整顺序', 'ce-seq-empty'));
-    return;
-  }
-  comboDraft.steps.forEach((step, i) => {
-    seq.append(comboStepChip(step,
-      () => { comboDraft.steps.splice(i, 1); refreshComboSeq(); },
-      i > 0 ? () => { [comboDraft.steps[i - 1], comboDraft.steps[i]] = [comboDraft.steps[i], comboDraft.steps[i - 1]]; refreshComboSeq(); } : null,
-      i < comboDraft.steps.length - 1 ? () => { [comboDraft.steps[i + 1], comboDraft.steps[i]] = [comboDraft.steps[i], comboDraft.steps[i + 1]]; refreshComboSeq(); } : null));
-  });
-}
-function renderComboEditor() {
-  const box = $('#comboEditor');
-  if (!comboDraft || !curVariant) {
-    box.hidden = true;
-    box.replaceChildren();
-    return;
-  }
-  box.hidden = false;
-  box.replaceChildren();
-  const editor = document.createElement('div');
-  editor.className = 'combo-editor';
-  const head = document.createElement('div');
-  head.className = 'ce-head';
-  const name = document.createElement('input');
-  name.id = 'ceName';
-  name.placeholder = '连招名称，例如 版边起手一套';
-  name.value = comboDraft.tag || '';
-  name.addEventListener('input', () => { comboDraft.tag = name.value; });
-  const cat = document.createElement('select');
-  cat.id = 'ceCat';
-  cat.setAttribute('aria-label', '连招分类');
-  for (const category of comboCategories()) cat.append(new Option(category, category));
-  cat.value = comboDraft.category || '自定义';
-  cat.addEventListener('change', () => { comboDraft.category = cat.value; });
-  head.append(name, cat);
-
-  const charLabel = textElement('div', `角色技能 · ${SGM_I18N.charName(curVariant.ch)}`, 'ce-label');
-  const charPalette = document.createElement('div');
-  charPalette.className = 'ce-palette';
-  for (const move of characterMoves(curVariant.ch)) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'ce-pal';
-    if (move.icon) {
-      const img = document.createElement('img');
-      img.src = resolveIconUrl(move.icon, iconBase).href;
-      img.alt = '';
-      img.loading = 'lazy';
-      button.append(img);
-    }
-    button.append(textElement('span', SGM_I18N.moveName(move)));
-    button.title = `${SGM_I18N.moveName(move)} · ${SGM_I18N.translateText(moveSummary(move))}`;
-    button.addEventListener('click', () => {
-      comboDraft.steps.push({ t: move.type === 'SM' ? 'sm' : 'bb', label: move.cn });
-      refreshComboSeq();
-    });
-    charPalette.append(button);
-  }
-
-  const uniLabel = textElement('div', '全角色通用动作', 'ce-label');
-  const uniPalette = document.createElement('div');
-  uniPalette.className = 'ce-palette';
-  for (const step of UNIVERSAL_STEPS) {
-    const button = textElement('button', step.label, 'ce-pal');
-    button.type = 'button';
-    button.dataset.step = step.t;
-    button.addEventListener('click', () => {
-      comboDraft.steps.push({ ...step });
-      refreshComboSeq();
-    });
-    uniPalette.append(button);
-  }
-
-  const seq = document.createElement('div');
-  seq.className = 'ce-seq';
-  seq.id = 'ceSeq';
-  seq.setAttribute('aria-label', '连招顺序');
-
-  const actions = document.createElement('div');
-  actions.className = 'ce-actions';
-  const save = textElement('button', '保存连招', 'action');
-  save.type = 'button';
-  save.addEventListener('click', () => {
-    const tag = (comboDraft.tag || '').trim();
-    if (!tag) { name.focus(); name.reportValidity?.(); name.setAttribute('aria-invalid', 'true'); return; }
-    if (!comboDraft.steps.length) { $('#comboStatus').textContent = '至少加入一个动作。'; return; }
-    const list = currentCustomCombos();
-    const payload = { tag, category: comboDraft.category || '自定义', steps: comboDraft.steps.map(step => ({ ...step })), custom: true };
-    if (comboDraft.index != null && list[comboDraft.index]) list[comboDraft.index] = payload;
-    else list.push(payload);
-    saveCustomCombos();
-    comboDraft = null;
-    renderComboEditor();
-    renderCombos();
-    $('#comboStatus').textContent = '已保存到「我的连招」。';
-  });
-  const cancel = textElement('button', '取消', 'action');
-  cancel.type = 'button';
-  cancel.addEventListener('click', () => { comboDraft = null; renderComboEditor(); });
-  const clear = textElement('button', '清空', 'action');
-  clear.type = 'button';
-  clear.addEventListener('click', () => { comboDraft.steps = []; refreshComboSeq(); });
-  actions.append(save, cancel, clear);
-
-  editor.append(head, charLabel, charPalette, uniLabel, uniPalette, seq, actions);
-  box.append(editor);
-  refreshComboSeq();
-}
-function openComboEditor(combo, index) {
-  comboDraft = combo
-    ? { index, tag: combo.tag, category: combo.category || '自定义', steps: combo.steps.map(step => ({ ...step })), ch: curVariant.ch }
-    : { index: null, tag: '', category: '自定义', steps: [], ch: curVariant.ch };
-  renderComboEditor();
-  $('#comboEditor').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-}
-
-function renderCombos() {
-  const section = $('#comboList');
-  section.replaceChildren();
-  $('#comboStatus').textContent = '';
-  const custom = currentCustomCombos().map((combo, index) => ({ combo, scope: '我的连招', custom: true, index }));
-  const entries = [...custom, ...guideCombos];
-  if (!entries.length) {
-    $('#comboCount').textContent = '';
-    section.append(textElement('p', '当前角色暂无连招参考，可用上方「自定义连招」自行编排。', 'note'));
-    return;
-  }
-  const byCategory = new Map();
-  for (const entry of entries) {
-    const category = entry.combo.category || (entry.custom ? '我的连招' : '其他');
-    if (!byCategory.has(category)) byCategory.set(category, []);
-    byCategory.get(category).push(entry);
-  }
-  for (const [category, rows] of byCategory) {
-    const group = document.createElement('details');
-    group.className = 'combo-group';
-    if (rows.some(entry => entry.custom)) group.open = true;
-    const summary = document.createElement('summary');
-    summary.append(textElement('span', category), textElement('span', String(rows.length), 'cnt'));
-    group.append(summary);
-    for (const entry of rows) {
-      const { combo, scope } = entry;
-      const article = document.createElement('article');
-      article.className = 'combo-item';
-      const top = document.createElement('div');
-      top.className = 'combo-top';
-      const head = document.createElement('div');
-      const traits = [scope, combo.scope, combo.starter,
-        Number.isInteger(combo.difficulty) ? `难度 ${combo.difficulty}` : ''].filter(Boolean);
-      head.append(textElement('h3', combo.tag), textElement('p', traits.join(' · '), 'note'));
-      const tools = document.createElement('div');
-      tools.className = 'combo-custom-tools';
-      if (entry.custom) {
-        const edit = textElement('button', '编辑', 'action');
-        edit.type = 'button';
-        edit.addEventListener('click', () => openComboEditor(combo, entry.index));
-        const del = textElement('button', '删除', 'action');
-        del.type = 'button';
-        del.addEventListener('click', () => {
-          if (!confirm(SGM_I18N.translateText(`删除自定义连招「${combo.tag}」？`))) return;
-          currentCustomCombos().splice(entry.index, 1);
-          saveCustomCombos();
-          renderCombos();
-        });
-        tools.append(edit, del);
-      }
-      const copyButton = textElement('button', '复制连招', 'action combo-copy');
-      copyButton.type = 'button';
-      copyButton.addEventListener('click', () => {
-        const route = combo.steps.map(step => step.note ? `${step.label}（${step.note}）` : step.label).join(' → ');
-        copy(`${SGM_I18N.charName(curVariant.ch)} · ${combo.tag}\n${route}`, '连招文本', $('#comboStatus'));
-      });
-      tools.append(copyButton);
-      top.append(head, tools);
-      article.append(top);
-      const flow = document.createElement('ol');
-      flow.className = 'combo-flow';
-      for (const step of combo.steps) {
-        const item = textElement('li', step.label);
-        item.dataset.step = step.t;
-        if (STEP_TYPES[step.t]) item.append(textElement('small', STEP_TYPES[step.t]));
-        if (step.note) item.append(textElement('small', step.note));
-        flow.append(item);
-      }
-      article.append(flow);
-      if (Array.isArray(combo.highlights) && combo.highlights.length) {
-        article.append(textElement('p', combo.highlights.join(' · '), 'note'));
-      }
-      group.append(article);
-    }
-    section.append(group);
-  }
-  $('#comboCount').textContent = `${entries.length} 条 / ${byCategory.size} 类`;
-  syncComboToggle();
-}
-$('#comboToggle').addEventListener('click', () => {
-  const groups = comboGroups();
-  const allOpen = groups.length > 0 && groups.every(group => group.open);
-  for (const group of groups) group.open = !allOpen;
-  syncComboToggle();
+/* --- Read-only move catalog. Browsing never changes the optimizer's active build. --- */
+$('#moveCatalogCharacter').addEventListener('change', event => {
+  catalogCharacter = event.target.value;
+  renderGuide();
 });
-$('#comboList').addEventListener('toggle', syncComboToggle, true);
-$('#comboNew').addEventListener('click', () => openComboEditor(null, null));
 
 function renderGuide() {
-  guideNeedsRender = true;
   if ($('#guideView').hidden || !curVariant) return;
-  guideNeedsRender = false;
-  if (comboDraft && comboDraft.ch !== curVariant.ch) {
-    comboDraft = null;
-    renderComboEditor();
-  }
-  $('#comboTitle').textContent = `${SGM_I18N.variantName(curVariant)} · ${SGM_I18N.translateText('连招流程')}`;
-  $('#guideSubtitle').textContent = `${SGM_I18N.charName(curVariant.ch)} · ${SGM_I18N.variantName(curVariant)}`;
-  guideCombos = [];
+  const picker = $('#moveCatalogCharacter');
+  const list = $('#moveCatalogList');
   const status = $('#guideStatus');
-  if (guideStatus === 'loading') {
-    status.textContent = '正在加载攻略数据…';
-    status.hidden = false;
-    $('#comboCount').textContent = '';
-    $('#comboToggle').disabled = true;
-    $('#comboList').replaceChildren();
+  const meta = $('#moveCatalogFighter');
+  const loading = guideStatus === 'loading' || guideStatus === 'idle';
+  status.textContent = loading ? SGM_I18N.translateText('正在加载招式列表…')
+    : guideStatus === 'sample' ? SGM_I18N.translateText('完整攻略暂不可用，已加载内置样例。') : '';
+  status.hidden = !status.textContent;
+  list.setAttribute('aria-busy', String(loading));
+  if (loading) {
+    picker.disabled = true;
+    meta.textContent = '';
+    list.replaceChildren();
     return;
   }
-  if (guideStatus === 'loaded' && guideCombosStatus === 'idle') {
-    loadGuideCombos();
-  }
-  if (guideCombosStatus === 'loading') {
-    status.textContent = '正在加载连招数据…';
-  } else if (guideStatus === 'sample') {
-    status.textContent = '完整攻略暂不可用，已加载内置样例。';
-  } else if (guideCombosStatus === 'error') {
-    status.textContent = '连招数据暂不可用，仍可编辑和保存本机连招。';
-  } else {
-    status.textContent = '';
-  }
-  status.hidden = !status.textContent;
-  collectGuideCombos();
-  $('#comboToggle').disabled = !guideCombos.length && !currentCustomCombos().length;
-  renderCombos();
-}
 
-function collectGuideCombos() {
-  guideCombos = [];
-  if (!curVariant) return;
-  for (const [rows, scope] of [
-    [guides.combosByChar[curVariant.ch], '角色通用'],
-    [guides.combosByVariant[curVariant.id], '变体专属'],
-  ]) {
-    if (!Array.isArray(rows)) continue;
-    for (const combo of rows) {
-      if (typeof combo?.tag === 'string' && Array.isArray(combo.steps) && combo.steps.length &&
-          combo.steps.every(step => typeof step?.label === 'string')) guideCombos.push({ combo, scope });
-    }
+  // The fallback may only include one fighter; never offer an empty catalog.
+  const roster = new Set(Object.values(guideMoves).filter(m => m.ch && m.type !== 'GUEST').map(m => m.ch));
+  const fighters = [...new Set(VARIANTS.map(v => v.ch))].filter(ch => roster.has(ch));
+  if (!fighters.includes(catalogCharacter)) {
+    catalogCharacter = fighters.includes(curVariant.ch) ? curVariant.ch : fighters[0];
   }
+  picker.replaceChildren(...fighters.map(ch => {
+    const option = new Option(SGM_I18N.charName(ch), ch);
+    option.dataset.i18nSkip = '';
+    return option;
+  }));
+  picker.disabled = fighters.length < 2;
+  picker.value = catalogCharacter || '';
+  const moves = characterMoves(catalogCharacter);
+  const collator = new Intl.Collator(document.documentElement.lang);
+  meta.textContent = new Intl.NumberFormat(document.documentElement.lang).format(moves.length);
+  const groups = document.createDocumentFragment();
+  for (const [type, title] of Object.entries(MOVE_TYPES)) {
+    const entries = moves.filter(m => m.type === type)
+      .map(move => ({ id: move.id, name: SGM_I18N.moveName(move) }))
+      .sort((a, b) => collator.compare(a.name, b.name));
+    if (!entries.length) continue;
+    const group = document.createElement('section');
+    group.className = 'move-catalog-group';
+    group.append(textElement('h3', SGM_I18N.translateText(title), 'move-catalog-group-title'));
+    const grid = document.createElement('ul');
+    grid.className = 'move-catalog-grid';
+    for (const { id, name } of entries) {
+      const item = document.createElement('li');
+      item.className = 'move-catalog-item';
+      item.dataset.moveId = id;
+      const icon = document.createElement('canvas');
+      icon.setAttribute('aria-hidden', 'true');
+      icon.className = 'move-catalog-icon';
+      icon.width = icon.height = 64;
+      item.append(icon, textElement('span', name, 'move-catalog-name'));
+      grid.append(item);
+      renderMoveBadgeCanvas(icon, id, false, 32);
+    }
+    group.append(grid);
+    groups.append(group);
+  }
+  list.replaceChildren(groups);
 }
 
 function applyGuidePreset(preset) {
@@ -2761,32 +2522,6 @@ async function fetchJsonFile(path) {
   return response.json();
 }
 
-async function fetchGuideCombos() {
-  if (guideStatus === 'idle') await loadGuides();
-  if (guideStatus !== 'loaded') return;
-  if (guideCombosStatus === 'loaded' || guideCombosStatus === 'error' || guideCombosStatus === 'sample') return;
-  if (guideCombosStatus === 'loading') return guideCombosLoad;
-  guideCombosStatus = 'loading';
-  guideCombosLoad = (async () => {
-    try {
-      const data = await fetchJsonFile('./data/guides-combos.json');
-      const isRecord = value => value && typeof value === 'object' && !Array.isArray(value);
-      if (!isRecord(data.combosByChar) || !isRecord(data.combosByVariant)) throw new Error('连招数据格式不完整');
-      guides = { ...guides, combosByChar: data.combosByChar, combosByVariant: data.combosByVariant };
-      guideCombosStatus = 'loaded';
-    } catch {
-      guideCombosStatus = 'error';
-    }
-    if (!$('#guideView').hidden) renderGuide();
-  })();
-  return guideCombosLoad;
-}
-
-function loadGuideCombos() {
-  if (guideCombosStatus === 'idle') return fetchGuideCombos();
-  return guideCombosLoad;
-}
-
 async function fetchGuides() {
   guideStatus = 'loading';
   try {
@@ -2798,19 +2533,12 @@ async function fetchGuides() {
     if (data?.meta?.version !== 2 || !isRecord(data.movesetsByVariant) || !isRecord(moves)) {
       throw new Error('攻略数据格式不完整');
     }
-    guides = {
-      ...SAMPLE_GUIDES,
-      ...data,
-      // 连招按需加载，启动包不携带 combosByChar。
-      combosByChar: {},
-      combosByVariant: isRecord(data.combosByVariant) ? data.combosByVariant : {},
-    };
+    guides = { movesetsByVariant: data.movesetsByVariant };
     guideMoves = moves;
     SGM_I18N?.registerMoves(moves);
     guideStatus = 'loaded';
   } catch {
     guideStatus = 'sample';
-    guideCombosStatus = 'sample';
   }
   renderMoveLoadouts();
   renderGuide();
@@ -3311,42 +3039,12 @@ $('#exportCopy').addEventListener('click', () => exportChart('copy'));
 
 $('#adoptPlan').addEventListener('click', adoptRetake);
 $('#fineTunePlan').addEventListener('click', fineTuneFromPlan);
-$('#ladder').addEventListener('click', event => {
-  const button = event.target.closest('[data-tier]');
-  if (!button || !lastRetake || $('#out').classList.contains('stale')) return;
-  renderRetake(+button.dataset.tier);
-  $('#ladder').querySelector('[aria-pressed=true]')?.focus();
-});
-$('#ladder').addEventListener('keydown', event => {
-  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-  const buttons = [...$('#ladder').querySelectorAll('button[data-tier]:not(:disabled)')];
-  if (!buttons.length) return;
-  const current = $('#ladder').querySelector('[aria-pressed=true]');
-  let index = buttons.indexOf(current);
-  if (event.key === 'Home') index = 0;
-  else if (event.key === 'End') index = buttons.length - 1;
-  else if (event.key === 'ArrowLeft') index = index <= 0 ? buttons.length - 1 : index - 1;
-  else index = index < 0 || index >= buttons.length - 1 ? 0 : index + 1;
-  const target = buttons[index];
-  if (!target) return;
-  renderRetake(+target.dataset.tier);
-  $('#ladder').querySelector('[aria-pressed=true]')?.focus();
-  event.preventDefault();
-});
-for (const type of ['input', 'change']) {
-  $('#retakeTolerance').addEventListener(type, () => {
-    const input = $('#retakeTolerance');
-    if (planMode !== 'retake' || !lastRetake || $('#out').classList.contains('stale') || !input.validity.valid) return;
-    lastRetake.c.tolerance = +input.value;
-    renderRetake();
-  });
-}
 function onSolverInput(event) {
   const input = event.target;
   if (input.classList.contains('mv-pick')) return;
   if (input.id === 'retakeTolerance') return;
   if (!input.matches('select,input[type=number],input[type=checkbox]') ||
-      !input.closest('#fighterStats,#movesBox,#conditionPanel,#moveOptions')) return;
+      !input.closest('#fighterStats,#movesBox,#conditionPanel,#moveOptions,#retakeOptions')) return;
   if (planMode === 'custom') {
     scheduleCustomLivePreview();
     return;
@@ -3700,7 +3398,7 @@ window.addEventListener('sgm:langchange', () => {
   renderMobilePicker();
   if (!$('#guideView').hidden) renderGuide();
   if ($('#out').style.display === 'block' && !$('#out').classList.contains('stale')) {
-    if (lastRetake) renderRetake(lastRetake.selected);
+    if (lastRetake) renderRetake();
     else if (lastChart?.custom) updateCustomLivePreview();
     else if (lastChart) render(lastChart.r, lastChart.c);
   }

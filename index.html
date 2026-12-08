@@ -24,13 +24,14 @@ try {
 <link rel="preload" as="image" href="./data/art/card/badge/SM.webp" fetchpriority="high">
 <link rel="preload" as="image" href="./data/art/card/badge/Assist.webp" fetchpriority="high">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 7l7 4v6c0 5-3 7-7 8-4-1-7-3-7-8v-6z' fill='%23111113'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./tokens.css?v=20261209-v72">
-<link rel="stylesheet" href="./styles.css?v=20261209-v72">
-<link rel="stylesheet" href="./navigation.css?v=20261209-v72">
-<link rel="stylesheet" href="./mobile-workspace.css?v=20261209-v72">
+<link rel="stylesheet" href="./tokens.css?v=20261209-v73">
+<link rel="stylesheet" href="./styles.css?v=20261209-v73">
+<link rel="stylesheet" href="./navigation.css?v=20261209-v73">
+<link rel="stylesheet" href="./mobile-workspace.css?v=20261209-v73">
 </head>
 <body class="home-page notranslate" translate="no">
-<a class="skip-link" href="#charSel">跳到配点输入</a>
+<a class="skip-link" id="skipInputs" href="#charSel">跳到配点输入</a>
+<a class="skip-link" id="skipMoves" href="#moveCatalogCharacter" hidden>招式</a>
 <div class="wrap">
   <header class="compact-head">
     <div>
@@ -38,7 +39,7 @@ try {
         <h1><span class="dot"></span>SGM 招式配点优化器</h1>
         <button class="help-btn" id="helpBtn" type="button" aria-haspopup="dialog" aria-controls="introDialog" aria-label="查看配点说明" title="配点说明">?</button>
       </div>
-      <div class="sub">选择角色与变体，按招式强化点数分配词条。</div>
+      <div class="sub" id="workspaceSubtitle">选择角色与变体，按招式强化点数分配词条。</div>
     </div>
     <div class="head-tools" id="homeTools">
       <div class="seg" id="objectiveSeg" role="group" aria-label="优化目标">
@@ -150,17 +151,13 @@ try {
             <div id="customStatus" class="note" role="status" style="color:var(--warn)"></div>
           </div>
           <div id="retakeOptions" class="hidden">
-            <div class="note" style="margin:0 0 8px">先录入每个槽位的当前词条；锁定槽位必须录入。未录入槽位按 0 改动补齐估算。</div>
-            <div class="row">
-              <div><label class="f" for="costMetric">重洗方式</label>
-                <select id="costMetric"><option value="steps">最少重洗步数</option><option value="slots">最少改动格数</option></select>
-              </div>
-              <div><label class="f" for="retakeTolerance">距最优容差（%）</label>
-                <input type="number" id="retakeTolerance" value="1" min="0" max="100" step="0.1" required>
-              </div>
-            </div>
             <label class="chk"><input type="checkbox" id="keepGuest"> 不动支援嘉宾</label>
-            <label class="chk" id="retakeTargetChoice"><input type="checkbox" id="requireRetakeTargets"> 仅比较达标方案</label>
+            <!-- Legacy links and presets may still contain these keys. Strict retakes never use them. -->
+            <div hidden inert>
+              <select id="costMetric" disabled aria-label="重洗方式"><option value="steps">最少重洗步数</option><option value="slots">最少改动格数</option></select>
+              <input type="hidden" id="retakeTolerance" value="0">
+              <input type="checkbox" id="requireRetakeTargets" checked disabled>
+            </div>
             <div class="note">锁定槽位将保留词条与点数。</div>
           </div>
           <div class="note" id="pointsHint">填每招 3 个点数即可计算；拖动左侧把手可调整技能顺序。</div>
@@ -303,8 +300,6 @@ try {
         <div id="resultAllocation">
           <h3 class="mobile-only result-section-title">词条分配</h3>
           <div id="retakeResults" class="hidden">
-            <div id="retakeSummary" class="retake-summary"></div>
-            <div id="ladder" class="ladder" role="group" aria-label="改动预算阶梯"></div>
             <div id="retakeHint" class="note" aria-live="polite"></div>
           </div>
           <div class="plan" id="planBox"></div>
@@ -334,22 +329,19 @@ try {
   </div>
 
   <div class="guide-view" id="guideView" aria-labelledby="guideTab" hidden>
-    <section class="card" id="comboPanel" aria-labelledby="comboTitle">
-      <div class="guide-heading">
+    <section class="card move-catalog" id="movesCatalog" aria-labelledby="moveCatalogTitle">
+      <div class="guide-heading move-catalog-heading">
         <div>
-          <h2 class="guide-title" id="comboTitle">连招流程</h2>
-          <p class="sub" id="guideSubtitle"></p>
+          <h2 class="guide-title" id="moveCatalogTitle">招式</h2>
+          <span class="move-catalog-meta" id="moveCatalogFighter" data-i18n-skip></span>
         </div>
-        <div class="combo-head-tools">
-          <span id="comboCount" class="note"></span>
-          <button type="button" class="action" id="comboNew">＋ 自定义连招</button>
-          <button type="button" class="action" id="comboToggle">全部展开</button>
+        <div class="move-catalog-tools">
+          <label class="f" for="moveCatalogCharacter">角色</label>
+          <select id="moveCatalogCharacter" aria-controls="moveCatalogList"></select>
         </div>
       </div>
-      <p id="guideStatus" class="note" role="status"></p>
-      <div id="comboEditor" hidden></div>
-      <div id="comboList"></div>
-      <p id="comboStatus" class="note" role="status"></p>
+      <p id="guideStatus" class="note" role="status" hidden></p>
+      <div class="move-catalog-groups" id="moveCatalogList" data-i18n-skip></div>
     </section>
   </div>
   </main>
@@ -476,19 +468,19 @@ try {
   </dialog>
 </div>
 
-<script src="./src/solver.js?v=20261209-v72"></script>
-<script src="./src/card-model.js?v=20261209-v72"></script>
-<script src="./src/default-loadout.js?v=20261209-v72"></script>
-<script src="./data/variants.js?v=20261209-v72"></script>
-<script src="./data/i18n/es.js?v=20261209-v72"></script>
-<script src="./src/i18n-es.js?v=20261209-v72"></script>
-<script src="./src/locales.js?v=20261209-v72"></script>
-<script src="./src/i18n.js?v=20261209-v72"></script>
-<script src="./src/skill-badge.js?v=20261209-v72"></script>
-<script src="./src/result-view.js?v=20261209-v72"></script>
-<script src="./src/card-encode.js?v=20261209-v72"></script>
-<script src="./src/site-nav.js?v=20261209-v72"></script>
-<script src="./src/app.js?v=20261209-v72"></script>
+<script src="./src/solver.js?v=20261209-v73"></script>
+<script src="./src/card-model.js?v=20261209-v73"></script>
+<script src="./src/default-loadout.js?v=20261209-v73"></script>
+<script src="./data/variants.js?v=20261209-v73"></script>
+<script src="./data/i18n/es.js?v=20261209-v73"></script>
+<script src="./src/i18n-es.js?v=20261209-v73"></script>
+<script src="./src/locales.js?v=20261209-v73"></script>
+<script src="./src/i18n.js?v=20261209-v73"></script>
+<script src="./src/skill-badge.js?v=20261209-v73"></script>
+<script src="./src/result-view.js?v=20261209-v73"></script>
+<script src="./src/card-encode.js?v=20261209-v73"></script>
+<script src="./src/site-nav.js?v=20261209-v73"></script>
+<script src="./src/app.js?v=20261209-v73"></script>
 </body>
 </html>
 

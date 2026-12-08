@@ -682,23 +682,9 @@ test('backup import rejects non-array savedBuilds and prototype-polluting keys',
   assert.ok(h.calls.includes('saveLoadouts'));
 });
 
-test('retake tolerance and custom-mode target edits keep the result live instead of going stale', () => {
+test('legacy tolerance cannot change the certified retake minimum; custom-mode target edits stay live', () => {
   const h = makeAppHarness({ planMode: 'retake' });
-  const out = new Node('card');
-  h.nodes.set('out', Object.assign(out, { validity: { valid: true } }));
-  const tolerance = h.$('#retakeTolerance');
-  tolerance.value = '7';
-  tolerance.validity = { valid: true };
-  h.state.lastRetake = { c: { tolerance: 1 }, selected: 0 };
-
-  const body = blockAfter(appSrc, "$('#retakeTolerance').addEventListener(type, () => {");
-  const onTolerance = new Function('$', 'planMode', 'lastRetake', 'renderRetake', body);
-  onTolerance(h.$, 'retake', h.state.lastRetake, h.renderRetake);
-  assert.equal(h.state.lastRetake.c.tolerance, 7);
-  assert.deepEqual(h.calls.filter(name => name === 'renderRetake'), ['renderRetake']);
-  assert.equal(out.classList.contains('stale'), false);
-  assert.ok(!/invalidateResult|run\(/.test(body), 'tolerance edits must not invalidate or re-run the solver');
-
+  assert.doesNotMatch(appSrc, /retakeTolerance'\)\.addEventListener/);
   const segBody = blockAfter(appSrc, "el.addEventListener('click', e => {", appSrc.indexOf('function bindSeg'));
   const onSegClick = new Function('e', 'el', 'onPick', 'blurActiveField', 'planMode',
     'scheduleCustomLivePreview', 'invalidateResult', segBody);
