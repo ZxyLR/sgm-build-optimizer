@@ -242,6 +242,41 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await page.locator('.skip-link').textContent(), '跳到配点输入');
   });
 
+  await t.test('codex pages localize to Spanish and cycle back through English and Chinese', async t => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+    t.after(() => context.close());
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const base = 'http://127.0.0.1:' + server.address().port;
+
+    await page.goto(base + '/modifiers.html?lang=es', { waitUntil: 'networkidle' });
+    await page.waitForSelector('#board article');
+    assert.equal(await page.locator('#pageTitle').textContent(), 'Códice de estados');
+    assert.equal(await page.locator('#board article').count(), 39);
+    assert.match(await page.locator('#board article').nth(17).textContent(), /ROMPEARMADURA/);
+    assert.equal(await page.locator('#langLabel').textContent(), '中文');
+    await page.locator('#langBtn').click();
+    await page.waitForFunction(() => document.documentElement.lang === 'zh-CN');
+    assert.equal(await page.locator('#pageTitle').textContent(), '状态图鉴');
+    await page.locator('#langBtn').click();
+    await page.waitForFunction(() => document.documentElement.lang === 'en');
+    assert.equal(await page.locator('#pageTitle').textContent(), 'Modifier Codex');
+    await page.locator('#langBtn').click();
+    await page.waitForFunction(() => document.documentElement.lang === 'es');
+    assert.equal(await page.locator('#pageTitle').textContent(), 'Códice de estados');
+
+    await page.goto(base + '/raid.html?lang=es', { waitUntil: 'networkidle' });
+    await page.waitForSelector('.boss');
+    assert.equal(await page.locator('#pageTitle').textContent(), 'Códice de jefes de raid');
+    assert.equal(await page.locator('.boss').count(), 3);
+    assert.equal(await page.locator('.boss-name').first().textContent(), 'Gatita Crítica');
+    assert.match(await page.locator('.boss').first().locator('.abilities').textContent(), /GOLPES CRÍTICOS/);
+    assert.equal(await page.locator('#siteNav a[data-page="modifiers"]').getAttribute('href'), base + '/modifiers.html?lang=es');
+
+    assert.deepEqual(errors, []);
+  });
+
   await t.test('corrupt local save data shows a recovery notice instead of breaking boot', async t => {
     const page = await workspace(t, 1280, () => localStorage.setItem('sgm_saved_builds_v1', '{not json'));
     await page.waitForFunction(() => document.querySelector('.n-toast')?.textContent.includes('本地配装数据无法读取'));

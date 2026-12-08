@@ -28,9 +28,7 @@
       const link = links[index];
       const url = new URL(target, location.href);
       if (es) {
-        // The optimizer and the combo guide are fully localized; the codex
-        // pages currently fall back to English instead of Chinese.
-        url.searchParams.set('lang', page === 'optimizer' || page === 'guide' ? 'es' : 'en');
+        url.searchParams.set('lang', 'es');
       } else if (en) {
         url.searchParams.set('lang', 'en');
       }

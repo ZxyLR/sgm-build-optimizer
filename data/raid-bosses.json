@@ -11,31 +11,37 @@
       "order": 1,
       "name": {
         "zh": "暴击喵",
-        "en": "Critty Kitty"
+        "en": "Critty Kitty",
+        "es": "Gatita Crítica"
       },
       "title": {
         "zh": "幸运一抓",
-        "en": "Lucky Scratch"
+        "en": "Lucky Scratch",
+        "es": "Arañazo de la suerte"
       },
       "character": {
         "zh": "幸运猫女",
-        "en": "Ms. Fortune"
+        "en": "Ms. Fortune",
+        "es": "Ms. Fortune"
       },
       "element": {
         "key": "fire",
         "zh": "火",
-        "en": "Fire"
+        "en": "Fire",
+        "es": "Fuego"
       },
       "tier": {
         "zh": "钻石",
-        "en": "Diamond"
+        "en": "Diamond",
+        "es": "Diamante"
       },
       "atk": 600,
       "hp": 13021,
       "portrait": "data/art/portraits/raid/crittyKitty.png",
       "summary": {
         "zh": "以暴击与死亡标记为核心；非暴击命中会触发反制。",
-        "en": "A crit-driven boss built around Bleed and Death Mark; non-critical hits trigger counter-pressure."
+        "en": "A crit-driven boss built around Bleed and Death Mark; non-critical hits trigger counter-pressure.",
+        "es": "Un jefe centrado en los críticos y la MARCA MORTAL; los golpes no críticos activan su contraataque."
       },
       "abilities": {
         "zh": [
@@ -51,6 +57,13 @@
           "Ms. Fortune's CRITICAL HITS permanently increase her CRIT DAMAGE by 10% and have a 25% chance to instantly defeat the opponent if they are suffering from DEATH MARK.",
           "When the opponent lands a NON-CRITICAL HIT, Ms. Fortune gains 5% CRIT RESIST until the COMBO ends and the opponent loses 3% MAX HEALTH. When Ms. Fortune is KNOCKED DOWN, the active Fighter gains 25% CRIT RATE and 75% CRIT DAMAGE for 15 seconds each.",
           "When the opponent lands a NON-CRITICAL HIT, they suffer POWER SURGE for 10 seconds. The opponent's non-projectile HITS deal 15% more damage for each BUFF or DEBUFF applied to either Fighter."
+        ],
+        "es": [
+          "Los GOLPES CRÍTICOS de cualquiera de los dos peleadores infligen SANGRADO por 5 segundos y LISIADO y MARCA MORTAL por 10 segundos cada uno.",
+          "Cuando cualquiera de los dos peleadores conecta un GOLPE CRÍTICO que no sea proyectil, su ATAQUE aumenta permanentemente en 5%.",
+          "Los GOLPES CRÍTICOS de Ms. Fortune aumentan permanentemente su DAÑO CRÍTICO en 10% y tienen un 25 % de probabilidad de derrotar al instante al oponente si está sufriendo MARCA MORTAL.",
+          "Cuando el oponente conecta un GOLPE NO CRÍTICO, Ms. Fortune obtiene 5% de RESISTENCIA A CRÍTICOS hasta que termine el COMBO y el oponente pierde 3% de su VIDA MÁXIMA. Cuando Ms. Fortune es DERRIBADA, el peleador activo obtiene 25% de PROB. DE CRÍTICO y 75% de DAÑO CRÍTICO por 15 segundos cada uno.",
+          "Cuando el oponente conecta un GOLPE NO CRÍTICO, sufre SOBRECARGA durante 10 segundos. Los GOLPES que no sean proyectil del oponente infligen 15% más daño por cada MEJORA o DESVENTAJA aplicada a cualquiera de los dos peleadores."
         ]
       }
     },
@@ -59,31 +72,37 @@
       "order": 2,
       "name": {
         "zh": "末日陈述者",
-        "en": "Doomsayer"
+        "en": "Doomsayer",
+        "es": "Profeta de la ruina"
       },
       "title": {
         "zh": "末日降临",
-        "en": "Doom's Day"
+        "en": "Doom's Day",
+        "es": "Día del juicio"
       },
       "character": {
         "zh": "伊莉莎",
-        "en": "Eliza"
+        "en": "Eliza",
+        "es": "Eliza"
       },
       "element": {
         "key": "wind",
         "zh": "风",
-        "en": "Wind"
+        "en": "Wind",
+        "es": "Viento"
       },
       "tier": {
         "zh": "钻石",
-        "en": "Diamond"
+        "en": "Diamond",
+        "es": "Diamante"
       },
       "atk": 600,
       "hp": 13021,
       "portrait": "data/art/portraits/raid/elizaRaidBoss.png",
       "summary": {
         "zh": "围绕换入元素与连击层数展开；减益空窗会触发永久惩罚。",
-        "en": "A tag-in and combo-scaling boss; gaps without debuffs trigger permanent punishment."
+        "en": "A tag-in and combo-scaling boss; gaps without debuffs trigger permanent punishment.",
+        "es": "Un jefe basado en el relevo y la escala de combos; los huecos sin desventajas activan castigos permanentes."
       },
       "abilities": {
         "zh": [
@@ -99,6 +118,13 @@
           "Every 30 seconds facing the same fighter, Eliza removes all debuffs and gains INVINCIBILITY and permanent ENRAGE. Successful hits against ELIZA while she has INVINCIBILITY deal 20% MAX HEALTH damage to the attacker. INVINCIBILITY is removed when the opponent TAGS OUT.",
           "When Eliza KNOCKS DOWN an enemy, apply permanent DOOM for 6 seconds. DOOM is removed when Eliza is hit with a SPECIAL MOVE or BLOCKBUSTER (including blocked HITS).",
           "If Eliza goes 15 seconds without suffering a DEBUFF, she applies 2 random permanent DEBUFFS to the opponent, bypassing any prevention effects."
+        ],
+        "es": [
+          "Los GOLPES asestados a Eliza infligen un 4 % de daño adicional por GOLPE DE COMBO actual.",
+          "Cuando el oponente hace un relevo con un luchador de fuego, luz o neutral, recibe 3 unidades de REGENERACIÓN y tiene ataques IMPARABLES durante 10 segundos cada uno. También inflige ROMPEARMADURA a Eliza durante 10 segundos. Hacer un relevo con un luchador de agua, oscuridad o aire otorga ARMADURA a Eliza y aplica 3 unidad(es) de SANGRADO durante 15 segundos cada una.",
+          "Cada 30 segundos que pasa combatiendo contra el mismo luchador, Eliza elimina todos los efectos negativos y obtiene INVENCIBILIDAD y RABIA permanente. Los golpes con éxito contra ELIZA mientras tiene INVENCIBILIDAD infligen daño equivalente al 20 % de la SALUD MÁXIMA al atacante. La INVENCIBILIDAD se elimina cuando RELEVAN al oponente.",
+          "Cuando Eliza DERRIBA a un enemigo, aplica RUINA permanente durante 6 segundos. La RUINA se elimina cuando Eliza recibe un golpe con un MOVIMIENTO ESPECIAL o BLOCKBUSTER (incluye GOLPES bloqueados).",
+          "Si Eliza pasa 15 segundos sin sufrir un EFECTO NEGATIVO, aplica 2 EFECTOS NEGATIVOS permanentes aleatorios al oponente y evita los efectos que evitan cualquier otro efecto."
         ]
       }
     },
@@ -107,31 +133,37 @@
       "order": 3,
       "name": {
         "zh": "不朽者战士",
-        "en": "Undying Warrior"
+        "en": "Undying Warrior",
+        "es": "Guerrero inmortal"
       },
       "title": {
         "zh": "把你的能量借给我！",
-        "en": "Lend me your energy!"
+        "en": "Lend me your energy!",
+        "es": "¡Préstame tu energía!"
       },
       "character": {
         "zh": "玛丽",
-        "en": "Marie"
+        "en": "Marie",
+        "es": "Marie"
       },
       "element": {
         "key": "light",
         "zh": "光",
-        "en": "Light"
+        "en": "Light",
+        "es": "Luz"
       },
       "tier": {
         "zh": "钻石",
-        "en": "Diamond"
+        "en": "Diamond",
+        "es": "Diamante"
       },
       "atk": 600,
       "hp": 13021,
       "portrait": "data/art/portraits/raid/goku.png",
       "summary": {
         "zh": "以护甲、封锁绝招和霸体构成防线；特殊技会加速其护甲循环。",
-        "en": "A defensive boss built on Armor, Blockbuster lockout and Unflinching; special moves feed her Armor loop."
+        "en": "A defensive boss built on Armor, Blockbuster lockout and Unflinching; special moves feed her Armor loop.",
+        "es": "Un jefe defensivo basado en ARMADURA, el bloqueo de BLOCKBUSTERS y INQUEBRANTABLE; los MOVIMIENTOS ESPECIALES aceleran su ciclo de ARMADURA."
       },
       "abilities": {
         "zh": [
@@ -147,6 +179,13 @@
           "When the opponent uses a SPECIAL MOVE, Marie gains permanent ARMOR. When Marie gains 3 or more stacks of ARMOR, she inflicts HEX on the opponent for 20 seconds and gains 100% BLOCKBUSTER METER. ARMOR is removed at the end of the opponent's COMBO.",
           "If the opponent blocks for longer than 1 second without blocking a hit, Marie gains UNBLOCKABLE for 5 seconds.",
           "Marie is immune to CURSE. After Marie uses a BLOCKBUSTER, she gains UNFLINCHING for 15 seconds. UNFLINCHING is removed when hit with a BLOCKBUSTER or THROW."
+        ],
+        "es": [
+          "Los BLOCKBUSTERS del oponente infligen un 200 % de daño adicional a Marie.",
+          "Cuando cualquiera de los dos luchadores golpea con un BLOCKBUSTER, inflige BLOQUEO DE BLOCKBUSTERS durante 10 segundos y otorga RABIA durante 10 segundos.",
+          "Cuando el oponente usa un MOVIMIENTO ESPECIAL, Marie gana ARMADURA permanente. Al alcanzar 3 acumulaciones de ARMADURA, inflige MALDICIÓN al oponente durante 20 segundos y gana un 100 % de la BARRA DE BLOCKBUSTER. La ARMADURA se elimina al final del COMBO del oponente.",
+          "Si el oponente se protege durante más de 1 segundo sin bloquear un golpe, Marie gana IMBLOQUEABLE durante 5 segundos.",
+          "Marie es inmune a la MALDICIÓN. Tras usar un BLOCKBUSTER, gana INQUEBRANTABLE durante 15 segundos. INQUEBRANTABLE se elimina si recibe un GOLPE de BLOCKBUSTER o un AGARRE."
         ]
       }
     }
