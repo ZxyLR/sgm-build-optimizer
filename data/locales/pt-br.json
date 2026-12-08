@@ -866,7 +866,11 @@
     "饿鬼饥饿条": "Medidor de fome de Hungern",
     "瓶装危险品": "Risco Biológico",
     "双重灵换入攻击": "Ataque de entrada de Double",
-    "筛选": "Filtros"
+    "筛选": "Filtros",
+    "允许小幅溢出（≤ 3%）": "Permitir pequeno excesso (≤ 3%)",
+    "优先在目标上限 +3 个百分点内优化；取消则按不溢出优化。": "Prioriza a otimização até 3 pontos percentuais acima do limite. Desmarque para dar preferência a resultados sem excedente.",
+    "最多溢出 3%（优先最佳攻防）": "Até +3 pontos percentuais",
+    "当前锁定/点数无法将溢出控制在 3% 内，已自动放宽上限限制。": "Com os pontos e bloqueios atuais não há solução dentro de +3 pontos percentuais; o resultado usa um limite flexibilizado."
   },
   "game": {
     "source": "Dados de localização do jogo (Krazete/sgm: pt-br.json, variants.json, sms.json e bbs.json)",

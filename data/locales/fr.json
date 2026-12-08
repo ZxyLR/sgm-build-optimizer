@@ -904,7 +904,11 @@
     "死亡之眼": "Tireuse d’élite",
     "激怒": "Fureur",
     "对手有效防御 {1}%": "Défense adverse effective : {1} %",
-    "筛选": "Filtres"
+    "筛选": "Filtres",
+    "允许小幅溢出（≤ 3%）": "Autoriser un léger dépassement (≤ 3 %)",
+    "优先在目标上限 +3 个百分点内优化；取消则按不溢出优化。": "Optimise d’abord dans la limite de 3 points au-dessus du plafond. Décochez pour privilégier les résultats sans dépassement.",
+    "最多溢出 3%（优先最佳攻防）": "Jusqu’à +3 points",
+    "当前锁定/点数无法将溢出控制在 3% 内，已自动放宽上限限制。": "Aucune solution à +3 points au plus avec ces points et verrouillages ; un résultat avec un plafond assoupli est affiché."
   },
   "modifiers": {
     "armor": {

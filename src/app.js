@@ -773,6 +773,7 @@ function collect() {
     defTarget: 0, resTarget: +$('#resTarget').value, useAccuracy, accTarget: +$('#accTarget').value,
     noCritRes,
     useEB: $('#useEB').checked, mode: planMode, crStrict: $('#crStrict').checked, allowOverflow: $('#allowOverflow').checked,
+    maxOverflow: $('#allowOverflow').checked ? 3 : 0,
     retakeFullTargets: planMode === 'retake', costMetric: $('#costMetric').value === 'slots' ? 'slots' : 'steps',
     tolerance: $('#retakeTolerance').validity.valid ? +$('#retakeTolerance').value : 1, keepGuest: $('#keepGuest').checked,
     requireRetakeTargets: true,
@@ -1013,7 +1014,7 @@ function renderRetake(selectedCost) {
     $('#openResults').disabled = false;
     return;
   }
-  render(plan, c);
+  render(result.overflowFallback ? {...plan, overflowFallback:true} : plan, c);
   const unit = c.costMetric === 'slots' ? '处' : '步';
   // No infeasible baseline or disabled near-miss options in this list.
   $('#ladder').replaceChildren(...options.map(candidate => {
@@ -1272,7 +1273,7 @@ function render(r, c) {
 
   const warns = [];
   if (r.overflowFallback) {
-    warns.push('当前锁定词条已超过属性上限，无法在严格不溢出条件下求解，已自动放宽上限限制。');
+    warns.push(c.allowOverflow === false ? '当前锁定词条已超过属性上限，无法在严格不溢出条件下求解，已自动放宽上限限制。' : '当前锁定/点数无法将溢出控制在 3% 内，已自动放宽上限限制。');
   }
   const crTolerance = (c.retakeFullTargets || c.crStrict || c.allowOverflow) ? .001 : 3.001;
   const pieTolerance = c.retakeFullTargets || c.allowOverflow ? .001 : 3.001;
@@ -1317,7 +1318,7 @@ function render(r, c) {
     c.deathMark ? '死亡标记 · 暴击伤害 ×1.5' : '',
     c.useEB ? `元素增益 ${fmt1(r.ebPct)}%（含基础 20%）${r.ebRawPct > r.ebPct + .001 ? `（面板 ${fmt1(r.ebRawPct)}%）` : ''}` : '',
     c.enrage ? `激怒伤害 ×${fmt1(1 + c.enrage * .2)}` : '',
-    c.allowOverflow === false ? '严格不溢出' : '允许溢出（优先满值）',
+    c.allowOverflow === false ? '严格不溢出' : '最多溢出 3%（优先最佳攻防）',
   ].filter(Boolean).join(' · ');
   lastPlan = [
     `SGM 招式配装 · ${c.variant} · ${PLAN_NAMES[c.mode]}`,
@@ -1352,7 +1353,7 @@ function renderDefense(r, c, rows) {
   $('#dmgDps').textContent = fmt(r.ehp);
   const warns = [];
   if (r.overflowFallback) {
-    warns.push('当前锁定词条已超过属性上限，无法在严格不溢出条件下求解，已自动放宽上限限制。');
+    warns.push(c.allowOverflow === false ? '当前锁定词条已超过属性上限，无法在严格不溢出条件下求解，已自动放宽上限限制。' : '当前锁定/点数无法将溢出控制在 3% 内，已自动放宽上限限制。');
   }
   const defTol = c.allowOverflow === false && !c.retakeFullTargets ? 3.001 : .001;
   for (const [name, actual, target] of [
@@ -1364,7 +1365,7 @@ function renderDefense(r, c, rows) {
   const tradeoff = r.unconstrained && r.unconstrained.ehp > r.ehp * 1.002
     ? `放开最低词条目标后，EHP 可再提升 ${fmt1((r.unconstrained.ehp / r.ehp - 1) * 100)}%。` : '';
   renderResultWarnings(warns, tradeoff);
-  $('#noteBox').textContent = `有效防御 ${fmt1(r.effectiveDef)}% · 对手有效暴击率 ${fmt1(r.effectiveCR)}% · 技能树防御 ${r.baseDef}% · ${c.allowOverflow === false ? '严格不溢出' : '允许溢出（优先满值）'}${c.noCritRes ? ' · 不堆暴击抗性' : ''}`;
+  $('#noteBox').textContent = `有效防御 ${fmt1(r.effectiveDef)}% · 对手有效暴击率 ${fmt1(r.effectiveCR)}% · 技能树防御 ${r.baseDef}% · ${c.allowOverflow === false ? '严格不溢出' : '最多溢出 3%（优先最佳攻防）'}${c.noCritRes ? ' · 不堆暴击抗性' : ''}`;
   const cost = c.costMetric === 'steps' ? `最少重洗 ${r.cost} 步（含中转）` : `变动 ${r.cost} 处`;
   lastPlan = [
     `SGM 防御配装 · ${c.variant} · ${PLAN_NAMES[c.mode]}`,

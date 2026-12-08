@@ -34,6 +34,22 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     return page;
   }
 
+  await t.test('overflow switch describes a 3-point allowance and localizes it', async t => {
+    const page = await workspace(t);
+    const box = page.locator('#allowOverflow');
+    const label = box.locator('..');
+    await label.getByText('允许小幅溢出（≤ 3%）', {exact:false}).first().waitFor();
+    await box.uncheck();
+    assert.equal(await box.isChecked(),false);
+    await box.check();
+    assert.equal(await box.isChecked(),true);
+    const picker = page.locator('.locale-select').first();
+    await picker.selectOption('en');
+    await label.getByText('Allow small overflow (≤ 3%)', {exact:false}).first().waitFor();
+    await picker.selectOption('es');
+    await label.getByText('Permitir un leve exceso (≤ 3 %)', {exact:false}).first().waitFor();
+  });
+
   await t.test('native select input/change swaps two occupied unlocked slots', async t => {
     const page = await workspace(t);
     await page.locator('#planSource [data-v="existing"]').click();
@@ -114,7 +130,6 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     const page = await workspace(t);
     await page.locator('#calcBtn').click();
     await page.locator('#planBox .chip').first().waitFor();
-    const current = await page.evaluate(() => lastChart.r);
     await page.locator('#fineTunePlan').click();
     await page.waitForFunction(() => document.body.dataset.planMode === 'retake');
     assert.equal(await page.locator('#move-m1 .cur').first().inputValue(),'','fine tune must not substitute the scratch result for existing rolls');
@@ -123,6 +138,9 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.ok(await page.locator('#costMetric').isVisible());
     assert.ok(await page.locator('#retakeTolerance').isVisible());
     assert.ok(await page.evaluate(()=>lastRetake.result.incomplete && lastRetake.selectedPlan.feasible));
+    // Fresh allocation maximizes damage with bounded overflow; use an exact-
+    // target retake witness, not a fresh plan that may miss a lower target.
+    const current = await page.evaluate(() => lastRetake.selectedPlan);
     await page.evaluate(plan => importPlanToSlots(plan,true),current);
     await page.locator('#calcBtn').click();
     await page.locator('#ladder button[data-cost="0"]').click();
@@ -681,7 +699,8 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       assert.equal(await page.locator('#varSel option[value="unholy"]').getAttribute('label'),pack.game.variants.unholy);
       await page.locator('#calcBtn').click();
       await page.waitForFunction(() => document.querySelectorAll('#planBox .chip').length > 0,null,{timeout:30_000});
-      assert.equal(await page.locator('#dmgDps').textContent(),'32,771');
+      assert.equal(await page.locator('#dmgDps').textContent(),'32,893');
+      assert.ok(await page.evaluate(()=>!lastChart.r.overflowFallback && lastChart.r.piercePct<=53 && lastChart.r.crPct<=103));
       await page.evaluate(() => {
         const original = CanvasRenderingContext2D.prototype.fillText;
         window.sgmCapturedCanvasText = [];

@@ -45,8 +45,9 @@ function exhaustive(moves, options, maxChanges = Infinity) {
   function visit(row, atk, pierce, cd, cr, eb, changes) {
     if (changes > maxChanges) return;
     if (row === rows.length) {
-      if (options.requireTargets && ((!options.deadeye && pierce < options.pierceTarget - 3) ||
-          (!options.precision && 20 + cr < options.crTarget - 3))) return;
+      const tol = options.allowOverflow === true ? 0 : 3;
+      if (options.requireTargets && ((!options.deadeye && pierce < options.pierceTarget - tol) ||
+          (!options.precision && 20 + cr < options.crTarget - tol))) return;
       best = Math.max(best, damage([atk, pierce, cd, cr, eb], options));
       return;
     }
@@ -135,10 +136,10 @@ test('fixed mode finds the optimum when 51% panel piercing is needed to reach th
     { pts: [0, 3, 6], locks: [5, null, null] },
     { pts: [0, 7, 6], locks: [null, 5, null] },
   ];
-  const result = solve(moves, null, attack);
+  const result = solve(moves, null, { ...attack, allowOverflow: true });
   assert.equal(result.feasible, true);
   assert.equal(result.piercePct, 51);
-  equalDamage(result.damage, exhaustive(moves, { ...attack, requireTargets: true }));
+  equalDamage(result.damage, exhaustive(moves, { ...attack, allowOverflow: true, requireTargets: true }));
 });
 
 test('retake matches exhaustive damage at each change budget', () => {
@@ -261,7 +262,7 @@ test('attack search matches exhaustive score with each effect and their combinat
   for (const precision of [false, true]) {
     for (const deadeye of [false, true]) {
       for (const deathMark of [false, true]) {
-        const options = { ...attack, pierceTarget: 20, crTarget: 38, precision, deadeye, deathMark };
+        const options = { ...attack, pierceTarget: 20, crTarget: 38, precision, deadeye, deathMark, allowOverflow: true };
         const result = solve(moves, null, options);
         assert.equal(result.feasible, true);
         equalDamage(result.damage, exhaustive(moves, { ...options, requireTargets: true }));
@@ -461,8 +462,8 @@ test('piercing effectiveness is hard-capped at 50% even with a custom target', (
     { pts: [0, 3, 6], locks: [5, null, null] },
     { pts: [0, 7, 6], locks: [null, 5, null] },
   ];
-  const capped = solve(moves, null, { ...attack, pierceTarget: 50 });
-  const custom = solve(moves, null, { ...attack, pierceTarget: 100 });
+  const capped = solve(moves, null, { ...attack, pierceTarget: 50, allowOverflow: true });
+  const custom = solve(moves, null, { ...attack, pierceTarget: 100, allowOverflow: true });
   assert.ok(capped && custom);
   assert.ok(capped.effectivePierce <= 50, `expected effective pierce <= 50, got ${capped.effectivePierce}`);
   assert.equal(custom.effectivePierce, 50);
@@ -892,4 +893,85 @@ test('legacy retake ladder requires every exact target and treats blank slots as
   assert.equal(partial.incomplete,true);
   assert.equal(partial.tiers[0].feasible,true);
   assert.equal(partial.tiers[0].piercePct,18);
+});
+
+test('default maxOverflow (<= 3%) bounds overflow in both fixed and retake modes and maximizes ATK/DEF', () => {
+  // Fixed attack: 3 moves with points that can either stay <= 53% pierce / <= 103% CR or overflow heavily
+  const fixedMoves = [[8, 4, 2], [7, 5, 2], [6, 5, 3], [5, 5, 4], [7, 4, 3]]
+    .map(pts => ({ pts, locks: [null, null, null] }));
+  const fixedRes = solve(fixedMoves, null, {
+    ...attack, tree: true, pierceTarget: 50, crTarget: 100, maxOverflow: 3,
+  });
+  assert.ok(fixedRes);
+  assert.equal(fixedRes.overflowFallback, false);
+  assert.ok(fixedRes.piercePct <= 53, `expected pierce <= 53, got ${fixedRes.piercePct}`);
+  assert.ok(fixedRes.crPct <= 103, `expected CR <= 103, got ${fixedRes.crPct}`);
+
+  // Retake attack: existing build overflows pierce (60%), budget >= 1 brings it within <= 53%
+  const retakeMoves = [
+    { pts: [7, 4, 3], cur: [1, 3, 0], locks: [false, false, false] }, // 24% pierce
+    { pts: [7, 4, 3], cur: [1, 3, 0], locks: [false, false, false] }, // 24% pierce
+    { pts: [4, 4, 3], cur: [1, 2, 0], locks: [false, false, false] }, // 15% pierce -> total 63% pierce!
+  ];
+  const retakeRes = solve(retakeMoves, null, {
+    ...attack, mode: 'retake', tree: true, pierceTarget: 50, crTarget: 100, maxOverflow: 3,
+  });
+  assert.ok(retakeRes);
+  assert.equal(retakeRes.overflowFallback, false);
+  const bestTier = retakeRes.tiers.at(-1);
+  assert.ok(bestTier, 'expected an optimal retake tier within <= 3% overflow');
+  assert.ok(bestTier.piercePct <= 53, `expected retake pierce <= 53, got ${bestTier.piercePct}`);
+  assert.ok(bestTier.crPct <= 103, `expected retake CR <= 103, got ${bestTier.crPct}`);
+});
+
+test('maxOverflow: 3 falls back cleanly with overflowFallback when locked moves force > 3% overflow', () => {
+  const lockedMoves = [
+    { pts: [9, 2, 1], cur: [1, 0, 2], locks: [true, false, false] }, // locked 30% pierce
+    { pts: [9, 2, 1], cur: [1, 0, 2], locks: [true, false, false] }, // locked 30% pierce -> 60% locked (> 53%)
+  ];
+  const fixedFb = solve(lockedMoves.map(m => ({ pts: m.pts, locks: [1, null, null] })), null, {
+    ...attack, tree: true, pierceTarget: 50, crTarget: 100, maxOverflow: 3,
+  });
+  assert.ok(fixedFb);
+  assert.equal(fixedFb.overflowFallback, true);
+  assert.equal(fixedFb.piercePct, 60);
+
+  const retakeFb = solve(lockedMoves, null, {
+    ...attack, mode: 'retake', tree: true, pierceTarget: 50, crTarget: 100, maxOverflow: 3,
+  });
+  assert.ok(retakeFb);
+  assert.equal(retakeFb.overflowFallback, true);
+  assert.ok(retakeFb.tiers.length > 0);
+  assert.equal(retakeFb.tiers.at(-1).piercePct, 60);
+});
+
+test('bounded defense checks raw DEF, RES, ACC and useful crit-resistance caps', () => {
+  const moves = Array.from({ length: 5 }, () => ({pts:[7,5,2],locks:[null,null,null]}));
+  const r = solve(moves,null,{objective:'defense',mode:'fixed',tree:true,baseHp:50_000,
+    enemyPierce:50,enemyCR:100,enemyCD:110,defTarget:50,resTarget:50,
+    useAccuracy:true,accTarget:50,maxOverflow:3});
+  assert.equal(r.overflowFallback,false);
+  assert.equal(r.feasible,true);
+  for (const value of [r.defRaw,r.resRaw,r.accRaw]) assert(value>=50 && value<=53);
+  assert(r.critResPct<=103);
+});
+
+test('3-point overflow can round up a retake but never lowers a required goal', () => {
+  const moves = [{pts:[5,2,4],cur:[0,7,2],locks:[false,true,true]}];
+  const opt = {...attack,mode:'retake',retakeFullTargets:true,enemyDef:0,crTarget:0,
+    pierceTarget:17,reqAccuracy:9,maxOverflow:3};
+  const r = solve(moves,null,opt);
+  assert.equal(r.retakeStatus,'optimal');
+  assert.equal(r.overflowFallback,false);
+  assert.equal(r.tiers[0],null);
+  assert.equal(r.tiers[1].cost,1);
+  assert.equal(r.tiers[1].piercePct,18);
+  assert.equal(r.tiers[1].accuracyPct,9);
+  assert(r.tiers.filter(Boolean).every(p=>p.feasible));
+  for (const patch of [{pierceTarget:19},{reqAccuracy:10}]) {
+    const blocked = solve(moves,null,{...opt,...patch});
+    assert.deepEqual(blocked.tiers,[]);
+    assert.equal(blocked.retakeStatus,'infeasible');
+    assert.equal(blocked.overflowFallback,false);
+  }
 });

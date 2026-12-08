@@ -232,6 +232,10 @@
     '满技能树给基础生命 ×1.5、15% 防御。未点技能树时使用原基础生命和 0% 防御。暴击抗性、Debuff 抗性和准度的基础值均为 0%。': 'The full skill tree gives ×1.5 base HP and 15% Defense. Without it, base HP and 0% Defense are used. Crit Resistance, Debuff Resistance, and Accuracy all start at 0%.',
     '普通招式生命%和暴击抗性初始 6%，防御、Debuff 抗性与准度初始 3%，每点 +3%。支援嘉宾初始 2%，每点 +2%。': 'Regular moves start with 6% HP% and Crit Resistance; Defense, Debuff Resistance, and Accuracy start at 3% and gain +3% per point. Guest stats start at 2% and gain +2% per point.',
     '目标参数': 'Targets',
+    "允许小幅溢出（≤ 3%）": "Allow small overflow (≤ 3%)",
+    "优先在目标上限 +3 个百分点内优化；取消则按不溢出优化。": "Optimize within 3 percentage points above the cap first. Uncheck to prefer no overflow.",
+    "最多溢出 3%（优先最佳攻防）": "Up to +3 percentage points",
+    "当前锁定/点数无法将溢出控制在 3% 内，已自动放宽上限限制。": "No solution fits within +3 percentage points with the current points and locks; a relaxed result is shown.",
     '允许属性溢出': 'Allow Stat Overflow',
     '勾选时优先以达到满值为目标（如 100% 暴击率、50% 穿透、50% 防御、100% 暴击抗性）；取消勾选则严格不溢出属性上限。': 'When checked, the solver prioritizes reaching caps (e.g. 100% Crit Rate, 50% Piercing, 50% Defense, 100% Crit Resistance). Uncheck to strictly avoid exceeding caps.',
     '局内效果': 'In-Battle Effects',
@@ -743,8 +747,8 @@
       const tail = (m[3] || '').replace('· 超限', ' · Over limit').replace(/· 补入 (\d+) 招/, ' · +$1 moves');
       return `${m[1]} / 5 Moves · BB3 ${m[2]} / 1${tail}`;
     }
-    if ((m = core.match(/^有效穿透\s*([\d.]+)%\s*(?:（面板\s*([\d.]+)%）)?\s*·\s*有效暴击率\s*([\d.]+)%(?:\s*·\s*无爆分支 · 暴击不作为目标，余点补功能词条)?\s*·\s*(允许溢出（优先满值）|严格不溢出)$/))) {
-      return `Effective Piercing ${m[1]}%${m[2] ? ` (Panel ${m[2]}%)` : ''} · Effective Crit Rate ${m[3]}%${core.includes('无爆分支 · 暴击不作为目标') ? ' · No Crit Branch · crit is not targeted; spare points fill utility' : ''} · ${m[4] === '严格不溢出' ? 'Strict no overflow' : 'Allow overflow'}`;
+    if ((m = core.match(/^有效穿透\s*([\d.]+)%\s*(?:（面板\s*([\d.]+)%）)?\s*·\s*有效暴击率\s*([\d.]+)%(?:\s*·\s*无爆分支 · 暴击不作为目标，余点补功能词条)?\s*·\s*(允许溢出（优先满值）|最多溢出 3%（优先最佳攻防）|严格不溢出)$/))) {
+      return `Effective Piercing ${m[1]}%${m[2] ? ` (Panel ${m[2]}%)` : ''} · Effective Crit Rate ${m[3]}%${core.includes('无爆分支 · 暴击不作为目标') ? ' · No Crit Branch · crit is not targeted; spare points fill utility' : ''} · ${m[4] === '严格不溢出' ? 'Strict no overflow' : m[4].includes('3%') ? 'Max +3% overflow' : m[4].includes('3%') ? 'Up to +3 percentage points' : 'Allow overflow'}`;
     }
     if ((m = core.match(/^BB3\s*(\d+)\s*\/\s*1(.*)$/))) return `BB3 ${m[1]} / 1${m[2] ? m[2].replace('· 超限', ' · Over limit') : ''}`;
     if ((m = core.match(/^补入\s*(\d+)\s*招$/))) return `+${m[1]} moves`;
@@ -787,6 +791,7 @@
     if ((m = core.match(/^元素增益 ([\d.]+)%（含基础 20%）$/))) return `Element Bonus ${m[1]}% (includes base 20%)`;
     if ((m = core.match(/^激怒伤害 ×([\d.]+)$/))) return `Enrage damage ×${m[1]}`;
     if ((m = core.match(/^当前锁定词条已超过属性上限，无法在严格不溢出条件下求解，已自动放宽上限限制。$/))) return 'Locked stats exceed the caps; the solver relaxed the no-overflow limit to find a build.';
+    if ((m = core.match(/^当前锁定\/点数无法将溢出控制在 3% 内，已自动放宽上限限制。$/))) return 'No solution fits within +3 percentage points with the current points and locks; a relaxed result is shown.';
     if ((m = core.match(/^面板穿透 ([\d.]+)%，低于 ([\d.]+)% 的目标。$/))) return `Panel Piercing ${m[1]}%, below the ${m[2]}% target.`;
     if ((m = core.match(/^面板暴击率 ([\d.]+)%，低于 ([\d.]+)% 的目标。$/))) return `Panel Crit Rate ${m[1]}%, below the ${m[2]}% target.`;
     if ((m = core.match(/^放开配装目标后，模型期望伤害可提升 ([\d.]+)%。$/))) return `Relaxing the build targets could raise expected damage by ${m[1]}%.`;
@@ -795,7 +800,7 @@
     if ((m = core.match(/^最低 Debuff 抗性 ([\d.]+)%(?: · 准度 ([\d.]+)%)?(?: · 不要暴击抗性)?$/))) return `Min. Debuff Resistance ${m[1]}%${m[2] ? ` · Accuracy ${m[2]}%` : ''}${core.includes('不要暴击抗性') ? ' · No Crit Resistance' : ''}`;
     if ((m = core.match(/^最终生命 ([\d,]+) · EHP ([\d,]+)$/))) return `Final HP ${m[1]} · EHP ${m[2]}`;
     if ((m = core.match(/^局内 ATK ([\d,]+) · 期望伤害 ([\d,]+) \/ 次$/))) return `In-Battle ATK ${m[1]} · Expected Damage ${m[2]} / hit`;
-    if ((m = core.match(/^有效防御 ([\d.]+)% · 对手有效暴击率 ([\d.]+)% · 技能树防御 ([\d.]+)% · (严格不溢出|允许溢出（优先满值）)(?: · 不堆暴击抗性)?$/))) return `Effective Defense ${m[1]}% · Enemy Effective Crit Rate ${m[2]}% · Skill Tree Defense ${m[3]}% · ${m[4] === '严格不溢出' ? 'Strict no overflow' : 'Allow overflow'}${core.includes('不堆暴击抗性') ? ' · No Crit Resistance' : ''}`;
+    if ((m = core.match(/^有效防御 ([\d.]+)% · 对手有效暴击率 ([\d.]+)% · 技能树防御 ([\d.]+)% · (严格不溢出|最多溢出 3%（优先最佳攻防）|允许溢出（优先满值）)(?: · 不堆暴击抗性)?$/))) return `Effective Defense ${m[1]}% · Enemy Effective Crit Rate ${m[2]}% · Skill Tree Defense ${m[3]}% · ${m[4] === '严格不溢出' ? 'Strict no overflow' : m[4].includes('3%') ? 'Max +3% overflow' : m[4].includes('3%') ? 'Up to +3 percentage points' : 'Allow overflow'}${core.includes('不堆暴击抗性') ? ' · No Crit Resistance' : ''}`;
     if ((m = core.match(/^锁定词条（(\d+)）$/))) return `Lock Stats (${m[1]})`;
     if ((m = core.match(/^已存方案（(\d+)）$/))) return `Saved Builds (${m[1]})`;
     if ((m = core.match(/^缩略预览 · (高清版|超清版)$/))) return `Preview · ${m[1] === '高清版' ? 'HD' : 'UHD'}`;
@@ -825,6 +830,7 @@
   }
 
   const ES_PHRASES = [
+    ['Up to +3 percentage points', 'Hasta +3 puntos porcentuales'],
     ['Situational / Corner Combo', 'Combo situacional / en esquina'],
     ['1/3 Screen Wall Bounce', 'Rebote de pared a 1/3 de pantalla'],
     ['Saved Builds', 'Builds guardadas'],

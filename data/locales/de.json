@@ -854,7 +854,11 @@
     "颤音（巨龙充能重击） [巨龙充能]": "Triller (schwerer Schlag mit Drachenladung) [Drachenladung]",
     "饿鬼饥饿条": "Hungerns Hungerleiste",
     "瓶装危险品": "Gefährliche Phiole A",
-    "筛选": "Filter"
+    "筛选": "Filter",
+    "允许小幅溢出（≤ 3%）": "Kleinen Überlauf erlauben (≤ 3 %)",
+    "优先在目标上限 +3 个百分点内优化；取消则按不溢出优化。": "Optimiert zuerst bis zu 3 Prozentpunkte über der Obergrenze. Deaktivieren, um Ergebnisse ohne Überschreitung zu bevorzugen.",
+    "最多溢出 3%（优先最佳攻防）": "Bis zu +3 Prozentpunkte",
+    "当前锁定/点数无法将溢出控制在 3% 内，已自动放宽上限限制。": "Mit den aktuellen Punkten und Sperren ist keine Lösung innerhalb von +3 Prozentpunkten möglich; die Obergrenze wurde gelockert."
   },
   "game": {
     "source": "Krazete/sgm · deutsche Spieltexte (de.json, variants.json, sms.json, bbs.json)",

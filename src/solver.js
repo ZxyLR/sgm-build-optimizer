@@ -769,8 +769,19 @@ function createSolverEngine() {
       pierceCap: ((strict || fullTargets) ? !opt.deadeye : enemyDef > 0) ? Math.min(opt.pierceTarget, PIERCE_CAP) : 0,
     };
     const allowOverflow = opt.allowOverflow;
-    const noOverflow = allowOverflow === false;
-    const preferFull = allowOverflow === true;
+    const maxOverflow = Number.isFinite(opt.maxOverflow) && opt.maxOverflow >= 0
+      ? opt.maxOverflow
+      : opt.maxOverflow === Infinity
+        ? Infinity
+        : allowOverflow === false
+          ? 0
+          : allowOverflow === true
+            ? Infinity
+            : 3;
+    const hasUpperCap = Number.isFinite(maxOverflow);
+    const noOverflow = maxOverflow === 0;
+    const boundedOverflow = hasUpperCap && maxOverflow > 0;
+    const preferFull = !hasUpperCap;
     const guard = defenseContext(opt);
     const rawDefTarget = opt.defTarget ?? 0;
     const rawResTarget = opt.resTarget || 0;
@@ -848,34 +859,39 @@ function createSolverEngine() {
         : Math.max(0, rawDefTarget - guard.baseDef);
     const resNeed = noOverflow ? noOverflowFloor(rawResTarget, 0) : rawResTarget;
     const accNeed = noOverflow ? noOverflowFloor(rawAccTarget, 0) : rawAccTarget;
-    const crReq = preferFull
+    const crReq = preferFull || fullTargets || opt.crStrict
       ? Math.max(0, Math.ceil(critTarget - ctx.baseCR))
-      : Math.max(0, Math.ceil(critTarget - (opt.crStrict ? .001 : 3.001) - ctx.baseCR));
-    const pReq = preferFull
+      : boundedOverflow
+        ? 0
+        : Math.max(0, Math.ceil(critTarget - 3.001 - ctx.baseCR));
+    const pReq = preferFull || fullTargets || opt.pierceStrict
       ? Math.max(0, Math.ceil(ctx.pierceCap))
-      : Math.max(0, Math.ceil(ctx.pierceCap - (opt.pierceStrict ? .001 : 3.001)));
+      : boundedOverflow
+        ? 0
+        : Math.max(0, Math.ceil(ctx.pierceCap - 3.001));
     const noLimits = [Infinity, Infinity, Infinity, Infinity, Infinity, Infinity, Infinity, Infinity, Infinity];
-    const upperLimits = (!noOverflow ? noLimits : (defense
+    const upperLimits = (!hasUpperCap ? noLimits : (defense
       ? [
-          defMatters ? Math.max(0, 50 - guard.baseDef) : Infinity,
-          critResMatters ? Math.min(100, guard.enemyCR) : Infinity,
+          defMatters ? Math.max(0, 50 - guard.baseDef) + maxOverflow : Infinity,
+          critResMatters ? Math.min(100, guard.enemyCR) + maxOverflow : Infinity,
           Infinity,
-          resMatters ? 50 : Infinity,
-          accMatters ? 50 : Infinity,
+          resMatters ? 50 + maxOverflow : Infinity,
+          accMatters ? 50 + maxOverflow : Infinity,
           Infinity, Infinity, Infinity, Infinity,
         ]
       : [
           Infinity,
-          ctx.pierceCap > 0 ? ctx.pierceCap : Infinity,
+          ctx.pierceCap > 0 ? ctx.pierceCap + maxOverflow : Infinity,
           Infinity,
-          !opt.precision && critTarget > 0 ? Math.max(0, critTarget - ctx.baseCR) : Infinity,
-          ctx.baseEB ? Math.max(0, ELEMENT_CAP - ctx.baseEB) : Infinity,
+          !opt.precision && critTarget > 0 ? Math.max(0, critTarget - ctx.baseCR) + maxOverflow : Infinity,
+          ctx.baseEB ? Math.max(0, ELEMENT_CAP - ctx.baseEB) + maxOverflow : Infinity,
           Infinity, Infinity, Infinity, Infinity,
         ])).slice();
     // Element Bonus is a hard damage cap in every mode, not only strict mode.
-    // Keep raw over-cap values for display, but never search allocations above
-    // the point where they stop increasing damage.
-    if (!defense && ctx.baseEB) upperLimits[4] = Math.max(0, ELEMENT_CAP - ctx.baseEB);
+    // Under default bounded overflow (<= 3%), allow up to +maxOverflow on EB only if needed.
+    if (!defense && ctx.baseEB) {
+      upperLimits[4] = Math.max(0, ELEMENT_CAP - ctx.baseEB) + (boundedOverflow ? maxOverflow : 0);
+    }
     if (noCritFill && !retake) {
       // Utility fillers are useful only up to their in-game caps.  Without
       // these bounds a no-crit plan would happily overfill accuracy and turn
@@ -1672,10 +1688,20 @@ function createSolverEngine() {
       const baseline = search(noRequirements, null, 0, noLimits);
       if (!baseline) return null;
       const need = defense || fullTargets || opt.requireRetakeTargets ? requirements : noRequirements;
-      const initial = meets(baseline, need, upperLimits) ? baseline : search(need, null, 0, upperLimits);
-      const probe = seed(need, upperLimits);
-      const incumbent = initial && (!meets(probe, need, upperLimits) || probe.value <= initial.value + EPSILON) ? initial : probe;
-      const theoretical = search(need, incumbent, maxRetakeCost, upperLimits);
+      let activeLimits = upperLimits;
+      let overflowFallback = false;
+      let initial = meets(baseline, need, activeLimits) ? baseline : search(need, null, 0, activeLimits);
+      let probe = seed(need, activeLimits);
+      let incumbent = initial && (!meets(probe, need, activeLimits) || probe.value <= initial.value + EPSILON) ? initial : probe;
+      let theoretical = search(need, incumbent, maxRetakeCost, activeLimits);
+      if (!theoretical && boundedOverflow && !strict) {
+        activeLimits = defense && fullTargets && opt.noCritRes ? noLimits.map((n,i)=>i===1 ? 0 : n) : noLimits;
+        initial = meets(baseline, need, activeLimits) ? baseline : search(need, null, 0, activeLimits);
+        probe = seed(need, activeLimits);
+        incumbent = initial && (!meets(probe, need, activeLimits) || probe.value <= initial.value + EPSILON) ? initial : probe;
+        theoretical = search(need, incumbent, maxRetakeCost, activeLimits);
+        overflowFallback = !!theoretical;
+      }
       const tiers = [];
       if (theoretical) {
         if (theoretical.cost === 0) {
@@ -1689,17 +1715,17 @@ function createSolverEngine() {
           seeds[0] = initial;
           let prevCfg = initial ? initial.configs : null;
           for (let k = 1; k <= maxB; k++) {
-            const p = seed(need, upperLimits, k, prevCfg, k === maxB);
+            const p = seed(need, activeLimits, k, prevCfg, k === maxB);
             seeds[k] = p;
-            if (meets(p, need, upperLimits) && p.cost <= k) prevCfg = p.configs;
+            if (meets(p, need, activeLimits) && p.cost <= k) prevCfg = p.configs;
           }
-          const multi = searchMulti(need, seeds, maxB, upperLimits);
+          const multi = searchMulti(need, seeds, maxB, activeLimits);
           for (let k = 0; k <= maxB; k++) tiers.push(multi[k] ? buildPlan(multi[k]) : null);
           tiers.push(buildPlan(theoretical));
         }
       }
       return {
-        baseline: buildPlan(baseline), tiers, states,
+        baseline: buildPlan(baseline), tiers, states, overflowFallback,
         ...(fullTargets ? {retakeStatus:tiers.some(plan=>plan?.feasible)?'optimal':'infeasible'} : {}),
         incomplete: rows.some(move => [0, 1, 2].some(i => move.cur?.[i] == null)),
       };
@@ -1716,10 +1742,16 @@ function createSolverEngine() {
       ? feasible : uncSeed;
     let unconstrained = search(noRequirements, uncInc, maxRetakeCost, upperLimits);
     let overflowFallback = false;
-    if (!unconstrained && noOverflow) {
-      overflowFallback = true;
-      feasible = null;
-      unconstrained = search(noRequirements, seed(noRequirements, noLimits), maxRetakeCost, noLimits);
+    if ((!unconstrained || (hasRequirements && !feasible && boundedOverflow)) && hasUpperCap) {
+      const fbFeasible = hasRequirements ? search(requirements, seed(requirements, noLimits), maxRetakeCost, noLimits) : null;
+      if (!unconstrained || fbFeasible) {
+        overflowFallback = true;
+        feasible = fbFeasible;
+        const fbUncSeed = seed(noRequirements, noLimits);
+        const fbInc = feasible && (!meets(fbUncSeed, noRequirements, noLimits) || feasible.value > fbUncSeed.value + EPSILON)
+          ? feasible : fbUncSeed;
+        unconstrained = search(noRequirements, fbInc, maxRetakeCost, noLimits);
+      }
     }
     const activeLimits = overflowFallback ? noLimits : upperLimits;
     if (!overflowFallback && !hasRequirements) {
