@@ -195,6 +195,9 @@ function buildMoves() {
           <input type="number" class="pt" inputmode="numeric" value="${p}" min="0"${max == null ? '' : ` max="${max}"`} required aria-label="${m.label}槽位 ${i + 1} 点数">
           <button class="action hard" type="button" aria-label="${m.label}槽位 ${i + 1} 锁定" aria-pressed="false">🔓</button>
         </div>`).join('')}</div>
+      <button class="action mobile-only mv-quick-points" type="button" aria-haspopup="dialog" aria-controls="quickPointsSheet" aria-label="编辑点数" data-i18n-skip>
+        <span class="mv-points-values" aria-hidden="true"></span>
+      </button>
       <button class="action mobile-only move-edit" type="button" aria-haspopup="dialog" aria-controls="edit-${m.k}" aria-label="${m.label}词条">词条</button>
       <dialog class="optimizer-sheet move-editor" closedby="any" id="edit-${m.k}" aria-labelledby="edit-title-${m.k}">
         <div class="sheet-head">
@@ -286,6 +289,7 @@ function buildMoves() {
     });
     el.addEventListener('change', upd);
     upd();
+    el.querySelector('.mv-quick-points')?.addEventListener('focus', upd);
     bindMoveEditor(el);
   });
   bindMoveSlotDrag(box);
@@ -455,6 +459,7 @@ function bindMoveSlotDrag(box) {
   }
 
   box.addEventListener('pointerdown', e => {
+    if (mobileLayout.matches && !box.classList.contains('sort-active')) return;
     if (e.button != null && e.button !== 0) return;
     if (e.target.closest('select, input, option, textarea, button:not(.mv-drag-handle), .hard, .move-edit, dialog')) return;
     const row = e.target.closest('.mv:not(.guest)');
@@ -514,6 +519,7 @@ function bindMoveSlotDrag(box) {
   });
 
   box.addEventListener('keydown', e => {
+    if (mobileLayout.matches && !box.classList.contains('sort-active')) return;
     if (!e.target.closest('.mv-drag-handle')) return;
     const direction = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
     if (!direction) return;
@@ -575,7 +581,9 @@ function syncMoveRowState(el) {
     if (cur.value !== '' && dupValues.has(cur.value)) cur.setAttribute('aria-invalid', 'true');
     else cur.removeAttribute('aria-invalid');
   }
-  const ptsSum = [...el.querySelectorAll('.pt')].reduce((sum, input) => sum + (+input.value || 0), 0);
+  const inputs = [...el.querySelectorAll('.pt')];
+  const ptsSum = inputs.reduce((sum, input) => sum + (+input.value || 0), 0);
+  syncQuickPointRow(el, inputs);
   const guest = el.classList.contains('guest');
   const over = guest && ptsSum > 19;
   el.dataset.ptsOver = String(over);
@@ -586,10 +594,32 @@ function syncMoveRowState(el) {
   }
   const moveEdit = el.querySelector('.move-edit');
   if (moveEdit) {
-    moveEdit.textContent = entered > 0 ? `词条 ${entered}/3${lockedCount ? '🔒' : ''}` : '词条';
+    moveEdit.dataset.i18nSkip = '';
+    const translate = SGM_I18N.translateText;
+    moveEdit.textContent = entered > 0 ? translate('词条') + ' ' + entered + '/3' +
+      (lockedCount ? ' 🔒' + lockedCount : '') : translate('词条');
+    moveEdit.setAttribute('aria-label', translate('词条') + ' · ' +
+      translate('已录入') + ' ' + entered + '/3 · ' + translate('已锁定') + ' ' + lockedCount + '/3');
     moveEdit.dataset.invalid = String(dupValues.size > 0 || over);
   }
   el.classList.toggle('has-entered-stats', entered > 0);
+}
+
+function syncQuickPointRow(el, inputs = [...el.querySelectorAll('.pt')]) {
+  const pointValues = inputs.map(input => input.value || '—').join(' / ');
+  const picker = el.querySelector('.mv-pick');
+  const skill = picker?.selectedOptions[0]?.textContent;
+  const skillWrap = el.querySelector('.mv-skill');
+  if (skillWrap && skill) skillWrap.dataset.qpName = picker.value ? skill : SGM_I18N.translateText(skill);
+  const quick = el.querySelector('.mv-quick-points');
+  if (quick) {
+    quick.querySelector('.mv-points-values').textContent = pointValues;
+    const slot = MOVE_DEFS.find(move => 'move-' + move.k === el.id);
+    const moveName = picker?.value && skill;
+    const label = moveName || SGM_I18N.translateText(slot?.label || '招式');
+    quick.setAttribute('aria-label', label + ' · ' + SGM_I18N.translateText('编辑点数') + ' · ' + pointValues);
+    quick.disabled = slot?.guest === true && !el.querySelector('#guestOn')?.checked;
+  }
 }
 
 function syncPlanSourceButtons() {
@@ -2261,7 +2291,7 @@ function setupMobileWorkspace() {
   mobileLayout.addEventListener('change', adapt);
   adapt();
 
-  document.querySelectorAll('#optimizerView button[aria-haspopup="dialog"]:not(.move-edit)').forEach(button => {
+  document.querySelectorAll('#optimizerView button[aria-haspopup="dialog"]:not(.move-edit):not(.mv-quick-points)').forEach(button => {
     const sheet = document.getElementById(button.getAttribute('aria-controls'));
     button.addEventListener('click', () => {
       blurActiveField();
@@ -2523,6 +2553,7 @@ function renderMoveLoadouts() {
         select.disabled = true;
         select.replaceChildren(new Option('加载中…', ''));
       }
+      syncQuickPointRow(row);
     });
     return;
   }
@@ -2640,6 +2671,7 @@ function renderMoveLoadouts() {
       select.value = moveId || '';
       select.title = move ? `${SGM_I18N.moveName({id:moveId, ...move})} · ${SGM_I18N.translateText(moveSummary(move))}` : '未选择';
     }
+    syncQuickPointRow(row);
     const editTitle = $(`#edit-title-${def.k}`);
     if (editTitle) editTitle.textContent = move ? `${def.label} · ${SGM_I18N.moveName({id:moveId, ...move})}` : def.label;
   }
@@ -2667,6 +2699,7 @@ function renderMoveLoadouts() {
       guestSelect.value = group.guest || '';
       guestSelect.title = guestMove ? guestDisplayName(group.guest) : '不选择';
     }
+    syncQuickPointRow(guestRow);
     const guestTitle = $('#edit-title-g');
     if (guestTitle) guestTitle.textContent = guestMove ? `支援嘉宾 · ${guestDisplayName(group.guest)}` : '支援嘉宾';
   }
@@ -3784,3 +3817,56 @@ document.addEventListener('keydown', event => {
 if (storageRecoveryNotice) {
   showToast('部分本地配装数据无法读取，已使用安全默认值；原数据未被覆盖，可先导出备份再检查。');
 }
+
+// Atomically install edits into the existing, canonical point inputs. Do not
+// touch affix selections or locks, share links, original move order, or groups.
+window.SGM_MOBILE_POINTS?.install({
+  commit(changes) {
+    const updates = new Map();
+    const movesBox = $('#movesBox');
+    for (const { row, points } of changes) {
+      if (!row?.matches('.mv') || row.parentElement !== movesBox ||
+          (row.classList.contains('guest') && !$('#guestOn').checked) ||
+          !Array.isArray(points) || points.length !== 3 ||
+          points.some(n => !Number.isSafeInteger(n) || n < 0) ||
+          (row.classList.contains('guest') && points.reduce((a, b) => a + b, 0) > 19)) return false;
+      const inputs = [...row.querySelectorAll('.pt')];
+      if (inputs.length !== 3 || updates.has(row)) return false;
+      updates.set(row, { inputs, points });
+    }
+    let maximumTotal = 0;
+    for (const row of movesBox.children) {
+      if (!row.matches('.mv') || (row.classList.contains('guest') && !$('#guestOn').checked)) continue;
+      const points = updates.get(row)?.points || [...row.querySelectorAll('.pt')].map(input => +input.value);
+      maximumTotal += 12 + 3 * points.reduce((a, b) => a + b, 0);
+    }
+    if (!Number.isSafeInteger(maximumTotal)) return false;
+    let changedInput;
+    for (const [row, { inputs, points }] of updates) {
+      inputs.forEach((input, i) => {
+        if (input.value === String(points[i])) return;
+        input.value = String(points[i]);
+        changedInput ||= input;
+      });
+      syncMoveRowState(row);
+    }
+    // Existing event handlers handle stale results and custom preview. One
+    // event after all writes prevents a solver from seeing an intermediate build.
+    changedInput?.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  },
+});
+
+const moveSortToggle = $('#moveSortToggle');
+function setMoveSort(active) {
+  $('#movesBox').classList.toggle('sort-active', active);
+  moveSortToggle?.setAttribute('aria-pressed', String(active));
+  if (moveSortToggle) moveSortToggle.textContent = SGM_I18N.translateText(active ? '结束排序' : '排序');
+}
+moveSortToggle?.addEventListener('click', () => {
+  setMoveSort(!$('#movesBox').classList.contains('sort-active'));
+});
+mobileLayout.addEventListener('change', () => {
+  if (!mobileLayout.matches) setMoveSort(false);
+});
+window.addEventListener('sgm:langchange', () => setMoveSort($('#movesBox').classList.contains('sort-active')));

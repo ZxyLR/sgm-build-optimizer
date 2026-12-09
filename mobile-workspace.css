@@ -57,7 +57,11 @@
   }
   #movesPanel .seg button.on{color:var(--n-tint)}
   #loadoutBar{margin:4px 0 6px;padding-top:5px;border-top:0.5px solid var(--n-hairline)}
-  #loadoutBar .loadout-groups{gap:4px;margin:0 0 5px}
+  #loadoutBar .loadout-groups{
+    display:flex;flex-wrap:nowrap;align-items:stretch;gap:4px;margin:0 0 2px;
+    overflow-x:auto;overscroll-behavior-inline:contain;scroll-padding-inline:4px;
+  }
+  #loadoutBar .loadout-groups > button{flex:0 0 auto;max-width:65%;white-space:normal;overflow-wrap:anywhere}
   #loadoutBar .loadout-groups button{min-height:28px;padding:3px 9px;font-size:11.5px}
   #loadoutBar .loadout-summary{justify-content:flex-start;gap:4px 8px;margin:0;font-size:11.5px}
   #movesPanel .points-heading{
@@ -67,59 +71,93 @@
   .points-heading .action{min-height:32px;border-radius:8px;font-size:12px;padding:2px 9px}
   .points-heading .action:not(:disabled){color:var(--n-tint);font-weight:650}
 
-  #movesPanel #movesBox{grid-template-columns:minmax(0,1fr);gap:4px;margin-top:0}
+  /* Keep each move on one line: identity at left, one stable touch target per action. */
+  #movesPanel #movesBox{grid-template-columns:minmax(0,1fr);gap:2px;margin-top:0}
   #movesBox .mv{
-    grid-template:auto auto / 22px 40px minmax(44px,auto) minmax(0,1fr) 42px;
-    gap:4px 4px;min-height:0;padding:5px 7px;border-radius:10px;
+    grid-template:"art identity points" minmax(44px,auto) / 44px minmax(0,1fr) max-content;
+    column-gap:5px;row-gap:0;padding:4px 5px;min-height:52px;border-radius:9px;
     background:color-mix(in srgb,var(--n-well) 52%,transparent);
   }
-  #movesBox .mv.guest{margin-top:1px;background:linear-gradient(90deg,var(--guest-top),var(--guest-bottom))}
-  #movesBox .mv.guest:has(#guestOn:not(:checked)) > :is(.mv-frame-btn,.mv-skill,.pts){opacity:.55}
-  #movesBox .mv .mv-drag-handle{grid-area:1 / 1;width:22px;height:32px;margin:0;align-self:center;justify-self:center}
-  #movesBox .mv .mv-drag-spacer{grid-area:1 / 1;width:22px;height:32px}
-  #movesBox .mv > .mv-frame-btn{grid-area:1 / 2;width:40px;height:40px}
+  #movesBox:is(.retake-mode,.custom-mode) .mv{
+    grid-template:"art identity points detail" minmax(44px,auto) / 44px minmax(0,1fr) max-content minmax(44px,max-content);
+  }
+  #movesBox .mv.guest{margin-top:2px;background:linear-gradient(90deg,var(--guest-top),var(--guest-bottom))}
+  #movesBox .mv.guest:has(#guestOn:not(:checked)) > :is(.mv-frame-btn,.mv-skill,.mv-quick-points){opacity:.55}
+  #movesBox .mv > .mv-frame-btn{grid-area:art;width:44px;height:44px}
   #movesBox .mv > .mv-head{display:contents}
-  #movesBox .mv .nm{grid-area:1 / 3;gap:4px;min-width:0;max-width:9ch;font-size:12px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
-  #movesBox .mv .mv-type-pill{display:none}
-  #movesBox .mv .mv-pts-sum{display:none}
-  #guestOn{margin:0}
+  #movesBox .mv .mv-type-pill,#movesBox .mv .mv-pts-sum,
+  #movesBox .mv .mv-drag-handle,#movesBox .mv .mv-drag-spacer{display:none}
+  #movesBox .mv > .pts{display:none} /* Only the inline inputs; the full editor reparents them. */
+  #movesBox .mv .nm{
+    grid-area:identity;align-self:start;justify-self:start;z-index:1;
+    max-width:100%;min-width:0;margin:2px 0 0;padding:0 4px;
+    color:var(--n-ink-2);font-size:10.5px;line-height:1.15;font-weight:600;white-space:normal;overflow-wrap:anywhere;
+  }
+  #movesBox .mv:not(.guest) .nm{pointer-events:none}
   #movesBox .mv > .mv-skill{
-    grid-area:1 / 4;display:block;min-width:0;
+    grid-area:identity;align-self:stretch;display:flex;align-items:center;
+    position:relative;min-width:0;padding:14px 14px 0 4px;
+  }
+  #movesBox .mv .mv-skill::after{
+    content:"";position:absolute;inset-inline-end:3px;top:50%;width:5px;height:5px;
+    border:solid var(--n-ink-2);border-width:0 1.5px 1.5px 0;
+    transform:rotate(45deg);pointer-events:none;
   }
   #movesBox .mv > .mv-skill .mv-pick{
-    min-height:32px;padding:3px 24px 3px 8px;font-size:12.5px !important;border-radius:8px;
-    background-color:var(--n-seg-active);
+    position:absolute;inset:0;width:100%;height:100%;min-height:44px;margin:0;padding:13px 13px 0 4px;
+    border:0;border-radius:5px;background:none;box-shadow:none;appearance:none;
+    color:var(--n-ink);font-size:14px !important;font-weight:630;line-height:1.16;text-overflow:ellipsis;
   }
-  #movesBox .mv > .pts{
-    grid-area:2 / 1 / 3 / 5;margin-top:0;gap:4px;grid-template-columns:repeat(3,minmax(0,1fr));
+  /* Optional display mirror wraps long translations; the native select remains the actual control. */
+  #movesBox .mv-skill[data-qp-name]:not([data-qp-name=""])::before{
+    content:attr(data-qp-name);display:block;min-width:0;font-size:14px;line-height:1.17;font-weight:630;
+    color:var(--n-ink);overflow-wrap:anywhere;pointer-events:none;
   }
-  #movesBox:not(.retake-mode):not(.custom-mode) .mv > .pts{
-    grid-area:2 / 1 / 3 / 6;
+  #movesBox .mv > .mv-skill[data-qp-name]:not([data-qp-name=""]) .mv-pick{opacity:0}
+  #movesBox .mv-skill:focus-within{outline:2px solid var(--n-tint);outline-offset:0;border-radius:5px}
+  #movesBox .mv-quick-points{
+    grid-area:points;display:inline-flex;align-items:center;justify-content:center;
+    min-width:63px;min-height:44px;max-width:100%;padding:2px 7px;border:1px solid var(--n-hairline);
+    border-radius:9px;background:var(--n-seg-active);color:var(--n-ink);font:inherit;font-size:13px;
+    font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer;
   }
-  #movesBox:is(.retake-mode,.custom-mode) .mv{
-    grid-template-columns:22px 40px minmax(44px,auto) minmax(0,1fr) 42px;
-  }
-  #movesBox:is(.retake-mode,.custom-mode) .mv > .pts{
-    grid-area:2 / 1 / 3 / 5;
-  }
-  #movesBox .mv > .pts .slot-input{display:block}
-  #movesBox .mv > .pts .slot-input :is(.cur,.hard){display:none}
-  #movesBox .mv > .pts .pt{
-    min-height:34px;padding:2px 3px;border-radius:7px;border:1px solid var(--n-rim);
-    background:var(--n-seg-active);appearance:none;
-    font-size:16px;font-variant-numeric:tabular-nums;
-  }
-  #movesBox .mv > .pts .pt::-webkit-inner-spin-button{appearance:none;margin:0}
-  #movesBox .mv > .pts .pt:focus{border-color:var(--n-tint);background:var(--field-focus)}
+  #movesBox .mv-quick-points:active{background:var(--n-well)}
+  #movesBox .mv-quick-points:is([aria-invalid=true],[data-invalid=true]){border-color:var(--n-error);color:var(--n-error)}
+  #movesBox .mv-quick-points:disabled{cursor:default}
   #movesBox .move-edit{
-    grid-area:2 / 5;min-height:34px;min-width:42px;padding:2px 6px;border-radius:7px;
-    border:1px solid var(--n-rim);background:var(--n-glass);font-size:11px;
+    grid-area:detail;min-height:44px;min-width:44px;max-width:10ch;padding:3px 5px;border-radius:8px;
+    border:1px solid var(--n-hairline);background:transparent;color:var(--n-ink-2);
+    font-size:11.5px;line-height:1.15;white-space:normal;overflow-wrap:anywhere;
   }
   #movesBox:not(.retake-mode):not(.custom-mode) .move-edit{display:none}
   #movesBox:is(.retake-mode,.custom-mode) .has-entered-stats > .move-edit{
     background:var(--caution-bg);color:var(--n-tint);font-weight:700;
   }
   #movesBox:is(.retake-mode,.custom-mode) .move-edit[data-invalid="true"]{border-color:var(--n-error);color:var(--n-error);font-weight:700}
+  /* Guest's toggle owns the icon-sized hit area; the adjacent select stays independently operable. */
+  #movesBox .guest .nm{cursor:pointer}
+  #movesBox .guest .nm::before{
+    content:"";position:absolute;inset-inline-start:5px;top:50%;transform:translateY(-50%);width:44px;height:44px;
+  }
+  #movesBox .guest #guestOn{
+    position:absolute;inset-inline-start:5px;top:calc(50% + 5px);width:17px;height:17px;margin:0;
+    accent-color:var(--n-tint);box-shadow:0 0 0 2px var(--n-canvas);border-radius:3px;
+  }
+  #movesBox .guest .nm:focus-within::before{outline:2px solid var(--n-tint);border-radius:6px}
+  /* Reorder is opt-in. Replace the regular move art with its handle only while sorting. */
+  #movesBox.sort-active .mv:not(.guest) > .mv-frame-btn{visibility:hidden}
+  #movesBox.sort-active .mv:not(.guest) .mv-drag-handle{
+    display:inline-flex;grid-area:art;width:44px;height:44px;margin:0;justify-self:center;
+    border:1px solid var(--n-hairline);background:var(--n-seg-active);color:var(--n-ink-2);
+  }
+  #movesPanel .points-heading{gap:4px;margin:1px 0 2px}
+  #movesPanel .points-heading h2{flex:1;min-width:0;overflow-wrap:anywhere}
+  #movesPanel #moveSortToggle{
+    display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;min-width:44px;
+    padding:3px 7px;border:0;background:none;color:var(--n-ink-2);font-size:12px;line-height:1.2;
+  }
+  #movesPanel #moveSortToggle .ui-glyph{width:15px;height:15px;flex:none}
+  #movesPanel #moveSortToggle[aria-pressed=true]{background:var(--n-well);color:var(--n-tint)}
 
   #workflowActions{
     grid-area:2 / 1;display:grid;grid-template-columns:minmax(52px,auto) minmax(0,1fr) minmax(52px,auto);
@@ -220,6 +258,88 @@
   #movesBox .move-editor .sheet-content > .pts .cur{min-height:44px}
   #movesBox .move-editor .sheet-content > .pts .hard{height:44px}
   #movesBox .move-editor .sheet-foot{justify-content:space-between}
+
+  /* Quick editor: keep its header, numbers, and actions in one reading order.
+     Contract: only qp-main OR qp-copy-host is shown, never both. */
+  #quickPointsSheet{width:min(100%,460px);border-color:var(--n-hairline)}
+  #quickPointsSheet [hidden]{display:none!important}
+  #quickPointsSheet .qp-main,#quickPointsSheet .qp-copy-host{min-height:0;display:flex;flex-direction:column}
+  #quickPointsSheet .qp-head{padding:10px 14px}
+  #quickPointsSheet .qp-head h2{min-width:0;font-size:16px;overflow-wrap:anywhere}
+  #quickPointsSheet .qp-progress,#quickPointsSheet #qpSum{
+    flex:none;border-radius:999px;padding:4px 9px;background:var(--n-well);color:var(--n-ink-2);
+    font-size:12px;line-height:1.2;font-weight:650;font-variant-numeric:tabular-nums;
+  }
+  #quickPointsSheet .qp-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:11px 14px 5px}
+  #quickPointsSheet .qp-row-name{margin:0;color:var(--n-ink);font-size:16px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+  #quickPointsSheet .qp-skill{margin:2px 0 4px;color:var(--n-ink-2);font-size:13px;line-height:1.3;overflow-wrap:anywhere}
+  #quickPointsSheet .qp-fields{display:grid;gap:1px;margin:8px 0 4px}
+  #quickPointsSheet .qp-field{
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,48%);align-items:center;
+    gap:5px;min-height:48px;border-bottom:1px solid color-mix(in srgb,var(--n-hairline) 72%,transparent);
+  }
+  #quickPointsSheet .qp-field:last-child{border-bottom:0}
+  #quickPointsSheet .qp-field > label{margin:0;color:var(--n-ink-2);font-size:13px;font-weight:650;overflow-wrap:anywhere}
+  #quickPointsSheet .qp-stepper{
+    display:grid;grid-template-columns:44px minmax(44px,1fr) 44px;align-items:center;
+    border:1px solid var(--n-hairline);border-radius:9px;background:var(--n-seg-active);
+  }
+  #quickPointsSheet :is(.qp-minus,.qp-plus){
+    min-width:44px;min-height:44px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--n-tint);
+    font:inherit;font-size:19px;font-weight:600;line-height:1;cursor:pointer;
+  }
+  #quickPointsSheet .qp-stepper .qp-input{
+    width:100%;min-width:0;min-height:44px;margin:0;padding:1px 2px;border:0;
+    border-inline:1px solid var(--n-hairline);border-radius:0;background:transparent;color:var(--n-ink);
+    text-align:center;font:inherit;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;appearance:textfield;
+  }
+  #quickPointsSheet .qp-input::-webkit-inner-spin-button,#quickPointsSheet .qp-input::-webkit-outer-spin-button{appearance:none;margin:0}
+  #quickPointsSheet .qp-stepper:has(.qp-input[aria-invalid=true]){outline:1px solid var(--n-error)}
+  #quickPointsSheet .qp-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--n-ink-2);font-size:12px}
+  #quickPointsSheet .qp-error{margin:5px 0 0;color:var(--n-error);font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+  #quickPointsSheet :is(.qp-skill,.qp-error):empty{display:none}
+  #quickPointsSheet :is(#qpCopy,.qp-nav button,.qp-actions button,.qp-copy-actions button){
+    min-width:44px;min-height:44px;padding:5px 10px;border:1px solid var(--n-hairline);border-radius:9px;
+    background:var(--n-seg-active);color:var(--n-ink);font:inherit;font-weight:600;font-size:13px;
+    line-height:1.25;white-space:normal;overflow-wrap:anywhere;cursor:pointer;
+  }
+  #quickPointsSheet #qpCopy{width:100%;margin-top:8px;color:var(--n-tint)}
+  #quickPointsSheet .qp-nav,#quickPointsSheet .qp-actions,#quickPointsSheet .qp-copy-actions{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:stretch;
+  }
+  #quickPointsSheet .qp-nav{padding:3px 14px 5px}
+  #quickPointsSheet .qp-nav button{background:none;color:var(--n-ink-2);border-color:transparent}
+  #quickPointsSheet .qp-actions,#quickPointsSheet .qp-copy-actions{padding:7px 14px 8px;border-top:1px solid var(--n-hairline)}
+  #quickPointsSheet :is(#qpDone,#qpCopyApply){background:var(--n-glow);color:#111113;border-color:transparent}
+  #quickPointsSheet button:disabled{opacity:.48;cursor:default}
+  #quickPointsSheet :is(button,input):focus-visible,#movesPanel :is(.mv-quick-points,#moveSortToggle):focus-visible{outline:2px solid var(--n-tint);outline-offset:1px}
+
+  #quickPointsSheet .qp-copy-host > .qp-copy{min-height:0;display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain}
+  #quickPointsSheet .qp-copy-source,#quickPointsSheet .qp-copy-targets{min-width:0;margin:0;padding:10px 14px}
+  #quickPointsSheet .qp-copy-source{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;background:var(--n-well)}
+  #quickPointsSheet .qp-copy-targets{border:0}
+  #quickPointsSheet .qp-copy-title{max-width:100%;padding:8px 0 0;color:var(--n-ink);font-size:15px;font-weight:700;overflow-wrap:anywhere}
+  #quickPointsSheet .qp-copy-row{
+    display:grid;grid-template-columns:22px minmax(0,1fr);gap:0 8px;align-items:center;
+    min-height:48px;padding:5px 6px;border-radius:8px;color:var(--n-ink);font-size:13px;cursor:pointer;
+  }
+  #quickPointsSheet .qp-copy-row:has(input:checked){background:color-mix(in srgb,var(--n-tint) 8%,var(--n-canvas))}
+  #quickPointsSheet .qp-copy-row[data-blocked=true]{color:var(--n-ink-2);cursor:default}
+  #quickPointsSheet .qp-copy-row input{width:18px;height:18px;margin:0;accent-color:var(--n-tint)}
+  #quickPointsSheet .qp-copy-detail{min-width:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:3px 6px}
+  #quickPointsSheet .qp-copy-name{min-width:0;font-size:13px;font-weight:650;line-height:1.25;overflow-wrap:anywhere}
+  #quickPointsSheet .qp-copy-preview{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:4px;max-width:100%;font-size:12px}
+  #quickPointsSheet :is(.qp-copy-old,.qp-copy-new){font-variant-numeric:tabular-nums;white-space:nowrap}
+  #quickPointsSheet .qp-copy-old,#quickPointsSheet .qp-copy-arrow{color:var(--n-ink-2)}
+  #quickPointsSheet .qp-copy-new{font-weight:700;color:var(--n-tint)}
+  #quickPointsSheet .qp-copy-note{grid-column:2;width:100%;color:var(--n-ink-2);font-size:11px;line-height:1.25;overflow-wrap:anywhere}
+  #quickPointsSheet .qp-copy-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  /* At extreme viewport heights (rotated phone / software keyboard), no frozen
+     header or action strip is allowed to consume all the available scroll area. */
+  @media(max-height:450px){
+    #quickPointsSheet .qp-main{display:block;overflow:auto;overscroll-behavior:contain}
+    #quickPointsSheet .qp-body{overflow:visible}
+  }
 
   #resultsSheet:has(#resultSummary.hidden) #resultsSheetActions{display:none}
   #resultsSheet #out{display:flex!important;flex-direction:column;gap:10px;margin:0}
@@ -337,6 +457,7 @@
     #movesPanel #modeSeg{margin:0;align-self:center}
     #movesPanel :is(#loadoutBar,.points-heading,#movesBox){grid-column:1 / -1}
     #movesPanel #movesBox{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:6px}
+    #movesPanel #movesBox.sort-active{grid-template-columns:minmax(0,1fr)}
   }
 }
 
@@ -351,13 +472,6 @@
   #workflowActions :is(#openSettings,#openPresets,.calcbtn,#cancelCalc){min-height:44px}
   #movesPanel .points-heading h2{color:var(--n-ink);font-weight:650;font-size:13px}
   #movesPanel #openResults{min-height:36px}
-  #movesBox .mv > .mv-frame-btn{width:44px;height:44px}
-  #movesBox .mv{grid-template-columns:22px 44px minmax(40px,max-content) minmax(0,1fr) 44px;row-gap:4px}
-  #movesBox:is(.retake-mode,.custom-mode) .mv{grid-template-columns:22px 44px minmax(40px,max-content) minmax(0,1fr) 44px}
-  /* Editing is a second-row action; the first row can always use the right rail. */
-  #movesBox .mv > .mv-skill{grid-column:4 / -1}
-  #movesBox .mv > .mv-skill .mv-pick{min-height:40px;font-size:16px !important;line-height:1.25}
-  #movesBox .mv > .pts .pt,#movesBox .move-edit{min-height:40px}
   .home-page .mobile-tabs button,.home-page .sheet-head .action{min-height:40px}
   .home-page .site-nav a{line-height:1.2}
   .home-page .site-nav a > svg{width:19px;height:19px;flex-shrink:0}

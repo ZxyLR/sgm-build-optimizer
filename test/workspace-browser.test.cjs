@@ -194,16 +194,24 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.deepEqual(after, [before[1], before[2], before[0], before[3], before[4], before[5]]);
   });
 
-  await t.test('mobile grip sits in the row header without squeezing the move picker', async t => {
+  await t.test('mobile grips appear only in reorder mode without squeezing the move picker', async t => {
     const page = await workspace(t, 390);
-    await page.locator('#movesBox').scrollIntoViewIfNeeded();
+    const toggle = page.locator('#moveSortToggle');
+    const grip = page.locator('#move-m1 .mv-drag-handle');
+    assert.equal(await grip.isVisible(), false, 'normal editing should not start a drag');
+    await toggle.click();
+    assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
+    await grip.waitFor();
     const row = await page.locator('#move-m1').boundingBox();
-    const handle = await page.locator('#move-m1 .mv-drag-handle').boundingBox();
+    const handle = await grip.boundingBox();
     const picker = await page.locator('#move-m1 .mv-pick').boundingBox();
     assert.ok(row && handle && picker);
     assert.ok(handle.x >= row.x && handle.x + handle.width <= row.x + row.width);
     assert.ok(handle.y >= row.y && handle.y + handle.height <= row.y + row.height);
     assert.ok(picker.width >= 120, `move picker is only ${picker.width}px wide`);
+    await toggle.click();
+    assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
+    assert.equal(await grip.isVisible(), false);
   });
 
   await t.test('a running solver cannot overwrite a custom preview', async t => {
