@@ -3,6 +3,18 @@
  * then reviewed for the game-specific vocabulary used by the official
  * Spanish localization. */
 window.SGM_ES_UI = {
+  "相较满技能树：攻击加成少 16 个百分点，暴击率与暴伤各少 15 个百分点。": "Frente al árbol completo: 16 puntos porcentuales menos de bonificación de ataque y 15 menos tanto de probabilidad como de daño crítico.",
+  "0 表示不设最低要求。": "0 = sin mínimo.",
+  "对手属性": "Estadísticas del rival",
+  "己方局内效果": "Tus efectos en combate",
+  "已启用精准：必定暴击。": "Precisión: críticos garantizados.",
+  "已启用死亡之眼：忽略对手防御。": "Ojo letal: ignora la defensa del rival.",
+  "未录入的槽位只作估算。": "Las ranuras vacías solo sirven para estimar.",
+  "无法同时满足满暴与当前配装条件。": "Ninguna build cumple estas condiciones y alcanza el 100 % de probabilidad de crítico.",
+  "当前条件无法在不溢出的范围内配装。": "Ninguna build cumple estas condiciones sin superar los límites.",
+  "未达满暴": "Prob. de crítico inferior al 100 %",
+  "元素分类": "Filtrar por elemento",
+  "全部": "Todos",
   "选择词条": "Elegir estadística",
   "进攻词条": "Ataque",
   "防守词条": "Defensa",

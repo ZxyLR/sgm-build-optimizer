@@ -64,3 +64,71 @@
     :is(#mobileSkillSheet,#quickPointsSheet) .ms-options{grid-template-columns:minmax(0,1fr)}
   }
 }
+/* Guest affinities are a local view filter, not a change of equipped skill.
+   Use wrapping instead of a sideways scroller so All remains reachable in long locales. */
+.ms-picker .ms-elements{
+  flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:6px 10px 0;
+}
+.ms-elements .ms-element{
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:0;overflow-wrap:anywhere;
+  min-height:44px;padding:3px 6px;border:1px solid var(--n-hairline);
+  border-radius:9px;background:var(--n-well);color:var(--n-ink-2);font:inherit;font-size:12px;
+  font-weight:600;line-height:1.15;cursor:pointer;touch-action:manipulation;
+}
+.ms-elements .ms-element[aria-pressed=true]{
+  border-color:var(--n-tint);background:color-mix(in srgb,var(--n-tint) 12%,var(--n-seg-active));color:var(--n-ink);
+}
+.ms-element[data-ms-element]:not([data-ms-element=all])::before{
+  content:"";width:7px;height:7px;flex:none;border-radius:50%;
+  background:var(--ms-affinity);outline:1px solid color-mix(in srgb,currentColor 22%,transparent);
+}
+.ms-element[data-ms-element=fire]{--ms-affinity:#ec5847}
+.ms-element[data-ms-element=water]{--ms-affinity:#3b8ed4}
+.ms-element[data-ms-element=wind]{--ms-affinity:#56a454}
+.ms-element[data-ms-element=light]{--ms-affinity:#e7bd5e}
+.ms-element[data-ms-element=dark]{--ms-affinity:#9469b9}
+.ms-element[data-ms-element=neutral]{--ms-affinity:#91969c}
+/* On desktop ordinary moves keep their native selector. Guest moves use this
+   same searchable, filtered list rather than duplicating its eligibility logic. */
+.home-page:not(.mobile-screen) #move-g.has-guest-picker .mv-pick{display:none}
+.home-page:not(.mobile-screen) #move-g.has-guest-picker .mv-skill-trigger{
+  width:100%;min-width:0;min-height:36px;display:flex;align-items:center;justify-content:space-between;gap:5px;
+  padding:5px 9px;border:1px solid var(--n-hairline);border-radius:9px;color:var(--n-ink);
+  background:var(--n-seg-active);text-align:start;font:inherit;font-size:13px;cursor:pointer;
+}
+.home-page:not(.mobile-screen) #move-g.has-guest-picker .mv-skill-trigger::after{
+  content:"";flex:none;width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;
+  transform:rotate(45deg);margin-inline-end:3px;
+}
+.home-page:not(.mobile-screen) #mobileSkillSheet.ms-guest-sheet{
+  width:min(580px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:0;
+  border:1px solid var(--n-hairline);border-radius:16px;color:var(--n-ink);background:var(--n-canvas);
+}
+.home-page:not(.mobile-screen) #mobileSkillSheet.ms-guest-sheet::backdrop{background:rgba(12,12,14,.46)}
+.home-page:not(.mobile-screen) .ms-guest-sheet .ms-picker{
+  display:flex;flex-direction:column;max-height:calc(100dvh - 36px);min-width:0;
+}
+.home-page:not(.mobile-screen) .ms-guest-sheet [hidden]{display:none !important}
+.home-page:not(.mobile-screen) .ms-guest-sheet :is(.ms-head,.ms-toolbar){display:flex;align-items:center;gap:7px;flex:none;padding:8px 11px 0}
+.home-page:not(.mobile-screen) .ms-guest-sheet .ms-head{border-bottom:1px solid var(--n-hairline);padding-block:9px}
+.home-page:not(.mobile-screen) .ms-guest-sheet .ms-heading{flex:1;min-width:0}
+.home-page:not(.mobile-screen) .ms-guest-sheet .ms-title{font-size:17px;margin:0}
+.home-page:not(.mobile-screen) .ms-guest-sheet .ms-current{margin:3px 0 0;font-size:12px;color:var(--n-ink-2);overflow-wrap:anywhere}
+.home-page:not(.mobile-screen) .ms-guest-sheet .ms-current-name{margin-inline-start:6px;color:var(--n-tint)}
+.home-page:not(.mobile-screen) .ms-guest-sheet .ms-search{flex:1;min-width:0;font-size:14px}
+.home-page:not(.mobile-screen) .ms-guest-sheet .ms-scroll{overflow-y:auto;min-height:0;padding:4px 11px 12px;overscroll-behavior:contain}
+.home-page:not(.mobile-screen) .ms-guest-sheet .ms-group-title{display:flex;gap:6px;align-items:center;font-size:13px;margin:7px 0 5px}
+.home-page:not(.mobile-screen) .ms-guest-sheet .ms-count{font-size:11px;color:var(--n-ink-3)}
+.home-page:not(.mobile-screen) .ms-guest-sheet .ms-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.home-page:not(.mobile-screen) .ms-guest-sheet .ms-option{
+  display:flex;align-items:center;gap:7px;min-height:42px;min-width:0;padding:4px 7px;border:1px solid var(--n-hairline);
+  border-radius:8px;background:var(--n-seg-active);color:var(--n-ink);font:inherit;font-size:13px;text-align:start;cursor:pointer;
+}
+.home-page:not(.mobile-screen) .ms-guest-sheet .ms-art{flex:none;width:30px;height:30px}
+.home-page:not(.mobile-screen) .ms-guest-sheet .ms-label{overflow-wrap:anywhere}
+.home-page:not(.mobile-screen) .ms-guest-sheet .ms-check{margin-inline-start:auto;color:var(--n-tint)}
+.home-page:not(.mobile-screen) .ms-guest-sheet .ms-option[aria-pressed=true]{border-color:var(--n-tint)}
+
+@media(min-width:540px){
+  .ms-picker .ms-elements{grid-template-columns:repeat(7,minmax(0,1fr))}
+}

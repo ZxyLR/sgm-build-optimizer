@@ -29,7 +29,7 @@ test('card panel reports totals and the standard elemental, tag and block values
   const result = engine.solve(rows, { pts: [8, 8, 3] }, options);
   const card = panelStats(result, options);
   const byName = Object.fromEntries(card.rows.flat().map(row => [row.label, row]));
-  assert.deepEqual(byName['暴击率'], { label: '暴击率', value: 98 });
+  assert.deepEqual(byName['暴击率'], { label: '暴击率', value: 100 });
   assert.deepEqual(byName['暴击伤害'], { label: '暴击伤害', value: 110 });
   assert.deepEqual(byName['防御'], { label: '防御', value: 15 });
   assert.equal(byName['特别招式冷却时间'].value, -15);

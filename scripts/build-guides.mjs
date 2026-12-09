@@ -160,6 +160,12 @@ async function buildMoves() {
         type,
         icon: /^[a-z0-9_.-]+\.png$/i.test(item.icon) ? item.icon : '',
       };
+      // Preserve the explicit numeric affinity from client data, not the guest's shared artwork
+      // or display name. Dataset provenance: Krazete/sgm@e93dc10bf8d03b2eaa95c237aff771c4134cee4c:data/gss.json.
+      if (guest) {
+        if (!Number.isInteger(item.element) || item.element < 0 || item.element > 5) throw Error(`Unknown guest element: ${key}`);
+        entry.element = item.element;
+      }
       // Use a stable representative for gold entries that share the same localized title.
       if (!moves.has(id)) moves.set(id, entry);
     }

@@ -833,6 +833,7 @@ function createSolverEngine() {
     const valueOf = defense ? (a, p, d) => defenseFactor(a, p, d, guard)
       : (a, p, d, c, e) => damageFactor(a, p, d, c, e, ctx);
     const retake = opt.mode === 'retake';
+    const fullCritFixed = !defense && !retake && critTarget === 100;
     const metric = retake ? (opt.costMetric === 'slots' ? 'slots' : 'steps') : null;
     // Include utility and inactive stats so existing lines and zero-cost plans
     // remain representable even when those stats have no value in the model.
@@ -862,7 +863,7 @@ function createSolverEngine() {
       pool.push(stat);
     }
     // 严格不溢出模式下允许使用功能词条占位，避免因池中词条数不足而被迫叠加已满上限的属性
-    if (noOverflow && !retake) {
+    if ((noOverflow && !retake) || (fullCritFixed && boundedOverflow)) {
       for (const stat of [5, 6]) {
         if (!pool.includes(stat)) pool.push(stat);
       }
@@ -879,7 +880,10 @@ function createSolverEngine() {
         : Math.max(0, rawDefTarget - guard.baseDef);
     const resNeed = noOverflow ? noOverflowFloor(rawResTarget, 0) : rawResTarget;
     const accNeed = noOverflow ? noOverflowFloor(rawAccTarget, 0) : rawAccTarget;
-    const crReq = preferFull || fullTargets || opt.crStrict
+    // Full CR is a numerical goal, not a separate strict-mode checkbox.
+    // For fixed builds try exact/non-underflowing CR first under either switch.
+    // With overflow disabled we can still return a labelled below-target preview.
+    const crReq = fullCritFixed || preferFull || fullTargets || opt.crStrict
       ? Math.max(0, Math.ceil(critTarget - ctx.baseCR))
       : boundedOverflow
         ? 0
@@ -1978,12 +1982,22 @@ function createSolverEngine() {
     if (hasRequirements) {
       feasible = search(requirements, seed(requirements, upperLimits), maxRetakeCost, upperLimits);
     }
-    const uncSeed = seed(noRequirements, upperLimits);
-    const uncInc = feasible && (!meets(uncSeed, noRequirements, upperLimits) || feasible.value > uncSeed.value + EPSILON)
+    // A failed hard-full search needs no unrestricted damage optimum. Only
+    // the documented +3 upper preference can be relaxed, never the CR floor.
+    let relaxedFull = false;
+    if (fullCritFixed && !noOverflow && !feasible) {
+      if (boundedOverflow) feasible = search(requirements, seed(requirements, noLimits), maxRetakeCost, noLimits);
+      if (!feasible) return {fixedStatus:'full-crit-infeasible', feasible:false, plan:null, states, overflowFallback:false};
+      relaxedFull = true;
+    }
+    const comparisonLimits = relaxedFull ? noLimits : upperLimits;
+    const uncSeed = seed(noRequirements, comparisonLimits);
+    const uncInc = feasible && (!meets(uncSeed, noRequirements, comparisonLimits) || feasible.value > uncSeed.value + EPSILON)
       ? feasible : uncSeed;
-    let unconstrained = search(noRequirements, uncInc, maxRetakeCost, upperLimits);
-    let overflowFallback = false;
-    if ((!unconstrained || (hasRequirements && !feasible && boundedOverflow)) && hasUpperCap) {
+    let unconstrained = search(noRequirements, uncInc, maxRetakeCost, comparisonLimits);
+    let overflowFallback = relaxedFull;
+    if ((!unconstrained || (hasRequirements && !feasible && boundedOverflow)) && hasUpperCap &&
+        !fullCritFixed) {
       const fbFeasible = hasRequirements ? search(requirements, seed(requirements, noLimits), maxRetakeCost, noLimits) : null;
       if (!unconstrained || fbFeasible) {
         overflowFallback = true;
@@ -2002,7 +2016,7 @@ function createSolverEngine() {
       feasible = unconstrained;
     }
     // 允许溢出时若点数不足以同时拉满全部目标，逐级回退避免两项同时丢失
-    if (!feasible && !overflowFallback && preferFull) {
+    if (!feasible && !overflowFallback && preferFull && !fullCritFixed) {
       const fallbackList = (defense
         ? [
             [defNeed, 0, 0, resNeed, accNeed],
@@ -2020,6 +2034,30 @@ function createSolverEngine() {
         const found = meets(unconstrained, fallbackNeed, activeLimits)
           ? unconstrained : search(fallbackNeed, seed(fallbackNeed, activeLimits), maxRetakeCost, activeLimits);
         if (found) { feasible = found; break; }
+      }
+    }
+    if (fullCritFixed && noOverflow && !feasible) {
+      if (!unconstrained) {
+        return {fixedStatus:'no-capped-plan', feasible:false, plan:null, states, overflowFallback:false};
+      }
+      {
+        // Maximize attainable raw CR *without* breaking any upper cap, then
+        // use damage as the tie-break. Keep the other floors if possible. A
+        // failed probe is exhaustive; worker/resource failure instead throws.
+        let floor = requirements.slice(); floor[3] = 0;
+        let best = meets(unconstrained, floor, upperLimits) ? unconstrained :
+          search(floor, seed(floor, upperLimits), maxRetakeCost, upperLimits);
+        if (!best) { floor = noRequirements.slice(); best = unconstrained; }
+        let lo = best.totals[3], hi = Math.min(maxCR, 100 - baseCR);
+        while (lo < hi) {
+          const trial = Math.ceil((lo + hi) / 2); floor[3] = trial;
+          const found = search(floor, seed(floor, upperLimits), maxRetakeCost, upperLimits);
+          if (!found) hi = trial - 1;
+          else { best = found; lo = found.totals[3]; }
+        }
+        return {...buildPlan(best,upperLimits), feasible:false, states, overflowFallback:false,
+          fixedStatus:baseCR + best.totals[3] < 100 ? 'below-full-crit' : 'other-targets-unmet',
+          unconstrained:null};
       }
     }
     const strictFallback = withUtility([0, 0, 0, noOverflow ? Math.min(maxCR, upperLimits[3]) : maxCR, 0]);

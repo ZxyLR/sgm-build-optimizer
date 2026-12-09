@@ -164,7 +164,6 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
 .source-label{flex:none;font-size:12px;font-weight:600;color:var(--n-ink-2);white-space:nowrap}
 .source-seg{flex:1;min-width:0;margin:0;padding:2px;border-radius:10px}
 .source-seg button{min-height:30px;padding:3px 8px;font-size:12px;border-radius:8px}
-.source-hint{margin:3px 0 0;font-size:11.5px}
 .segwrap{margin-bottom:14px}
 .segwrap .lbl{font-size:13px;color:var(--n-ink-2);margin-bottom:6px;font-weight:600;display:flex;justify-content:space-between}
 .segwrap .lbl span.v{color:var(--n-tint);font-weight:600}
@@ -176,7 +175,6 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
 .loadout-bar{margin:10px 0 8px;padding-top:10px;border-top:0.5px solid var(--n-hairline)}
 .loadout-bar .loadout-groups{margin:0 0 8px}
 .loadout-bar .loadout-summary{justify-content:flex-start;margin:0}
-.loadout-groups .grp-preset{border:1px solid var(--n-tint);background:transparent;color:var(--n-tint);font-weight:600}
 
 /* Move tiles stack when two columns would squeeze the point fields. */
 .moves{
@@ -391,12 +389,20 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
 .guide-heading{display:flex;justify-content:space-between;align-items:start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .guide-view .guide-title{color:var(--n-ink);font-size:20px;font-weight:700;margin:0}
 .guide-heading .sub{margin-top:4px}
-.attack-effects{display:flex;flex-wrap:wrap;gap:0 16px;margin:0 0 12px;padding:0;border:0}
-.attack-effects legend{margin-bottom:4px;color:var(--n-ink-2);font-size:13px;font-weight:600}
-.attack-effects .chk{margin:0}
+.settings-group-title{margin:0 0 6px;color:var(--n-ink);font-size:13px;font-weight:650;line-height:1.4}
+.settings-group-title .wide-label{color:var(--n-ink-2);font-weight:400}
+.setting-detail{color:var(--n-ink-2);font-size:12px;font-weight:400;line-height:1.4}
+#fighterStats .setting-detail{display:block;margin-top:2px}
+#retakeOptions .retake-note{margin:4px 0}
+.attack-effects,.opponent-settings{margin:0 0 12px;padding-top:10px;border-top:1px solid var(--line)}
+.settings-effect-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px}
+.attack-effects .chk{margin:0;min-width:0;overflow-wrap:anywhere}
+.effect-values{margin-top:6px}
+.override-note{display:none;margin:5px 0 10px;color:var(--n-ink-2);font-size:12px;line-height:1.4}
+#critTargetControls[hidden]+#critEffectNotice,#pierceTargetControls[hidden]+#pierceEffectNotice,
+#attackFields:has(#pierceTargetControls[hidden]) #enemyEffectNotice{display:block}
+#attackFields:has(#pierceTargetControls[hidden]) .opponent-field{display:none}
 .extra-requirements{margin:0 0 12px;padding:10px 0 0;border:0;border-top:1px solid var(--line)}
-.extra-requirements legend{color:var(--n-ink-2);font-size:13px;font-weight:600;padding:0}
-.extra-requirements legend .wide-label{font-weight:400;color:var(--ink3)}
 .extra-requirements .note{margin:3px 0 7px;color:var(--ink3);font-size:11.5px;line-height:1.45}
 .extra-requirements .row3,.extra-requirements .row4{gap:8px}
 .extra-requirements input{width:100%}
@@ -743,7 +749,7 @@ dialog[open]::backdrop{animation:n-fade 200ms ease-out both}
 .home-page :is(.row,.row3,.row4) > div > label.f{flex:1}
 .home-page :is(.seg,.loadout-groups,.mv-head) button{font-family:inherit}
 .home-page .var-hits button > *{min-width:0}
-.home-page #sourceHint,.home-page #pointsHint{line-height:1.55}
+.home-page #pointsHint{line-height:1.55}
 .home-page .extra-requirements{margin-top:14px}
 .home-page .extra-requirements .note{font-size:12px;line-height:1.5}
 .home-page .intro-list{gap:7px}
@@ -783,7 +789,6 @@ dialog[open]::backdrop{animation:n-fade 200ms ease-out both}
 /* Compact moves workspace, inline BB3 pill & long-press drag-to-reorder */
 .home-page .moves-head{margin-bottom:8px}
 .home-page .source-row{margin-top:6px;gap:8px}
-.home-page .source-hint{margin:4px 0 0;font-size:11.5px;line-height:1.4}
 .home-page #pointsHint{margin:5px 0 0;font-size:11.5px;line-height:1.4}
 .home-page .loadout-bar{margin:8px 0 6px;padding-top:8px}
 .home-page .loadout-bar .loadout-groups{margin:0;gap:5px}

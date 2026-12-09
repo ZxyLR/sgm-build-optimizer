@@ -58,6 +58,82 @@
       original, raw: original.slice(), stats, originalStats: stats.slice(), locks, originalLocks,
       statOptions, signature: rowSignature(row)};
   }
+  // The backdrop belongs to the visible layer, not to a button underneath it.
+  // Classify a physical press by its coordinates as well as its target: touch
+  // hit adjustment can retarget a near miss to a button just inside the sheet.
+  // Keep the shield for the compatibility click even if dismissal removes the
+  // entire dialog. A new physical press is independent and is never debounced.
+  let dropClickShield;
+  function guardDismiss(sheet, getLayer, onDismiss, signal) {
+    const win = sheet.ownerDocument.defaultView;
+    const capture = {capture:true, passive:false, ...(signal ? {signal} : {})};
+    let press;
+    const layerNow = () => sheet.open && getLayer();
+    const outside = (e, layer, physical = true) => {
+      if (!physical) return !layer.contains(e.target);
+      const r = layer.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX >= r.right || e.clientY < r.top || e.clientY >= r.bottom ||
+        (!layer.contains(e.target) && e.target !== sheet && !e.target.contains?.(layer));
+    };
+    const eat = e => { if (e.cancelable) e.preventDefault(); e.stopImmediatePropagation(); };
+    function shieldNextClick() {
+      dropClickShield?.();
+      const ctl = new win.AbortController();
+      const done = () => { win.clearTimeout(timer); ctl.abort(); if (dropClickShield === done) dropClickShield = null; };
+      // The timeout only releases orphan compatibility events on engines that
+      // never emit a click. A real next pointerdown clears the shield immediately.
+      const timer = win.setTimeout(done, 700);
+      dropClickShield = done;
+      const opts = {capture:true, passive:false, signal:ctl.signal};
+      win.addEventListener('click', e => {
+        // Real pointer clicks have a click count or pointerType. Let keyboard
+        // and assistive activations through if the browser emitted no click.
+        if (!e.detail && !e.pointerType) return;
+        eat(e);
+      }, opts);
+      // Depending on the WebView, mouseup/touchend may follow pointerup after
+      // the parent was restored. Don't let legacy handlers see that release.
+      for (const type of ['mouseup','touchend']) win.addEventListener(type, eat, opts);
+      win.addEventListener('pointerdown', done, opts);
+      win.addEventListener('keydown', done, opts);
+      win.addEventListener('blur', e => { if (e.target === win) done(); }, opts);
+    }
+    win.addEventListener('pointerdown', e => {
+      const layer = layerNow();
+      if (!layer || e.button !== 0 || !e.isPrimary) return;
+      dropClickShield?.();
+      press = {layer, id:e.pointerId, outside:outside(e,layer), x:e.clientX, y:e.clientY};
+      if (press.outside) eat(e); // do not focus or press a control underneath
+    }, capture);
+    for (const type of ['touchstart','touchmove','mousedown']) win.addEventListener(type, e => {
+      if (press?.outside) eat(e);
+    }, capture);
+    win.addEventListener('pointercancel', e => {
+      if (press?.id === e.pointerId) press = null;
+    }, capture);
+    win.addEventListener('pointerup', e => {
+      if (!press || press.id !== e.pointerId) return;
+      const p = press; press = null;
+      const layer = layerNow();
+      if (!layer || (!p.outside && !outside(e,layer))) return;
+      eat(e); shieldNextClick();
+      if (p.layer === layer && p.outside && outside(e,layer) &&
+          Math.hypot(e.clientX-p.x,e.clientY-p.y) <= 12) onDismiss();
+    }, capture);
+    // Click-only accessibility activation, and browsers without Pointer Events.
+    win.addEventListener('click', e => {
+      // A pending pointer click is owned by the just-dismissed layer, even if
+      // this (persistent) guard was installed before its one-click shield.
+      if (dropClickShield && (e.detail || e.pointerType)) {
+        eat(e); return;
+      }
+      const layer = layerNow();
+      if (layer && outside(e,layer,Boolean(e.detail || e.pointerType))) {
+        eat(e); onDismiss();
+      }
+    }, capture);
+  }
+
   let installed;
   function install(options = {}) {
     if (installed) return installed;
@@ -338,14 +414,6 @@
     });
     sheet.addEventListener('click', e => {
       if (!session) return;
-      if (e.target === sheet) {
-        const rect = sheet.getBoundingClientRect();
-        if (e.clientX < rect.left || e.clientX >= rect.right || e.clientY < rect.top || e.clientY >= rect.bottom) {
-          if (panelKind) returnMain();
-          else close();
-        }
-        return;
-      }
       const b = e.target.closest('button');
       if (!b || b.disabled || !main.contains(b)) return;
       if (b.dataset.step) {
@@ -367,7 +435,11 @@
       else if (b.id === 'qpDone') commit();
       else if (b.id === 'qpCopy') copy();
     });
-    sheet.addEventListener('cancel', e => { e.preventDefault(); if (panelKind) returnMain(); else close(); });
+    const visibleLayer = () => !session ? null : panelKind === 'copy' ? host.firstElementChild :
+      panelKind === 'skill' ? skillHost.firstElementChild : panelKind === 'affix' ? affixHost.firstElementChild : main;
+    const dismissLayer = () => { if (panelKind) returnMain(); else close(); };
+    guardDismiss(sheet, visibleLayer, dismissLayer);
+    sheet.addEventListener('cancel', e => { e.preventDefault(); e.stopPropagation(); dismissLayer(); });
     sheet.addEventListener('close', () => { if (!sheet.open) end(); });
     mq.addEventListener('change', () => { if (!mq.matches) close(); });
     g.addEventListener('sgm:langchange', close);
@@ -378,5 +450,5 @@
     installed = Object.freeze({close});
     return installed;
   }
-  g.SGM_MOBILE_POINTS = Object.freeze({install});
+  g.SGM_MOBILE_POINTS = Object.freeze({install, guardDismiss});
 })(window);

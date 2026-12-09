@@ -87,8 +87,11 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       };
     });
     await page.locator('#calcBtn').click();
-    await page.waitForFunction(() => document.querySelector('#status').textContent.includes('搜索数据量超出浏览器上限'));
-    assert.doesNotMatch(await page.locator('#status').textContent(), /Map maximum size exceeded/);
+    await page.waitForFunction(() => document.querySelector('#out').dataset.fixedStatus==='unknown' &&
+      document.querySelector('#resultNotice').textContent.includes('搜索数据量超出浏览器上限'));
+    assert.ok(await page.locator('#resultNotice').isVisible());
+    assert.doesNotMatch(await page.locator('#resultNotice').textContent(), /Map maximum size exceeded/);
+    assert.ok(await page.locator('#exportPng').isDisabled(),'a worker limit is not a proof or an exportable plan');
   });
 
   await t.test('narrow results preserve all allocations and put numeric stats in a compact grid', async t => {
@@ -273,10 +276,12 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.waitForFunction(() => document.querySelector('#settingsSheet')?.open);
     assert.equal(await page.locator('#settingsSheet #fighterStats').count(), 1);
     assert.equal(await page.locator('#settingsSheet #fighterStats .basebox').isVisible(), false);
+    assert.equal(await page.locator('#treeChk').isVisible(), false, 'tree controls belong only to Mode');
+    await page.locator('#conditionTabs [data-condition=mode]').click();
     assert.equal(await page.locator('#treeChk').isVisible(), true);
     assert.equal(await page.locator('#noCritChk').isVisible(), true);
     await page.locator('#noCrit').check();
-    await page.waitForFunction(() => !document.querySelector('#noCritDefaultHint').classList.contains('hidden'));
+    assert.match(await page.locator('#noCritDelta').innerText(), /相较满技能树.*16.*15/);
     assert.equal(await page.locator('#tree').isChecked(), true);
     assert.equal(await page.locator('#noCrit').isChecked(), true);
   });
@@ -752,8 +757,9 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       assert.equal(await page.locator('#varSel option[value="unholy"]').getAttribute('label'),pack.game.variants.unholy);
       await page.locator('#calcBtn').click();
       await page.waitForFunction(() => document.querySelectorAll('#planBox .chip').length > 0,null,{timeout:30_000});
-      assert.equal(await page.locator('#dmgDps').textContent(),'32,893');
-      assert.ok(await page.evaluate(()=>!lastChart.r.overflowFallback && lastChart.r.piercePct<=53 && lastChart.r.crPct<=103));
+      // Full CR is a hard target now: the older 32,893 fixture was faster only by missing it (98%).
+      assert.equal(await page.locator('#dmgDps').textContent(),'32,794');
+      assert.ok(await page.evaluate(()=>!lastChart.r.overflowFallback && lastChart.r.piercePct<=53 && lastChart.r.crPct>=100 && lastChart.r.crPct<=103));
       await page.evaluate(() => {
         const original = CanvasRenderingContext2D.prototype.fillText;
         window.sgmCapturedCanvasText = [];

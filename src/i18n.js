@@ -38,6 +38,18 @@
   /* Interface copy. Game names are deliberately not listed here: they come from
      the official localization registry below. */
   const UI_EN = {
+    "相较满技能树：攻击加成少 16 个百分点，暴击率与暴伤各少 15 个百分点。": "Compared with a full skill tree: 16 percentage points less bonus ATK and 15 points less each in Crit Rate and Crit Damage.",
+    "0 表示不设最低要求。": "0 means no minimum.",
+    "对手属性": "Opponent stats",
+    "己方局内效果": "Your combat effects",
+    "已启用精准：必定暴击。": "Precision: guaranteed critical hits.",
+    "已启用死亡之眼：忽略对手防御。": "Deadeye: ignores the opponent’s Defense.",
+    "未录入的槽位只作估算。": "Empty slots are estimates only.",
+    "无法同时满足满暴与当前配装条件。": "No build meets these conditions and reaches 100% Crit Rate.",
+    "当前条件无法在不溢出的范围内配装。": "No build meets these conditions without exceeding the caps.",
+    "未达满暴": "Below 100% Crit Rate",
+    "元素分类": "Filter by element",
+    "全部": "All",
     "选择词条": "Choose a stat",
     "进攻词条": "Offense",
     "防守词条": "Defense",
@@ -994,6 +1006,8 @@
   function translateCoreES(core) {
     if (!core) return core;
     if (Object.prototype.hasOwnProperty.call(UI_ES, core)) return UI_ES[core];
+    const critShortfall = core.match(/^面板暴击率 ([\d.]+)%，低于 ([\d.]+)% 的目标。$/u);
+    if (critShortfall) return `Prob. de crítico: ${critShortfall[1]} %, por debajo del objetivo del ${critShortfall[2]} %.`;
 
     const variant = translateVariantLabelES(core);
     if (variant) return variant;

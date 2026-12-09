@@ -366,8 +366,17 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
       assert.equal(await sheet(page).locator('select:visible').count(),0,'no native selector in the editable rows');
       // Rows use physical geometry, not grid CSS text. Large fonts and translations
       // must not turn the lock into the next slot's control on a narrow phone.
-      for(let i=0;i<3;i++){
-        const [name,points,lock]=await Promise.all([statButton(page,i),slot(page,i),sheet(page).locator('.qp-lock[data-slot="'+i+'"]')].map(x=>x.boundingBox()));
+      // One animation frame for all nine controls. Reading three independent
+      // boxes across the sheet's entrance can mix different vertical offsets.
+      const bounds=await sheet(page).evaluate(async el=>{
+        await Promise.all(el.getAnimations().map(a=>a.finished));
+        return [...el.querySelectorAll('.qp-field')].map(row=>['.qp-stat','.qp-input','.qp-lock'].map(s=>{
+          const e=row.querySelector(s);
+          return e?.checkVisibility() ? e.getBoundingClientRect().toJSON() : null;
+        }));
+      });
+      assert.equal(bounds.length,3);
+      for(const [name,points,lock] of bounds){
         assert.ok(name&&points&&lock,'name, point and lock are all visible');
         const center=b=>b.y+b.height/2;
         assert.ok(Math.max(center(name),center(points),center(lock))-Math.min(center(name),center(points),center(lock))<=4,
@@ -473,6 +482,7 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
       await sheet(page).locator('#qpChangeSkill').click();
       const search=picker.locator('.ms-search');
       assert.ok(!await search.evaluate(el=>el===document.activeElement),'search does not summon keyboard by default');
+      await picker.locator('[data-ms-element=all]').tap();
       await search.fill(next.label);
       assert.ok(await options(picker,next.id).isVisible());
     }
@@ -516,8 +526,8 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
   await t.test('desktop keeps all eighteen inline fields and normal drag affordances',async t=>{
     const page=await workspace(t,1280,860);
     assert.equal(await page.locator('#movesBox .pt:visible').count(),18);
-    assert.equal(await page.locator('#movesBox select.mv-pick:visible').count(),6);
-    assert.equal(await page.locator('#movesBox .mv-skill-trigger:visible').count(),0);
+    assert.equal(await page.locator('#movesBox select.mv-pick:visible').count(),5);
+    assert.equal(await page.locator('#movesBox .mv-skill-trigger:visible').count(),1,'only the guest uses an element picker on desktop');
     assert.equal(await page.locator('#movesBox .mv-quick-points:visible').count(),0);
     assert.equal(await page.locator('#moveSortToggle:visible').count(),0);
     assert.equal(await page.locator('#movesBox .mv-drag-handle:visible').count(),5);

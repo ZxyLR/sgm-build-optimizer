@@ -243,7 +243,15 @@
   #presetsSheet .preset-bar .action{min-height:36px;font-size:12px}
   #presetsSheet #copyLink{margin-top:7px}
 
-  #conditionTabs{position:sticky;top:0;z-index:1;margin-bottom:8px}
+  /* The heading and categories are fixed flex siblings, never overlays.
+     Only the active page scrolls, even with long locales or an open keyboard. */
+  #settingsSheet{overflow:hidden}
+  #settingsSheet #conditionTabs{
+    flex:none;position:static;align-self:stretch;margin:6px 10px 4px;
+    border:1px solid var(--n-hairline);
+  }
+  #settingsSheet #settingsSheetContent{min-height:0;padding:4px 10px 10px;overflow-y:auto}
+  #settingsSheet #settingsSheetContent:focus-visible{outline-offset:-2px}
   #settingsSheet #conditionPanel > h2{display:none}
   #settingsSheetContent:not([data-condition="mode"]) #modeSettings,
   #settingsSheetContent[data-condition="mode"] #conditionPanel,
@@ -252,17 +260,25 @@
   #settingsSheet .row{grid-template-columns:repeat(2,minmax(0,1fr))}
   #settingsSheet .row3 label{overflow-wrap:break-word}
   #settingsSheet .sheet-head .action{min-height:40px}
-  #settingsSheet #conditionTabs{border:1px solid var(--n-hairline)}
-  #settingsSheet #conditionTabs button{min-height:38px}
+  #settingsSheet #conditionTabs button{min-height:40px;line-height:1.25}
+  #settingsSheet #conditionTabs button:focus-visible{outline:2px solid var(--n-tint);outline-offset:-2px}
   #settingsSheet .allow-overflow{
     margin:0 0 7px;padding:7px 9px;min-height:40px;align-items:center;
     border:1px solid var(--n-hairline);border-radius:10px;background:var(--n-well);
   }
-  #settingsSheet :is(.segwrap,.attack-effects,.extra-requirements){
+  #settingsSheet :is(.segwrap,.attack-effects,.extra-requirements,.opponent-settings){
     min-inline-size:0;margin:0 0 7px;padding:7px 9px;
     border:1px solid var(--n-hairline);border-radius:10px;background:var(--n-seg-active);
   }
-  #settingsSheet :is(.attack-effects,.extra-requirements) legend{padding-inline:4px;margin:0;font-weight:700}
+  #settingsSheet .settings-group-title{margin:0 0 4px;font-size:13px;font-weight:700}
+  #settingsSheet .settings-effect-options .chk{min-height:40px;padding:4px 0}
+  #settingsSheet .effect-values{margin-top:4px;padding-top:6px;border-top:1px solid var(--n-hairline)}
+  #settingsSheet :is(.row,.row3,.row4) > div{min-width:0}
+  #settingsSheet .override-note{padding:6px 9px;border-inline-start:2px solid var(--n-tint)}
+  #settingsSheet #manualCritStrict{margin:2px 0 0}
+  #settingsSheet #retakeOptions{margin:0}
+  #settingsSheet #retakeOptions :is(label,.f){overflow-wrap:anywhere}
+  #settingsSheet .setting-detail{color:var(--n-ink-2)}
   #settingsSheet .segwrap .lbl{gap:6px;margin:0 0 4px;color:var(--n-ink)}
   #settingsSheet .seg{margin:0}
   #settingsSheet .seg button{min-width:0;min-height:36px;padding-inline:5px}
@@ -270,7 +286,6 @@
   #settingsSheet .extra-requirements .note{margin-top:0;line-height:1.35}
   #settingsSheet .extra-requirements .row4{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px}
   #settingsSheet .extra-requirements .f{margin-bottom:3px}
-  #settingsSheet .combat-advantage{margin-top:4px;padding-top:5px}
   #modeSettings #formulaNotes{margin-top:8px}
   #modeSettings :is(#customExportBtn,#customWatermark){display:none}
   #modeSettings #customBar{margin:0}
@@ -557,7 +572,7 @@
     #movesPanel #modeSeg{margin:0;align-self:center}
     #movesPanel #buildSource{grid-column:1;grid-row:2}
     #movesPanel #loadoutBar{grid-column:2;grid-row:2;min-width:0;align-self:center;margin:0;padding:0;border:0}
-    #movesPanel :is(#sourceHint,.points-heading,#movesBox){grid-column:1 / -1}
+    #movesPanel :is(.points-heading,#movesBox){grid-column:1 / -1}
     #movesPanel #movesBox{grid-template-columns:minmax(0,1fr)}
   }
 }

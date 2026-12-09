@@ -1,5 +1,16 @@
 {
   "ui": {
+    "相较满技能树：攻击加成少 16 个百分点，暴击率与暴伤各少 15 个百分点。": "Gegenüber dem vollen Fertigkeitsbaum: 16 Prozentpunkte weniger ATK-Bonus, je 15 Prozentpunkte weniger Krit-Chance und Krit-Schaden.",
+    "0 表示不设最低要求。": "0 = kein Mindestwert.",
+    "对手属性": "Gegnerwerte",
+    "己方局内效果": "Eigene Kampfeffekte",
+    "已启用精准：必定暴击。": "Präzision: garantierte kritische Treffer.",
+    "已启用死亡之眼：忽略对手防御。": "Zielwasser: ignoriert die gegnerische Verteidigung.",
+    "未录入的槽位只作估算。": "Leere Plätze dienen nur der Schätzung.",
+    "无法同时满足满暴与当前配装条件。": "Kein Build erfüllt diese Bedingungen und erreicht 100 % Krit-Chance.",
+    "当前条件无法在不溢出的范围内配装。": "Kein Build erfüllt diese Bedingungen, ohne die Obergrenzen zu überschreiten.",
+    "未达满暴": "Krit-Chance unter 100 %",
+    "元素分类": "Nach Element filtern",
     "选择词条": "Statuswert wählen",
     "进攻词条": "Angriff",
     "防守词条": "Verteidigung",

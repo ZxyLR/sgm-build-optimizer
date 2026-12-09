@@ -238,7 +238,7 @@ test('many existing affixes with four utility targets stays bounded', () => {
 
 test('attack effects override combat rates and mark only the critical part of expected damage', () => {
   const moves = [{ pts: [0, 0, 0], locks: [5, 6, 8] }];
-  const options = { ...attack, pierceTarget: 0 };
+  const options = { ...attack, pierceTarget: 0, crTarget: 99 };
   equalDamage(solve(moves, null, options).damage, 5_350);
   equalDamage(solve(moves, null, { ...options, precision: true }).damage, 6_750);
   equalDamage(solve(moves, null, { ...options, deadeye: true }).damage, 10_700);
@@ -287,7 +287,9 @@ test('allowOverflow: true prioritizes full 100% CR and 50% piercing; allowOverfl
   assert.ok(full.piercePct >= 50, `expected piercePct >= 50, got ${full.piercePct}`);
 
   const noOver = solve(moves, null, { ...attack, allowOverflow: false });
-  assert.equal(noOver.feasible, true);
+  assert.equal(noOver.feasible, false, '20% base plus gear in 3pt increments cannot equal 100');
+  assert.equal(noOver.fixedStatus, 'below-full-crit');
+  assert.equal(noOver.crPct, 98);
   assert.equal(noOver.overflowFallback, false);
   assert.ok(noOver.crPct <= 100, `expected crPct <= 100, got ${noOver.crPct}`);
   assert.ok(noOver.piercePct <= 50, `expected piercePct <= 50, got ${noOver.piercePct}`);
@@ -375,15 +377,15 @@ test('allowOverflow: false falls back cleanly when locked moves already force ov
   const moves = [
     { pts: [18, 0, 0], locks: [1, null, null] }, // locked 57% piercing > 50%
   ];
-  const res = solve(moves, null, { ...attack, allowOverflow: false });
+  const res = solve(moves, null, { ...attack, crTarget:40, allowOverflow: false });
   assert.ok(res);
   assert.equal(res.overflowFallback, true);
   assert.equal(res.feasible, false);
   assert.equal(res.piercePct, 57);
 });
 
-test('attack mode allowOverflow: true falls back gracefully when points cannot cap both CR and piercing', () => {
-  // Total 3 moves with moderate points: can reach 100% CR (80% gear) + 48% pierce, or one cap, but not both 81% + 51%
+test('attack mode never substitutes a piercing-only success for an unreachable full-crit target', () => {
+  // Only one CR line per move: 20 base + 3 × 24 = 92, even if all overflow caps relax.
   const moves = [
     { pts: [7, 5, 2], locks: [null, null, null] },
     { pts: [7, 5, 2], locks: [null, null, null] },
@@ -391,8 +393,9 @@ test('attack mode allowOverflow: true falls back gracefully when points cannot c
   ];
   const res = solve(moves, null, { ...attack, allowOverflow: true });
   assert.ok(res);
-  assert.equal(res.feasible, true);
-  assert.ok(res.crPct >= 100 || res.piercePct >= 50, `expected at least one cap reached, got CR=${res.crPct} PIE=${res.piercePct}`);
+  assert.equal(res.feasible, false);
+  assert.equal(res.fixedStatus,'full-crit-infeasible');
+  assert.equal(res.plan,null);
 });
 
 test('no-crit branch defaults to zero crit target and fills leftover points into utility', () => {
@@ -412,7 +415,10 @@ test('no-crit branch defaults to zero crit target and fills leftover points into
   assert.ok(result.accuracyPct <= 50, `accuracy should stay capped, got ${result.accuracyPct}`);
   assert.ok(result.meterPct <= 100, `meter should stay capped, got ${result.meterPct}`);
 
-  const forced = solve(moves, null, { ...base, crTarget: 100 });
+  const impossible = solve(moves, null, { ...base, crTarget: 100 });
+  assert.equal(impossible.fixedStatus, 'full-crit-infeasible');
+  assert.equal(impossible.plan, null);
+  const forced = solve(moves, null, { ...base, crTarget: 35 });
   assert.ok(forced);
   assert.ok(forced.plan.flat().some(([stat]) => stat === 2 || stat === 3),
     'an explicit crit target should still allow crit rolls');
@@ -493,7 +499,7 @@ test('full skill tree contributes 15% base tag cooldown to targets and results',
   assert.equal(tagCooldownBase(true), 15);
   assert.equal(tagCooldownBase(false), 0);
   const moves = Array.from({ length: 5 }, () => ({ pts: [5, 5, 4], locks: [null, null, null] }));
-  const base = { ...attack, allowOverflow: true, reqTagCooldown: 15 };
+  const base = { ...attack, crTarget:50, allowOverflow: true, reqTagCooldown: 15 };
   const withTree = solve(moves, null, { ...base, tree: true });
   assert.ok(withTree);
   assert.equal(withTree.tagCooldownPct, 15);
@@ -545,7 +551,7 @@ test('full skill tree contributes 15% base special cooldown to targets and resul
   assert.equal(cooldownBase(true), 15);
   assert.equal(cooldownBase(false), 0);
   const moves = Array.from({ length: 5 }, () => ({ pts: [5, 5, 4], locks: [null, null, null] }));
-  const base = { ...attack, allowOverflow: true, reqCooldown: 15 };
+  const base = { ...attack, crTarget:50, allowOverflow: true, reqCooldown: 15 };
   const withTree = solve(moves, null, { ...base, tree: true });
   assert.ok(withTree);
   assert.equal(withTree.cooldownPct, 15);
@@ -930,7 +936,7 @@ test('maxOverflow: 3 falls back cleanly with overflowFallback when locked moves 
     { pts: [9, 2, 1], cur: [1, 0, 2], locks: [true, false, false] }, // locked 30% pierce -> 60% locked (> 53%)
   ];
   const fixedFb = solve(lockedMoves.map(m => ({ pts: m.pts, locks: [1, null, null] })), null, {
-    ...attack, tree: true, pierceTarget: 50, crTarget: 100, maxOverflow: 3,
+    ...attack, tree: true, pierceTarget: 50, crTarget: 40, maxOverflow: 3,
   });
   assert.ok(fixedFb);
   assert.equal(fixedFb.overflowFallback, true);
@@ -974,4 +980,39 @@ test('3-point overflow can round up a retake but never lowers a required goal', 
     assert.equal(blocked.retakeStatus,'infeasible');
     assert.equal(blocked.overflowFallback,false);
   }
+});
+
+test('exact full-crit boundary: 99% is a miss, 100% is exact, +3 is preferred and the off switch never overflows', () => {
+  const options = { ...attack, enemyDef:0, pierceTarget:0, maxOverflow:3, allowOverflow:true };
+  // Use legal 14-/19-upgrade regular/guest totals. Baseline CR is 20%.
+  const regular = (points) => points.map(p=>({pts:[p,14-p,0],locks:[3,0,2]}));
+  const guest = p => ({pts:[p,19-p,0],locks:[3,0,2]});
+  const cases = [
+    [regular([7,7,7]),guest(3),100], // 20 + 72 + 8
+    [regular([8,7,7]),guest(1),99],  // 20 + 75 + 4
+    [regular([8,7,7]),guest(2),101], [regular([8,7,7]),guest(3),103],
+    [regular([8,7,7]),guest(4),105],
+  ];
+  for (const [moves,g,raw] of cases) {
+    const allowed = solve(moves,g,options);
+    if(raw<100) { assert.equal(allowed.fixedStatus,'full-crit-infeasible'); assert.equal(allowed.plan,null); }
+    else { assert.equal(allowed.feasible,true); assert.equal(allowed.crPct,raw); assert.equal(allowed.overflowFallback,raw>103); }
+    const capped = solve(moves,g,{...options,allowOverflow:false,maxOverflow:0});
+    if(raw<=100) { assert.equal(capped.crPct,raw); assert.equal(capped.feasible,raw===100);
+      if (raw<100) assert.equal(capped.fixedStatus,'below-full-crit'); }
+    else { assert.equal(capped.fixedStatus,'no-capped-plan'); assert.equal(capped.plan,null); }
+  }
+});
+
+test('under-cap preview maximizes raw CR before damage; bounded search may use a filler on one row', () => {
+  const opt = { ...attack, enemyDef:0, pierceTarget:0 };
+  const moves = [5,5,5,5,5].map(p=>({pts:[p,p,4],locks:[null,null,null]}));
+  // Each move can add 0, 15, or 18% CR. Enumerate all raw totals independently
+  // of the search and verify the closest legal value before damage optimization.
+  let raw=[20]; for (const row of moves) raw=[...new Set(raw.flatMap(x=>[x,...row.pts.map(p=>x+3*(p+1))]))];
+  const closest=Math.max(...raw.filter(x=>x<=100)), smallestBound=raw.filter(x=>x>=100&&x<=103);
+  const no = solve(moves,null,{...opt,allowOverflow:false,maxOverflow:0});
+  assert.equal(no.crPct,closest); assert.equal(no.fixedStatus,'below-full-crit'); assert.equal(no.feasible,false);
+  const yes = solve(moves,null,{...opt,allowOverflow:true,maxOverflow:3});
+  assert.ok(smallestBound.includes(yes.crPct)); assert.equal(yes.feasible,true); assert.equal(yes.overflowFallback,false);
 });

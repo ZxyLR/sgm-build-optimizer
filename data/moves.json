@@ -284,140 +284,160 @@
     "en": "Blastermind · Brainstorm",
     "cn": "毁灭之手 · 头脑风暴",
     "type": "GUEST",
-    "icon": "braindrain_am4_gendophantasmsmall.png"
+    "icon": "braindrain_am4_gendophantasmsmall.png",
+    "element": 3
   },
   "bdrain_gphantasm_d1": {
     "ch": "bdrain",
     "en": "Psy Ops · Brainstorm",
     "cn": "心理战术 · 头脑风暴",
     "type": "GUEST",
-    "icon": "braindrain_am4_gendophantasmsmall.png"
+    "icon": "braindrain_am4_gendophantasmsmall.png",
+    "element": 4
   },
   "bdrain_gphantasm_f1": {
     "ch": "bdrain",
     "en": "Claws of Death · Brainstorm",
     "cn": "主刀杀手 · 头脑风暴",
     "type": "GUEST",
-    "icon": "braindrain_am4_gendophantasmsmall.png"
+    "icon": "braindrain_am4_gendophantasmsmall.png",
+    "element": 1
   },
   "bdrain_gphantasm_l1": {
     "ch": "bdrain",
     "en": "Sensory Overlord · Brainstorm",
     "cn": "感官主宰 · 头脑风暴",
     "type": "GUEST",
-    "icon": "braindrain_am4_gendophantasmsmall.png"
+    "icon": "braindrain_am4_gendophantasmsmall.png",
+    "element": 5
   },
   "bdrain_gphantasm_w1": {
     "ch": "bdrain",
     "en": "Tinkering Terror · Brainstorm",
     "cn": "噩梦匠人 · 头脑风暴",
     "type": "GUEST",
-    "icon": "braindrain_am4_gendophantasmsmall.png"
+    "icon": "braindrain_am4_gendophantasmsmall.png",
+    "element": 2
   },
   "bdrain_hdetach_a1": {
     "ch": "bdrain",
     "en": "Blastermind · Head Trauma",
     "cn": "毁灭之手 · 头部创伤",
     "type": "GUEST",
-    "icon": "braindrain_am1_headdetachsmall.png"
+    "icon": "braindrain_am1_headdetachsmall.png",
+    "element": 3
   },
   "bdrain_hdetach_d1": {
     "ch": "bdrain",
     "en": "Psy Ops · Head Trauma",
     "cn": "心理战术 · 头部创伤",
     "type": "GUEST",
-    "icon": "braindrain_am1_headdetachsmall.png"
+    "icon": "braindrain_am1_headdetachsmall.png",
+    "element": 4
   },
   "bdrain_hdetach_f1": {
     "ch": "bdrain",
     "en": "Claws of Death · Head Trauma",
     "cn": "主刀杀手 · 头部创伤",
     "type": "GUEST",
-    "icon": "braindrain_am1_headdetachsmall.png"
+    "icon": "braindrain_am1_headdetachsmall.png",
+    "element": 1
   },
   "bdrain_hdetach_l1": {
     "ch": "bdrain",
     "en": "Sensory Overlord · Head Trauma",
     "cn": "感官主宰 · 头部创伤",
     "type": "GUEST",
-    "icon": "braindrain_am1_headdetachsmall.png"
+    "icon": "braindrain_am1_headdetachsmall.png",
+    "element": 5
   },
   "bdrain_hdetach_w1": {
     "ch": "bdrain",
     "en": "Tinkering Terror · Head Trauma",
     "cn": "噩梦匠人 · 头部创伤",
     "type": "GUEST",
-    "icon": "braindrain_am1_headdetachsmall.png"
+    "icon": "braindrain_am1_headdetachsmall.png",
+    "element": 2
   },
   "bdrain_msummon_a1": {
     "ch": "bdrain",
     "en": "Blastermind · Mech Support",
     "cn": "毁灭之手 · 技术支持",
     "type": "GUEST",
-    "icon": "braindrain_am3_minionsummonsmall.png"
+    "icon": "braindrain_am3_minionsummonsmall.png",
+    "element": 3
   },
   "bdrain_msummon_d1": {
     "ch": "bdrain",
     "en": "Psy Ops · Mech Support",
     "cn": "心理战术 · 技术支持",
     "type": "GUEST",
-    "icon": "braindrain_am3_minionsummonsmall.png"
+    "icon": "braindrain_am3_minionsummonsmall.png",
+    "element": 4
   },
   "bdrain_msummon_f1": {
     "ch": "bdrain",
     "en": "Claws of Death · Mech Support",
     "cn": "主刀杀手 · 技术支持",
     "type": "GUEST",
-    "icon": "braindrain_am3_minionsummonsmall.png"
+    "icon": "braindrain_am3_minionsummonsmall.png",
+    "element": 1
   },
   "bdrain_msummon_l1": {
     "ch": "bdrain",
     "en": "Sensory Overlord · Mech Support",
     "cn": "感官主宰 · 技术支持",
     "type": "GUEST",
-    "icon": "braindrain_am3_minionsummonsmall.png"
+    "icon": "braindrain_am3_minionsummonsmall.png",
+    "element": 5
   },
   "bdrain_msummon_w1": {
     "ch": "bdrain",
     "en": "Tinkering Terror · Mech Support",
     "cn": "噩梦匠人 · 技术支持",
     "type": "GUEST",
-    "icon": "braindrain_am3_minionsummonsmall.png"
+    "icon": "braindrain_am3_minionsummonsmall.png",
+    "element": 2
   },
   "bdrain_psyjumble_a1": {
     "ch": "bdrain",
     "en": "Blastermind · Psychic Jumble",
     "cn": "毁灭之手 · 精神杂烩",
     "type": "GUEST",
-    "icon": "braindrain_am2_psychicjumblesmall.png"
+    "icon": "braindrain_am2_psychicjumblesmall.png",
+    "element": 3
   },
   "bdrain_psyjumble_d1": {
     "ch": "bdrain",
     "en": "Psy Ops · Psychic Jumble",
     "cn": "心理战术 · 精神杂烩",
     "type": "GUEST",
-    "icon": "braindrain_am2_psychicjumblesmall.png"
+    "icon": "braindrain_am2_psychicjumblesmall.png",
+    "element": 4
   },
   "bdrain_psyjumble_f1": {
     "ch": "bdrain",
     "en": "Claws of Death · Psychic Jumble",
     "cn": "主刀杀手 · 精神杂烩",
     "type": "GUEST",
-    "icon": "braindrain_am2_psychicjumblesmall.png"
+    "icon": "braindrain_am2_psychicjumblesmall.png",
+    "element": 1
   },
   "bdrain_psyjumble_l1": {
     "ch": "bdrain",
     "en": "Sensory Overlord · Psychic Jumble",
     "cn": "感官主宰 · 精神杂烩",
     "type": "GUEST",
-    "icon": "braindrain_am2_psychicjumblesmall.png"
+    "icon": "braindrain_am2_psychicjumblesmall.png",
+    "element": 5
   },
   "bdrain_psyjumble_w1": {
     "ch": "bdrain",
     "en": "Tinkering Terror · Psychic Jumble",
     "cn": "噩梦匠人 · 精神杂烩",
     "type": "GUEST",
-    "icon": "braindrain_am2_psychicjumblesmall.png"
+    "icon": "braindrain_am2_psychicjumblesmall.png",
+    "element": 2
   },
   "be_airwulf": {
     "ch": "be",
@@ -1201,140 +1221,160 @@
     "en": "Knight Shift · Will It Blend?",
     "cn": "夜班骑士 · 搅拌挑战！",
     "type": "GUEST",
-    "icon": "minette_am2_coolkidsdrinktimesmall.png"
+    "icon": "minette_am2_coolkidsdrinktimesmall.png",
+    "element": 4
   },
   "min_coolkids_f1": {
     "ch": "min",
     "en": "Karpe Diem · Will It Blend?",
     "cn": "鲤时行乐 · 搅拌挑战！",
     "type": "GUEST",
-    "icon": "minette_am2_coolkidsdrinktimesmall.png"
+    "icon": "minette_am2_coolkidsdrinktimesmall.png",
+    "element": 1
   },
   "min_coolkids_l1": {
     "ch": "min",
     "en": "Small Fry · Will It Blend?",
     "cn": "虾米宝宝 · 搅拌挑战！",
     "type": "GUEST",
-    "icon": "minette_am2_coolkidsdrinktimesmall.png"
+    "icon": "minette_am2_coolkidsdrinktimesmall.png",
+    "element": 5
   },
   "min_coolkids_n1": {
     "ch": "min",
     "en": "Trident True · Will It Blend?",
     "cn": "历戟弥坚 · 搅拌挑战！",
     "type": "GUEST",
-    "icon": "minette_am2_coolkidsdrinktimesmall.png"
+    "icon": "minette_am2_coolkidsdrinktimesmall.png",
+    "element": 0
   },
   "min_coolkids_w1": {
     "ch": "min",
     "en": "Raw Talent · Will It Blend?",
     "cn": "新鲜才干 · 搅拌挑战！",
     "type": "GUEST",
-    "icon": "minette_am2_coolkidsdrinktimesmall.png"
+    "icon": "minette_am2_coolkidsdrinktimesmall.png",
+    "element": 2
   },
   "min_dimsum_d1": {
     "ch": "min",
     "en": "Knight Shift · Dim Sum Delivery",
     "cn": "夜班骑士 · 点心派送",
     "type": "GUEST",
-    "icon": "minette_am3_dimsumcartsmall.png"
+    "icon": "minette_am3_dimsumcartsmall.png",
+    "element": 4
   },
   "min_dimsum_f1": {
     "ch": "min",
     "en": "Karpe Diem · Dim Sum Delivery",
     "cn": "鲤时行乐 · 点心派送",
     "type": "GUEST",
-    "icon": "minette_am3_dimsumcartsmall.png"
+    "icon": "minette_am3_dimsumcartsmall.png",
+    "element": 1
   },
   "min_dimsum_l1": {
     "ch": "min",
     "en": "Small Fry · Dim Sum Delivery",
     "cn": "虾米宝宝 · 点心派送",
     "type": "GUEST",
-    "icon": "minette_am3_dimsumcartsmall.png"
+    "icon": "minette_am3_dimsumcartsmall.png",
+    "element": 5
   },
   "min_dimsum_n1": {
     "ch": "min",
     "en": "Trident True · Dim Sum Delivery",
     "cn": "历戟弥坚 · 点心派送",
     "type": "GUEST",
-    "icon": "minette_am3_dimsumcartsmall.png"
+    "icon": "minette_am3_dimsumcartsmall.png",
+    "element": 0
   },
   "min_dimsum_w1": {
     "ch": "min",
     "en": "Raw Talent · Dim Sum Delivery",
     "cn": "新鲜才干 · 点心派送",
     "type": "GUEST",
-    "icon": "minette_am3_dimsumcartsmall.png"
+    "icon": "minette_am3_dimsumcartsmall.png",
+    "element": 2
   },
   "min_jattack_d1": {
     "ch": "min",
     "en": "Knight Shift · CHOMP!",
     "cn": "夜班骑士 · 无情鲨手！",
     "type": "GUEST",
-    "icon": "minette_am4_jawsattacksmall.png"
+    "icon": "minette_am4_jawsattacksmall.png",
+    "element": 4
   },
   "min_jattack_f1": {
     "ch": "min",
     "en": "Karpe Diem · CHOMP!",
     "cn": "鲤时行乐 · 无情鲨手！",
     "type": "GUEST",
-    "icon": "minette_am4_jawsattacksmall.png"
+    "icon": "minette_am4_jawsattacksmall.png",
+    "element": 1
   },
   "min_jattack_l1": {
     "ch": "min",
     "en": "Small Fry · CHOMP!",
     "cn": "虾米宝宝 · 无情鲨手！",
     "type": "GUEST",
-    "icon": "minette_am4_jawsattacksmall.png"
+    "icon": "minette_am4_jawsattacksmall.png",
+    "element": 5
   },
   "min_jattack_n1": {
     "ch": "min",
     "en": "Trident True · CHOMP!",
     "cn": "历戟弥坚 · 无情鲨手！",
     "type": "GUEST",
-    "icon": "minette_am4_jawsattacksmall.png"
+    "icon": "minette_am4_jawsattacksmall.png",
+    "element": 0
   },
   "min_jattack_w1": {
     "ch": "min",
     "en": "Raw Talent · CHOMP!",
     "cn": "新鲜才干 · 无情鲨手！",
     "type": "GUEST",
-    "icon": "minette_am4_jawsattacksmall.png"
+    "icon": "minette_am4_jawsattacksmall.png",
+    "element": 2
   },
   "min_tgrab_d1": {
     "ch": "min",
     "en": "Knight Shift · Get Kraken",
     "cn": "夜班骑士 · 一触即发",
     "type": "GUEST",
-    "icon": "minette_am1_tentaclegrabsmall.png"
+    "icon": "minette_am1_tentaclegrabsmall.png",
+    "element": 4
   },
   "min_tgrab_f1": {
     "ch": "min",
     "en": "Karpe Diem · Get Kraken",
     "cn": "鲤时行乐 · 一触即发",
     "type": "GUEST",
-    "icon": "minette_am1_tentaclegrabsmall.png"
+    "icon": "minette_am1_tentaclegrabsmall.png",
+    "element": 1
   },
   "min_tgrab_l1": {
     "ch": "min",
     "en": "Small Fry · Get Kraken",
     "cn": "虾米宝宝 · 一触即发",
     "type": "GUEST",
-    "icon": "minette_am1_tentaclegrabsmall.png"
+    "icon": "minette_am1_tentaclegrabsmall.png",
+    "element": 5
   },
   "min_tgrab_n1": {
     "ch": "min",
     "en": "Trident True · Get Kraken",
     "cn": "历戟弥坚 · 一触即发",
     "type": "GUEST",
-    "icon": "minette_am1_tentaclegrabsmall.png"
+    "icon": "minette_am1_tentaclegrabsmall.png",
+    "element": 0
   },
   "min_tgrab_w1": {
     "ch": "min",
     "en": "Raw Talent · Get Kraken",
     "cn": "新鲜才干 · 一触即发",
     "type": "GUEST",
-    "icon": "minette_am1_tentaclegrabsmall.png"
+    "icon": "minette_am1_tentaclegrabsmall.png",
+    "element": 2
   },
   "pa_ba_illement": {
     "ch": "pa",
@@ -1705,140 +1745,160 @@
     "en": "Crafty · Crash Course",
     "cn": "足智多谋 · 速成训练",
     "type": "GUEST",
-    "icon": "roxie_am4_assemblylinesmall.png"
+    "icon": "roxie_am4_assemblylinesmall.png",
+    "element": 3
   },
   "rox_assemblyline_f1": {
     "ch": "rox",
     "en": "Stronger Together · Crash Course",
     "cn": "团结就是力量 · 速成训练",
     "type": "GUEST",
-    "icon": "roxie_am4_assemblylinesmall.png"
+    "icon": "roxie_am4_assemblylinesmall.png",
+    "element": 1
   },
   "rox_assemblyline_l1": {
     "ch": "rox",
     "en": "Moxie · Crash Course",
     "cn": "无畏魄力 · 速成训练",
     "type": "GUEST",
-    "icon": "roxie_am4_assemblylinesmall.png"
+    "icon": "roxie_am4_assemblylinesmall.png",
+    "element": 5
   },
   "rox_assemblyline_n1": {
     "ch": "rox",
     "en": "Ready To Roxie · Crash Course",
     "cn": "罗克茜准备就绪 · 速成训练",
     "type": "GUEST",
-    "icon": "roxie_am4_assemblylinesmall.png"
+    "icon": "roxie_am4_assemblylinesmall.png",
+    "element": 0
   },
   "rox_assemblyline_w1": {
     "ch": "rox",
     "en": "Blast Off · Crash Course",
     "cn": "一飞冲天 · 速成训练",
     "type": "GUEST",
-    "icon": "roxie_am4_assemblylinesmall.png"
+    "icon": "roxie_am4_assemblylinesmall.png",
+    "element": 2
   },
   "rox_lunchbreak_a1": {
     "ch": "rox",
     "en": "Crafty · Lunch Crunch",
     "cn": "足智多谋 · 午餐危机",
     "type": "GUEST",
-    "icon": "roxie_am2_lunchbreaksmall.png"
+    "icon": "roxie_am2_lunchbreaksmall.png",
+    "element": 3
   },
   "rox_lunchbreak_f1": {
     "ch": "rox",
     "en": "Stronger Together · Lunch Crunch",
     "cn": "团结就是力量 · 午餐危机",
     "type": "GUEST",
-    "icon": "roxie_am2_lunchbreaksmall.png"
+    "icon": "roxie_am2_lunchbreaksmall.png",
+    "element": 1
   },
   "rox_lunchbreak_l1": {
     "ch": "rox",
     "en": "Moxie · Lunch Crunch",
     "cn": "无畏魄力 · 午餐危机",
     "type": "GUEST",
-    "icon": "roxie_am2_lunchbreaksmall.png"
+    "icon": "roxie_am2_lunchbreaksmall.png",
+    "element": 5
   },
   "rox_lunchbreak_n1": {
     "ch": "rox",
     "en": "Ready To Roxie · Lunch Crunch",
     "cn": "罗克茜准备就绪 · 午餐危机",
     "type": "GUEST",
-    "icon": "roxie_am2_lunchbreaksmall.png"
+    "icon": "roxie_am2_lunchbreaksmall.png",
+    "element": 0
   },
   "rox_lunchbreak_w1": {
     "ch": "rox",
     "en": "Blast Off · Lunch Crunch",
     "cn": "一飞冲天 · 午餐危机",
     "type": "GUEST",
-    "icon": "roxie_am2_lunchbreaksmall.png"
+    "icon": "roxie_am2_lunchbreaksmall.png",
+    "element": 2
   },
   "rox_rivetgun_a1": {
     "ch": "rox",
     "en": "Crafty · Rivets All Around",
     "cn": "足智多谋 · 铆钉环绕",
     "type": "GUEST",
-    "icon": "roxie_am1_rivetgunsmall.png"
+    "icon": "roxie_am1_rivetgunsmall.png",
+    "element": 3
   },
   "rox_rivetgun_f1": {
     "ch": "rox",
     "en": "Stronger Together · Rivets All Around",
     "cn": "团结就是力量 · 铆钉环绕",
     "type": "GUEST",
-    "icon": "roxie_am1_rivetgunsmall.png"
+    "icon": "roxie_am1_rivetgunsmall.png",
+    "element": 1
   },
   "rox_rivetgun_l1": {
     "ch": "rox",
     "en": "Moxie · Rivets All Around",
     "cn": "无畏魄力 · 铆钉环绕",
     "type": "GUEST",
-    "icon": "roxie_am1_rivetgunsmall.png"
+    "icon": "roxie_am1_rivetgunsmall.png",
+    "element": 5
   },
   "rox_rivetgun_n1": {
     "ch": "rox",
     "en": "Ready To Roxie · Rivets All Around",
     "cn": "罗克茜准备就绪 · 铆钉环绕",
     "type": "GUEST",
-    "icon": "roxie_am1_rivetgunsmall.png"
+    "icon": "roxie_am1_rivetgunsmall.png",
+    "element": 0
   },
   "rox_rivetgun_w1": {
     "ch": "rox",
     "en": "Blast Off · Rivets All Around",
     "cn": "一飞冲天 · 铆钉环绕",
     "type": "GUEST",
-    "icon": "roxie_am1_rivetgunsmall.png"
+    "icon": "roxie_am1_rivetgunsmall.png",
+    "element": 2
   },
   "rox_wreckingball_a1": {
     "ch": "rox",
     "en": "Crafty · Wrecking Ball",
     "cn": "足智多谋 · 破坏球",
     "type": "GUEST",
-    "icon": "roxie_am3_wreckingballsmall.png"
+    "icon": "roxie_am3_wreckingballsmall.png",
+    "element": 3
   },
   "rox_wreckingball_f1": {
     "ch": "rox",
     "en": "Stronger Together · Wrecking Ball",
     "cn": "团结就是力量 · 破坏球",
     "type": "GUEST",
-    "icon": "roxie_am3_wreckingballsmall.png"
+    "icon": "roxie_am3_wreckingballsmall.png",
+    "element": 1
   },
   "rox_wreckingball_l1": {
     "ch": "rox",
     "en": "Moxie · Wrecking Ball",
     "cn": "无畏魄力 · 破坏球",
     "type": "GUEST",
-    "icon": "roxie_am3_wreckingballsmall.png"
+    "icon": "roxie_am3_wreckingballsmall.png",
+    "element": 5
   },
   "rox_wreckingball_n1": {
     "ch": "rox",
     "en": "Ready To Roxie · Wrecking Ball",
     "cn": "罗克茜准备就绪 · 破坏球",
     "type": "GUEST",
-    "icon": "roxie_am3_wreckingballsmall.png"
+    "icon": "roxie_am3_wreckingballsmall.png",
+    "element": 0
   },
   "rox_wreckingball_w1": {
     "ch": "rox",
     "en": "Blast Off · Wrecking Ball",
     "cn": "一飞冲天 · 破坏球",
     "type": "GUEST",
-    "icon": "roxie_am3_wreckingballsmall.png"
+    "icon": "roxie_am3_wreckingballsmall.png",
+    "element": 2
   },
   "sq_ashes_to_ashes": {
     "ch": "sq",

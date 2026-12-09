@@ -127,9 +127,7 @@ function updateBase() {
     ? '未启用技能树'
     : defense
       ? '生命 +50% · 防御 +15% · 特招/换人冷却 -15%'
-      : noCrit
-        ? '攻 +34% · 暴击 5% · 暴伤 20% · 特招/换人冷却 -15%'
-        : '攻 +50% · 暴击 20% · 暴伤 35% · 特招/换人冷却 -15%';
+      : '攻 +50% · 暴击 20% · 暴伤 35% · 特招/换人冷却 -15%';
   $('#baseLbl').textContent = defense
     ? `基础面板 · ${tree ? '满技能树' : '无技能树'}`
     : !tree
@@ -138,7 +136,6 @@ function updateBase() {
   $('#noCritChk').classList.toggle('hidden', defense);
   $('#noCritChk').style.opacity = tree ? 1 : .35;
   $('#noCrit').disabled = !tree;
-  $('#noCritDefaultHint')?.classList.toggle('hidden', !noCrit || defense);
 }
 
 /* --- 招式输入 --- */
@@ -279,7 +276,7 @@ function buildMoves() {
         return;
       }
       if (!skillSelect || skillSelect.disabled) return;
-      if (mobileLayout.matches) {
+      if (mobileLayout.matches || (m.guest && window.SGM_MOBILE_SKILLS)) {
         if (isSkillTap(event)) openMobileSkillPicker(el, frameButton);
         return;
       }
@@ -780,7 +777,18 @@ function syncAccuracy() {
   $('#accWrap').classList.toggle('hidden', !$('#useAccuracy').checked);
 }
 
+function syncManualCritStrict() {
+  const target = +$('#crCust').value;
+  const row = $('#manualCritStrict');
+  if (row) row.hidden = crMode !== 'custom' || !Number.isFinite(target) || target <= 0 || target === 100;
+}
+function strictCritTarget(value) {
+  // Do not overwrite the saved preference for other custom targets when
+  // switching to/from the automatically managed full-crit preset.
+  return value === 100 ? $('#allowOverflow').checked : value > 0 && $('#crStrict').checked;
+}
 function syncAttackEffects() {
+  syncManualCritStrict();
   $('#critTargetControls').hidden = $('#precision').checked;
   $('#pierceTargetControls').hidden = $('#deadeye').checked;
 }
@@ -798,6 +806,7 @@ function applyCrMode(value, { auto = false } = {}) {
   });
   $('#crCustWrap').classList.toggle('hidden', value !== 'custom');
   $('#crHint').textContent = value === 'full' ? '满 100%' : value === 'none' ? '不要（0%）' : '自定义';
+  syncManualCritStrict();
   if (!auto) noCritAutoCr = false;
 }
 function syncNoCritDefaults(changed = false) {
@@ -809,7 +818,6 @@ function syncNoCritDefaults(changed = false) {
     applyCrMode('full');
     noCritAutoCr = false;
   }
-  $('#noCritDefaultHint')?.classList.toggle('hidden', !checked);
   if (changed) invalidateResult();
 }
 
@@ -830,6 +838,8 @@ bindSeg('#planSource', selectPlanSource);
 selectPlanMode('fixed');
 bindSeg('#objectiveSeg', selectObjective);
 bindSeg('#crSeg', v => applyCrMode(v));
+$('#crCust').addEventListener('input', syncManualCritStrict);
+$('#crCust').addEventListener('change', syncManualCritStrict);
 bindSeg('#pieSeg', v => {
   pieMode = v;
   $('#pieCustWrap').classList.toggle('hidden', v !== 'custom');
@@ -893,7 +903,7 @@ function collect() {
     enemyPierce: +$('#enemyPierce').value, enemyCR: +$('#enemyCR').value, enemyCD: +$('#enemyCD').value,
     defTarget: 0, resTarget: +$('#resTarget').value, useAccuracy, accTarget: +$('#accTarget').value,
     noCritRes,
-    useEB: $('#useEB').checked, mode: planMode, crStrict: $('#crStrict').checked, allowOverflow: $('#allowOverflow').checked,
+    useEB: $('#useEB').checked, mode: planMode, crStrict: strictCritTarget(crTarget), allowOverflow: $('#allowOverflow').checked,
     maxOverflow: $('#allowOverflow').checked ? 3 : 0,
     retakeFullTargets: planMode === 'retake', costMetric: $('#costMetric').value === 'slots' ? 'slots' : 'steps',
     tolerance: $('#retakeTolerance').validity.valid ? +$('#retakeTolerance').value : 1, keepGuest: $('#keepGuest').checked,
@@ -975,7 +985,7 @@ function invalidateResult(validationMessage) {
   stopRun?.();
   renderRetakeMinimum($('#retakeMinimum'), null);
   const out = $('#out');
-  if (!lastPlan && !lastRetake) return;
+  if (!lastPlan && !lastRetake && !out.dataset.fixedStatus) return;
   if (out.classList.contains('stale') && !validationMessage) return;
   out.classList.add('stale');
   if (lastRetake) {
@@ -1011,6 +1021,26 @@ function revealSolverResult() {
       out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
   }
+}
+
+// No exportable near misses when full CR is a hard requirement. A worker
+// failure is explicitly unknown; only a completed exhaustive search can say no.
+function renderFixedStop(c, state, message) {
+  lastPlan = ''; lastChart = lastRetake = null;
+  const out = $('#out'), tag = $('#outTag');
+  out.style.display = 'block';
+  out.classList.remove('hidden', 'stale');
+  out.dataset.resultKind = 'attack'; out.dataset.fixedStatus = state;
+  $('#outTitle').textContent = '最优分配';
+  tag.dataset.feasible = state === 'unknown' ? 'unknown' : 'no';
+  tag.textContent = state === 'unknown' ? '—' : '无达标方案';
+  $('#resultNotice').replaceChildren(textElement('span', message));
+  for (const id of ['resultAllocation','resultStats','resultSummary','resultConditions','retakeResults','fineTunePlan','adoptPlan']) {
+    $('#'+id).classList.add('hidden');
+  }
+  for (const id of ['planBox','barsBox','warnBox','noteBox','ladder','retakeHint','planStatus']) $('#'+id).replaceChildren();
+  for (const id of ['copyPlan','exportPng','fineTunePlan','adoptPlan']) $('#'+id).disabled = true;
+  $('#openResults').disabled = false;
 }
 
 function run() {
@@ -1080,6 +1110,13 @@ function run() {
       lastRetake = { result: result || { retakeStatus: 'unknown' }, c,
         error, minimumProof };
       renderRetake();
+    } else if (result?.fixedStatus === 'full-crit-infeasible' || result?.fixedStatus === 'no-capped-plan') {
+      renderFixedStop(c, result.fixedStatus, result.fixedStatus === 'no-capped-plan'
+        ? '当前条件无法在不溢出的范围内配装。' : '无法同时满足满暴与当前配装条件。');
+    } else if (!result && c.objective === 'attack' && !c.precision && c.crTarget === 100) {
+      renderFixedStop(c, error ? 'unknown' : 'no-slot-plan', error || '没有符合槽位约束的配装。');
+      revealSolverResult();
+      return;
     } else if (result) {
       lastRetake = null;
       $('#retakeResults').classList.add('hidden');
@@ -1306,7 +1343,8 @@ function syncPlanMoveLabels() {
 function render(r, c) {
   const out = $('#out');
   out.style.display = 'block';
-  out.classList.remove('stale');
+  out.classList.remove('hidden','stale');
+  delete out.dataset.fixedStatus;
   for (const id of ['resultAllocation','resultStats','resultSummary','resultConditions']) $('#'+id).classList.remove('hidden');
   $('#resultNotice').textContent = '';
   $('#copyPlan').disabled = false;
@@ -1323,7 +1361,11 @@ function render(r, c) {
   $('#outTitle').textContent = retake ? '改动性价比阶梯' : defense ? '最佳防御分配' : '最优分配';
   out.dataset.resultKind = c.mode === 'custom' ? 'custom' : retake ? 'retake' : defense ? 'defense' : 'attack';
   $('#outTag').dataset.feasible = r.feasible ? 'yes' : 'no';
-  $('#outTag').textContent = r.feasible ? '已满足配装目标' : '配装目标未同时达成';
+  const metFullCritOnly = !defense && !retake && c.mode !== 'custom' && !c.precision &&
+    c.crTarget === 100 && r.crPct >= 100 && !c.deadeye && c.enemyDef > 0 &&
+    r.piercePct < Math.min(c.pierceTarget, 50);
+  $('#outTag').textContent = r.fixedStatus === 'below-full-crit' ? '未达满暴'
+    : r.feasible && metFullCritOnly ? '已达满暴' : r.feasible ? '已满足配装目标' : '配装目标未同时达成';
   const planBox = $('#planBox');
   planBox.innerHTML = '';
   const rows = r.plan.map((arr, i) => ({ ...c.moves[i], slotIndex: i, arr }));
@@ -1438,7 +1480,7 @@ function render(r, c) {
   if (r.overflowFallback) {
     warns.push(c.allowOverflow === false ? '当前锁定词条已超过属性上限，无法在严格不溢出条件下求解，已自动放宽上限限制。' : '当前锁定/点数无法将溢出控制在 3% 内，已自动放宽上限限制。');
   }
-  const crTolerance = (c.retakeFullTargets || c.crStrict || c.allowOverflow) ? .001 : 3.001;
+  const crTolerance = c.crTarget === 100 ? 0 : (c.retakeFullTargets || c.crStrict || c.allowOverflow) ? .001 : 3.001;
   const pieTolerance = c.retakeFullTargets || c.allowOverflow ? .001 : 3.001;
   if (pieCapUsed > 0 && (c.retakeFullTargets ? r.piercePct : r.effectivePierce) < pieCapUsed - pieTolerance) {
     warns.push(`有效穿透 ${fmt1(r.effectivePierce)}%，低于 ${fmt1(pieCapUsed)}% 的目标。`);
@@ -2342,7 +2384,7 @@ function setupMobileWorkspace() {
     blurActiveField();
     $('#settingsSheetContent').dataset.condition = button.dataset.condition;
     for (const tab of conditionTabs.children) tab.setAttribute('aria-pressed', tab === button);
-    conditionTabs.parentElement.scrollTop = 0;
+    $('#settingsSheetContent').scrollTop = 0;
   });
 
   // Keep one set of form controls as the viewport switches between columns and sheets.
@@ -2541,10 +2583,14 @@ function characterMoves(ch) {
     .map(([id, move]) => ({ id, ...move }))
     .sort((a, b) => (MOVE_ORDER[a.type] ?? 8) - (MOVE_ORDER[b.type] ?? 8) || a.cn.localeCompare(b.cn, 'zh'));
 }
-const GUEST_ELEMENT_LABELS = { a: '风', d: '暗', f: '火', l: '光', n: '无', w: '水' };
+// Mirror gss.json affinity codes. Presentation order is intentionally not numeric.
+const GUEST_AFFINITIES = [
+  {id:1, key:'fire', label:'火'}, {id:2, key:'water', label:'水'},
+  {id:3, key:'wind', label:'风'}, {id:5, key:'light', label:'光'},
+  {id:4, key:'dark', label:'暗'}, {id:0, key:'neutral', label:'无'},
+];
 function guestElementOf(id) {
-  const match = typeof id === 'string' ? id.match(/_([adflnw])\d*$/i) : null;
-  return match ? GUEST_ELEMENT_LABELS[match[1].toLowerCase()] || '' : '';
+  return GUEST_AFFINITIES.find(e => e.id === guideMoves[id]?.element)?.label ?? '';
 }
 function guestDisplayName(id) {
   const move = guideMoves[id];
@@ -2705,16 +2751,6 @@ function renderMoveLoadouts() {
     });
     bar.append(del);
   }
-  const presetSet = guideSetsForVariant(curVariant)
-    .find(set => set.preset && ['attack', 'defense'].includes(set.preset.objective));
-  if (presetSet) {
-    const applyBtn = textElement('button', '套用推荐目标', 'grp-preset');
-    applyBtn.type = 'button';
-    applyBtn.addEventListener('click', () => applyGuidePreset(presetSet.preset));
-    bar.append(applyBtn);
-  }
-
-
   if (guideStatus === 'sample') {
     const summary = document.createElement('div');
     summary.className = 'loadout-summary';
@@ -2770,6 +2806,7 @@ function renderMoveLoadouts() {
 
   const guestRow = $('#move-g');
   if (guestRow) {
+    guestRow.classList.toggle('has-guest-picker', Boolean(window.SGM_MOBILE_SKILLS));
     const guestMove = guideMoves[group.guest] || null;
     guestRow.dataset.moveType = guestMove ? 'GUEST' : 'EMPTY';
     const guestPill = guestRow.querySelector('.mv-type-pill');
@@ -2864,29 +2901,6 @@ function renderGuide() {
     groups.append(group);
   }
   list.replaceChildren(groups);
-}
-
-function applyGuidePreset(preset) {
-  const defense = preset.objective === 'defense';
-  const fields = defense ? ['resTarget', 'useAccuracy', 'accTarget'] : ['noCrit', 'enrage'];
-  $(`#objectiveSeg button[data-v="${preset.objective}"]`).click();
-  let changed = false;
-  for (const id of fields) {
-    const input = $('#' + id);
-    const value = preset[id];
-    if (input.type === 'checkbox') {
-      if (typeof value !== 'boolean' || input.checked === value) continue;
-      input.checked = value;
-    } else {
-      if (!Number.isInteger(value) || value < +input.min || value > +input.max || input.value === String(value)) continue;
-      input.value = value;
-    }
-    changed = true;
-  }
-  updateBase();
-  syncAccuracy();
-  if (changed) invalidateResult();
-  $('#status').textContent = '已应用推荐目标，点击「计算最优分配」即可求解。';
 }
 
 function loadGuides() {
@@ -3117,7 +3131,7 @@ function buildCustomChart() {
     moves: movesMeta, enemyDef, crTarget, pierceTarget, precision, deadeye, deathMark,
     enemyPierce, enemyCR, enemyCD, defTarget: 0, resTarget, useAccuracy, accTarget,
     noCritRes: $('#noCritRes').checked,
-    useEB, combatAtk, enrage, crStrict: $('#crStrict').checked, allowOverflow: $('#allowOverflow').checked,
+    useEB, combatAtk, enrage, crStrict: strictCritTarget(crTarget), allowOverflow: $('#allowOverflow').checked,
   };
   return { custom: true, variant: curVariant, r, c };
 }
@@ -3926,9 +3940,16 @@ function mobileSkillGroups(row, draftRows = []) {
   if (!curVariant || guideStatus === 'idle' || guideStatus === 'loading') return [];
   const label = SGM_I18N.translateText;
   if (row.classList.contains('guest')) {
+    const guests = guestMoves();
     return [
       {label: '', options: [{id: '', label: label('不选择')}]},
-      {label: label('支援嘉宾'), options: guestMoves().map(item => ({id: item.id, label: guestDisplayName(item.id)}))},
+      ...GUEST_AFFINITIES.map(({id, key, label:abbr}) => ({
+        elementKey: key,
+        label: key === 'neutral' && SGM_I18N.lang === 'zh' ? '无属性' : SGM_I18N.elementName(abbr),
+        options: guests.filter(item => item.element === id).map(item => ({
+          id: item.id, label: guestDisplayName(item.id), shortLabel: SGM_I18N.moveName(item),
+        })),
+      })).filter(section => section.options.length),
     ];
   }
   const draft = new Map(draftRows.map(item => [item.row, item.skill]));
@@ -3948,7 +3969,8 @@ function mobileSkillGroups(row, draftRows = []) {
 }
 
 function openMobileSkillPicker(row, trigger) {
-  if (!mobileLayout.matches || document.querySelector('dialog[open]') ||
+  const eligible = () => mobileLayout.matches || row.classList.contains('guest');
+  if (!eligible() || document.querySelector('dialog[open]') ||
       (row.classList.contains('guest') && !$('#guestOn').checked)) return;
   const select = row.querySelector('.mv-pick');
   const groups = mobileSkillGroups(row);
@@ -3960,7 +3982,7 @@ function openMobileSkillPicker(row, trigger) {
     row, groups, selected: select.value,
     paint: (canvas, id) => renderMoveBadgeCanvas(canvas, id, row.classList.contains('guest'), 40),
     onChoose(id) {
-      if (!mobileLayout.matches || curVariant?.id !== variantId || active.groups[active.active] !== group ||
+      if (!eligible() || curVariant?.id !== variantId || active.groups[active.active] !== group ||
           (row.classList.contains('guest') && !$('#guestOn').checked) ||
           !Array.from(select.options).some(o => o.value === id && !o.disabled)) return;
       if (select.value !== id) {
@@ -3970,7 +3992,7 @@ function openMobileSkillPicker(row, trigger) {
       (trigger?.matches('.mv-skill-trigger') ? trigger : row.querySelector('.mv-skill-trigger'))?.focus({preventScroll: true});
     },
     onCancel() {
-      if (mobileLayout.matches) (trigger?.matches('.mv-skill-trigger') ? trigger : row.querySelector('.mv-skill-trigger'))?.focus({preventScroll: true});
+      if (eligible()) (trigger?.matches('.mv-skill-trigger') ? trigger : row.querySelector('.mv-skill-trigger'))?.focus({preventScroll: true});
     },
   });
 }

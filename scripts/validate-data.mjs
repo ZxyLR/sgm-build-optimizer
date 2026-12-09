@@ -46,6 +46,10 @@ for (const [id, move] of Object.entries(moves)) {
   check(typeof move.en === 'string' && move.en.length > 0, `招式 ${id} 缺少英文名`);
   check(typeof move.cn === 'string' && move.cn.length > 0, `招式 ${id} 缺少中文名`);
   check(['SM', 'BB1', 'BB2', 'BB3', 'GUEST'].includes(move.type), `招式 ${id} 的类型非法: ${move.type}`);
+  if (move.type === 'GUEST') {
+    check(Number.isInteger(move.element) && move.element >= 0 && move.element <= 5,
+      `嘉宾招式 ${id} 缺少有效的客户端元素（0–5）: ${move.element}`);
+  }
   check(typeof move.icon === 'string' && /^[a-z0-9_.-]+\.png$/i.test(move.icon), `招式 ${id} 的图标名非法`);
   if (typeof move.icon === 'string' && /^[a-z0-9_.-]+\.png$/i.test(move.icon)) {
     check(exists(`data/icons/${move.icon}`), `招式 ${id} 的图标不存在: ${move.icon}`);

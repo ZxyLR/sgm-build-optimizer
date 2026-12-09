@@ -1,5 +1,16 @@
 {
   "ui": {
+    "相较满技能树：攻击加成少 16 个百分点，暴击率与暴伤各少 15 个百分点。": "Em relação à árvore completa: 16 pontos percentuais a menos de bônus de ataque e 15 a menos tanto na taxa quanto no dano crítico.",
+    "0 表示不设最低要求。": "0 = sem mínimo.",
+    "对手属性": "Atributos do oponente",
+    "己方局内效果": "Seus efeitos em combate",
+    "已启用精准：必定暴击。": "Precisão: críticos garantidos.",
+    "已启用死亡之眼：忽略对手防御。": "Olho-Morto: ignora a defesa do oponente.",
+    "未录入的槽位只作估算。": "Espaços vazios servem apenas para estimativas.",
+    "无法同时满足满暴与当前配装条件。": "Nenhuma build atende a estas condições e alcança 100% de taxa crítica.",
+    "当前条件无法在不溢出的范围内配装。": "Nenhuma build atende a estas condições sem ultrapassar os limites.",
+    "未达满暴": "Taxa crítica abaixo de 100%",
+    "元素分类": "Filtrar por elemento",
     "选择词条": "Escolher atributo",
     "进攻词条": "Ataque",
     "防守词条": "Defesa",

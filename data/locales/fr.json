@@ -1,5 +1,16 @@
 {
   "ui": {
+    "相较满技能树：攻击加成少 16 个百分点，暴击率与暴伤各少 15 个百分点。": "Par rapport à l’arbre complet : bonus d’ATQ réduit de 16 points de pourcentage ; taux et dégâts critiques réduits de 15 points chacun.",
+    "0 表示不设最低要求。": "0 = aucun minimum.",
+    "对手属性": "Stats adverses",
+    "己方局内效果": "Vos effets en combat",
+    "已启用精准：必定暴击。": "Précision : coups critiques garantis.",
+    "已启用死亡之眼：忽略对手防御。": "Tireuse d’élite : ignore la défense adverse.",
+    "未录入的槽位只作估算。": "Les emplacements vides ne servent qu’à l’estimation.",
+    "无法同时满足满暴与当前配装条件。": "Aucun build ne remplit ces conditions avec un taux critique de 100 %.",
+    "当前条件无法在不溢出的范围内配装。": "Aucun build ne remplit ces conditions sans dépasser les plafonds.",
+    "未达满暴": "Taux critique inférieur à 100 %",
+    "元素分类": "Filtrer par élément",
     "选择词条": "Choisir une statistique",
     "进攻词条": "Attaque",
     "防守词条": "Défense",

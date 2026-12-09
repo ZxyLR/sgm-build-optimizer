@@ -1,0 +1,125 @@
+// Exercise actual controls: the same target state, guest catalog and undo semantics on phone and desktop.
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const path=require('node:path'),fs=require('node:fs/promises'),http=require('node:http');
+const ROOT=path.resolve(__dirname,'..');
+const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml'};
+test('settings, guest elements and full-crit target', {skip:process.env.SGM_BROWSER_TEST!=='1'}, async t=>{
+  const server=http.createServer(async(req,res)=>{
+    try {
+      const file=path.resolve(ROOT,'.'+new URL(req.url,'http://localhost').pathname);
+      if(!file.startsWith(ROOT+path.sep))return res.writeHead(403).end();
+      res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'}).end(await fs.readFile(file));
+    }catch{res.writeHead(404).end()}
+  });
+  await new Promise(r=>server.listen(0,'127.0.0.1',r)); t.after(()=>server.close());
+  const browser=await require('playwright').chromium.launch({executablePath:process.env.CHROMIUM_BIN||undefined}); t.after(()=>browser.close());
+  async function workspace(t,width,lang='zh',scheme='light'){
+    const ctx=await browser.newContext({viewport:{width,height:width===320?550:780},hasTouch:width<768,colorScheme:scheme,reducedMotion:'reduce',serviceWorkers:'block'}); t.after(()=>ctx.close());
+    await ctx.addInitScript(()=>localStorage.setItem('sgm_intro_seen_v1','1'));
+    const p=await ctx.newPage();p.setDefaultTimeout(7500);
+    const errors=[];p.on('pageerror',e=>errors.push(e.message));t.after(()=>assert.deepEqual(errors,[]));
+    await p.goto('http://127.0.0.1:'+server.address().port+'/index.html?lang='+lang);
+    await p.waitForFunction(lang=>window.SGM_I18N?.lang===lang&&document.querySelector('#move-g .mv-pick')?.options.length>2,lang);
+    return p;
+  }
+  await t.test('320px dark settings keep tabs stationary, fields intact and relevant controls in the right tab',async t=>{
+    const p=await workspace(t,320,'de','dark'),tab=v=>p.locator('#conditionTabs [data-condition='+v+']');
+    await p.locator('#openSettings').tap();
+    assert.ok(!(await p.locator('#treeChk').isVisible()),'skill tree must not repeat in Attributes');
+    const controls=p.locator('#settingsSheetContent'),tabs=p.locator('#conditionTabs'),bounds=()=>tabs.boundingBox();
+    await p.locator('#crSeg [data-v=custom]').tap();await p.locator('#crCust').fill('72');
+    const before=await bounds();
+    const scrolled=await controls.evaluate(el=>{el.scrollTop=el.scrollHeight;return {
+      top:el.scrollTop,overflow:el.scrollWidth-el.clientWidth,
+      topOfScroll:el.getBoundingClientRect().top,tabBottom:document.querySelector('#conditionTabs').getBoundingClientRect().bottom};});
+    assert.ok(scrolled.top>0,'fixture actually scrolls');assert.ok(scrolled.overflow<=1);
+    assert.ok(scrolled.topOfScroll>=scrolled.tabBottom-1,'scrollable text cannot sit under sticky tabs');
+    assert.ok(Math.abs((await bounds()).y-before.y)<=1);
+    await tab('battle').tap();assert.ok(await p.locator('#precision').isVisible());assert.ok(!(await p.locator('#treeChk').isVisible()));
+    assert.equal(await controls.evaluate(el=>el.scrollTop),0);
+    await tab('mode').tap();assert.ok(await p.locator('#treeChk').isVisible());assert.ok(await p.locator('#noCritDelta').isVisible());
+    assert.match(await p.locator('#noCritDelta').innerText(),/16/);
+    await tab('targets').tap();assert.equal(await p.locator('#crCust').inputValue(),'72');
+    await p.locator('#crSeg [data-v=full]').tap();assert.ok(!(await p.locator('#crStrict').isVisible()));
+    assert.equal(await controls.evaluate(el=>el.scrollTop),0);
+  });
+  for(const [width,lang] of [[320,'ja'],[1280,'en']]){
+    await t.test(width+'px '+lang+': guest opens on equipped element, All is last, search scoped; browsing never equips',async t=>{
+      const p=await workspace(t,width,lang),row=p.locator('#move-g'),native=row.locator('.mv-pick'),trigger=row.locator('.mv-skill-trigger');
+      const open=()=>trigger.click(),picker=p.locator('#mobileSkillSheet[open]'),chips=picker.locator('[data-ms-element]');
+      const v93Keys=['fire','water','wind','light','dark','neutral','all'];
+      const ids=()=>picker.locator('.ms-option[data-skill-id]:visible').evaluateAll(es=>es.map(e=>e.dataset.skillId).filter(Boolean).sort());
+      await open();
+      // Derive all expectation IDs from the play catalog itself, not from chip text/option paint.
+      const catalog=await p.evaluate(()=>Object.fromEntries(Object.entries(guideMoves).filter(([,m])=>m.type==='GUEST').map(([id,m])=>[id,['neutral','fire','water','wind','dark','light'][m.element]])));
+      const keys=v93Keys.filter(k=>k==='all'||Object.values(catalog).includes(k));
+      assert.deepEqual(await chips.evaluateAll(es=>es.map(e=>e.dataset.msElement)),keys);
+      const current=await native.inputValue(),active=picker.locator('[data-ms-element][aria-pressed=true]');
+      assert.equal(await active.getAttribute('data-ms-element'),catalog[current]||keys[0]);
+      const byKey=k=>Object.keys(catalog).filter(id=>k==='all'||catalog[id]===k).sort();
+      for(const key of keys){await picker.locator('[data-ms-element='+key+']').click();assert.deepEqual(await ids(),byKey(key),'only this affinity is shown: '+key);}
+      const sought=byKey('water')[0],search=picker.locator('.ms-search');
+      const needle=(await picker.locator('.ms-option[data-skill-id="'+sought+'"] .ms-label').innerText()).trim();
+      await picker.locator('[data-ms-element=fire]').click();await search.fill(needle);
+      assert.equal((await ids()).includes(sought),false,'filtered search does not cross affinities');
+      await picker.locator('[data-ms-element=all]').click();await search.fill(needle);
+      assert.ok((await ids()).includes(sought),'All allows a cross-element search');
+      await picker.locator('.ms-cancel').click();assert.equal(await native.inputValue(),current);
+      await open();await picker.locator('[data-ms-element=water]').click();await picker.locator('.ms-option[data-skill-id="'+sought+'"]').click();
+      assert.equal(await native.inputValue(),sought);await open();assert.equal(await active.getAttribute('data-ms-element'),'water');
+      await picker.locator('.ms-option[data-skill-id=""]').click();
+      assert.equal(await native.inputValue(),'');await open();assert.equal(await active.getAttribute('data-ms-element'),keys[0],'an empty slot defaults to first nonempty element, not All');
+    });
+  }
+  await t.test('full and custom 100 constrain the actual worker: exact, over-only and 99 are distinct',async t=>{
+    const p=await workspace(t,1280,'zh');
+    await p.locator('#pieSeg [data-v=none]').click();
+    async function points(values,guest){
+      for(const [i,n] of values.entries()) for(const field of await p.locator('#move-m'+(i+1)+' .pt').all())await field.fill(String(n));
+      await p.locator('#guestOn').setChecked(guest!==null);
+      if(guest!==null) for(const field of await p.locator('#move-g .pt').all())await field.fill(String(guest));
+    }
+    async function run(){
+      await p.locator('#calcBtn').click();await p.waitForFunction(()=>!document.querySelector('#calcBtn').disabled,undefined,{timeout:30000});
+      return p.evaluate(()=>({tag:document.querySelector('#outTag').textContent,
+        fixed:document.querySelector('#out').dataset.fixedStatus,plan:lastChart?.r?.crPct,fallback:lastChart?.r?.overflowFallback,
+        met:lastChart?.r?.feasible,canExport:!document.querySelector('#exportPng').disabled}));
+    }
+    await points([4,4,4,4,3],3); // max 20+4×15+12+8 = 100
+    assert.equal(await p.evaluate(()=>collect().crStrict),true);
+    const exact=await run();assert.equal(exact.plan,100);assert.equal(exact.met,true);
+    await p.locator('#crSeg [data-v=custom]').click();await p.locator('#crCust').fill('100');
+    assert.equal(await p.evaluate(()=>collect().crStrict),true,'typed 100 is the same numeric target');
+    assert.ok(!await p.locator('#crStrict').isVisible(),'no duplicate checkbox to request full crit');
+    await points([4,4,4,4,4],1); // max 20+5×15+4 = 99
+    const impossible=await run();assert.equal(impossible.fixed,'full-crit-infeasible');
+    assert.equal(impossible.plan,undefined);assert.equal(impossible.canExport,false);
+    await p.locator('#allowOverflow').uncheck();
+    const near=await run();assert.equal(near.plan,99);assert.equal(near.met,false);assert.match(near.tag,/未达满暴/);
+    await points([5,5,4,4,4],null);
+    // Without a guest the 3-point lattice never hits 100 from a 20% base.
+    await p.locator('#allowOverflow').check();const over=await run();
+    assert.equal(over.plan,101);assert.equal(over.met,true);assert.equal(over.fallback,false);
+    await points([5,5,5,5,4],null); // 92 with four CR lines; 107 is the only full-crit witness.
+    const relaxed=await run();assert.equal(relaxed.plan,107);assert.equal(relaxed.met,true);
+    assert.equal(relaxed.fallback,true,'out-of-band plan must be explicitly labeled');
+  });
+  await t.test('manual settings survive an old configuration link and a saved preset without any recommended-target action',async t=>{
+    const p=await workspace(t,1280,'en');
+    const initial=await p.evaluate(()=>{
+      const cfg=JSON.parse(new URLSearchParams(new URL(configLink()).hash.slice(1)).get('cfg'));
+      cfg[2]='custom';cfg[3]='custom';
+      Object.assign(cfg[4],{crStrict:false,allowOverflow:false,crCust:79,pieCust:29,reqCooldown:24,reqAccuracy:18});
+      const url=new URL(location.href);url.hash=new URLSearchParams({cfg:JSON.stringify(cfg)});return url.href;
+    });
+    await p.goto(initial);
+    const vals=()=>p.evaluate(()=>['crCust','pieCust','reqCooldown','reqAccuracy'].map(id=>document.getElementById(id).value));
+    await p.waitForFunction(()=>document.querySelector('#crCust').value==='79');
+    assert.deepEqual(await vals(),['79','29','24','18']);
+    assert.equal(await p.locator('button').filter({hasText:/套用推荐目标|Apply Recommended Targets/i}).count(),0);
+    p.once('dialog',dialog=>dialog.accept('Saved v93 regression'));await p.locator('#presetSave').click();
+    await p.locator('#reqAccuracy').fill('9');await p.locator('#presetSel').selectOption('0');
+    assert.deepEqual(await vals(),['79','29','24','18']);
+  });
+});
