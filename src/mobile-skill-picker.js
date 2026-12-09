@@ -32,7 +32,8 @@
     title.id = 'msTitle' + (++serial);
     if (!host) sheet.setAttribute('aria-labelledby', title.id);
     const cancel = node('button', 'action ms-cancel', tr('取消')); cancel.type = 'button';
-    head.append(title, cancel); panel.append(head);
+    const heading = node('div', 'ms-heading');
+    heading.append(title); head.append(heading, cancel); panel.append(head);
     const scroll = node('div', 'ms-scroll');
     const options = [], sections = [];
     const view = doc.defaultView || g;
@@ -53,13 +54,16 @@
         }
       }, {root: scroll, rootMargin: '96px'});
     }
-    let current = null;
+    let currentName, clear, moveCount = 0;
     for (const group of groups) {
       if (!Array.isArray(group?.options)) continue;
       const section = node('section', 'ms-group'), list = node('div', 'ms-options');
       const label = String(group.label ?? '');
+      let counter;
       if (label) {
-        const h = node('h3', 'ms-group-title', label);
+        const h = node('h3', 'ms-group-title');
+        counter = node('span', 'ms-count'); counter.setAttribute('aria-hidden', 'true');
+        h.append(node('span', 'ms-group-label', label), counter);
         h.id = title.id + 'Group' + sections.length;
         section.setAttribute('aria-labelledby', h.id); section.append(h);
       }
@@ -70,7 +74,7 @@
         const b = node('button', 'ms-option'); b.type = 'button'; b.dataset.skillId = id;
         const checked = id === String(selected ?? '');
         b.setAttribute('aria-pressed', String(checked));
-        if (checked && !current) current = b;
+        if (checked) currentName = name;
         if (id && typeof paint === 'function') {
           const art = node('canvas', 'ms-art'); art.width = art.height = 36;
           art.setAttribute('aria-hidden', 'true'); b.append(art);
@@ -78,34 +82,51 @@
         b.append(node('span', 'ms-label', name));
         const check = node('span', 'ms-check', checked ? '✓' : '');
         check.setAttribute('aria-hidden', 'true'); b.append(check);
-        list.append(b); options.push(b);
+        options.push(b);
+        // Clearing a slot is an action, not a candidate for matching a move
+        // name. Keep it reachable when the long guest list is filtered.
+        if (!id && !clear) { clear = b; clear.classList.add('ms-clear'); continue; }
+        list.append(b); moveCount++;
         items.push({button: b, terms: fold(label + ' ' + name)});
       }
       if (!items.length) continue;
-      section.append(list); scroll.append(section); sections.push({section, items});
+      if (counter) counter.textContent = String(items.length);
+      section.append(list); scroll.append(section); sections.push({section, items, counter});
     }
     const empty = node('p', 'ms-empty', tr('无结果')); empty.setAttribute('role', 'status');
-    empty.hidden = options.length !== 0; scroll.append(empty);
+    empty.hidden = moveCount !== 0; scroll.append(empty);
+    if (currentName !== undefined) {
+      const meta = node('p', 'ms-current');
+      meta.append(node('span', 'ms-current-label', tr('当前')), node('strong', 'ms-current-name', currentName));
+      heading.append(meta);
+    }
+    const bar = node('div', 'ms-toolbar');
     let search;
-    if (options.length >= 12) {
+    if (moveCount >= 8) {
       search = node('input', 'ms-search'); search.type = 'search'; search.autocomplete = 'off';
       search.enterKeyHint = 'search'; search.placeholder = tr('搜索'); search.setAttribute('aria-label', tr('搜索'));
-      panel.append(search);
+      bar.append(search);
       search.addEventListener('input', () => {
         const terms = fold(search.value).split(/\s+/).filter(Boolean);
         let visible = 0;
-        for (const {section, items} of sections) {
+        for (const {section, items, counter} of sections) {
           let count = 0;
           for (const item of items) {
             item.button.hidden = !terms.every(t => item.terms.includes(t));
             if (!item.button.hidden) count++;
           }
           section.hidden = !count; visible += count;
+          if (counter) counter.textContent = String(count);
         }
         empty.hidden = visible !== 0;
         scroll.scrollTop = 0;
       }, events);
     }
+    if (clear) {
+      if (search) bar.append(clear);
+      else head.insertBefore(clear, cancel);
+    }
+    if (search) panel.append(bar);
     panel.append(scroll); (host || sheet).replaceChildren(panel);
     let finished = false;
     function finish(reason, id) {
@@ -119,9 +140,9 @@
     }
     const api = Object.freeze({close: () => finish('dispose')}); active = api;
     cancel.addEventListener('click', () => finish('cancel'), events);
-    scroll.addEventListener('click', e => {
+    panel.addEventListener('click', e => {
       const b = e.target.closest?.('.ms-option');
-      if (b && scroll.contains(b) && !b.hidden) finish('choose', b.dataset.skillId);
+      if (b && panel.contains(b) && !b.hidden) finish('choose', b.dataset.skillId);
     }, events);
     panel.addEventListener('keydown', e => {
       if (e.key === 'Escape' && !e.isComposing) {
@@ -151,10 +172,6 @@
       if (!sheet.open) sheet.showModal();
     }
     cancel.focus({preventScroll:true});
-    if (current) {
-      const offset = current.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
-      if (offset + current.offsetHeight > scroll.clientHeight) scroll.scrollTop = Math.max(0, offset - scroll.clientHeight / 2);
-    }
     if (typeof paint === 'function') {
       for (const canvas of panel.querySelectorAll('canvas.ms-art')) {
         if (observer) observer.observe(canvas); else draw(canvas);

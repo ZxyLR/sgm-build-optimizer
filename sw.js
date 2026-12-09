@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'sgm-optimizer-';
-const CACHE_NAME = CACHE_PREFIX + 'v91';
+const CACHE_NAME = CACHE_PREFIX + 'v92';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -10,6 +10,9 @@ const CORE_ASSETS = [
   './styles.css',
   './navigation.css',
   './mobile-workspace.css',
+  './mobile-skill-picker.css',
+  './mobile-points-editor.css',
+  './mobile-affix-picker.css',
   './manifest.json',
   './data/art/app-icon-192.png',
   './data/art/app-icon-512.png',
@@ -24,6 +27,7 @@ const CORE_ASSETS = [
   './src/card-encode.js',
   './src/mobile-point-copy.js',
   './src/mobile-skill-picker.js',
+  './src/mobile-affix-picker.js',
   './src/mobile-points.js',
   './src/app.js',
   './src/site-nav.js',

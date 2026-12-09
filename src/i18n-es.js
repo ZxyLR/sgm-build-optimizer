@@ -3,6 +3,12 @@
  * then reviewed for the game-specific vocabulary used by the official
  * Spanish localization. */
 window.SGM_ES_UI = {
+  "选择词条": "Elegir estadística",
+  "进攻词条": "Ataque",
+  "防守词条": "Defensa",
+  "功能词条": "Utilidad",
+  "其他槽位已用": "En uso en otra ranura",
+  "返回": "Volver",
   "更换招式": "Cambiar movimiento",
   "点数与词条": "Puntos y estadísticas",
   "同一招式不能使用重复词条。": "Cada estadística solo puede aparecer una vez por movimiento.",

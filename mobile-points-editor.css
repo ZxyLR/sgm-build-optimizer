@@ -1,0 +1,82 @@
+/* Phone sheet: one editable move, three aligned rows. The name, number and
+   padlock belong to the same slot; other modes keep the same frame and footer. */
+@media (max-width:768px), (max-width:950px) and (max-height:540px) and (pointer:coarse) {
+  #quickPointsSheet {
+    --qp-inset:clamp(10px,3vw,16px);
+    --qp-columns:minmax(0,1fr) clamp(134px,35vw,160px) 44px;
+    --qp-gap:clamp(4px,1vw,7px);
+  }
+  #quickPointsSheet .qp-head {
+    padding:2px var(--qp-inset); min-height:48px; gap:6px;
+    background:var(--n-canvas);
+  }
+  #quickPointsSheet .qp-pager {
+    display:flex; align-items:center; justify-content:flex-end; flex:none;
+  }
+  #quickPointsSheet .qp-progress {
+    padding:0 1px; background:none; font-size:12px; color:var(--n-ink-2);
+    font-variant-numeric:tabular-nums; white-space:nowrap;
+  }
+  #quickPointsSheet .qp-pager .qp-page-step {
+    display:grid; place-items:center; flex:none; width:44px; height:44px;
+    padding:0; border:0; border-radius:10px; background:transparent; color:var(--n-tint);
+  }
+  #quickPointsSheet .qp-page-step svg, #quickPointsSheet .qp-stat svg {
+    width:18px;height:18px; fill:none; stroke:currentColor; stroke-width:2;
+    stroke-linejoin:round; stroke-linecap:round; pointer-events:none;
+  }
+  #quickPointsSheet .qp-body {padding:4px var(--qp-inset) 2px}
+  #quickPointsSheet .qp-skill-line {
+    min-height:48px; margin:0; padding:2px 1px 6px; gap:10px;
+  }
+  #quickPointsSheet .qp-context {min-width:0}
+  #quickPointsSheet .qp-row-name {
+    font-size:11px; line-height:1.35; font-weight:650; color:var(--n-ink-2);
+  }
+  #quickPointsSheet .qp-skill-line .qp-skill {
+    margin:1px 0 0; font-size:15px; line-height:1.25; font-weight:700; color:var(--n-ink);
+  }
+  #quickPointsSheet .qp-change-skill {background:transparent}
+  #quickPointsSheet .qp-fields {gap:0; margin:0}
+  #quickPointsSheet .qp-column-head, #quickPointsSheet[data-qp-affixes=true] .qp-field {
+    grid-template-columns:var(--qp-columns); column-gap:var(--qp-gap);
+  }
+  #quickPointsSheet .qp-column-head {
+    display:grid; align-items:end; padding:4px 0 3px; border-bottom:1px solid var(--n-hairline);
+    color:var(--n-ink-2); font-size:11px; line-height:1.25; font-weight:650;
+  }
+  #quickPointsSheet .qp-column-head span:not(:first-child) {text-align:center}
+  #quickPointsSheet .qp-field {margin:0; padding:3px 0}
+  #quickPointsSheet[data-qp-affixes=true] .qp-field {
+    align-items:center; row-gap:0; padding:4px 0; min-height:52px;
+  }
+  #quickPointsSheet[data-qp-affixes=true] .qp-field > label {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+  }
+  #quickPointsSheet .qp-stat {
+    grid-column:1; grid-row:1; display:grid; align-items:center;
+    grid-template-columns:auto minmax(0,1fr) auto; gap:4px; min-width:0; min-height:44px;
+    padding:4px 5px; border:1px solid var(--n-hairline); border-radius:9px;
+    color:var(--n-ink); background:var(--n-seg-active);
+    text-align:start; font:inherit; font-size:13px; font-weight:650; line-height:1.25;
+    cursor:pointer; touch-action:manipulation;
+  }
+  #quickPointsSheet .qp-stat[data-value=""] {background:transparent; color:var(--n-ink-2)}
+  #quickPointsSheet .qp-stat[aria-invalid=true] {border-color:var(--n-error)}
+  #quickPointsSheet .qp-slot-no {
+    display:grid; place-items:center; width:16px; height:19px;
+    font-size:11px; line-height:1; font-weight:650; font-variant-numeric:tabular-nums;
+    color:var(--n-ink-2); background:var(--n-well); border-radius:4px;
+  }
+  #quickPointsSheet .qp-stat-label {min-width:0; white-space:normal; overflow-wrap:anywhere}
+  #quickPointsSheet .qp-stat svg {width:11px; height:11px; color:var(--n-tint)}
+  #quickPointsSheet .qp-field > .qp-stepper {grid-row:1; grid-column:2}
+  #quickPointsSheet .qp-lock {grid-row:1; grid-column:3; width:44px; height:44px}
+  #quickPointsSheet .qp-summary {
+    display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between;
+    gap:0 7px; padding:4px 0 2px;
+  }
+  #quickPointsSheet .qp-summary .qp-meta {justify-content:flex-start; gap:4px; font-weight:600}
+  #quickPointsSheet .qp-summary #qpCopy {width:auto; max-width:100%; margin:0; background:transparent}
+  #quickPointsSheet .qp-actions {padding-inline:var(--qp-inset)}
+}

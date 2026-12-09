@@ -1,5 +1,11 @@
 {
   "ui": {
+    "选择词条": "Escolher atributo",
+    "进攻词条": "Ataque",
+    "防守词条": "Defesa",
+    "功能词条": "Utilidade",
+    "其他槽位已用": "Em uso em outro espaço",
+    "返回": "Voltar",
     "更换招式": "Trocar golpe",
     "点数与词条": "Pontos e atributos",
     "同一招式不能使用重复词条。": "Cada atributo só pode aparecer uma vez por golpe.",

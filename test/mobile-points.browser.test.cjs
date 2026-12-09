@@ -42,6 +42,15 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
   const sheet=page=>page.locator('#quickPointsSheet[open]');
   const slot=(page,i)=>sheet(page).locator('.qp-input[data-slot="'+i+'"]');
   const inputs=page=>sheet(page).locator('.qp-input').evaluateAll(es=>es.map(e=>e.value));
+  const statButton=(page,i)=>sheet(page).locator('button.qp-stat[data-slot="'+i+'"]');
+  const affixes=page=>sheet(page).locator('#qpAffixHost .ma-picker');
+  const option=(page,id)=>affixes(page).locator('.ma-option[data-stat-id="'+id+'"]');
+  const noSoftKeyboard=page=>page.evaluate(()=>!document.activeElement.matches('input,textarea,[contenteditable=true]'));
+  async function chooseAffix(page,i,id){
+    await statButton(page,i).tap();
+    await option(page,id).tap();
+    await sheet(page).locator('#qpMain').waitFor();
+  }
   async function open(page,id='move-m1'){
     await page.locator('#'+id+' .mv-quick-points').click();
     await slot(page,0).waitFor();
@@ -102,6 +111,27 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     });
   }
 
+  await t.test('a normal mobile browser does not reserve the system top inset twice in either workspace',async t=>{
+    const page=await workspace(t,390,844,'zh');
+    const cdp=await page.context().newCDPSession(page);
+    // Normal browser tabs may report a safe inset even though their toolbar has
+    // already reserved it. Fullscreen must still respect the physical cutout.
+    await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{top:48}});
+    const bounds=()=>page.evaluate(()=>{
+      const h=document.querySelector('.compact-head').getBoundingClientRect(), panel=document.querySelector('#movesPanel').getBoundingClientRect();
+      return {top:h.top,gap:panel.top-h.bottom,card:panel.top};
+    });
+    for(const mode of ['fixed','custom']){
+      await page.locator('#modeSeg [data-v="'+mode+'"]').tap();
+      const {top,gap,card}=await bounds();
+      assert.ok(top>=0&&top<=6&&gap>=0&&gap<=6,'keep the title and working area adjacent after browser chrome: '+JSON.stringify({top,gap,card,mode}));
+    }
+    await page.locator('.title-row h1').evaluate(h=>h.addEventListener('click',()=>document.documentElement.requestFullscreen(),{once:true}));
+    await page.locator('.title-row h1').tap();
+    await page.waitForFunction(()=>matchMedia('(display-mode: fullscreen)').matches);
+    assert.ok((await bounds()).top>=48,'installed/fullscreen content must not sit under the sensor cutout');
+  });
+
   await t.test('multi-digit typing stays put; Enter and previous/next edit a draft, not the live build',async t=>{
     const page=await workspace(t,360,740),before=await read(page);
     await open(page);
@@ -141,7 +171,7 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     await page.locator('#planSource [data-v="existing"]').click();
     // Seed a real locked stat via the merged phone editor, not hidden canonical controls.
     await open(page,'move-m5');
-    await sheet(page).locator('.qp-stat[data-slot="0"]').selectOption('2');
+    await chooseAffix(page,0,'2');
     await sheet(page).locator('.qp-lock[data-slot="0"]').click();
     await close(page,'#qpDone');
     const before=await read(page);
@@ -282,30 +312,28 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     await close(page);
   });
 
-  await t.test('retake merges skill, points, stat and lock into one atomic draft; duplicates cannot commit',async t=>{
+  await t.test('retake merges skill, points, affix and lock into one draft and prevents duplicates before selection',async t=>{
     const page=await workspace(t,360,740);
     await page.locator('#planSource [data-v="existing"]').click();
     const before=await read(page),next=await unusedSkill(page);
-    const stat=i=>sheet(page).locator('.qp-stat[data-slot="'+i+'"]');
+    const stat=i=>statButton(page,i);
     const lock=i=>sheet(page).locator('.qp-lock[data-slot="'+i+'"]');
     assert.equal(await page.locator('#movesBox .move-edit:visible').count(),0);
     const triple=['13','4','3'];
     async function stage(){
       await open(page);await enter(page,triple);
       assert.equal(await sheet(page).locator('.qp-stat:visible').count(),3);
-      await stat(0).selectOption('2');
+      await chooseAffix(page,0,'2');
       await lock(0).click();
       assert.equal(await lock(0).getAttribute('aria-pressed'),'true');
-      await stat(1).selectOption('2');
-      assert.equal(await stat(0).getAttribute('aria-invalid'),'true');
-      assert.equal(await stat(1).getAttribute('aria-invalid'),'true');
-      const done=sheet(page).locator('#qpDone');
-      if(!await done.isDisabled())await done.click();
-      assert.equal(await sheet(page).count(),1,'duplicate rolls are not savable');
+      await stat(1).tap();
+      assert.ok(await option(page,'2').isDisabled(),'another slot already owns this stat: block it before a bad draft exists');
+      assert.ok(await option(page,'').isEnabled(),'multiple unknown rolls are allowed');
+      await affixes(page).locator('.ma-back').tap();
+      assert.equal(await stat(1).getAttribute('data-value'),'');
       assert.deepEqual(await read(page),before);
-      await stat(1).selectOption(''); // An unknown roll must remain genuinely blank.
-      await stat(2).selectOption('1');
-      await lock(2).click();await stat(2).selectOption('');
+      await chooseAffix(page,2,'1');
+      await lock(2).click();await chooseAffix(page,2,'');
       assert.equal(await lock(2).getAttribute('aria-pressed'),'false');
       assert.ok(await lock(2).isDisabled(),'no lock on an unknown stat');
       await sheet(page).locator('#qpChangeSkill').click();
@@ -316,7 +344,7 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
       assert.equal((await sheet(page).locator('#qpSkill').innerText()).trim(),next.label);
       assert.deepEqual(await inputs(page),triple);
       await sheet(page).locator('#qpNext').click();await sheet(page).locator('#qpPrev').click();
-      assert.equal(await stat(0).inputValue(),'2');assert.equal(await stat(1).inputValue(),'');
+      assert.equal(await stat(0).getAttribute('data-value'),'2');assert.equal(await stat(1).getAttribute('data-value'),'');
       assert.equal(await lock(0).getAttribute('aria-pressed'),'true');
       assert.equal((await sheet(page).locator('#qpSkill').innerText()).trim(),next.label);
       assert.deepEqual(await inputs(page),triple);
@@ -326,6 +354,113 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     await stage();await close(page,'#qpDone');
     assert.deepEqual(await read(page),before.map((r,i)=>i===0?{...r,skill:next.id,points:triple,
       stats:['2','',''],locks:['true','false','false']}:r));
+  });
+
+  for (const [width,lang,mode] of [[320,'de','retake'],[360,'zh','retake'],[320,'fr','custom']]){
+    await t.test(width+'px '+lang+' '+mode+': compact affix rows open the grouped chooser in place',async t=>{
+      const page=await workspace(t,width,740,lang);
+      if(mode==='custom')await page.locator('#modeSeg [data-v="custom"]').tap();
+      else await page.locator('#planSource [data-v="existing"]').tap();
+      const before=await read(page);
+      await open(page);
+      assert.equal(await sheet(page).locator('select:visible').count(),0,'no native selector in the editable rows');
+      // Rows use physical geometry, not grid CSS text. Large fonts and translations
+      // must not turn the lock into the next slot's control on a narrow phone.
+      for(let i=0;i<3;i++){
+        const [name,points,lock]=await Promise.all([statButton(page,i),slot(page,i),sheet(page).locator('.qp-lock[data-slot="'+i+'"]')].map(x=>x.boundingBox()));
+        assert.ok(name&&points&&lock,'name, point and lock are all visible');
+        const center=b=>b.y+b.height/2;
+        assert.ok(Math.max(center(name),center(points),center(lock))-Math.min(center(name),center(points),center(lock))<=4,
+          'affix/number/lock centers align within one line: '+JSON.stringify([name,points,lock]));
+        assert.ok(name.x+name.width<=points.x+1&&points.x+points.width<=lock.x+1&&lock.x+lock.width<=width+1,'no overlaps or off-screen controls');
+      }
+      await slot(page,1).fill('8');
+      await statButton(page,1).tap();
+      assert.ok(await noSoftKeyboard(page),'opening the chooser must dismiss numeric focus, not summon the keyboard');
+      assert.equal(await page.locator('dialog[open]').count(),1,'not a modal stacked on another modal');
+      assert.ok(await option(page,'').isVisible());
+      assert.equal(await option(page,'').getAttribute('aria-pressed'),'true','unknown stat is the explicit current choice');
+      for(const family of ['offense','defense','utility'])
+        assert.ok(await affixes(page).locator('.ma-group[data-family="'+family+'"] .ma-option').count()>0,'has '+family+' choices');
+      const available=await page.locator('#move-m1 .cur').first().evaluate(select=>Array.from(select.options,o=>o.value).sort());
+      const offered=await affixes(page).locator('.ma-option').evaluateAll(opts=>opts.map(o=>o.dataset.statId).sort());
+      assert.deepEqual(offered,available,'every official option—including clear—remains selectable exactly once');
+      await page.keyboard.press('Escape');
+      assert.ok(await sheet(page).locator('#qpMain').isVisible());
+      assert.equal(await slot(page,1).inputValue(),'8','back preserves a numeric edit');
+      assert.equal(await statButton(page,1).getAttribute('data-value'),'','back does not change the affix');
+      assert.ok(await noSoftKeyboard(page));
+      await chooseAffix(page,1,'0'); // string '0' is Attack, not unrecorded
+      await statButton(page,1).tap();
+      assert.equal(await option(page,'0').getAttribute('aria-pressed'),'true');
+      assert.ok(await option(page,'0').isEnabled(),'current stat is not disabled as a duplicate of itself');
+      assert.equal(await option(page,'').getAttribute('aria-pressed'),'false');
+      await affixes(page).locator('.ma-back').tap();
+      await sheet(page).locator('#qpChangeSkill').tap();
+      assert.ok(await noSoftKeyboard(page),'browsing skills must not open the keyboard either');
+      await sheet(page).locator('#qpSkillHost .ms-cancel').tap();
+      assert.equal(await statButton(page,1).getAttribute('data-value'),'0','skill and affix pickers share the same draft');
+      assert.deepEqual(await read(page),before);
+      await close(page);
+      assert.deepEqual(await read(page),before,'Cancel drops the entire editor draft, not merely the last picker');
+    });
+  }
+
+  await t.test('existing and custom modes share one editor but keep separate points, affixes and locks',async t=>{
+    const page=await workspace(t,390,844,'zh');
+    const mode=v=>page.locator('#modeSeg [data-v="'+v+'"]');
+    await page.locator('#planSource [data-v="existing"]').tap();
+    await open(page);
+    await chooseAffix(page,0,'0');
+    await slot(page,0).fill('6');
+    await sheet(page).locator('.qp-lock[data-slot="0"]').tap();
+    await close(page,'#qpDone');
+    const original=await read(page);
+    await mode('custom').tap();
+    assert.equal(await page.locator('#movesBox .move-edit:visible').count(),0,'no parallel legacy mobile editor');
+    assert.equal(await page.locator('#movesBox > .mv .mv-quick-points:visible').count(),6);
+    await open(page);
+    const otherId='7';
+    await chooseAffix(page,1,otherId);
+    await slot(page,1).fill('8');
+    const lock=sheet(page).locator('.qp-lock[data-slot="1"]');
+    if(await lock.getAttribute('aria-pressed')!=='true') await lock.tap();
+    await close(page,'#qpDone');
+    const custom=await read(page);
+    assert.equal(custom[0].stats[1],otherId);
+    assert.equal(custom[0].points[1],'8');assert.equal(custom[0].locks[1],'true');
+    assert.notDeepEqual(custom,original,'fixtures differ across tabs');
+    await mode('fixed').tap();
+    assert.deepEqual(await read(page),original,'custom edits leave existing data and its locked slot unchanged');
+    await mode('custom').tap();
+    assert.deepEqual(await read(page),custom,'returning restores custom points, affixes and lock state');
+  });
+
+  await t.test('opening a shared custom build for another variant keeps its guest flag and the previous variant’s draft',async t=>{
+    const page=await workspace(t,360,740,'zh');
+    await page.locator('#modeSeg [data-v="custom"]').tap();
+    await open(page);
+    await chooseAffix(page,0,'2');await slot(page,0).fill('7');
+    await sheet(page).locator('.qp-lock[data-slot="0"]').tap();
+    await close(page,'#qpDone');
+    const fixture=await page.evaluate(()=>{
+      const variants=document.querySelector('#varSel'), from=variants.value;
+      const to=Array.from(variants.options).find(o=>o.value&&o.value!==from).value;
+      const url=new URL(configLink()), cfg=JSON.parse(new URLSearchParams(url.hash.slice(1)).get('cfg'));
+      cfg[1]=to;cfg[4].guestOn=false;cfg[5][0][0][0]=11;cfg[5][0][2][0]=0;cfg[5][0][3][0]=false;
+      url.hash=new URLSearchParams({cfg:JSON.stringify(cfg)});
+      return {from,to,url:url.href};
+    });
+    // Same-document navigation exercises the same share-link entry as a pasted
+    // URL while an existing custom build is active and due to be saved.
+    await page.goto(fixture.url);
+    await page.waitForFunction(id=>document.querySelector('#varSel').value===id&&document.body.dataset.planMode==='custom',fixture.to);
+    assert.equal(await page.locator('#guestOn').isChecked(),false,'incoming guest opt-out takes precedence over an empty or older variant autosave');
+    const target=(await read(page))[0];
+    assert.equal(target.points[0],'11');assert.equal(target.stats[0],'0');assert.equal(target.locks[0],'false');
+    const previous=await page.evaluate(id=>JSON.parse(localStorage.getItem('sgm_custom_autosave_v1'))[id],fixture.from);
+    assert.equal(previous.guestOn,true,'target guest value must not leak into the outgoing variant');
+    assert.equal(previous.rows[0].pts[0],7);assert.equal(previous.rows[0].cur[0],2);assert.equal(previous.rows[0].hard[0],true);
   });
 
   await t.test('guest skill search and Back stay inside the original points transaction',async t=>{

@@ -1,0 +1,68 @@
+/* Only this inline subview is styled; desktop form controls keep their native UI. */
+#quickPointsSheet :is(#qpAffixHost,#qpSkillHost):not([hidden]):has(> .ma-picker) {
+  display:flex; flex-direction:column; min-height:0;
+}
+.ma-picker {
+  display:flex; flex-direction:column; min-width:0; min-height:0; max-height:inherit;
+  max-height:min(100%,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 14px));
+  color:var(--n-ink); background:var(--n-canvas); font-family:var(--n-font);
+}
+.ma-head {
+  display:flex; flex:none; align-items:center; gap:7px; min-width:0; padding:5px 10px 5px 5px;
+  border-bottom:1px solid var(--n-hairline);
+}
+.ma-titles {flex:1 1 auto; min-width:0}
+.ma-titles :is(.ma-slot,.ma-title) {margin:0; line-height:1.2; overflow-wrap:anywhere}
+.ma-slot {font-size:11px; font-weight:600; color:var(--n-ink-2)}
+.ma-title {font-size:16px; font-weight:700}
+.ma-back,.ma-option {
+  appearance:none; box-sizing:border-box; min-inline-size:44px; min-block-size:44px;
+  font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent;
+}
+.ma-back {
+  flex:none; display:grid; place-items:center; margin:0; padding:0; border:0; border-radius:10px;
+  background:none; color:var(--n-tint);
+}
+.ma-picker svg {display:block; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+.ma-back-icon {width:21px; height:21px}
+.ma-check {width:16px; height:16px; margin-inline-start:auto}
+.ma-scroll {
+  min-height:0; overflow:auto; overscroll-behavior:contain; padding:0 11px 12px;
+  scroll-padding:8px; scrollbar-width:thin;
+}
+.ma-group {margin:0; padding:0}
+.ma-group-title {
+  display:flex; align-items:center; gap:8px; margin:9px 1px 4px;
+  font:650 12px/1.2 var(--n-font); color:var(--n-ink-2); overflow-wrap:anywhere;
+}
+.ma-group-title::after {content:''; flex:1; height:1px; background:var(--n-hairline)}
+.ma-grid {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px}
+.ma-option {
+  display:flex; justify-content:space-between; align-items:center; gap:5px; width:100%; min-width:0;
+  margin:0; padding:5px 9px; border:1px solid var(--n-hairline); border-radius:9px;
+  background:var(--n-seg-active); text-align:start; font-size:13px; line-height:1.2; font-weight:600;
+}
+.ma-option.ma-clear {flex:0 1 auto; max-width:38%; min-width:44px; width:auto}
+.ma-option[aria-pressed=true] {color:var(--n-tint); background:var(--caution-bg); border-color:var(--n-tint)}
+.ma-copy {min-width:0; display:grid; gap:2px; overflow-wrap:anywhere; white-space:normal}
+.ma-used {font-size:10.5px; font-weight:550}
+#quickPointsSheet .ma-option:disabled {
+  color:var(--n-ink-2); background:var(--n-well); border-style:dashed; opacity:1; cursor:default;
+}
+.ma-back:focus-visible,.ma-option:focus-visible {outline:2px solid var(--n-tint); outline-offset:-3px}
+@media (hover:hover) {
+  .ma-option:not(:disabled):hover,.ma-back:hover {background:var(--caution-bg)}
+}
+@media (min-width:415px) {
+  .ma-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (forced-colors:active) {
+  .ma-option[aria-pressed=true] {border:2px solid Highlight}
+}
+/* Compact CJK stat names can share three columns without clipping.
+   Longer localizations retain two columns at the same phone width. */
+@media (min-width:340px) and (max-width:414px) {
+  :is(html[data-lang="zh"],html[data-lang="ja"],html[data-lang="ko"]) .ma-grid {
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+}

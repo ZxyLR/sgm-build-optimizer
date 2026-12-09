@@ -38,6 +38,12 @@
   /* Interface copy. Game names are deliberately not listed here: they come from
      the official localization registry below. */
   const UI_EN = {
+    "选择词条": "Choose a stat",
+    "进攻词条": "Offense",
+    "防守词条": "Defense",
+    "功能词条": "Utility",
+    "其他槽位已用": "Used in another slot",
+    "返回": "Back",
     "更换招式": "Change move",
     "点数与词条": "Points and stats",
     "同一招式不能使用重复词条。": "Each stat can appear only once per move.",

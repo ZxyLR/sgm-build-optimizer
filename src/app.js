@@ -54,6 +54,8 @@ const SAVED_BUILDS_KEY = 'sgm_saved_builds_v1';
 let savedBuilds = readStoredJson(SAVED_BUILDS_KEY);
 const CUSTOM_AUTOSAVE_KEY = 'sgm_custom_autosave_v1';
 let customAutoStore = readStoredJson(CUSTOM_AUTOSAVE_KEY);
+let standardPointDraft = null;
+let customPreviewTimer = null;
 
 /* --- 角色/变体下拉 --- */
 function buildChars() {
@@ -87,6 +89,7 @@ function buildVars(ch, prefer) {
 function onVariantChange() {
   const id = $('#varSel').value;
   const changed = curVariant?.id !== id;
+  if (changed && planMode === 'custom') saveCustomAutoForVariant();
   curVariant = VARIANTS.find(v => v.id === id);
   $('#mobileVariantName').textContent = SGM_I18N.variantName(curVariant);
   $('#mobileFighterName').textContent = curVariant ? SGM_I18N.charName(curVariant.ch) : '';
@@ -679,19 +682,19 @@ function syncQuickPointRow(el, inputs = [...el.querySelectorAll('.pt')]) {
     const slot = MOVE_DEFS.find(move => 'move-' + move.k === el.id);
     const moveName = picker?.value && skill;
     const label = moveName || SGM_I18N.translateText(slot?.label || '招式');
-    const retake = planMode === 'retake';
+    const editsAffixes = planMode !== 'fixed';
     const entered = [...el.querySelectorAll('.cur')].filter(input => input.value !== '').length;
     const locks = [...el.querySelectorAll('.hard')].filter(button => button.getAttribute('aria-pressed') === 'true').length;
     const summary = quick.querySelector('.mv-affix-summary');
     if (summary) {
-      summary.hidden = !retake;
+      summary.hidden = !editsAffixes;
       summary.dataset.compact = entered + '/3' + (locks ? ' · 🔒' + locks : '');
-      summary.textContent = retake ? SGM_I18N.translateText('词条') + ' ' + entered + '/3' +
+      summary.textContent = editsAffixes ? SGM_I18N.translateText('词条') + ' ' + entered + '/3' +
         (locks ? ' · 🔒' + locks : '') : '';
     }
-    const description = retake ? SGM_I18N.translateText('点数与词条') : SGM_I18N.translateText('编辑点数');
+    const description = editsAffixes ? SGM_I18N.translateText('点数与词条') : SGM_I18N.translateText('编辑点数');
     quick.setAttribute('aria-label', label + ' · ' + description + ' · ' + pointValues +
-      (retake ? ' · ' + SGM_I18N.translateText('已录入') + ' ' + entered + '/3 · ' +
+      (editsAffixes ? ' · ' + SGM_I18N.translateText('已录入') + ' ' + entered + '/3 · ' +
         SGM_I18N.translateText('已锁定') + ' ' + locks + '/3' : ''));
     quick.disabled = slot?.guest === true && !el.querySelector('#guestOn')?.checked;
   }
@@ -720,9 +723,16 @@ function selectPlanMode(mode) {
   }
   const topMode = mode === 'custom' ? 'custom' : 'fixed';
   const actual = topMode === 'custom' ? 'custom' : planSource === 'existing' ? 'retake' : 'fixed';
+  const enteringCustom = actual === 'custom' && planMode !== 'custom';
+  const leavingCustom = actual !== 'custom' && planMode === 'custom';
   if (planMode !== actual) {
     stopRun?.();
     $('#status').textContent = '';
+  }
+  if (enteringCustom) standardPointDraft = capturePointDraft();
+  if (leavingCustom) {
+    clearTimeout(customPreviewTimer);
+    saveCustomAutoForVariant();
   }
   planMode = actual;
   document.body.dataset.planMode = actual;
@@ -730,6 +740,11 @@ function selectPlanMode(mode) {
   const custom = actual === 'custom';
   $('#movesBox').classList.toggle('retake-mode', retake);
   $('#movesBox').classList.toggle('custom-mode', custom);
+  if (enteringCustom) restoreCustomAutoForVariant();
+  if (leavingCustom) {
+    applyPointDraft(standardPointDraft);
+    standardPointDraft = null;
+  }
   $('#movesBox').querySelectorAll('.mv').forEach(syncMoveRowState);
   $('#retakeOptions').classList.toggle('hidden', !retake);
   $('#sourceHint')?.classList.toggle('hidden', !retake);
@@ -1563,6 +1578,9 @@ function restoreConfig(raw = new URLSearchParams(location.hash.slice(1)).get('cf
     if (!variant || !modes.includes(cr) || !modes.includes(pie) || !settings || !Array.isArray(slots) ||
         !PLAN_MODES.includes(restoredMode)) throw new Error();
     planSource = restoredMode === 'retake' ? 'existing' : 'scratch';
+    selectPlanMode(restoredTopMode);
+    $('#charSel').value = variant.ch;
+    buildVars(variant.ch, id);
     for (const field of SHARE_FIELDS) {
       const el = $('#' + field);
       const restoreDefault = DEFENSE_FIELDS.includes(field) || ATTACK_EFFECT_FIELDS.includes(field) ||
@@ -1575,8 +1593,6 @@ function restoreConfig(raw = new URLSearchParams(location.hash.slice(1)).get('cf
       } else if (typeof value === 'number' && Number.isFinite(value) && value >= +el.min &&
           (!el.max || value <= +el.max)) el.value = value;
     }
-    $('#charSel').value = variant.ch;
-    buildVars(variant.ch, id);
     document.querySelectorAll('.mv').forEach((el, i) => {
       const slot = slots[i];
       if (!Array.isArray(slot) || !Array.isArray(slot[0]) || !Array.isArray(slot[1])) return;
@@ -1597,10 +1613,10 @@ function restoreConfig(raw = new URLSearchParams(location.hash.slice(1)).get('cf
     });
     const restoredObjective = settings.objective === 'defense' ? 'defense' : 'attack';
     $(`#objectiveSeg button[data-v="${restoredObjective}"]`).click();
-    $(`#modeSeg button[data-v="${restoredTopMode}"]`).click();
     $(`#crSeg button[data-v="${cr}"]`).click();
     $(`#pieSeg button[data-v="${pie}"]`).click();
     updateBase();
+    if (planMode === 'custom') scheduleCustomLivePreview();
     return true;
   } catch {
     $('#status').textContent = '配置链接无效，当前使用默认设置。';
@@ -3541,35 +3557,48 @@ async function renderExportPreview(seq) {
 }
 
 /* --- 完全自定义模式：实时面板汇总 & 按变体自动保存 --- */
+function capturePointDraft() {
+  return {
+    guestOn: $('#guestOn').checked,
+    rows: [...$('#movesBox').querySelectorAll('.mv')].map(el => ({
+      pts: [...el.querySelectorAll('.pt')].map(input => input.value === '' ? '' : +input.value),
+      cur: statValues(el, '.cur'),
+      hard: hardLocks(el),
+    })),
+  };
+}
+
+function applyPointDraft(saved) {
+  $('#guestOn').checked = typeof saved?.guestOn === 'boolean' ? saved.guestOn : $('#guestOn').defaultChecked;
+  $('#movesBox').querySelectorAll('.mv').forEach((el, i) => {
+    const row = saved?.rows?.[i];
+    el.querySelectorAll('.pt').forEach((input, j) => {
+      const points = row?.pts?.[j];
+      input.value = points === '' || (Number.isSafeInteger(points) && points >= 0 && (!input.max || points <= +input.max))
+        ? points : input.defaultValue;
+    });
+    const locks = el.querySelectorAll('.hard');
+    el.querySelectorAll('.cur').forEach((sel, j) => {
+      sel.value = STAT_IDS.includes(row?.cur?.[j]) ? row.cur[j] : '';
+      locks[j].disabled = sel.value === '';
+      setHardLock(locks[j], !locks[j].disabled && row?.hard?.[j] === true);
+    });
+    syncMoveRowState(el);
+  });
+}
+
 function saveCustomAutoForVariant() {
   if (planMode !== 'custom' || !curVariant) return;
-  const rows = [...document.querySelectorAll('.mv')].map(el => ({
-    pts: [...el.querySelectorAll('.pt')].map(i => +i.value || 0),
-    cur: statValues(el, '.cur'),
-  }));
-  customAutoStore[curVariant.id] = { guestOn: $('#guestOn').checked, rows };
+  customAutoStore[curVariant.id] = capturePointDraft();
   writeStoredJson(CUSTOM_AUTOSAVE_KEY, customAutoStore, '自定义模式自动保存');
 }
 
 function restoreCustomAutoForVariant() {
   if (planMode !== 'custom' || !curVariant) return;
   const saved = customAutoStore[curVariant.id];
-  if (!saved || !Array.isArray(saved.rows)) return;
-  if (typeof saved.guestOn === 'boolean') $('#guestOn').checked = saved.guestOn;
-  document.querySelectorAll('.mv').forEach((el, i) => {
-    const row = saved.rows[i];
-    if (!row) return;
-    el.querySelectorAll('.pt').forEach((inp, j) => {
-      if (Number.isSafeInteger(row.pts?.[j]) && row.pts[j] >= 0) inp.value = row.pts[j];
-    });
-    el.querySelectorAll('.cur').forEach((sel, j) => {
-      sel.value = STAT_IDS.includes(row.cur?.[j]) ? row.cur[j] : '';
-    });
-    syncMoveRowState(el);
-  });
+  applyPointDraft(Array.isArray(saved?.rows) ? saved : null);
 }
 
-let customPreviewTimer = null;
 function scheduleCustomLivePreview() {
   if (planMode !== 'custom') return;
   clearTimeout(customPreviewTimer);
@@ -3610,10 +3639,7 @@ for (const sel of ['#tree', '#noCrit', '#precision', '#deadeye', '#deathMark', '
   $(sel)?.addEventListener('change', scheduleCustomLivePreview);
 }
 $('#modeSeg')?.addEventListener('click', () => {
-  if (planMode === 'custom') {
-    restoreCustomAutoForVariant();
-    scheduleCustomLivePreview();
-  }
+  if (planMode === 'custom') scheduleCustomLivePreview();
 });
 $('#objectiveSeg')?.addEventListener('click', () => {
   if (planMode === 'custom') scheduleCustomLivePreview();
@@ -3970,7 +3996,7 @@ window.SGM_MOBILE_POINTS?.install({
       let normalized;
       let flags;
       if (stats !== undefined || locks !== undefined) {
-        if (planMode !== 'retake' || (stats !== undefined && (!Array.isArray(stats) || stats.length !== 3)) ||
+        if (planMode === 'fixed' || (stats !== undefined && (!Array.isArray(stats) || stats.length !== 3)) ||
             (locks !== undefined && (!Array.isArray(locks) || locks.length !== 3 || locks.some(x => typeof x !== 'boolean')))) return false;
         normalized = (stats ?? curs.map(el => el.value)).map(value => value == null ? '' : String(value));
         const filled = normalized.filter(Boolean);

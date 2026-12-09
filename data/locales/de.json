@@ -1,5 +1,11 @@
 {
   "ui": {
+    "选择词条": "Statuswert wählen",
+    "进攻词条": "Angriff",
+    "防守词条": "Verteidigung",
+    "功能词条": "Unterstützung",
+    "其他槽位已用": "In anderem Slot belegt",
+    "返回": "Zurück",
     "更换招式": "Angriff wechseln",
     "点数与词条": "Punkte und Statuswerte",
     "同一招式不能使用重复词条。": "Jeder Statuswert darf pro Angriff nur einmal vorkommen.",

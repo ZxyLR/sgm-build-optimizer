@@ -4,6 +4,19 @@
 #guestOn{width:14px;height:14px;accent-color:var(--n-tint)}
 
 @media(max-width:768px), (max-width:950px) and (max-height:540px) and (pointer:coarse){
+  /* The workspace starts directly below the browser chrome. The page uses
+     the default contained viewport (no viewport-fit=cover): normal tabs have
+     already reserved the toolbar/status area. Some Android webviews still
+     expose that height as safe-area-inset-top; adding it again is a blank band.
+     Keep the real top inset for installed/fullscreen presentations. */
+  .home-page.mobile-screen{
+    padding-block-start:2px;
+    padding-block-start:max(2px,env(safe-area-inset-top,0px));
+  }
+  @media(display-mode:browser){
+    .home-page.mobile-screen{padding-block-start:2px}
+  }
+  .home-page.mobile-screen > .wrap{row-gap:4px}
   .home-page.mobile-screen > .wrap > main{display:flex;flex:1;flex-direction:column;min-height:0}
   .mobile-screen .mobile-only{display:block}
   .mobile-screen .wide-label{display:none}
@@ -82,10 +95,6 @@
     min-height:52px;border-radius:9px;background:color-mix(in srgb,var(--n-well) 52%,transparent);
     -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
   }
-  #movesBox.custom-mode .mv{
-    grid-template:"grip art caption points detail" auto "grip art name points detail" auto /
-      var(--grip) 44px minmax(0,1fr) max-content minmax(44px,max-content);
-  }
   #movesBox .mv.guest{margin-top:2px;background:linear-gradient(90deg,var(--guest-top),var(--guest-bottom))}
   #movesBox .mv.guest:has(#guestOn:not(:checked)) > :is(.mv-frame-btn,.mv-skill,.mv-quick-points){opacity:.55}
   #movesBox .mv > .mv-head{display:contents}
@@ -129,13 +138,13 @@
     display:none;max-width:100%;color:var(--n-ink-2);font-size:10.5px;font-weight:550;
     line-height:1.13;white-space:normal;overflow-wrap:anywhere;
   }
-  #movesBox.retake-mode .mv-affix-summary:not(:empty):not([hidden]){display:block}
+  #movesBox:is(.retake-mode,.custom-mode) .mv-affix-summary:not(:empty):not([hidden]){display:block}
   /* A long localized word must never steal the space needed for a move name.
      Only the decorative summary is abbreviated; its button keeps the full
      localized action, stat count, and lock count as its accessible name. */
   @media(max-width:359px){
     #movesBox .mv{column-gap:2px}
-    #movesBox.retake-mode .mv-affix-summary[data-compact]:not(:empty):not([hidden]){
+    #movesBox:is(.retake-mode,.custom-mode) .mv-affix-summary[data-compact]:not(:empty):not([hidden]){
       display:inline-flex;align-items:center;gap:3px;font-size:0;white-space:nowrap;
     }
     #movesBox .mv-affix-summary[data-compact]::before{
@@ -148,15 +157,6 @@
   #movesBox .mv-quick-points:is([aria-invalid=true],[data-invalid=true]){border-color:var(--n-error);color:var(--n-error)}
   #movesBox .mv-quick-points:disabled{cursor:default}
   #movesBox .move-edit{display:none}
-  #movesBox.custom-mode:not(.retake-mode) .move-edit{
-    grid-area:detail;display:block;min-height:44px;min-width:44px;max-width:9ch;padding:3px 5px;border-radius:8px;
-    border:1px solid var(--n-hairline);background:transparent;color:var(--n-ink-2);
-    font-size:11.5px;line-height:1.15;white-space:normal;overflow-wrap:anywhere;
-  }
-  #movesBox.custom-mode .has-entered-stats > .move-edit{
-    background:var(--caution-bg);color:var(--n-tint);font-weight:700;
-  }
-  #movesBox.custom-mode .move-edit[data-invalid="true"]{border-color:var(--n-error);color:var(--n-error);font-weight:700}
   /* The guest checkbox uses the grip rail, never the independently tappable art. */
   #movesBox .guest .nm{cursor:pointer}
   #movesBox .guest .nm::before{
@@ -251,9 +251,25 @@
   #settingsSheetContent[data-condition="battle"] [data-condition-part="targets"]{display:none}
   #settingsSheet .row{grid-template-columns:repeat(2,minmax(0,1fr))}
   #settingsSheet .row3 label{overflow-wrap:break-word}
-  #settingsSheet .allow-overflow{margin-bottom:6px}
-  #settingsSheet :is(.segwrap,.attack-effects){margin-bottom:7px}
-  #settingsSheet .seg button{min-width:0;padding-inline:6px}
+  #settingsSheet .sheet-head .action{min-height:40px}
+  #settingsSheet #conditionTabs{border:1px solid var(--n-hairline)}
+  #settingsSheet #conditionTabs button{min-height:38px}
+  #settingsSheet .allow-overflow{
+    margin:0 0 7px;padding:7px 9px;min-height:40px;align-items:center;
+    border:1px solid var(--n-hairline);border-radius:10px;background:var(--n-well);
+  }
+  #settingsSheet :is(.segwrap,.attack-effects,.extra-requirements){
+    min-inline-size:0;margin:0 0 7px;padding:7px 9px;
+    border:1px solid var(--n-hairline);border-radius:10px;background:var(--n-seg-active);
+  }
+  #settingsSheet :is(.attack-effects,.extra-requirements) legend{padding-inline:4px;margin:0;font-weight:700}
+  #settingsSheet .segwrap .lbl{gap:6px;margin:0 0 4px;color:var(--n-ink)}
+  #settingsSheet .seg{margin:0}
+  #settingsSheet .seg button{min-width:0;min-height:36px;padding-inline:5px}
+  #settingsSheet .segwrap .chk{min-height:36px}
+  #settingsSheet .extra-requirements .note{margin-top:0;line-height:1.35}
+  #settingsSheet .extra-requirements .row4{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px}
+  #settingsSheet .extra-requirements .f{margin-bottom:3px}
   #settingsSheet .combat-advantage{margin-top:4px;padding-top:5px}
   #modeSettings #formulaNotes{margin-top:8px}
   #modeSettings :is(#customExportBtn,#customWatermark){display:none}

@@ -69,46 +69,55 @@
     sheet.dataset.i18nSkip = '';
     sheet.setAttribute('aria-labelledby', 'qpTitle qpRowName');
     sheet.innerHTML = `<div id="qpMain" class="qp-main">
-      <div class="sheet-head qp-head"><h2 id="qpTitle"></h2><span id="qpProgress" class="qp-progress"></span></div>
+      <div class="sheet-head qp-head"><h2 id="qpTitle"></h2>
+        <nav class="qp-pager"><button type="button" class="action qp-page-step" id="qpPrev"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button>
+          <span id="qpProgress" class="qp-progress"></span><button type="button" class="action qp-page-step" id="qpNext"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button></nav></div>
       <div class="sheet-content qp-body">
-        <h3 id="qpRowName" class="qp-row-name" tabindex="-1" autofocus aria-live="polite" aria-atomic="true"></h3>
-        <div class="qp-skill-line"><p id="qpSkill" class="qp-skill"></p>
+        <div class="qp-skill-line"><div class="qp-context">
+          <h3 id="qpRowName" class="qp-row-name" tabindex="-1" autofocus aria-live="polite" aria-atomic="true"></h3>
+          <p id="qpSkill" class="qp-skill"></p></div>
           <button type="button" id="qpChangeSkill" class="action qp-change-skill" aria-controls="qpSkillHost"></button></div>
+        <div class="qp-column-head" hidden aria-hidden="true"><span id="qpStatColumn"></span><span id="qpPointColumn"></span><span id="qpLockColumn"></span></div>
         <div class="qp-fields">${[0,1,2].map(i => `<div class="qp-field">
           <label for="qpSlot${i+1}"></label>
-          <div class="qp-affixes" hidden>
-            <select class="qp-stat" data-slot="${i}" aria-describedby="qpError"></select>
-            <button type="button" class="action qp-lock" data-slot="${i}" aria-pressed="false">
-              <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path class="qp-shackle" d="M8 11V8a4 4 0 0 1 7.7-1.5"/><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M12 15v2"/>
-              </svg>
-            </button>
-          </div><div class="qp-stepper">
-          <button type="button" class="action qp-minus" data-step="-1" data-for="${i}">−</button>
-          <input class="qp-input" id="qpSlot${i+1}" data-slot="${i}" type="text" inputmode="numeric"
-            enterkeyhint="next" pattern="[0-9]+" autocomplete="off" required aria-describedby="qpError">
-          <button type="button" class="action qp-plus" data-step="1" data-for="${i}">+</button></div></div>`).join('')}</div>
-        <div class="qp-meta"><span id="qpSumLabel"></span><output id="qpSum" aria-labelledby="qpSumLabel" for="qpSlot1 qpSlot2 qpSlot3"></output></div>
+          <button type="button" class="action qp-stat" data-slot="${i}" aria-controls="qpAffixHost" aria-expanded="false" aria-describedby="qpError" hidden>
+            <span class="qp-slot-no" aria-hidden="true">${i+1}</span><span class="qp-stat-label"></span>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+          <div class="qp-stepper">
+            <button type="button" class="action qp-minus" data-step="-1" data-for="${i}">−</button>
+            <input class="qp-input" id="qpSlot${i+1}" data-slot="${i}" type="text" inputmode="numeric"
+              enterkeyhint="next" pattern="[0-9]+" autocomplete="off" required aria-describedby="qpError">
+            <button type="button" class="action qp-plus" data-step="1" data-for="${i}">+</button></div>
+          <button type="button" class="action qp-lock" data-slot="${i}" aria-pressed="false" hidden>
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path class="qp-shackle" d="M8 11V8a4 4 0 0 1 7.7-1.5"/><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M12 15v2"/>
+            </svg>
+          </button></div>`).join('')}</div>
+        <div class="qp-summary"><div class="qp-meta"><span id="qpSumLabel"></span><output id="qpSum" aria-labelledby="qpSumLabel" for="qpSlot1 qpSlot2 qpSlot3"></output></div>
+          <button type="button" id="qpCopy" class="action qp-copy"></button></div>
         <p id="qpError" class="qp-error" role="alert" hidden></p>
-        <button type="button" id="qpCopy" class="action qp-copy"></button>
       </div>
-      <nav class="qp-nav"><button type="button" class="action" id="qpPrev"></button><button type="button" class="action" id="qpNext"></button></nav>
       <div class="sheet-foot qp-actions"><button type="button" class="action" id="qpCancel"></button><button type="button" class="primary" id="qpDone"></button></div>
-    </div><div id="qpCopyHost" class="qp-copy-host" hidden></div><div id="qpSkillHost" class="qp-skill-host" hidden></div>`;
+    </div><div id="qpCopyHost" class="qp-copy-host" hidden></div><div id="qpSkillHost" class="qp-skill-host" hidden></div><div id="qpAffixHost" hidden></div>`;
     document.body.append(sheet);
     const el = id => sheet.querySelector('#' + id);
     const main = el('qpMain'), host = el('qpCopyHost'), fields = Array.from(sheet.querySelectorAll('.qp-input'));
-    const skillHost = el('qpSkillHost'), selects = Array.from(sheet.querySelectorAll('.qp-stat')),
+    const skillHost = el('qpSkillHost'), affixHost = el('qpAffixHost'), selects = Array.from(sheet.querySelectorAll('.qp-stat')),
       lockButtons = Array.from(sheet.querySelectorAll('.qp-lock'));
-    let session = null, panel = null, panelKind = '';
+    let session = null, panel = null, panelKind = '', panelSlot = -1;
     function words() {
-      for (const [id, key] of Object.entries({qpTitle:session.retake ? '点数与词条' : '快速配点', qpChangeSkill:'更换招式', qpSumLabel:'点数合计', qpCopy:'复制到其他招式',
-        qpPrev:'上一招', qpNext:'下一招', qpCancel:'取消', qpDone:'完成'})) el(id).textContent = tr(key);
+      for (const [id, key] of Object.entries({qpTitle:session.hasAffixes ? '点数与词条' : '快速配点', qpChangeSkill:'更换招式', qpSumLabel:'点数合计', qpCopy:'复制到其他招式',
+        qpStatColumn:'词条', qpPointColumn:'点数', qpLockColumn:'锁定', qpCancel:'取消', qpDone:'完成'})) el(id).textContent = tr(key);
+      for (const [id, key] of [['qpPrev', '上一招'], ['qpNext', '下一招']]) {
+        const button = el(id); button.title = tr(key); button.setAttribute('aria-label', tr(key));
+      }
+      sheet.querySelector('.qp-column-head').hidden = !session.hasAffixes;
       fields.forEach((f, i) => {
         const wrap = f.closest('.qp-field'), name = tr('槽位 ' + (i + 1));
         wrap.querySelector('label').textContent = name;
-        selects[i].setAttribute('aria-label', name + ' · ' + tr('当前词条'));
-        wrap.querySelector('.qp-affixes').hidden = !session.retake;
+        selects[i].hidden = lockButtons[i].hidden = !session.hasAffixes;
+        f.setAttribute('aria-label', name + ' · ' + tr('点数'));
         wrap.querySelector('.qp-minus').setAttribute('aria-label', name + ' · ' + tr('减少点数'));
         wrap.querySelector('.qp-plus').setAttribute('aria-label', name + ' · ' + tr('增加点数'));
       });
@@ -123,10 +132,17 @@
     function focusField(i) { fields[i].focus(); fields[i].select(); }
     const duplicateSlots = stats => stats.map((v, i) => v !== '' && stats.some((other, j) => i !== j && other === v));
     function updateAffixes(r) {
-      if (!session.retake) return false;
+      if (!session.hasAffixes) return false;
       const dup = duplicateSlots(r.stats);
       selects.forEach((sel, i) => {
         sel.setAttribute('aria-invalid', String(dup[i]));
+        const name = r.stats[i] === '' ? tr('未录入') : r.statOptions[i].find(o => o.id === r.stats[i])?.label || tr('未录入');
+        if (sel.value !== r.stats[i] || !sel.hasAttribute('data-value')) {
+          sel.value = sel.dataset.value = r.stats[i];
+        }
+        if (sel.querySelector('.qp-stat-label').textContent !== name) sel.querySelector('.qp-stat-label').textContent = name;
+        sel.setAttribute('aria-label', tr('槽位 ' + (i + 1)) + ' · ' + tr('当前词条') + ' · ' + name);
+        sel.disabled = !g.SGM_MOBILE_AFFIXES;
         const locked = r.locks[i], lock = lockButtons[i];
         lock.disabled = r.stats[i] === '';
         lock.setAttribute('aria-pressed', String(locked));
@@ -162,13 +178,6 @@
       el('qpRowName').textContent = r.label;
       el('qpSkill').textContent = r.skillLabel || tr('未选择');
       el('qpChangeSkill').disabled = !g.SGM_MOBILE_SKILLS || typeof options.groups !== 'function' || Boolean(r.row.querySelector('.mv-pick')?.disabled);
-      if (session.retake) selects.forEach((sel, i) => {
-        const opts = r.statOptions[i].map(({id, label, disabled}) => {
-          const option = new Option(id ? label : tr('未录入'), id); option.disabled = disabled; return option;
-        });
-        sel.replaceChildren(...opts);
-        sel.value = r.stats[i];
-      });
       el('qpPrev').disabled = at === 0;
       el('qpNext').disabled = at + 1 === n;
       fields.forEach((f, i) => {
@@ -183,18 +192,20 @@
         session.rows.every((r, i) => r.row === rows[i] && r.signature === rowSignature(r.row));
     }
     function returnMain() {
-      const kind = panelKind;
-      panelKind = '';
+      const kind = panelKind, slot = panelSlot;
+      panelKind = ''; panelSlot = -1;
+      if (kind === 'affix' && selects[slot]) selects[slot].setAttribute('aria-expanded', 'false');
       const child = panel; panel = null;
       child?.close();
       host.hidden = true;
       skillHost.hidden = true;
+      affixHost.hidden = true;
       main.hidden = false;
       sheet.setAttribute('aria-labelledby', 'qpTitle qpRowName');
       sheet.removeAttribute('aria-label');
       if (session && sheet.open) {
         show(session.at);
-        const back = el(kind === 'skill' ? 'qpChangeSkill' : 'qpCopy');
+        const back = kind === 'affix' ? selects[slot] : el(kind === 'skill' ? 'qpChangeSkill' : 'qpCopy');
         (back.disabled ? el('qpRowName') : back).focus({preventScroll:true});
       }
     }
@@ -203,7 +214,7 @@
       const trigger = session.trigger;
       session = null;
       returnMain();
-      host.replaceChildren(); skillHost.replaceChildren();
+      host.replaceChildren(); skillHost.replaceChildren(); affixHost.replaceChildren();
       if (mq.matches && trigger.isConnected && !document.querySelector('dialog[open]')) trigger.focus({preventScroll: true});
     }
     function close() { if (sheet.open) sheet.close(); end(); }
@@ -212,9 +223,10 @@
       const rows = activeRows().map(snapshot);
       const at = rows.findIndex(r => r.row === trigger.closest('.mv'));
       if (at < 0 || rows.some(r => r.raw.length !== 3)) return;
-      const mode = document.body.dataset.planMode, retake = mode === 'retake';
-      if (retake && rows.some(r => r.stats.length !== 3 || r.locks.length !== 3)) return;
-      session = {trigger, rows, at, retake, context: context()};
+      const mode = document.body.dataset.planMode, hasAffixes = mode === 'retake' || mode === 'custom';
+      if (hasAffixes && rows.some(r => r.stats.length !== 3 || r.locks.length !== 3)) return;
+      session = {trigger, rows, at, hasAffixes, context: context()};
+      sheet.dataset.qpAffixes = String(hasAffixes);
       sheet.dataset.qpMode = mode || '';
       words(); show(at);
       sheet.showModal();
@@ -230,7 +242,7 @@
         worst += 12 + 3 * result.sum; // same safe arithmetic envelope as collect()
         if (!Number.isSafeInteger(worst)) { show(at); focusField(0); error(totalError); return; }
         const change = {row: r.row, points: result.values};
-        if (session.retake) {
+        if (session.hasAffixes) {
           const dup = duplicateSlots(r.stats), index = dup.indexOf(true);
           if (index >= 0) { show(at); selects[index].focus(); return; }
           if (r.stats.some((v, i) => v !== r.originalStats[i])) change.stats = r.stats.slice();
@@ -289,14 +301,25 @@
         }, onCancel: returnMain});
       if (!panel) returnMain();
     }
-    sheet.addEventListener('change', e => {
-      const sel = e.target;
-      if (!session?.retake || !sel.matches('.qp-stat')) return;
-      const r = current(), i = Number(sel.dataset.slot);
-      r.stats[i] = sel.value;
-      if (!sel.value) r.locks[i] = false;
-      feedback();
-    });
+    function changeAffix(i) {
+      if (!session?.hasAffixes || panelKind || !g.SGM_MOBILE_AFFIXES || !Number.isInteger(i) || !selects[i]) return;
+      if (!fresh()) { error(staleError); return; }
+      const r = current(), available = r.statOptions[i], used = r.stats.filter((v, j) => j !== i && v !== '');
+      const slotLabel = tr('槽位 ' + (i + 1));
+      main.hidden = true; affixHost.hidden = false; panelKind = 'affix'; panelSlot = i;
+      selects[i].setAttribute('aria-expanded', 'true');
+      sheet.removeAttribute('aria-labelledby');
+      sheet.setAttribute('aria-label', slotLabel + ' · ' + tr('当前词条'));
+      panel = g.SGM_MOBILE_AFFIXES.open({host: affixHost, options: available, selected: r.stats[i], used, slotLabel,
+        onChoose(id) {
+          if (!session || panelKind !== 'affix' || panelSlot !== i) return;
+          if (!available.some(o => o.id === id && !o.disabled) || (id !== '' && used.includes(id))) return;
+          r.stats[i] = id;
+          if (id === '') r.locks[i] = false;
+          returnMain();
+        }, onCancel: returnMain});
+      if (!panel) returnMain();
+    }
     sheet.addEventListener('input', e => {
       if (!session || !e.target.matches('.qp-input')) return;
       current().raw[Number(e.target.dataset.slot)] = e.target.value;
@@ -317,7 +340,10 @@
       if (!session) return;
       if (e.target === sheet) {
         const rect = sheet.getBoundingClientRect();
-        if (e.clientX < rect.left || e.clientX >= rect.right || e.clientY < rect.top || e.clientY >= rect.bottom) close();
+        if (e.clientX < rect.left || e.clientX >= rect.right || e.clientY < rect.top || e.clientY >= rect.bottom) {
+          if (panelKind) returnMain();
+          else close();
+        }
         return;
       }
       const b = e.target.closest('button');
@@ -331,7 +357,8 @@
       } else if (b.id === 'qpPrev' || b.id === 'qpNext') {
         show(session.at + (b.id === 'qpNext' ? 1 : -1));
         el('qpRowName').focus({preventScroll:true});
-      } else if (b.matches('.qp-lock') && session.retake) {
+      } else if (b.matches('.qp-stat')) changeAffix(Number(b.dataset.slot));
+      else if (b.matches('.qp-lock') && session.hasAffixes) {
         const i = Number(b.dataset.slot), r = current();
         if (r.stats[i] !== '') r.locks[i] = !r.locks[i];
         feedback();

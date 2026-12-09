@@ -1,0 +1,66 @@
+/* The optimizer and custom editor render this same picker. Keep the selected
+   move in the heading while browsing; the list is the only scrolling region. */
+@media(max-width:768px), (max-width:950px) and (max-height:540px) and (pointer:coarse){
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-head{
+    justify-content:initial;gap:5px;padding:5px 10px 5px 12px;
+  }
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-heading{
+    flex:1 1 0;min-width:0;display:grid;align-content:center;gap:2px;
+  }
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-title{font-size:16px;letter-spacing:-.015em}
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-current{
+    display:flex;align-items:baseline;flex-wrap:wrap;gap:1px 6px;
+    margin:0;color:var(--n-ink-2);font-size:12px;line-height:1.26;
+  }
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-current-label{overflow-wrap:anywhere}
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-current-name{
+    min-width:0;color:var(--n-tint);font:inherit;font-weight:680;overflow-wrap:anywhere;
+  }
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-cancel{flex:0 0 auto;max-width:30%;padding-inline:8px}
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-toolbar{
+    flex:none;display:flex;align-items:stretch;gap:6px;min-width:0;padding:6px 10px 0;
+  }
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-toolbar input.ms-search{
+    flex:1 1 0;width:0;min-width:0;margin:0;padding:5px 10px;
+    background:var(--n-seg-active);border-radius:var(--n-r-ribbon);
+  }
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-scroll{padding:2px 10px 10px;scroll-padding:4px 0}
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-group-title{
+    display:flex;align-items:center;gap:6px;margin:7px 1px 4px;
+    color:var(--n-ink-2);font-size:12px;line-height:1.25;font-weight:700;
+  }
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-group-title::after{
+    content:"";flex:1 1 0;min-width:8px;height:1px;background:var(--n-hairline);
+  }
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-count{
+    color:var(--n-ink-3);font-size:11px;font-weight:550;font-variant-numeric:tabular-nums;
+  }
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-options{
+    grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;
+  }
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-option{
+    position:relative;min-height:44px;gap:5px;padding:4px 6px;
+    border-radius:var(--n-r-ribbon);background:var(--n-seg-active);line-height:1.25;
+    touch-action:manipulation;
+  }
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-option[aria-pressed=true]{
+    border-color:var(--n-tint);background:color-mix(in srgb,var(--n-tint) 9%,var(--n-seg-active));
+    color:var(--n-ink);
+  }
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-art{width:29px;height:29px}
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-check:empty{display:none}
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-art ~ .ms-check:not(:empty){
+    position:absolute;inset-inline-start:22px;top:calc(50% + 2px);
+    display:grid;place-items:center;width:13px;height:13px;margin:0;
+    border-radius:50%;background:var(--n-tint);color:var(--n-seg-active);
+    font:bold 10px/1 system-ui,sans-serif;
+  }
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-clear{
+    min-width:44px;max-width:38%;flex:none;justify-content:center;
+    padding-inline:8px;color:var(--n-ink-2);font-size:12px;
+  }
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-head .ms-clear{max-width:27%}
+  @media(max-width:279px){
+    :is(#mobileSkillSheet,#quickPointsSheet) .ms-options{grid-template-columns:minmax(0,1fr)}
+  }
+}

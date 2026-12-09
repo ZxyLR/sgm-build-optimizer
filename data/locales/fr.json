@@ -1,5 +1,11 @@
 {
   "ui": {
+    "选择词条": "Choisir une statistique",
+    "进攻词条": "Attaque",
+    "防守词条": "Défense",
+    "功能词条": "Utilité",
+    "其他槽位已用": "Déjà utilisée ailleurs",
+    "返回": "Retour",
     "更换招式": "Changer de technique",
     "点数与词条": "Points et statistiques",
     "同一招式不能使用重复词条。": "Une même technique ne peut pas avoir deux fois la même statistique.",
