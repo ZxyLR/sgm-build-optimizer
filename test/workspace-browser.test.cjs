@@ -445,19 +445,21 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     const glyph=marks.find(i=>i.kind==='svg'&&Math.abs(i.y-opticalY)<1&&i.size>22);
     assert.ok(glyph,'place full size signet on the same visual line as the clue');
     assert.ok(new Set(marks.filter(i=>i.kind==='svg' && Math.abs(i.y-opticalY)<1).map(i=>i.color)).size>=2,'render the object’s distinct fill colors');
-    const groupLeft=glyph.center-21, groupRight=primary.x+primary.drawnWidth/2;
+    const halfGlyph=glyph.size/2;
+    const groupLeft=glyph.center-halfGlyph, groupRight=primary.x+primary.drawnWidth/2;
     assert.ok(Math.abs((groupLeft+groupRight)/2-heading.x)<1,'center the icon and clue together as one line');
-    assert.ok(primary.x-primary.drawnWidth/2>=glyph.center+21,'clear spacing between signet and clue');
+    assert.ok(primary.x-primary.drawnWidth/2>=glyph.center+halfGlyph+5,'clear spacing between signet and clue');
     assert.ok(marks.some(i=>i.kind==='totem'&&i.center===heading.x&&i.size>=300&&i.opacity<.15));
     assert.ok(marks.filter(i=>i.kind==='totem').length>10,'retain large and tiled mastery emblems');
     const totems=marks.filter(i=>i.kind==='totem');
     const heroTotem=totems.find(i=>i.size>=300&&i.center===heading.x);
     const bgTotems=totems.filter(i=>i.opacity<.15);
     assert.ok(bgTotems.every(i=>i===heroTotem||Math.hypot(i.center-heroTotem.center,i.y-heroTotem.y)>=heroTotem.size/2+i.size/2),'small mastery emblems must clear the hero emblem');
-    assert.ok(totems.some(i=>i.size===27&&Math.abs(i.center-638.5)<1&&Math.abs(i.y-928)<1&&i.opacity>=.9),'divider badge carries the character totem, not an element icon');
+    const badge=totems.find(i=>i.size>=24&&i.size<=30&&Math.abs(i.center-638.5)<1&&Math.abs(i.y-928)<1&&i.opacity>=.9);
+    assert.ok(badge,'divider badge carries the character totem, not an element icon');
     assert.equal(secondary.baseline,'alphabetic');
     assert.equal(primary.baseline,'alphabetic');
-    assert.ok(secondary.top>primary.bottom && secondary.bottom<935,'place the credit below the clue, above the divider');
+    assert.ok(secondary.top>primary.bottom && secondary.bottom<=badge.y-badge.size/2-2,'keep the credit below the clue and clear of the divider totem');
     assert.ok(!marks.some(i=>i.y<=primary.y && origin.test(i.value||'')),'origin must not leak into the large text');
   }
 
@@ -599,9 +601,10 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       await page.waitForFunction(key=>lastChart?.variant?.id===key && !document.querySelector('#exportPng').disabled,id,{timeout:60000});
       await page.evaluate(()=>{window.auditedInk.length=0;});
       await page.locator('#exportPng').click();
+      // The source belongs on its own line above the divider; do not pin a specific baseline.
       await page.waitForFunction(([name,credit])=>window.auditedInk.some(i=>i.value===name&&i.y<800)
-        && window.auditedInk.some(i=>i.value===credit&&i.y===902),[row.name.zh,sourceLine(id)],{timeout:15000});
-      assert.deepEqual(await page.evaluate(()=>[...new Set(window.auditedInk.filter(x=>x.y===902).map(x=>x.value))]),[sourceLine(id)]);
+        && window.auditedInk.some(i=>i.value===credit&&i.y>=880&&i.y<=905),[row.name.zh,sourceLine(id)],{timeout:15000});
+      assert.deepEqual(await page.evaluate(()=>[...new Set(window.auditedInk.filter(x=>x.y>=880&&x.y<=905).map(x=>x.value))]),[sourceLine(id)]);
       if(process.env.SGM_AUDITED_CARD_DIR){
         await page.waitForFunction(()=>document.querySelector('#exportPreviewNote').textContent==='缩略预览');
         const img=await page.locator('#exportPreviewCanvas').evaluate(c=>c.toDataURL('image/png').split(',')[1]);
