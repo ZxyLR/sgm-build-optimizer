@@ -1,4 +1,4 @@
-.mobile-only{display:none}
+.mobile-only,.mv-skill-trigger{display:none}
 .optimizer-column{display:flex;flex-direction:column;gap:16px}
 #workflowActions .actions{margin-top:10px}
 #guestOn{width:14px;height:14px;accent-color:var(--n-tint)}
@@ -71,94 +71,104 @@
   .points-heading .action{min-height:32px;border-radius:8px;font-size:12px;padding:2px 9px}
   .points-heading .action:not(:disabled){color:var(--n-tint);font-weight:650}
 
-  /* Keep each move on one line: identity at left, one stable touch target per action. */
-  #movesPanel #movesBox{grid-template-columns:minmax(0,1fr);gap:2px;margin-top:0}
+  /* One move, three independent actions. The narrow visual grip has its own
+     full-height target; the name button hugs the text rather than the entire row. */
+  #movesPanel #movesBox{grid-template-columns:minmax(0,1fr);gap:3px;margin-top:0}
   #movesBox .mv{
-    grid-template:"art identity points" minmax(44px,auto) / 44px minmax(0,1fr) max-content;
-    column-gap:5px;row-gap:0;padding:4px 5px;min-height:52px;border-radius:9px;
-    background:color-mix(in srgb,var(--n-well) 52%,transparent);
+    --grip:44px;
+    grid-template:"grip art caption points" auto "grip art name points" auto /
+      var(--grip) 44px minmax(0,1fr) max-content;
+    column-gap:3px;row-gap:0;align-content:center;padding:4px 5px 4px 1px;
+    min-height:52px;border-radius:9px;background:color-mix(in srgb,var(--n-well) 52%,transparent);
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
   }
-  #movesBox:is(.retake-mode,.custom-mode) .mv{
-    grid-template:"art identity points detail" minmax(44px,auto) / 44px minmax(0,1fr) max-content minmax(44px,max-content);
+  #movesBox.custom-mode .mv{
+    grid-template:"grip art caption points detail" auto "grip art name points detail" auto /
+      var(--grip) 44px minmax(0,1fr) max-content minmax(44px,max-content);
   }
   #movesBox .mv.guest{margin-top:2px;background:linear-gradient(90deg,var(--guest-top),var(--guest-bottom))}
   #movesBox .mv.guest:has(#guestOn:not(:checked)) > :is(.mv-frame-btn,.mv-skill,.mv-quick-points){opacity:.55}
-  #movesBox .mv > .mv-frame-btn{grid-area:art;width:44px;height:44px}
   #movesBox .mv > .mv-head{display:contents}
-  #movesBox .mv .mv-type-pill,#movesBox .mv .mv-pts-sum,
-  #movesBox .mv .mv-drag-handle,#movesBox .mv .mv-drag-spacer{display:none}
-  #movesBox .mv > .pts{display:none} /* Only the inline inputs; the full editor reparents them. */
+  #movesBox .mv .mv-type-pill,#movesBox .mv .mv-pts-sum,#movesBox .mv .mv-drag-spacer{display:none}
+  #movesBox .mv .mv-drag-handle{
+    grid-area:grip;display:grid;place-items:center;align-self:stretch;width:100%;min-height:44px;height:auto;
+    margin:0;padding:0;border:0;border-radius:7px;color:var(--n-ink-2);background:transparent;opacity:1;
+    cursor:grab;touch-action:none;
+  }
+  #movesBox .mv .mv-drag-handle svg{display:block;width:12px;height:17px}
+  #movesBox .mv .mv-drag-handle:active,#movesBox .mv.is-dragging .mv-drag-handle{
+    background:var(--n-seg-active);color:var(--n-tint);cursor:grabbing;
+  }
+  #movesBox .mv > .mv-frame-btn{grid-area:art;width:44px;height:44px;justify-self:center;border-radius:8px}
+  #movesBox .mv > .pts{display:none} /* Only inline inputs; never the full editor. */
   #movesBox .mv .nm{
-    grid-area:identity;align-self:start;justify-self:start;z-index:1;
-    max-width:100%;min-width:0;margin:2px 0 0;padding:0 4px;
-    color:var(--n-ink-2);font-size:10.5px;line-height:1.15;font-weight:600;white-space:normal;overflow-wrap:anywhere;
+    grid-area:caption;align-self:end;justify-self:start;min-width:0;max-width:100%;margin:0;padding:1px 2px 0;
+    color:var(--n-ink-2);font-size:10.5px;line-height:1.18;font-weight:600;white-space:normal;overflow-wrap:anywhere;
   }
   #movesBox .mv:not(.guest) .nm{pointer-events:none}
-  #movesBox .mv > .mv-skill{
-    grid-area:identity;align-self:stretch;display:flex;align-items:center;
-    position:relative;min-width:0;padding:14px 14px 0 4px;
+  #movesBox .mv > .mv-skill{grid-area:name;min-width:0;align-self:start;padding:0}
+  #movesBox .mv > .mv-skill .mv-pick{display:none}
+  #movesBox .mv-skill .mv-skill-trigger{
+    display:inline-block;vertical-align:top;width:fit-content;max-width:100%;min-width:0;min-height:32px;
+    margin:0;padding:2px;border:0;border-radius:4px;background:transparent;color:var(--n-ink);
+    font:inherit;font-size:14px;line-height:1.18;font-weight:650;text-align:start;white-space:normal;
+    overflow-wrap:anywhere;cursor:pointer;
   }
-  #movesBox .mv .mv-skill::after{
-    content:"";position:absolute;inset-inline-end:3px;top:50%;width:5px;height:5px;
-    border:solid var(--n-ink-2);border-width:0 1.5px 1.5px 0;
-    transform:rotate(45deg);pointer-events:none;
+  #movesBox .mv-skill-trigger:active{color:var(--n-tint)}
+  #movesBox .mv :is(.mv-quick-points,.mv-skill-trigger,.mv-frame-btn,.mv-drag-handle):focus-visible{
+    outline:2px solid var(--n-tint);outline-offset:1px;
   }
-  #movesBox .mv > .mv-skill .mv-pick{
-    position:absolute;inset:0;width:100%;height:100%;min-height:44px;margin:0;padding:13px 13px 0 4px;
-    border:0;border-radius:5px;background:none;box-shadow:none;appearance:none;
-    color:var(--n-ink);font-size:14px !important;font-weight:630;line-height:1.16;text-overflow:ellipsis;
-  }
-  /* Optional display mirror wraps long translations; the native select remains the actual control. */
-  #movesBox .mv-skill[data-qp-name]:not([data-qp-name=""])::before{
-    content:attr(data-qp-name);display:block;min-width:0;font-size:14px;line-height:1.17;font-weight:630;
-    color:var(--n-ink);overflow-wrap:anywhere;pointer-events:none;
-  }
-  #movesBox .mv > .mv-skill[data-qp-name]:not([data-qp-name=""]) .mv-pick{opacity:0;font-size:16px !important}
-  #movesBox .mv-skill:focus-within{outline:2px solid var(--n-tint);outline-offset:0;border-radius:5px}
   #movesBox .mv-quick-points{
-    grid-area:points;display:inline-flex;align-items:center;justify-content:center;
-    min-width:63px;min-height:44px;max-width:clamp(96px,30vw,144px);padding:2px 7px;border:1px solid var(--n-hairline);
+    grid-area:points;display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;
+    min-width:63px;min-height:44px;max-width:clamp(84px,27vw,125px);padding:3px 7px;border:1px solid var(--n-hairline);
     border-radius:9px;background:var(--n-seg-active);color:var(--n-ink);font:inherit;font-size:13px;
-    font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer;
+    font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;cursor:pointer;
   }
-  #movesBox .mv-points-values{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #movesBox .mv-points-values{max-width:100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #movesBox .mv-affix-summary{
+    display:none;max-width:100%;color:var(--n-ink-2);font-size:10.5px;font-weight:550;
+    line-height:1.13;white-space:normal;overflow-wrap:anywhere;
+  }
+  #movesBox.retake-mode .mv-affix-summary:not(:empty):not([hidden]){display:block}
+  /* A long localized word must never steal the space needed for a move name.
+     Only the decorative summary is abbreviated; its button keeps the full
+     localized action, stat count, and lock count as its accessible name. */
+  @media(max-width:359px){
+    #movesBox .mv{column-gap:2px}
+    #movesBox.retake-mode .mv-affix-summary[data-compact]:not(:empty):not([hidden]){
+      display:inline-flex;align-items:center;gap:3px;font-size:0;white-space:nowrap;
+    }
+    #movesBox .mv-affix-summary[data-compact]::before{
+      content:"";width:11px;height:11px;flex:none;background:currentColor;
+      mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M2 4h2m4 0h6M2 12h6m4 0h2'/%3E%3Ccircle cx='6' cy='4' r='2'/%3E%3Ccircle cx='10' cy='12' r='2'/%3E%3C/svg%3E") center/contain no-repeat;
+    }
+    #movesBox .mv-affix-summary[data-compact]::after{content:attr(data-compact);font-size:10.5px;line-height:1.15}
+  }
   #movesBox .mv-quick-points:active{background:var(--n-well)}
   #movesBox .mv-quick-points:is([aria-invalid=true],[data-invalid=true]){border-color:var(--n-error);color:var(--n-error)}
   #movesBox .mv-quick-points:disabled{cursor:default}
-  #movesBox .move-edit{
-    grid-area:detail;min-height:44px;min-width:44px;max-width:10ch;padding:3px 5px;border-radius:8px;
+  #movesBox .move-edit{display:none}
+  #movesBox.custom-mode:not(.retake-mode) .move-edit{
+    grid-area:detail;display:block;min-height:44px;min-width:44px;max-width:9ch;padding:3px 5px;border-radius:8px;
     border:1px solid var(--n-hairline);background:transparent;color:var(--n-ink-2);
     font-size:11.5px;line-height:1.15;white-space:normal;overflow-wrap:anywhere;
   }
-  #movesBox:not(.retake-mode):not(.custom-mode) .move-edit{display:none}
-  #movesBox:is(.retake-mode,.custom-mode) .has-entered-stats > .move-edit{
+  #movesBox.custom-mode .has-entered-stats > .move-edit{
     background:var(--caution-bg);color:var(--n-tint);font-weight:700;
   }
-  #movesBox:is(.retake-mode,.custom-mode) .move-edit[data-invalid="true"]{border-color:var(--n-error);color:var(--n-error);font-weight:700}
-  /* Guest's toggle owns the icon-sized hit area; the adjacent select stays independently operable. */
+  #movesBox.custom-mode .move-edit[data-invalid="true"]{border-color:var(--n-error);color:var(--n-error);font-weight:700}
+  /* The guest checkbox uses the grip rail, never the independently tappable art. */
   #movesBox .guest .nm{cursor:pointer}
   #movesBox .guest .nm::before{
-    content:"";position:absolute;inset-inline-start:5px;top:50%;transform:translateY(-50%);width:44px;height:44px;
+    content:"";position:absolute;inset-inline-start:1px;top:50%;transform:translateY(-50%);width:var(--grip);height:44px;
   }
   #movesBox .guest #guestOn{
-    position:absolute;inset-inline-start:5px;top:calc(50% + 5px);width:17px;height:17px;margin:0;
-    accent-color:var(--n-tint);box-shadow:0 0 0 2px var(--n-canvas);border-radius:3px;
+    position:absolute;inset-inline-start:calc(1px + (var(--grip) - 18px)/2);top:50%;transform:translateY(-50%);
+    width:18px;height:18px;margin:0;accent-color:var(--n-tint);
   }
   #movesBox .guest .nm:focus-within::before{outline:2px solid var(--n-tint);border-radius:6px}
-  /* Reorder is opt-in. Replace the regular move art with its handle only while sorting. */
-  #movesBox.sort-active .mv:not(.guest) > .mv-frame-btn{visibility:hidden}
-  #movesBox.sort-active .mv:not(.guest) .mv-drag-handle{
-    display:inline-flex;grid-area:art;width:44px;height:44px;margin:0;justify-self:center;
-    border:1px solid var(--n-hairline);background:var(--n-seg-active);color:var(--n-ink-2);
-  }
   #movesPanel .points-heading{gap:4px;margin:1px 0 2px}
   #movesPanel .points-heading h2{flex:1;min-width:0;overflow-wrap:anywhere}
-  #movesPanel #moveSortToggle{
-    display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;min-width:44px;
-    padding:3px 7px;border:0;background:none;color:var(--n-ink-2);font-size:12px;line-height:1.2;
-  }
-  #movesPanel #moveSortToggle .ui-glyph{width:15px;height:15px;flex:none}
-  #movesPanel #moveSortToggle[aria-pressed=true]{background:var(--n-well);color:var(--n-tint)}
 
   #workflowActions{
     grid-area:2 / 1;display:grid;grid-template-columns:minmax(52px,auto) minmax(0,1fr) minmax(52px,auto);
@@ -313,7 +323,7 @@
   #quickPointsSheet .qp-actions,#quickPointsSheet .qp-copy-actions{padding:7px 14px 8px;border-top:1px solid var(--n-hairline)}
   #quickPointsSheet :is(#qpDone,#qpCopyApply){background:var(--n-glow);color:#111113;border-color:transparent}
   #quickPointsSheet button:disabled{opacity:.48;cursor:default}
-  #quickPointsSheet :is(button,input):focus-visible,#movesPanel :is(.mv-quick-points,#moveSortToggle):focus-visible{outline:2px solid var(--n-tint);outline-offset:1px}
+  #quickPointsSheet :is(button,input,select):focus-visible{outline:2px solid var(--n-tint);outline-offset:1px}
 
   #quickPointsSheet .qp-copy-host > .qp-copy{min-height:0;display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain}
   #quickPointsSheet .qp-copy-source,#quickPointsSheet .qp-copy-targets{min-width:0;margin:0;padding:10px 14px}
@@ -335,6 +345,79 @@
   #quickPointsSheet .qp-copy-new{font-weight:700;color:var(--n-tint)}
   #quickPointsSheet .qp-copy-note{grid-column:2;width:100%;color:var(--n-ink-2);font-size:11px;line-height:1.25;overflow-wrap:anywhere}
   #quickPointsSheet .qp-copy-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  /* In the existing-affix editor each slot keeps its numeric control beside
+     its label and its own stat/lock immediately beneath, even at 320px. */
+  #quickPointsSheet .qp-skill-line{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:1px 0 4px}
+  #quickPointsSheet .qp-skill-line .qp-skill{min-width:0;margin:0;color:var(--n-ink);font-weight:620}
+  #quickPointsSheet .qp-change-skill,#quickPointsSheet .qp-lock{
+    min-width:44px;min-height:44px;padding:4px 8px;border:1px solid var(--n-hairline);border-radius:8px;
+    background:var(--n-seg-active);color:var(--n-tint);font:inherit;font-size:12px;font-weight:650;cursor:pointer;
+  }
+  #quickPointsSheet .qp-change-skill{max-width:50%;flex:none;white-space:normal;overflow-wrap:anywhere}
+  #quickPointsSheet[data-qp-mode=retake] .qp-field{row-gap:4px;padding-block:5px}
+  #quickPointsSheet .qp-field > .qp-stepper{grid-column:2;grid-row:1;min-width:0}
+  #quickPointsSheet .qp-affixes{
+    grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:stretch;gap:6px;
+  }
+  #quickPointsSheet .qp-affixes .qp-stat{
+    width:100%;min-width:0;min-height:44px;font-size:16px;border-radius:8px;
+    color:var(--n-ink);background-color:var(--n-seg-active);
+  }
+  #quickPointsSheet .qp-lock{display:grid;place-items:center;padding:0;color:var(--n-ink-2)}
+  #quickPointsSheet .qp-lock svg{width:18px;height:18px;pointer-events:none}
+  #quickPointsSheet .qp-lock[aria-pressed=true]{color:var(--n-tint);background:var(--caution-bg);border-color:var(--n-tint)}
+  #quickPointsSheet #qpSkillHost{display:flex;flex-direction:column;min-height:0}
+
+  /* The standalone and in-editor picker are the same component. Only its list
+     scrolls; groups keep their natural source order, and long names wrap. */
+  #mobileSkillSheet{width:min(100%,460px);border-color:var(--n-hairline)}
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-picker{
+    display:flex;flex-direction:column;min-width:0;min-height:0;
+    max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 14px);
+  }
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-picker [hidden]{display:none!important}
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-head{
+    display:flex;align-items:center;justify-content:space-between;gap:9px;flex:none;
+    padding:4px 12px;border-bottom:1px solid var(--n-hairline);
+  }
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-title{
+    min-width:0;margin:0;font-size:16px;font-weight:700;line-height:1.25;color:var(--n-ink);overflow-wrap:anywhere
+  }
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-cancel{
+    min-width:44px;min-height:44px;max-width:43%;padding:4px 6px;
+    border:0;border-radius:8px;background:none;color:var(--n-tint);font:inherit;font-size:13px;font-weight:650;
+    white-space:normal;overflow-wrap:anywhere;cursor:pointer;
+  }
+  :is(#mobileSkillSheet,#quickPointsSheet) input.ms-search{
+    flex:none;width:calc(100% - 24px);min-width:0;min-height:44px;margin:8px 12px 2px;padding:6px 10px;
+    border:1px solid var(--n-hairline);border-radius:9px;background:var(--n-well);color:var(--n-ink);font:inherit;font-size:16px;
+  }
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-scroll{
+    flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scroll-padding:8px;
+    padding:4px 12px 12px;
+  }
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-group-title{
+    margin:10px 2px 5px;font-size:12px;line-height:1.2;color:var(--n-ink-2);font-weight:650;overflow-wrap:anywhere
+  }
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-options{display:grid;gap:4px;grid-template-columns:repeat(auto-fit,minmax(min(100%,174px),1fr))}
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-option{
+    display:flex;align-items:center;gap:8px;min-width:0;min-height:44px;padding:5px 8px;
+    border:1px solid var(--n-hairline);border-radius:9px;background:var(--n-well);color:var(--n-ink);
+    text-align:start;font:inherit;font-size:13px;font-weight:600;line-height:1.22;cursor:pointer;
+  }
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-option[aria-pressed=true]{
+    border-color:var(--n-tint);background:color-mix(in srgb,var(--n-tint) 9%,var(--n-canvas));color:var(--n-tint);
+  }
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-art{display:block;width:32px;height:32px;object-fit:contain;flex:none}
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-label{min-width:0;white-space:normal;overflow-wrap:anywhere}
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-check{flex:none;margin-inline-start:auto;font-size:14px;font-weight:700;color:var(--n-tint)}
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-empty{color:var(--n-ink-2);font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+  :is(#mobileSkillSheet,#quickPointsSheet) .ms-picker :is(button,input):focus-visible{outline:2px solid var(--n-tint);outline-offset:1px}
+  @media(max-height:680px){
+    #quickPointsSheet[data-qp-mode=retake] .qp-head{padding-block:6px}
+    #quickPointsSheet[data-qp-mode=retake] .qp-body{padding-block-start:7px}
+    #quickPointsSheet[data-qp-mode=retake] .qp-field{padding-block:3px}
+  }
   /* At extreme viewport heights (rotated phone / software keyboard), no frozen
      header or action strip is allowed to consume all the available scroll area. */
   @media(max-height:450px){
@@ -459,8 +542,7 @@
     #movesPanel #buildSource{grid-column:1;grid-row:2}
     #movesPanel #loadoutBar{grid-column:2;grid-row:2;min-width:0;align-self:center;margin:0;padding:0;border:0}
     #movesPanel :is(#sourceHint,.points-heading,#movesBox){grid-column:1 / -1}
-    #movesPanel #movesBox{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:6px}
-    #movesPanel #movesBox.sort-active{grid-template-columns:minmax(0,1fr)}
+    #movesPanel #movesBox{grid-template-columns:minmax(0,1fr)}
   }
 }
 

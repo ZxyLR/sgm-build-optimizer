@@ -1,5 +1,11 @@
 {
   "ui": {
+    "更换招式": "Angriff wechseln",
+    "点数与词条": "Punkte und Statuswerte",
+    "同一招式不能使用重复词条。": "Jeder Statuswert darf pro Angriff nur einmal vorkommen.",
+    "解锁": "Entsperren",
+    "无结果": "Keine Ergebnisse",
+    "当前词条": "Aktueller Statuswert",
     "编辑点数": "Punkte bearbeiten",
     "排序": "Umsortieren",
     "结束排序": "Sortieren beenden",

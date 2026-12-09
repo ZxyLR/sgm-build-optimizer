@@ -1,4 +1,4 @@
-/* Transactional point entry for the mobile optimizer. All edits (including
+/* Transactional point, skill and affix entry for the mobile optimizer. All edits (including
    copies) live in one short-lived draft; only the app owns canonical writes. */
 (function (g) {
   'use strict';
@@ -7,6 +7,7 @@
   const numberError = '点数须为可精确表示的非负整数。';
   const guestError = '支援嘉宾的点数合计最多 19 点。';
   const totalError = '招式总点数超出了可精确计算的数值范围。';
+  const duplicateError = '同一招式不能使用重复词条。';
   const staleError = '配置已变更，请关闭后重新编辑。';
 
   // Never coerce a blank field to zero or round a large number silently.
@@ -47,8 +48,15 @@
     const guest = row.classList.contains('guest');
     const label = (guest ? row.querySelector('.nm .wide-label') : row.querySelector('.nm'))?.textContent.trim() || row.id;
     const pick = row.querySelector('.mv-pick');
-    return {row, id: row.id, guest, label: tr(label), skill: pick?.value ? pick.selectedOptions[0]?.textContent.trim() : '',
-      original, raw: original.slice(), locks: locksOf(row), signature: rowSignature(row)};
+    const skill = pick?.value ?? '', skillLabel = pick?.selectedOptions[0]?.textContent.trim();
+    const statControls = Array.from(row.querySelectorAll('.cur'));
+    const stats = statControls.map(sel => sel.value), originalLocks = locksOf(row);
+    const statOptions = statControls.map(sel => Array.from(sel.options, opt => ({id: opt.value, label: opt.text, disabled: opt.disabled})));
+    // A blank affix has no identity to lock, including when restoring old saves.
+    const locks = originalLocks.map((locked, i) => Boolean(locked && stats[i] !== '' && stats[i] != null));
+    return {row, id: row.id, guest, label: tr(label), skill, skillLabel, originalSkill: skill,
+      original, raw: original.slice(), stats, originalStats: stats.slice(), locks, originalLocks,
+      statOptions, signature: rowSignature(row)};
   }
   let installed;
   function install(options = {}) {
@@ -63,10 +71,19 @@
     sheet.innerHTML = `<div id="qpMain" class="qp-main">
       <div class="sheet-head qp-head"><h2 id="qpTitle"></h2><span id="qpProgress" class="qp-progress"></span></div>
       <div class="sheet-content qp-body">
-        <h3 id="qpRowName" class="qp-row-name" aria-live="polite" aria-atomic="true"></h3>
-        <p id="qpSkill" class="qp-skill"></p>
+        <h3 id="qpRowName" class="qp-row-name" tabindex="-1" autofocus aria-live="polite" aria-atomic="true"></h3>
+        <div class="qp-skill-line"><p id="qpSkill" class="qp-skill"></p>
+          <button type="button" id="qpChangeSkill" class="action qp-change-skill" aria-controls="qpSkillHost"></button></div>
         <div class="qp-fields">${[0,1,2].map(i => `<div class="qp-field">
-          <label for="qpSlot${i+1}"></label><div class="qp-stepper">
+          <label for="qpSlot${i+1}"></label>
+          <div class="qp-affixes" hidden>
+            <select class="qp-stat" data-slot="${i}" aria-describedby="qpError"></select>
+            <button type="button" class="action qp-lock" data-slot="${i}" aria-pressed="false">
+              <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path class="qp-shackle" d="M8 11V8a4 4 0 0 1 7.7-1.5"/><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M12 15v2"/>
+              </svg>
+            </button>
+          </div><div class="qp-stepper">
           <button type="button" class="action qp-minus" data-step="-1" data-for="${i}">−</button>
           <input class="qp-input" id="qpSlot${i+1}" data-slot="${i}" type="text" inputmode="numeric"
             enterkeyhint="next" pattern="[0-9]+" autocomplete="off" required aria-describedby="qpError">
@@ -77,17 +94,21 @@
       </div>
       <nav class="qp-nav"><button type="button" class="action" id="qpPrev"></button><button type="button" class="action" id="qpNext"></button></nav>
       <div class="sheet-foot qp-actions"><button type="button" class="action" id="qpCancel"></button><button type="button" class="primary" id="qpDone"></button></div>
-    </div><div id="qpCopyHost" class="qp-copy-host" hidden></div>`;
+    </div><div id="qpCopyHost" class="qp-copy-host" hidden></div><div id="qpSkillHost" class="qp-skill-host" hidden></div>`;
     document.body.append(sheet);
     const el = id => sheet.querySelector('#' + id);
     const main = el('qpMain'), host = el('qpCopyHost'), fields = Array.from(sheet.querySelectorAll('.qp-input'));
-    let session = null, panel = null;
+    const skillHost = el('qpSkillHost'), selects = Array.from(sheet.querySelectorAll('.qp-stat')),
+      lockButtons = Array.from(sheet.querySelectorAll('.qp-lock'));
+    let session = null, panel = null, panelKind = '';
     function words() {
-      for (const [id, key] of Object.entries({qpTitle:'快速配点', qpSumLabel:'点数合计', qpCopy:'复制到其他招式',
+      for (const [id, key] of Object.entries({qpTitle:session.retake ? '点数与词条' : '快速配点', qpChangeSkill:'更换招式', qpSumLabel:'点数合计', qpCopy:'复制到其他招式',
         qpPrev:'上一招', qpNext:'下一招', qpCancel:'取消', qpDone:'完成'})) el(id).textContent = tr(key);
       fields.forEach((f, i) => {
         const wrap = f.closest('.qp-field'), name = tr('槽位 ' + (i + 1));
         wrap.querySelector('label').textContent = name;
+        selects[i].setAttribute('aria-label', name + ' · ' + tr('当前词条'));
+        wrap.querySelector('.qp-affixes').hidden = !session.retake;
         wrap.querySelector('.qp-minus').setAttribute('aria-label', name + ' · ' + tr('减少点数'));
         wrap.querySelector('.qp-plus').setAttribute('aria-label', name + ' · ' + tr('增加点数'));
       });
@@ -100,6 +121,22 @@
     }
     function current() { return session.rows[session.at]; }
     function focusField(i) { fields[i].focus(); fields[i].select(); }
+    const duplicateSlots = stats => stats.map((v, i) => v !== '' && stats.some((other, j) => i !== j && other === v));
+    function updateAffixes(r) {
+      if (!session.retake) return false;
+      const dup = duplicateSlots(r.stats);
+      selects.forEach((sel, i) => {
+        sel.setAttribute('aria-invalid', String(dup[i]));
+        const locked = r.locks[i], lock = lockButtons[i];
+        lock.disabled = r.stats[i] === '';
+        lock.setAttribute('aria-pressed', String(locked));
+        const action = tr(locked ? '解除锁定' : '锁定当前词条');
+        lock.title = action;
+        lock.setAttribute('aria-label', tr('槽位 ' + (i + 1)) + ' · ' + action);
+        lock.querySelector('.qp-shackle').setAttribute('d', locked ? 'M8 11V8a4 4 0 0 1 8 0v3' : 'M8 11V8a4 4 0 0 1 7.7-1.5');
+      });
+      return dup.includes(true);
+    }
     function feedback() {
       const r = current(), result = checked(r.raw, r.guest);
       fields.forEach((f, i) => {
@@ -111,7 +148,11 @@
       });
       const sum = result.sum === undefined ? '—' : String(result.sum);
       el('qpSum').value = r.guest ? sum + ' / 19' : sum;
-      error(result.error);
+      const duplicates = updateAffixes(r);
+      error(result.error || (duplicates ? duplicateError : ''));
+      // Keep "Done" available when a different row is invalid: it takes the
+      // user directly to that draft without committing any partial changes.
+      el('qpDone').disabled = Boolean(duplicates);
       el('qpCopy').disabled = !!result.error || session.rows.length < 2 || !g.SGM_POINT_COPY;
     }
     function show(at) {
@@ -119,8 +160,15 @@
       const r = current(), n = session.rows.length;
       el('qpProgress').textContent = (at + 1) + ' / ' + n;
       el('qpRowName').textContent = r.label;
-      el('qpSkill').textContent = r.skill;
-      el('qpSkill').hidden = !r.skill;
+      el('qpSkill').textContent = r.skillLabel || tr('未选择');
+      el('qpChangeSkill').disabled = !g.SGM_MOBILE_SKILLS || typeof options.groups !== 'function' || Boolean(r.row.querySelector('.mv-pick')?.disabled);
+      if (session.retake) selects.forEach((sel, i) => {
+        const opts = r.statOptions[i].map(({id, label, disabled}) => {
+          const option = new Option(id ? label : tr('未录入'), id); option.disabled = disabled; return option;
+        });
+        sel.replaceChildren(...opts);
+        sel.value = r.stats[i];
+      });
       el('qpPrev').disabled = at === 0;
       el('qpNext').disabled = at + 1 === n;
       fields.forEach((f, i) => {
@@ -135,20 +183,27 @@
         session.rows.every((r, i) => r.row === rows[i] && r.signature === rowSignature(r.row));
     }
     function returnMain() {
-      panel = null;
+      const kind = panelKind;
+      panelKind = '';
+      const child = panel; panel = null;
+      child?.close();
       host.hidden = true;
+      skillHost.hidden = true;
       main.hidden = false;
       sheet.setAttribute('aria-labelledby', 'qpTitle qpRowName');
       sheet.removeAttribute('aria-label');
-      if (session && sheet.open) { show(session.at); el('qpCopy').focus(); }
+      if (session && sheet.open) {
+        show(session.at);
+        const back = el(kind === 'skill' ? 'qpChangeSkill' : 'qpCopy');
+        (back.disabled ? el('qpRowName') : back).focus({preventScroll:true});
+      }
     }
     function end() {
       if (!session) return;
       const trigger = session.trigger;
       session = null;
-      if (panel) panel.close();
       returnMain();
-      host.replaceChildren();
+      host.replaceChildren(); skillHost.replaceChildren();
       if (mq.matches && trigger.isConnected && !document.querySelector('dialog[open]')) trigger.focus({preventScroll: true});
     }
     function close() { if (sheet.open) sheet.close(); end(); }
@@ -157,10 +212,13 @@
       const rows = activeRows().map(snapshot);
       const at = rows.findIndex(r => r.row === trigger.closest('.mv'));
       if (at < 0 || rows.some(r => r.raw.length !== 3)) return;
-      session = {trigger, rows, at, context: context()};
+      const mode = document.body.dataset.planMode, retake = mode === 'retake';
+      if (retake && rows.some(r => r.stats.length !== 3 || r.locks.length !== 3)) return;
+      session = {trigger, rows, at, retake, context: context()};
+      sheet.dataset.qpMode = mode || '';
       words(); show(at);
       sheet.showModal();
-      focusField(0);
+      el('qpRowName').focus({preventScroll:true});
     }
     function commit() {
       if (!fresh()) { error(staleError); return; }
@@ -171,9 +229,16 @@
         if (result.error) { show(at); focusField(result.index); return; }
         worst += 12 + 3 * result.sum; // same safe arithmetic envelope as collect()
         if (!Number.isSafeInteger(worst)) { show(at); focusField(0); error(totalError); return; }
-        if (result.values.some((v, i) => v !== integer(r.original[i]))) {
-          changes.push({row: r.row, points: result.values});
+        const change = {row: r.row, points: result.values};
+        if (session.retake) {
+          const dup = duplicateSlots(r.stats), index = dup.indexOf(true);
+          if (index >= 0) { show(at); selects[index].focus(); return; }
+          if (r.stats.some((v, i) => v !== r.originalStats[i])) change.stats = r.stats.slice();
+          if (r.locks.some((v, i) => v !== r.originalLocks[i])) change.locks = r.locks.slice();
         }
+        if (r.skill !== r.originalSkill) change.skill = r.skill;
+        if ('skill' in change || change.stats || change.locks ||
+            result.values.some((v, i) => v !== integer(r.original[i]))) changes.push(change);
       }
       if (changes.length && options.commit(changes) === false) { error(staleError); return; }
       close();
@@ -184,11 +249,11 @@
       if (!fresh()) { error(staleError); return; }
       if (!g.SGM_POINT_COPY) return;
       main.hidden = true;
-      host.hidden = false;
+      host.hidden = false; panelKind = 'copy';
       sheet.removeAttribute('aria-labelledby');
       sheet.setAttribute('aria-label', tr('复制到其他招式'));
       panel = g.SGM_POINT_COPY.open({host, sourceId: r.id, points: source.values.slice(),
-        rows: session.rows.map(item => ({id: item.id, label: item.skill ? item.label + ' · ' + item.skill : item.label,
+        rows: session.rows.map(item => ({id: item.id, label: item.skill && item.skillLabel ? item.label + ' · ' + item.skillLabel : item.label,
           guest: item.guest, locks: item.locks.slice(), points: item.raw.map(x => integer(x) ?? x)})),
         onApply(ids, values) {
           if (!session) return;
@@ -201,6 +266,37 @@
         }, onCancel: returnMain});
       if (!panel) returnMain();
     }
+    function changeSkill() {
+      if (panelKind || !g.SGM_MOBILE_SKILLS || typeof options.groups !== 'function') return;
+      if (!fresh()) { error(staleError); return; }
+      const r = current();
+      const groups = options.groups(r.row, session.rows.map(({row, skill}) => ({row, skill})));
+      if (!Array.isArray(groups)) return;
+      const list = groups.flatMap(group => group.options || []);
+      main.hidden = true; skillHost.hidden = false; panelKind = 'skill';
+      sheet.removeAttribute('aria-labelledby');
+      sheet.setAttribute('aria-label', tr('更换招式'));
+      panel = g.SGM_MOBILE_SKILLS.open({host: skillHost, row: r.row, groups, selected: r.skill,
+        paint: typeof options.paint === 'function' ? (canvas, id) => options.paint(canvas, id, r.row) : undefined,
+        onChoose(id) {
+          if (!session || panelKind !== 'skill') return;
+          const choice = list.find(option => option.id === id && !option.disabled);
+          if (choice || id === '') {
+            r.skill = id;
+            r.skillLabel = choice?.label || tr('未选择');
+          }
+          returnMain();
+        }, onCancel: returnMain});
+      if (!panel) returnMain();
+    }
+    sheet.addEventListener('change', e => {
+      const sel = e.target;
+      if (!session?.retake || !sel.matches('.qp-stat')) return;
+      const r = current(), i = Number(sel.dataset.slot);
+      r.stats[i] = sel.value;
+      if (!sel.value) r.locks[i] = false;
+      feedback();
+    });
     sheet.addEventListener('input', e => {
       if (!session || !e.target.matches('.qp-input')) return;
       current().raw[Number(e.target.dataset.slot)] = e.target.value;
@@ -234,12 +330,17 @@
         feedback();
       } else if (b.id === 'qpPrev' || b.id === 'qpNext') {
         show(session.at + (b.id === 'qpNext' ? 1 : -1));
-        focusField(0);
-      } else if (b.id === 'qpCancel') close();
+        el('qpRowName').focus({preventScroll:true});
+      } else if (b.matches('.qp-lock') && session.retake) {
+        const i = Number(b.dataset.slot), r = current();
+        if (r.stats[i] !== '') r.locks[i] = !r.locks[i];
+        feedback();
+      } else if (b.id === 'qpChangeSkill') changeSkill();
+      else if (b.id === 'qpCancel') close();
       else if (b.id === 'qpDone') commit();
       else if (b.id === 'qpCopy') copy();
     });
-    sheet.addEventListener('cancel', e => { e.preventDefault(); close(); });
+    sheet.addEventListener('cancel', e => { e.preventDefault(); if (panelKind) returnMain(); else close(); });
     sheet.addEventListener('close', () => { if (!sheet.open) end(); });
     mq.addEventListener('change', () => { if (!mq.matches) close(); });
     g.addEventListener('sgm:langchange', close);

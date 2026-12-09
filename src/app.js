@@ -185,6 +185,7 @@ function buildMoves() {
       </div>
       <div class="mv-skill" data-slot="${m.guest ? 'guest' : idx}">
         <select class="mv-pick" aria-label="${m.guest ? '支援嘉宾技能' : `${m.label}技能`}"></select>
+        <button class="mv-skill-trigger mobile-only" type="button" aria-haspopup="dialog" aria-controls="mobileSkillSheet" data-i18n-skip></button>
       </div>
       <div class="pts">${m.d.map((p, i) => `
         <div class="slot-input">
@@ -197,6 +198,7 @@ function buildMoves() {
         </div>`).join('')}</div>
       <button class="action mobile-only mv-quick-points" type="button" aria-haspopup="dialog" aria-controls="quickPointsSheet" aria-label="编辑点数" data-i18n-skip>
         <span class="mv-points-values" aria-hidden="true"></span>
+        <span class="mv-affix-summary" aria-hidden="true" hidden></span>
       </button>
       <button class="action mobile-only move-edit" type="button" aria-haspopup="dialog" aria-controls="edit-${m.k}" aria-label="${m.label}词条">词条</button>
       <dialog class="optimizer-sheet move-editor" closedby="any" id="edit-${m.k}" aria-labelledby="edit-title-${m.k}">
@@ -250,14 +252,40 @@ function buildMoves() {
       lock.disabled = true;
     }
     const skillSelect = el.querySelector('.mv-pick');
-    el.querySelector('.mv-frame-btn')?.addEventListener('click', () => {
+    const frameButton = el.querySelector('.mv-frame-btn');
+    const skillButton = el.querySelector('.mv-skill-trigger');
+    let touchOrigin;
+    el.addEventListener('pointerdown', event => {
+      touchOrigin = event.pointerType === 'touch' || event.pointerType === 'pen'
+        ? {x:event.clientX, y:event.clientY, at:performance.now()} : null;
+    }, { capture: true, passive: true });
+    function isSkillTap(event) {
+      // Mobile browsers may retarget near-miss taps to a nearby button. Use
+      // the physical down location so tapping a slot number/row gap is inert.
+      if (!mobileLayout.matches || event.detail === 0) return true;
+      const touch = event.pointerType === 'touch' || event.pointerType === 'pen' ||
+        event.sourceCapabilities?.firesTouchEvents || (touchOrigin && !event.pointerType);
+      if (!touch || !touchOrigin || performance.now() - touchOrigin.at > 1400) return true;
+      const {x, y} = touchOrigin;
+      const rect = event.currentTarget.getBoundingClientRect();
+      return x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom;
+    }
+    frameButton?.addEventListener('click', event => {
       if (el.dataset.suppressClick === '1') {
         delete el.dataset.suppressClick;
         return;
       }
       if (!skillSelect || skillSelect.disabled) return;
+      if (mobileLayout.matches) {
+        if (isSkillTap(event)) openMobileSkillPicker(el, frameButton);
+        return;
+      }
       skillSelect.focus();
       try { skillSelect.showPicker?.(); } catch {}
+    });
+    skillButton?.addEventListener('click', event => {
+      if (el.dataset.suppressClick === '1' || !isSkillTap(event)) return;
+      openMobileSkillPicker(el, event.currentTarget);
     });
     skillSelect.addEventListener('change', () => {
       if (!curVariant) return;
@@ -358,6 +386,8 @@ function bindMoveSlotDrag(box) {
   const HANDLE_MOVE_PX = 3;
   const ROW_MOVE_PX = 8;
   let drag = null;
+  let blockReleaseClick = false;
+  let settleTimer = 0;
 
   function slotRows() {
     return [...box.querySelectorAll('.mv:not(.guest)')];
@@ -381,8 +411,13 @@ function bindMoveSlotDrag(box) {
     const state = drag;
     drag = null;
     clearTimeout(state.timer);
+    if (state.pointerId != null && state.row.hasPointerCapture?.(state.pointerId)) {
+      try { state.row.releasePointerCapture(state.pointerId); } catch {}
+    }
     if (!state.active) return;
-    try { state.row.releasePointerCapture(state.pointerId); } catch {}
+    // A completed hold is never a tap, even when released on its original slot.
+    // Only the ensuing click is swallowed; the next deliberate press resets it.
+    blockReleaseClick = true;
     state.row.classList.remove('is-dragging');
     state.row.style.transform = '';
     delete state.row.dataset.dropLabel;
@@ -393,11 +428,8 @@ function bindMoveSlotDrag(box) {
     });
     // Keep the transition class for one beat so rows glide back if the drag is
     // cancelled; remove it afterwards to avoid animating future layout changes.
-    setTimeout(() => {
-      state.rows.forEach(row => row.classList.remove('is-drag-shift'));
-    }, 180);
-    state.row.dataset.suppressClick = '1';
-    setTimeout(() => { delete state.row.dataset.suppressClick; }, 260);
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => state.rows.forEach(row => row.classList.remove('is-drag-shift')), 180);
     if (commit && state.targetIdx != null && state.targetIdx !== state.fromIdx) {
       const changed = reorderMoveSlot(state.fromIdx, state.targetIdx);
       if (changed) {
@@ -410,20 +442,23 @@ function bindMoveSlotDrag(box) {
   function activateDrag() {
     if (!drag || drag.active) return;
     const rows = slotRows();
+    if (rows.length !== 5) return;
+    // A fast second drag may begin during the preceding drop animation.
+    clearTimeout(settleTimer);
+    rows.forEach(row => row.classList.remove('is-drag-shift'));
     const rects = rows.map(row => row.getBoundingClientRect());
-    if (rects.length !== 5) return;
-    const step = rects[1].top - rects[0].top;
-    if (!Number.isFinite(step) || step <= 0) return;
+    if (rects.some(r => !r.width || !r.height)) return;
     drag.active = true;
     drag.rows = rows;
     drag.rects = rects;
-    drag.step = step;
     drag.row.classList.add('is-dragging');
     rows.forEach(row => {
       if (row !== drag.row) row.classList.add('is-drag-shift');
     });
     box.classList.add('is-reordering');
-    try { drag.row.setPointerCapture(drag.pointerId); } catch {}
+    if (drag.kind === 'pointer') {
+      try { drag.row.setPointerCapture(drag.pointerId); } catch {}
+    }
     try { navigator.vibrate?.(8); } catch {}
   }
 
@@ -442,84 +477,103 @@ function bindMoveSlotDrag(box) {
     }
     drag.rows.forEach((row, i) => {
       if (row === drag.row) return;
-      let shift = 0;
-      if (bounded > drag.fromIdx && i > drag.fromIdx && i <= bounded) shift = -drag.step;
-      else if (bounded < drag.fromIdx && i >= bounded && i < drag.fromIdx) shift = drag.step;
-      row.style.transform = shift ? `translate3d(0, ${shift}px, 0)` : '';
+      const destination = i > drag.fromIdx && i <= bounded ? i - 1
+        : i < drag.fromIdx && i >= bounded ? i + 1 : i;
+      const dx = drag.rects[destination].left - drag.rects[i].left;
+      const dy = drag.rects[destination].top - drag.rects[i].top;
+      row.style.transform = destination === i ? '' : `translate3d(${dx}px, ${dy}px, 0)`;
     });
   }
 
-  function slotAt(clientY) {
-    if (!drag) return 0;
-    let hit = 0;
-    for (let i = 0; i < drag.rects.length; i += 1) {
-      if (clientY >= drag.rects[i].top) hit = i;
-    }
+  function slotAt(x, y) {
+    // Distance to the real slot rectangles also works in a two-column landscape
+    // layout or with unequal row heights. Transformed previews aren't hit targets.
+    let hit = drag.fromIdx, best = Infinity;
+    drag.rects.forEach((r, i) => {
+      const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom);
+      const dist = dx * dx + dy * dy;
+      if (dist < best) { best = dist; hit = i; }
+    });
     return hit;
   }
 
-  box.addEventListener('pointerdown', e => {
-    if (mobileLayout.matches && !box.classList.contains('sort-active')) return;
-    if (e.button != null && e.button !== 0) return;
-    if (e.target.closest('select, input, option, textarea, button:not(.mv-drag-handle), .hard, .move-edit, dialog')) return;
-    const row = e.target.closest('.mv:not(.guest)');
-    if (!row || !box.contains(row)) return;
+  function begin(target, x, y, kind, id) {
+    blockReleaseClick = false;
+    if (drag) return;
+    const row = target.closest('.mv:not(.guest)');
+    if (!row || !box.contains(row) || target.closest('dialog, a, input, select, option, textarea, [contenteditable="true"]')) return;
+    const button = target.closest('button');
+    if (button && !button.matches('.mv-drag-handle, .mv-frame-btn, .mv-skill-trigger')) return;
     const fromIdx = Number(row.dataset.slotIndex);
     if (!Number.isInteger(fromIdx) || fromIdx < 0 || fromIdx >= 5) return;
-    const onHandle = !!e.target.closest('.mv-drag-handle');
+    const onHandle = !!button?.matches('.mv-drag-handle');
     drag = {
-      row,
-      fromIdx,
-      targetIdx: fromIdx,
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      active: false,
-      onHandle,
-      rows: [],
-      rects: [],
-      step: 0,
-      timer: null,
+      row, fromIdx, targetIdx: fromIdx, kind, pointerId: kind === 'pointer' ? id : null,
+      touchId: kind === 'touch' ? id : null, startX: x, startY: y, active: false, onHandle, timer: null,
     };
-    // The handle is an explicit drag affordance: no long-press wait. Keep the
-    // long-press fallback for the rest of the card so existing users are not
-    // forced to hit the small grip.
     if (!onHandle) drag.timer = setTimeout(activateDrag, ROW_HOLD_MS);
-  });
+  }
 
-  box.addEventListener('pointermove', e => {
-    if (!drag || e.pointerId !== drag.pointerId) return;
-    const dx = e.clientX - drag.startX;
-    const dy = e.clientY - drag.startY;
-    const distance = Math.hypot(dx, dy);
+  function move(x, y, event) {
+    const dx = x - drag.startX, dy = y - drag.startY;
     if (!drag.active) {
-      if (drag.onHandle) {
-        if (distance <= HANDLE_MOVE_PX) return;
-        activateDrag();
-      } else {
-        if (distance > ROW_MOVE_PX) {
-          finishDrag(false);
-          return;
-        }
-        return;
-      }
+      const distance = Math.hypot(dx, dy);
+      if (drag.onHandle && distance >= HANDLE_MOVE_PX) activateDrag();
+      else if (!drag.onHandle && distance >= ROW_MOVE_PX) finishDrag(false);
     }
-    if (!drag.active) return;
-    e.preventDefault();
-    drag.row.style.transform = `translate3d(0, ${dy}px, 0)`;
-    const hit = slotAt(e.clientY);
-    if (hit !== drag.targetIdx) setTarget(hit);
-  }, { passive: false });
+    if (!drag?.active) return;
+    if (event.cancelable) event.preventDefault();
+    const grid = drag.rects.some((r, i) => i && Math.abs(r.left - drag.rects[0].left) > 2);
+    drag.row.style.transform = `translate3d(${grid ? dx : 0}px, ${dy}px, 0)`;
+    setTarget(slotAt(x, y));
+  }
 
-  box.addEventListener('pointerup', e => {
-    if (drag && e.pointerId === drag.pointerId) finishDrag(true);
+  function ownsPointer(e) { return drag?.kind === 'pointer' && e.pointerId === drag.pointerId; }
+  box.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || e.isPrimary === false) return;
+    begin(e.target, e.clientX, e.clientY, 'pointer', e.pointerId);
   });
-  box.addEventListener('pointercancel', e => {
-    if (drag && e.pointerId === drag.pointerId) finishDrag(false);
+  window.addEventListener('pointermove', e => { if (ownsPointer(e)) move(e.clientX, e.clientY, e); }, { passive: false });
+  window.addEventListener('pointerup', e => { if (ownsPointer(e)) finishDrag(true); });
+  window.addEventListener('pointercancel', e => { if (ownsPointer(e)) finishDrag(false); });
+  box.addEventListener('lostpointercapture', e => {
+    if (ownsPointer(e) && e.target === drag.row && !drag.row.hasPointerCapture(e.pointerId)) finishDrag(false);
   });
+
+  // A pan-enabled row must allow ordinary scroll. Browsers fix touch-action at
+  // touchstart; changing it after a hold doesn't prevent pointercancel. Track
+  // the touch itself and cancel only active drag moves, leaving quick swipes native.
+  box.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) { finishDrag(false); return; }
+    const t = e.changedTouches[0];
+    if (drag?.kind === 'pointer') {
+      drag.kind = 'touch'; drag.touchId = t.identifier; drag.pointerId = null;
+    } else begin(e.target, t.clientX, t.clientY, 'touch', t.identifier);
+  }, { passive: true });
+  const changedTouch = e => drag?.kind === 'touch' && [...e.changedTouches].find(t => t.identifier === drag.touchId);
+  box.addEventListener('touchmove', e => {
+    const t = changedTouch(e);
+    if (t) move(t.clientX, t.clientY, e);
+  }, { passive: false });
+  box.addEventListener('touchend', e => {
+    if (!changedTouch(e)) return;
+    if (drag.active && e.cancelable) e.preventDefault();
+    finishDrag(true);
+  }, { passive: false });
+  box.addEventListener('touchcancel', e => { if (changedTouch(e)) finishDrag(false); });
+  box.addEventListener('contextmenu', e => {
+    if (drag && drag.row.contains(e.target)) e.preventDefault();
+  });
+  box.addEventListener('click', e => {
+    if (!blockReleaseClick || !e.detail) return; // Keyboard/screen-reader click is intentional.
+    blockReleaseClick = false;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+  window.addEventListener('blur', () => finishDrag(false));
+  window.addEventListener('resize', () => finishDrag(false));
 
   box.addEventListener('keydown', e => {
-    if (mobileLayout.matches && !box.classList.contains('sort-active')) return;
     if (!e.target.closest('.mv-drag-handle')) return;
     const direction = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
     if (!direction) return;
@@ -610,14 +664,35 @@ function syncQuickPointRow(el, inputs = [...el.querySelectorAll('.pt')]) {
   const picker = el.querySelector('.mv-pick');
   const skill = picker?.selectedOptions[0]?.textContent;
   const skillWrap = el.querySelector('.mv-skill');
-  if (skillWrap && skill) skillWrap.dataset.qpName = picker.value ? skill : SGM_I18N.translateText(skill);
+  const skillText = picker?.value && skill ? skill : SGM_I18N.translateText(skill || '未选择');
+  if (skillWrap && skill) skillWrap.dataset.qpName = skillText;
+  const skillTrigger = el.querySelector('.mv-skill-trigger');
+  if (skillTrigger) {
+    skillTrigger.textContent = skillText;
+    skillTrigger.disabled = !picker || picker.disabled ||
+      (el.classList.contains('guest') && !el.querySelector('#guestOn')?.checked);
+    skillTrigger.setAttribute('aria-label', SGM_I18N.translateText('更换招式') + ' · ' + skillText);
+  }
   const quick = el.querySelector('.mv-quick-points');
   if (quick) {
     quick.querySelector('.mv-points-values').textContent = pointValues;
     const slot = MOVE_DEFS.find(move => 'move-' + move.k === el.id);
     const moveName = picker?.value && skill;
     const label = moveName || SGM_I18N.translateText(slot?.label || '招式');
-    quick.setAttribute('aria-label', label + ' · ' + SGM_I18N.translateText('编辑点数') + ' · ' + pointValues);
+    const retake = planMode === 'retake';
+    const entered = [...el.querySelectorAll('.cur')].filter(input => input.value !== '').length;
+    const locks = [...el.querySelectorAll('.hard')].filter(button => button.getAttribute('aria-pressed') === 'true').length;
+    const summary = quick.querySelector('.mv-affix-summary');
+    if (summary) {
+      summary.hidden = !retake;
+      summary.dataset.compact = entered + '/3' + (locks ? ' · 🔒' + locks : '');
+      summary.textContent = retake ? SGM_I18N.translateText('词条') + ' ' + entered + '/3' +
+        (locks ? ' · 🔒' + locks : '') : '';
+    }
+    const description = retake ? SGM_I18N.translateText('点数与词条') : SGM_I18N.translateText('编辑点数');
+    quick.setAttribute('aria-label', label + ' · ' + description + ' · ' + pointValues +
+      (retake ? ' · ' + SGM_I18N.translateText('已录入') + ' ' + entered + '/3 · ' +
+        SGM_I18N.translateText('已锁定') + ' ' + locks + '/3' : ''));
     quick.disabled = slot?.guest === true && !el.querySelector('#guestOn')?.checked;
   }
 }
@@ -1153,7 +1228,7 @@ function fineTuneFromPlan() {
   } else {
     $('#status').textContent = '已保留当前词条和锁定，请补全后计算。';
     const missing = rows.find(row => statValues(row, '.cur').some(value => value == null));
-    const input = mobileLayout.matches ? missing?.querySelector('.move-edit') :
+    const input = mobileLayout.matches ? missing?.querySelector('.mv-quick-points') :
       [...(missing?.querySelectorAll('.cur') || [])].find(select => select.value === '');
     input?.focus();
   }
@@ -2292,7 +2367,7 @@ function setupMobileWorkspace() {
   mobileLayout.addEventListener('change', adapt);
   adapt();
 
-  document.querySelectorAll('#optimizerView button[aria-haspopup="dialog"]:not(.move-edit):not(.mv-quick-points)').forEach(button => {
+  document.querySelectorAll('#optimizerView button[aria-haspopup="dialog"]:not(.move-edit):not(.mv-quick-points):not(.mv-skill-trigger)').forEach(button => {
     const sheet = document.getElementById(button.getAttribute('aria-controls'));
     button.addEventListener('click', () => {
       blurActiveField();
@@ -3819,21 +3894,93 @@ if (storageRecoveryNotice) {
   showToast('部分本地配装数据无法读取，已使用安全默认值；原数据未被覆盖，可先导出备份再检查。');
 }
 
-// Atomically install edits into the existing, canonical point inputs. Do not
-// touch affix selections or locks, share links, original move order, or groups.
+// Both mobile entry points share the native option rules. For a quick-sheet
+// draft, use its prospective rows so changing one slot can free a move in another.
+function mobileSkillGroups(row, draftRows = []) {
+  if (!curVariant || guideStatus === 'idle' || guideStatus === 'loading') return [];
+  const label = SGM_I18N.translateText;
+  if (row.classList.contains('guest')) {
+    return [
+      {label: '', options: [{id: '', label: label('不选择')}]},
+      {label: label('支援嘉宾'), options: guestMoves().map(item => ({id: item.id, label: guestDisplayName(item.id)}))},
+    ];
+  }
+  const draft = new Map(draftRows.map(item => [item.row, item.skill]));
+  const assigned = [...$('#movesBox').querySelectorAll('.mv:not(.guest)')]
+    .filter(other => other !== row)
+    .map(other => draft.has(other) ? draft.get(other) : other.querySelector('.mv-pick').value);
+  const blocked = new Set(assigned.filter(id => id && guideMoves[id]?.type !== 'SM'));
+  const hasBB3 = assigned.some(id => guideMoves[id]?.type === 'BB3');
+  const groups = new Map();
+  for (const move of characterMoves(curVariant.ch)) {
+    if (blocked.has(move.id) || (move.type === 'BB3' && hasBB3)) continue;
+    if (!groups.has(move.type)) groups.set(move.type, []);
+    groups.get(move.type).push({id: move.id, label: SGM_I18N.moveName(move)});
+  }
+  return [{label: '', options: [{id: '', label: label('未选择')}]},
+    ...[...groups].map(([type, options]) => ({label: label(MOVE_TYPES[type] || type), options}))];
+}
+
+function openMobileSkillPicker(row, trigger) {
+  if (!mobileLayout.matches || document.querySelector('dialog[open]') ||
+      (row.classList.contains('guest') && !$('#guestOn').checked)) return;
+  const select = row.querySelector('.mv-pick');
+  const groups = mobileSkillGroups(row);
+  if (!groups.length || !select || select.disabled || !window.SGM_MOBILE_SKILLS) return;
+  const active = ensureLoadout(curVariant);
+  const group = active.groups[active.active];
+  const variantId = curVariant.id;
+  window.SGM_MOBILE_SKILLS.open({
+    row, groups, selected: select.value,
+    paint: (canvas, id) => renderMoveBadgeCanvas(canvas, id, row.classList.contains('guest'), 40),
+    onChoose(id) {
+      if (!mobileLayout.matches || curVariant?.id !== variantId || active.groups[active.active] !== group ||
+          (row.classList.contains('guest') && !$('#guestOn').checked) ||
+          !Array.from(select.options).some(o => o.value === id && !o.disabled)) return;
+      if (select.value !== id) {
+        select.value = id;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      (trigger?.matches('.mv-skill-trigger') ? trigger : row.querySelector('.mv-skill-trigger'))?.focus({preventScroll: true});
+    },
+    onCancel() {
+      if (mobileLayout.matches) (trigger?.matches('.mv-skill-trigger') ? trigger : row.querySelector('.mv-skill-trigger'))?.focus({preventScroll: true});
+    },
+  });
+}
+
+// Validate the entire draft before touching the canonical build. Only touched
+// fields are applied; Existing Stats blanks stay blank and duplicate IDs fail.
 window.SGM_MOBILE_POINTS?.install({
+  groups: mobileSkillGroups,
+  paint: (canvas, id, row) => renderMoveBadgeCanvas(canvas, id, row?.classList.contains('guest'), 40),
   commit(changes) {
     const updates = new Map();
     const movesBox = $('#movesBox');
-    for (const { row, points } of changes) {
+    for (const { row, points, stats, locks, skill } of changes) {
       if (!row?.matches('.mv') || row.parentElement !== movesBox ||
           (row.classList.contains('guest') && !$('#guestOn').checked) ||
           !Array.isArray(points) || points.length !== 3 ||
           points.some(n => !Number.isSafeInteger(n) || n < 0) ||
           (row.classList.contains('guest') && points.reduce((a, b) => a + b, 0) > 19)) return false;
       const inputs = [...row.querySelectorAll('.pt')];
-      if (inputs.length !== 3 || updates.has(row)) return false;
-      updates.set(row, { inputs, points });
+      const curs = [...row.querySelectorAll('.cur')];
+      const buttons = [...row.querySelectorAll('.hard')];
+      if ([inputs, curs, buttons].some(fields => fields.length !== 3) || updates.has(row)) return false;
+      let normalized;
+      let flags;
+      if (stats !== undefined || locks !== undefined) {
+        if (planMode !== 'retake' || (stats !== undefined && (!Array.isArray(stats) || stats.length !== 3)) ||
+            (locks !== undefined && (!Array.isArray(locks) || locks.length !== 3 || locks.some(x => typeof x !== 'boolean')))) return false;
+        normalized = (stats ?? curs.map(el => el.value)).map(value => value == null ? '' : String(value));
+        const filled = normalized.filter(Boolean);
+        if (filled.some(id => !/^(0|[1-9][0-9]*)$/.test(id) || +id >= STAT_NAME.length) ||
+            new Set(filled).size !== filled.length) return false;
+        flags = locks ?? buttons.map(button => button.getAttribute('aria-pressed') === 'true');
+        if (flags.some((locked, i) => locked && !normalized[i])) return false;
+      }
+      if (skill !== undefined && typeof skill !== 'string') return false;
+      updates.set(row, { inputs, points, curs, buttons, normalized, flags, skill });
     }
     let maximumTotal = 0;
     for (const row of movesBox.children) {
@@ -3842,32 +3989,43 @@ window.SGM_MOBILE_POINTS?.install({
       maximumTotal += 12 + 3 * points.reduce((a, b) => a + b, 0);
     }
     if (!Number.isSafeInteger(maximumTotal)) return false;
+    const skillEdits = [...updates].filter(([, v]) => v.skill !== undefined);
+    const prospective = skillEdits.map(([row, v]) => ({row, skill: v.skill}));
+    const active = skillEdits.length && curVariant ? ensureLoadout(curVariant) : null;
+    const group = active?.groups[active.active];
+    for (const {row, skill} of prospective) {
+      if (!group || !mobileSkillGroups(row, prospective).some(g => g.options.some(o => o.id === skill))) return false;
+    }
+
     let changedInput;
-    for (const [row, { inputs, points }] of updates) {
+    for (const [row, { inputs, points, curs, buttons, normalized, flags }] of updates) {
       inputs.forEach((input, i) => {
         if (input.value === String(points[i])) return;
         input.value = String(points[i]);
         changedInput ||= input;
       });
+      if (normalized) for (let i = 0; i < 3; i += 1) {
+        if (curs[i].value !== normalized[i] || (buttons[i].getAttribute('aria-pressed') === 'true') !== flags[i]) {
+          changedInput ||= inputs[i];
+        }
+        curs[i].value = normalized[i];
+        curs[i].dataset.prevStat = normalized[i];
+        buttons[i].disabled = !normalized[i];
+        setHardLock(buttons[i], flags[i]);
+      }
       syncMoveRowState(row);
     }
-    // Existing event handlers handle stale results and custom preview. One
-    // event after all writes prevents a solver from seeing an intermediate build.
+    if (group) {
+      for (const {row, skill} of prospective) {
+        if (row.classList.contains('guest')) group.guest = skill || null;
+        else group.slots[+row.dataset.slotIndex] = skill || null;
+      }
+      saveLoadouts();
+      renderMoveLoadouts();
+      syncPlanMoveLabels();
+    }
+    // One event after all writes avoids reading an intermediate build.
     changedInput?.dispatchEvent(new Event('change', { bubbles: true }));
     return true;
   },
 });
-
-const moveSortToggle = $('#moveSortToggle');
-function setMoveSort(active) {
-  $('#movesBox').classList.toggle('sort-active', active);
-  moveSortToggle?.setAttribute('aria-pressed', String(active));
-  if (moveSortToggle) moveSortToggle.textContent = SGM_I18N.translateText(active ? '结束排序' : '排序');
-}
-moveSortToggle?.addEventListener('click', () => {
-  setMoveSort(!$('#movesBox').classList.contains('sort-active'));
-});
-mobileLayout.addEventListener('change', () => {
-  if (!mobileLayout.matches) setMoveSort(false);
-});
-window.addEventListener('sgm:langchange', () => setMoveSort($('#movesBox').classList.contains('sort-active')));

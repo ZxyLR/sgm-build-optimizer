@@ -429,12 +429,14 @@ test('mobile summary exposes exact points and current affix count without rewrit
   picker.selectedOptions = [{textContent: '定音鼓猛击'}];
   const name = new Node('mv-skill').append(picker);
   const numbers = new Node('mv-points-values');
-  const button = new Node('mv-quick-points').append(numbers);
+  const summary = new Node('mv-affix-summary');
+  const button = new Node('mv-quick-points').append(numbers, summary);
   row.append(name, button);
   syncMoveRowState(row);
   assert.equal(name.dataset.qpName, '定音鼓猛击');
   assert.equal(numbers.textContent, '5 / 5 / 4');
-  assert.equal(button.getAttribute('aria-label'), '定音鼓猛击 · 编辑点数 · 5 / 5 / 4');
+  assert.equal(button.getAttribute('aria-label'), '定音鼓猛击 · 点数与词条 · 5 / 5 / 4 · 已录入 0/3 · 已锁定 0/3');
+  assert.equal(summary.textContent, '词条 0/3');
   assert.equal(row.querySelector('.move-edit').textContent, '词条 0/3');
   assert.deepEqual(row.querySelectorAll('.pt').map(input => input.value), ['5', '5', '4']);
 });

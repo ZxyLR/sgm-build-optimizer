@@ -38,6 +38,13 @@
   /* Interface copy. Game names are deliberately not listed here: they come from
      the official localization registry below. */
   const UI_EN = {
+    "更换招式": "Change move",
+    "点数与词条": "Points and stats",
+    "同一招式不能使用重复词条。": "Each stat can appear only once per move.",
+    "解锁": "Unlock",
+    "无结果": "No results",
+    "当前词条": "Current stat",
+    "搜索": "Search",
     "编辑点数": "Edit points",
     "排序": "Reorder",
     "结束排序": "Finish reordering",

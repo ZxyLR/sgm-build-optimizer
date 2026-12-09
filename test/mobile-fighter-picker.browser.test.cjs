@@ -126,10 +126,10 @@ test('mobile fighter and variant picker', {skip: process.env.SGM_BROWSER_TEST !=
     const page=await workspace(t,390,844);
     // Seed an actual user-edited existing stat. Do not rely on a pristine form to detect lost input.
     await page.locator('#planSource [data-v="existing"]').click();
-    await page.locator('#move-m1 .move-edit').click();
-    await page.locator('#edit-m1 select.cur').first().selectOption('2');
-    await page.locator('#edit-m1 button[type="submit"]').click();
-    await page.locator('#edit-m1').waitFor({state:'hidden'});
+    await page.locator('#move-m1 .mv-quick-points').click();
+    await page.locator('#quickPointsSheet[open] .qp-stat[data-slot="0"]').selectOption('2');
+    await page.locator('#qpDone').click();
+    await page.locator('#quickPointsSheet[open]').waitFor({state:'hidden'});
     const state=()=>page.evaluate(()=>({
       fighter:document.querySelector('#charSel').value,variant:document.querySelector('#varSel').value,
       session:sessionStorage.getItem('sgm_last_variant'),trigger:document.querySelector('#openFighter').getAttribute('aria-label'),

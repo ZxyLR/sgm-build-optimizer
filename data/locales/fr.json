@@ -1,5 +1,11 @@
 {
   "ui": {
+    "更换招式": "Changer de technique",
+    "点数与词条": "Points et statistiques",
+    "同一招式不能使用重复词条。": "Une même technique ne peut pas avoir deux fois la même statistique.",
+    "解锁": "Déverrouiller",
+    "无结果": "Aucun résultat",
+    "当前词条": "Statistique actuelle",
     "编辑点数": "Modifier les points",
     "排序": "Réordonner",
     "结束排序": "Terminer",

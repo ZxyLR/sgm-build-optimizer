@@ -1,5 +1,11 @@
 {
   "ui": {
+    "更换招式": "Trocar golpe",
+    "点数与词条": "Pontos e atributos",
+    "同一招式不能使用重复词条。": "Cada atributo só pode aparecer uma vez por golpe.",
+    "解锁": "Destravar",
+    "无结果": "Nenhum resultado",
+    "当前词条": "Atributo atual",
     "编辑点数": "Editar pontos",
     "排序": "Reordenar",
     "结束排序": "Concluir reordenação",

@@ -3,6 +3,13 @@
  * then reviewed for the game-specific vocabulary used by the official
  * Spanish localization. */
 window.SGM_ES_UI = {
+  "更换招式": "Cambiar movimiento",
+  "点数与词条": "Puntos y estadísticas",
+  "同一招式不能使用重复词条。": "Cada estadística solo puede aparecer una vez por movimiento.",
+  "解锁": "Desbloquear",
+  "无结果": "Sin resultados",
+  "当前词条": "Estadística actual",
+  "搜索": "Buscar",
   "编辑点数": "Editar puntos",
   "排序": "Reordenar",
   "结束排序": "Terminar de reordenar",
@@ -371,7 +378,7 @@ window.SGM_ES_UI = {
   "自动": "Auto",
   "当前": "Actual",
   "锁定词条": "Bloquear estadísticas",
-  "锁定": "Bloqueo",
+  "锁定": "Bloquear",
   "点数": "Puntos",
   "点": "pts",
   "生命%": "Salud%",

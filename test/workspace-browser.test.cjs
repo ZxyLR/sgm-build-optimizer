@@ -194,24 +194,17 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.deepEqual(after, [before[1], before[2], before[0], before[3], before[4], before[5]]);
   });
 
-  await t.test('mobile grips appear only in reorder mode without squeezing the move picker', async t => {
+  await t.test('five left grips stay available without entering a reorder mode', async t => {
     const page = await workspace(t, 390);
-    const toggle = page.locator('#moveSortToggle');
-    const grip = page.locator('#move-m1 .mv-drag-handle');
-    assert.equal(await grip.isVisible(), false, 'normal editing should not start a drag');
-    await toggle.click();
-    assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
-    await grip.waitFor();
-    const row = await page.locator('#move-m1').boundingBox();
-    const handle = await grip.boundingBox();
-    const picker = await page.locator('#move-m1 .mv-pick').boundingBox();
-    assert.ok(row && handle && picker);
-    assert.ok(handle.x >= row.x && handle.x + handle.width <= row.x + row.width);
-    assert.ok(handle.y >= row.y && handle.y + handle.height <= row.y + row.height);
-    assert.ok(picker.width >= 120, `move picker is only ${picker.width}px wide`);
-    await toggle.click();
-    assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
-    assert.equal(await grip.isVisible(), false);
+    assert.equal(await page.locator('#moveSortToggle:visible').count(),0);
+    assert.equal(await page.locator('#movesBox .mv-drag-handle:visible').count(),5);
+    assert.equal(await page.locator('#move-g .mv-drag-handle').count(),0,'guest has no reorder grip');
+    const row = page.locator('#move-m1');
+    const [handle,art,name,points] = await Promise.all(
+      ['.mv-drag-handle','.mv-frame-btn','.mv-skill-trigger','.mv-quick-points'].map(s=>row.locator(s).boundingBox()));
+    assert.ok(handle && art && name && points);
+    assert.ok(handle.x+handle.width<=Math.min(art.x,name.x)+1, 'grip has its own leftmost hit area');
+    assert.ok(name.x+name.width<=points.x+1, 'point editor does not intercept the skill target');
   });
 
   await t.test('a running solver cannot overwrite a custom preview', async t => {
@@ -342,11 +335,12 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.ok(!requests.some(url => url.includes('variant-easter-eggs.json')));
   });
 
-  await t.test('Moves remains a real tab and never opens or fetches the retired combo editor', async t => {
+  await t.test('Moves stays deep-linkable without a floating menu item or a retired combo editor', async t => {
     const requests = [];
     const page = await workspace(t,390,null,url=>requests.push(url));
     const original = await page.locator('#varSel').inputValue();
-    await page.locator('#guideTab').click();
+    assert.equal(await page.locator('#siteNav [data-page="guide"]:visible').count(),0);
+    await page.goto(new URL('index.html?view=moves',page.url()).href);
     await page.locator('#moveCatalogList [data-move-id]').first().waitFor();
     assert.equal(await page.locator('#movesCatalog').isVisible(),true);
     assert.equal(new URL(page.url()).searchParams.get('view'),'moves');
@@ -727,6 +721,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       for (const [url,visible,name] of surfaces) {
         await page.goto(base+'/'+url);
         await page.locator(visible).first().waitFor();
+        assert.equal(await page.locator('#siteNav [data-page="guide"]:visible').count(),width<769?0:1,'Moves belongs in the desktop rail only on '+name);
         if (name==='moves') {
           assert.equal(new URL(page.url()).searchParams.get('lang'),'es');
           assert.equal(new URL(page.url()).searchParams.get('view'),'moves');

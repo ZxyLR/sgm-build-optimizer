@@ -26,9 +26,11 @@
   .site-nav{
     position:fixed;z-index:50;inset-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right));
     bottom:calc(6px + env(safe-area-inset-bottom));margin:0;padding:3px;min-height:52px;
-    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;
     box-shadow:0 8px 26px rgba(17,17,19,.14);
   }
+  /* The catalog route and desktop link remain available. */
+  .site-nav #guideTab{display:none}
   .site-nav a{
     flex-direction:column;gap:2px;padding:3px 2px;min-height:44px;min-width:0;
     font-size:11px;line-height:1.13;text-align:center;white-space:normal;
@@ -78,8 +80,7 @@
 .locale-picker .lang-btn { white-space:nowrap; }
 .locale-error { position:absolute; z-index:5; top:100%; right:0; width:max-content; max-width:220px; padding:.45rem; background:#282830; color:#fff; font-size:.75rem; border-radius:.4rem; }
 
-/* Preserve four equally large touch targets on 320px screens, but return
-   their decorative gutters to the label (e.g. Spanish “Movimientos”). */
+/* Keep the three floating navigation labels legible on narrow screens. */
 @media(max-width:350px){
   .site-nav{padding-inline:2px;column-gap:1px}
   .site-nav a{padding-inline:0}
