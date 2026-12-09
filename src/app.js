@@ -2839,6 +2839,7 @@ async function openExportDialog(useCustom = false) {
 
   $('#exportFillRecommended').checked = false;
   applyExportLoadoutGroup(chart);
+  $('#exportFrameOption').hidden = chart.variant.tier !== 3;
   const preview = $('#exportPreviewCanvas');
   preview.getContext('2d').clearRect(0, 0, preview.width, preview.height);
   $('#exportPreviewNote').textContent = '预览生成中…';
@@ -2895,6 +2896,24 @@ try {
   if (Object.prototype.hasOwnProperty.call(QUALITY_META, migrated)) exportQuality = migrated;
 } catch {}
 
+const frameButtons = [...document.querySelectorAll('#exportFrameSeg button')];
+let exportFrameStyle = 'prism';
+function selectedExportFrame(variant) {
+  return variant?.tier === 3 ? exportFrameStyle : 'gold';
+}
+for (const button of frameButtons) {
+  button.addEventListener('click', () => {
+    if (exportAction || exportSelection?.chart?.variant?.tier !== 3 || exportFrameStyle === button.dataset.frame) return;
+    exportFrameStyle = button.dataset.frame;
+    for (const item of frameButtons) {
+      const selected = item === button;
+      item.classList.toggle('on', selected);
+      item.setAttribute('aria-pressed', String(selected));
+    }
+    scheduleExportPreview(0);
+  });
+}
+
 const qualityButtons = [...document.querySelectorAll('#exportQualitySeg button')];
 function updateExportControls() {
   const busy = exportAction !== null;
@@ -2906,6 +2925,7 @@ function updateExportControls() {
   $('#exportFillRecommended').disabled = busy;
   $('#dialogWatermark').disabled = busy;
   for (const button of qualityButtons) button.disabled = busy;
+  for (const button of frameButtons) button.disabled = busy;
 }
 
 function setExportQuality(quality) {
@@ -2980,6 +3000,7 @@ async function exportChart(action) {
     loadout: selectedExportLoadout(),
     movesById: guideMoves,
     watermark: readCustomWatermark(),
+    frameStyle: selectedExportFrame(chart.variant),
     quality,
   };
   const mime = meta.mime;
@@ -3150,6 +3171,7 @@ async function renderExportPreview(seq) {
   const target = $('#exportPreviewCanvas');
   const note = $('#exportPreviewNote');
   if (!chart || !target || !$('#exportDialog').open || exportAction) return;
+  const frameStyle = selectedExportFrame(chart.variant);
   $('#exportPreviewWrap')?.classList.add('is-loading');
   if (note) note.textContent = '预览生成中…';
   try {
@@ -3161,6 +3183,7 @@ async function renderExportPreview(seq) {
       loadout: selectedExportLoadout(),
       movesById: guideMoves,
       watermark: readCustomWatermark(),
+      frameStyle,
       quality: 'preview',
     });
     if (seq !== previewSeq || selection !== exportSelection || !$('#exportDialog').open) return;

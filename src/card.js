@@ -1049,6 +1049,161 @@
     ctx.restore();
   }
 
+  // The main facets stay colorless; only the isolated dispersion pockets
+  // pick up the element. The same fixed cuts are used at every export size.
+  const DIAMOND_FIRE = {
+    water: [
+      ['#377cfa','#8bbcff','#69ecff','#457cee'],
+      ['#7ae2f8','#39cde9','#416ce1','#b1efff'],
+      ['#4baeff','#5163d8','#b8d1ff','#8179ef'],
+      ['#518cf8','#89ccff','#a8eeff','#4dadd7'],
+    ],
+    wind: [
+      ['#40c874','#a5ef78','#a9ffc4','#5cdc8f'],
+      ['#63ddab','#3bb682','#40a875','#a9f5d1'],
+      ['#bde25b','#e9f49a','#e4ba68','#70c34e'],
+      ['#72cd51','#bff784','#9dffe0','#48bc81'],
+    ],
+    fire: [
+      ['#ec4d5a','#ff9580','#ffbf69','#f86761'],
+      ['#ffad59','#f16d42','#e84f56','#ffd791'],
+      ['#f85162','#ff8d96','#ffcc83','#cc5489'],
+      ['#ff744d','#ffba76','#ffe6a7','#e45c75'],
+    ],
+    light: [
+      ['#f2c747','#fff399','#ffd56a','#e9ae40'],
+      ['#ffdd70','#f0b747','#e4a54d','#fff4b7'],
+      ['#e8b652','#ffd786','#fff0b8','#e7c18d'],
+      ['#f3cb67','#fff2a4','#fff9cf','#e6ac52'],
+    ],
+    dark: [
+      ['#9855e7','#ca9cff','#e4bbff','#7d68e9'],
+      ['#936de7','#c47cdf','#7655c2','#d6b0fb'],
+      ['#bf6de2','#db91ea','#ac80ff','#ad65c7'],
+      ['#7e70ec','#a99aff','#bea1fb','#9654d3'],
+    ],
+    neutral: [
+      ['#8972f8','#b5a2ff','#4ecfe4','#6d8cff'],
+      ['#79dfd3','#56c6f0','#3879bf','#98ebdf'],
+      ['#f88368','#ffba74','#fff1ab','#e29bab'],
+      ['#677bf0','#99baff','#91e3e9','#b39ce9'],
+    ],
+  };
+
+  function drawDiamondPrismFrame(ctx, theme) {
+    const W = CARD_W, H = CARD_H;
+    const oct = (r, c) => [[r+c,r],[W-r-c,r],[W-r,r+c],[W-r,H-r-c],
+      [W-r-c,H-r],[r+c,H-r],[r,H-r-c],[r,r+c]];
+    const mix = (a,b,t) => [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t];
+    function contour(points) {
+      ctx.moveTo(...points[0]); for (let i=1; i<points.length; i++) ctx.lineTo(...points[i]);
+      ctx.closePath();
+    }
+    function face(points, color) {
+      ctx.beginPath(); contour(points); ctx.fillStyle = color; ctx.fill();
+    }
+    function edge(points, color, width, close = false) {
+      ctx.beginPath(); ctx.moveTo(...points[0]);
+      for (let i=1; i<points.length; i++) ctx.lineTo(...points[i]);
+      if (close) ctx.closePath(); ctx.strokeStyle=color; ctx.lineWidth=width; ctx.stroke();
+    }
+    function tint(a, b, stops) {
+      const g=ctx.createLinearGradient(...a,...b);
+      for (const [t,color] of stops) g.addColorStop(t,color);
+      return g;
+    }
+    function ringClip(outer,inner) {
+      ctx.beginPath(); contour(outer); contour(inner); ctx.clip('evenodd');
+    }
+    ctx.save();
+    try {
+      // No inherited screening, blur or shadow may escape into the face of the card.
+      ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1;
+      ctx.shadowBlur=0; ctx.shadowColor='transparent';
+      ctx.lineJoin='miter'; ctx.lineCap='butt';
+      // Replace the finished v82 rim only; pixels outside this clip (including
+      // the original inset shadows, artwork and layout) are left untouched.
+      const seat=oct(1.4,5), inside=oct(25,17);
+      const outer=oct(3.7,7), inner=oct(18.65,19.5);
+      ringClip([[0,0],[W,0],[W,H],[0,H]],inside);
+      ctx.fillStyle='#111c2a';
+      ctx.fillRect(0,0,W,H);
+      edge(seat,'#050a12',2.3,true);
+      edge(outer,'#697e95',2.4,true);
+      edge(inner,'#aebfd0',1.55,true);
+      // Clear crown / dark pavilion / culet return. Occasional transparent faces pick
+      // up the actual print behind the setting rather than making a solid silver rail.
+      const stones=['#151e2a','#293746','#435466','#647586','#8898a6','#b0bfcc','#d4dfe5','#edf4f5','#fffef8'];
+      const glass=['rgba(172,193,204,.38)','rgba(210,224,230,.48)','rgba(118,143,158,.42)'];
+      const flash = DIAMOND_FIRE[theme.key] || DIAMOND_FIRE.neutral;
+      // Quantized colour changes at facet boundaries only. A quiet neutral gap
+      // separates neighbouring fire pockets; nothing ramps around the perimeter.
+      const pockets={0:[[.075,.082,0],[.60,.067,2]],2:[[.36,.07,3],[.86,.068,1]],
+        4:[[.095,.085,2],[.67,.075,0]],6:[[.61,.082,1]]};
+      const widths=[57,31,65,43,51,34,69,45,39,61,47];
+      for (let k=0;k<8;k++) {
+        const j=(k+1)%8,A=outer[k],B=outer[j],D=inner[k],C=inner[j];
+        const p=(u,v)=>mix(mix(A,B,u),mix(D,C,u),v);
+        const length=Math.hypot(B[0]-A[0],B[1]-A[1]);
+        const corner=(k%2)===1, sun=k===0 || k===6 || k===7;
+        // A dark diaphanous undercut also conceals subpixel seams between shared faces.
+        face([A,B,C,D],sun?'rgba(64,82,98,.69)':'rgba(41,57,70,.75)');
+        let count=corner?1:Math.max(1,Math.round(length/50));
+        const band=Array.from({length:count},(_,i)=>widths[(i+3*k)%widths.length]);
+        const total=band.reduce((a,b)=>a+b,0);
+        let summed=0;
+        for (let i=0;i<count;i++) {
+          const lo=summed/total; summed+=band[i]; const hi=summed/total;
+          const q=(x,y)=>p(lo+(hi-lo)*x,y);
+          const n=(i*37+k*19+i*i*3)%23, bias=sun?1:0;
+          const a=q(0,0),b=q(1,0),c=q(1,1),d=q(0,1);
+          // Shared left/right breaks are sampled from the same index on adjacent cuts.
+          const joint=z=>.43+((z*17+k*3)%9)*.019;
+          const lm=q(0,joint(i)),rm=q(1,joint(i+1));
+          const skew=(n%3-1)*.061;
+          const kite=n%4===0;
+          const tl=q((kite ? .19 : .12)+skew,.18+(n%4)*.048),tr=q((kite ? .68 : .86)+skew,.22+((n+2)%5)*.034);
+          const bl=q((kite ? .36 : .22)-skew,.68+(n%3)*.055),br=q((kite ? .80 : .73)-skew,.67+((n+1)%3)*.065);
+          const u=(lo+hi)*.5;
+          const pocket=(pockets[k]||[]).find(([pos,r])=>Math.abs(pos-u)<r);
+          const hue=pocket && flash[pocket[2]];
+          // Planes reflect different parts of one directional environment: even
+          // a very dark facet supports nearby brilliance. Reserve pure white.
+          const key=stones[Math.min(8,5+bias+(n%3))],shade=stones[1+(n%3)],
+            mid=stones[Math.min(7,3+bias+(n%3))], dark=stones[n%2];
+          face([a,b,tr,tl],hue?hue[(i+1)%4]:key);
+          face([a,tl,lm],n%4===0?stones[7]:mid);
+          face([lm,tl,bl],shade);
+          face([lm,bl,d],n%4===1?glass[n%3]:stones[4+(n%2)]);
+          face([d,bl,br,c],hue && n%3!==1?hue[(i+3)%4]:(n%4===2?stones[7]:shade));
+          face([c,br,rm],key);
+          face([rm,br,tr],dark);
+          face([rm,tr,b],n%3===0?glass[n%3]:mid);
+          // A single internal reflection bends across the long table. Both its ends
+          // stay within that facet; this is neither a perimeter wash nor rainbow foil.
+          let table;
+          if(k===0 && lo<.065 && hi>=.065) {
+            const focus=mix(tl,tr,.42);
+            table=tint(focus,mix(bl,br,.52),[[0,'#ffffff'],[.32,'#fbfeff'],[.38,'#cbf2ff'],[.78,'#8671ed'],[1,stones[1]]]);
+          } else if(hue) table=tint(tl,br,[[0,stones[7]],[.22,hue[i%4]],[1,hue[(i+1)%4]]]);
+          else if(n%5===0) table=glass[n%3];
+          else table=tint(tl,br,[[0,stones[Math.min(8,4+bias+(n%3))]],[.55,mid],[1,stones[2+n%4]]]);
+          face([tl,tr,br,bl],table);
+          if((n%3)===0 || corner) edge([tl,tr],sun?'rgba(255,255,251,.82)':'rgba(235,249,255,.60)',.7);
+        }
+        // A short tapered highlight on a facet edge, not an extraneous star sticker.
+        for (const [s,focal,half] of [[0,.064,.026],[6,.62,.013],[4,.086,.012]]) {
+          if(s!==k) continue;
+          const cap=q=>p(q,.21);
+          face([cap(focal-half),p(focal,.12),cap(focal+half),p(focal,.32)],'#fffefb');
+          edge([cap(focal-half*.48),cap(focal+half*.60)],'#ffffff',1);
+        }
+      }
+      edge(outer,'rgba(230,242,248,.76)',.95,true);
+      edge(inner,'rgba(210,231,241,.64)',.8,true);
+    } finally { ctx.restore(); }
+  }
+
   function drawPanel(ctx, { headline, rows, meta }, kit, variant) {
     const left = GRID.inset, right = CARD_W - left, center = CARD_W / 2;
     const top = GRID.ledgerTop, headerLine = GRID.ledgerHead, bottom = PANEL_BOTTOM, rowHeight = GRID.statStep;
@@ -2361,7 +2516,7 @@
     }
   }
 
-  async function renderBuildCard({ variant, panel, allocation, loadout, movesById, watermark, quality = 'fhd' }) {
+  async function renderBuildCard({ variant, panel, allocation, loadout, movesById, watermark, quality = 'fhd', frameStyle = 'prism' }) {
     const preset = EXPORT_PRESETS[quality] || EXPORT_PRESETS.fhd;
     const fast = !!preset.fast;
     const assetTimeout = fast ? 2500 : 7000;
@@ -2421,6 +2576,7 @@
     drawPortraitTop(ctx, portrait, elemIcon, 200, GRID.portraitY, GRID.portraitRadius, fast);
     drawPanelTail(ctx, panel);
     drawEditionImprint(ctx,edition,theme);
+    if (variant?.tier === 3 && frameStyle === 'prism') drawDiamondPrismFrame(ctx, theme);
     const rawWm = normalizeWatermark(watermark).replace(/\s*[·•|-]?\s*v\d+$/i, '').trim();
     const isDefaultWm = !rawWm || rawWm === DEFAULT_WATERMARK_ZH || rawWm === DEFAULT_WATERMARK_EN || rawWm === DEFAULT_WATERMARK_ES;
     const colophon = isDefaultWm ? (rawWm || 'SGM BUILD OPTIMIZER') : `SGM BUILD OPTIMIZER  ◆  ${rawWm}`;
