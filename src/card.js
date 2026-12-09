@@ -1,15 +1,15 @@
 /* 斗士详情页风格的配装卡（对齐内环、嘉宾放大、招式名下置、阴影与胶片质感）。 */
 (function () {
   const CARD_W = 1277;
-  const CARD_H = 1310;
+  const CARD_H = 1288;
   // One print grid for the ledger, identity block and six move columns.
   // Coordinates are design pixels and remain unchanged at every export scale.
   const GRID = Object.freeze({
     inset: 36, ledgerTop: 32, ledgerHead: 132, statStep: 69,
     identityCenter: 608, characterBase: 665, titleBase: 731, subtitleBase: 761,
-    ruleY: 772, badgeY: 779, portraitY: 788, portraitRadius: 137,
-    hudX: 826, hudTop: 635, hudBottom: 907, cueBase: 879, creditBase: 910,
-    divider: 950, allocationY: 973, slotY: 1176, moveNameBase: 1290, gutter: 12,
+    ruleY: 772, badgeY: 779, portraitY: 752, portraitRadius: 137,
+    hudX: 826, hudTop: 635, hudBottom: 907, cueBase: 871, creditBase: 902,
+    divider: 928, allocationY: 951, slotY: 1154, moveNameBase: 1268, gutter: 12,
   });
   const PANEL_BOTTOM = GRID.ledgerHead + 7 * GRID.statStep;
   const SLOT_COL = (CARD_W - 2 * GRID.inset - 5 * GRID.gutter) / 6;
@@ -17,6 +17,7 @@
   const BB_FRAME_SIZE = 194;
   const SLOT_ICON_SIZE = 116;
   const SPECIAL_ICON_SIZE = 134;
+  const SM_ICON_SCALE = 0.92; // 新金框内径更大，白膜统一收 8% 留白
   const GUEST_ICON_SIZE = 172;
   const PORTRAIT_ZOOM = 1.12;
   const FONT = '"Noto Sans JP","Noto Sans KR","Noto Sans CJK JP","Noto Sans CJK KR","Noto Sans SC","Noto Sans CJK SC","PingFang SC","Microsoft YaHei","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif';
@@ -35,28 +36,37 @@
       grainOverlay: 0,
       vignette: 0.18,
     },
-    sd: {
-      key: 'sd',
-      scale: 1.25,         // 1596×1710：适合分享的高画质 JPG
+    copy: {
+      key: 'copy',
+      scale: 720 / CARD_H, // 714×720：剪贴板专用的 HD 720P JPG
       caShift: 0,
       grainSoftLight: 0,
       grainOverlay: 0,
       vignette: 0.20,
     },
-    hd: {
-      key: 'hd',
-      scale: 1.5,          // 1916×2052：高清锐利，PNG 通常 5~8MB，上限 8MB
+    fhd: {
+      key: 'fhd',
+      scale: 1.5,          // 1916×1932：FHD 2K，PNG 通常 5~8MB，上限 8MB
       caShift: 0.00058,    // 温和径向色相差
       grainContrast: 1.12, // 轻柔胶片颗粒，显著降低 PNG 体积与噪点
       grainSoftLight: 0.14,
       grainOverlay: 0.03,
       vignette: 0.22,
     },
+    qhd: {
+      key: 'qhd',
+      scale: 3,            // 3831×3864：QHD 4K，保留完整分辨率
+      caShift: 0.00088,    // 鲜明但干净的径向色相差
+      grainContrast: 1.28,
+      grainSoftLight: 0.28,
+      grainOverlay: 0.06,
+      vignette: 0.26,
+    },
     uhd: {
       key: 'uhd',
-      scale: 2,            // 2554×2736：极致清晰，保留更鲜明银盐胶片质感
-      caShift: 0.00088,    // 鲜明但干净的径向色相差
-      grainContrast: 1.28, // 比旧版更细腻的银盐颗粒，仍保持强烈胶片质感
+      scale: 6,            // 7662×7728：UHD 8K 原尺寸输出
+      caShift: 0.00088,
+      grainContrast: 1.28,
       grainSoftLight: 0.28,
       grainOverlay: 0.06,
       vignette: 0.26,
@@ -173,7 +183,7 @@
     BB1: { key: 'BB1', w: 252, h: 205, open: [56, 32, 140, 138] },
     BB2: { key: 'BB2', w: 256, h: 256, open: [57, 57, 142, 140] },
     BB3: { key: 'BB3', w: 256, h: 251, open: [57, 57, 142, 140] },
-    SM: { key: 'SM', w: 256, h: 256, open: [46, 46, 164, 164] },
+    SM: { key: 'SM', w: 256, h: 256, open: [38, 36, 180, 180] },
     Assist: { key: 'Assist', w: 223, h: 238, open: [22, 24, 178, 189] },
   };
   const KIT_FILES = {
@@ -700,14 +710,14 @@
     const matchesSpec = spec && Math.abs(icon.naturalWidth / icon.naturalHeight - spec.w / spec.h) < 0.015;
     if (matchesSpec) {
       // 按比例识别 1× / 2× 官方白膜，统一缩放到同一视觉尺寸。
-      const scale = holeSize / spec.size;
+      const scale = holeSize / spec.size * (kind === 'SM' ? SM_ICON_SCALE : 1);
       ctx.drawImage(icon, 0, 0, icon.naturalWidth, icon.naturalHeight,
         holeCx - spec.cx * scale, holeCy - spec.cy * scale, spec.w * scale, spec.h * scale);
     } else {
       const bounds = iconBounds(icon);
       if (bounds) {
         const { left, top, w, h } = bounds;
-        const iconSize = kind === 'Assist' ? GUEST_ICON_SIZE : kind === 'SM' ? SPECIAL_ICON_SIZE : SLOT_ICON_SIZE;
+        const iconSize = kind === 'Assist' ? GUEST_ICON_SIZE : kind === 'SM' ? SPECIAL_ICON_SIZE * SM_ICON_SCALE : SLOT_ICON_SIZE;
         const scale = iconSize / Math.max(w, h);
         const width = w * scale, height = h * scale;
         // 嘉宾白膜底边贴住 Assist 内框底边，而不是外框底边。
@@ -810,7 +820,8 @@
     ctx.fillRect(0, 0, CARD_W, CARD_H);
 
     const heroX = GRID.identityCenter;
-    const heroY = GRID.portraitY;
+    // 大图腾锚在身份文字区，不随左侧头像的上移而移动。
+    const heroY = 788;
     const heroSize = 340;
     const heroRadius = heroSize / 2;
     const stageTop = PANEL_BOTTOM - 8;
@@ -830,10 +841,10 @@
     }
 
     // 1920s Dark Deco stage behind the portrait.
-    drawStageLighting(ctx, theme, 200, heroY, stageTop, GRID.divider);
+    drawStageLighting(ctx, theme, 200, GRID.portraitY, stageTop, GRID.divider);
 
     // 按元素色系渲染更通透的氛围光晕
-    const sheen = ctx.createRadialGradient(210, 790, 24, 210, 790, 620);
+    const sheen = ctx.createRadialGradient(210, GRID.portraitY + 2, 24, 210, GRID.portraitY + 2, 620);
     sheen.addColorStop(0, theme.rim[0]);
     sheen.addColorStop(0.55, theme.rim[1]);
     sheen.addColorStop(1, 'rgba(0,0,0,0)');
@@ -846,7 +857,7 @@
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
       ctx.globalAlpha = .132;
-      ctx.drawImage(charTotem, GRID.identityCenter - heroRadius, GRID.portraitY - heroRadius, heroSize, heroSize);
+      ctx.drawImage(charTotem, GRID.identityCenter - heroRadius, heroY - heroRadius, heroSize, heroSize);
       ctx.restore();
     }
   }
@@ -1334,33 +1345,89 @@
     ctx.fillStyle = accentRule;
     ctx.fillRect(axis - 103, GRID.ruleY, 206, 2);
 
-    const tierLabels = isExtra() ? [0,1,2,3].map(window.SGM_I18N.tierName) : isES() ? ['Bronce', 'Plata', 'Oro', 'Diamante'] : isEN() ? ['Bronze', 'Silver', 'Gold', 'Diamond'] : ['原铜', '原银', '原金', '自然钻'];
-    const tiers = tierLabels.map((label, i) => [
-      { label, ink: '#f2c191', edge: 'rgba(224,158,102,.65)', bg: '#2b1c15', bg2: '#1b110d' },
-      { label, ink: '#e2ebf7', edge: 'rgba(196,214,238,.62)', bg: '#222d40', bg2: '#141b28' },
-      { label, ink: '#ffe08a', edge: 'rgba(240,198,102,.68)', bg: '#302613', bg2: '#1d160b' },
-      { label, ink: '#ebd2ff', edge: 'rgba(206,158,255,.68)', bg: '#291c42', bg2: '#181029' },
-    ][i]);
-    const tInfo = tiers[variant?.tier] || tiers[3];
-    const pillW = isLatin() ? (tInfo.label === 'Diamond' || tInfo.label === 'Diamante' ? 118 : 102) : (tInfo.label.length > 2 ? 110 : 90);
-    const left = axis - (222 + pillW) / 2;
-    const lvBg = ctx.createLinearGradient(left, GRID.badgeY, left, GRID.badgeY + 46);
-    lvBg.addColorStop(0, '#192d47');
-    lvBg.addColorStop(1, '#101f33');
-    decoBox(ctx, left, GRID.badgeY, 212, 46, 7, lvBg, 'rgba(221,186,127,.52)', 'rgba(221,186,127,0.18)', true, false);
-    text(ctx, tr('等级', 'Level'), left + 18, GRID.badgeY + 24, 23, COLORS.gold, { weight: 700 });
+    // 品质不再单独挂徽章，直接由等级框的金属材质表达：原铜/原银/原金/自然钻。
+    const TIER_FRAME = [
+      { metal: ['#f0b98a', '#a0653c', '#5c3a24', '#c98f5f'], ink: '#f2c191', bg: '#2b1c15', bg2: '#1b110d', gem: '#e8a06a' },
+      { metal: ['#f4f9ff', '#9fb4cf', '#4d617c', '#c8d8ec'], ink: '#e2ebf7', bg: '#222d40', bg2: '#141b28', gem: '#dce9fb' },
+      { metal: ['#fff0b8', '#d9a844', '#7a5417', '#f4d67e'], ink: '#ffe08a', bg: '#302613', bg2: '#1d160b', gem: '#ffe598' },
+      { metal: ['#f6ecff', '#b48ce0', '#5c3f86', '#dcc2ff'], ink: '#ebd2ff', bg: '#291c42', bg2: '#181029', gem: '#e9d4ff' },
+    ];
+    const tInfo = TIER_FRAME[variant?.tier] || TIER_FRAME[3];
+    const boxW = 268, boxH = 52;
+    const left = axis - boxW / 2, top = GRID.badgeY - 3, right = left + boxW;
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(2,7,18,.52)';
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 8;
+    chamferPath(ctx, left, top, boxW, boxH, 9);
+    const lvBg = ctx.createLinearGradient(left, top, left, top + boxH);
+    lvBg.addColorStop(0, tInfo.bg);
+    lvBg.addColorStop(1, tInfo.bg2);
+    ctx.fillStyle = lvBg;
+    ctx.fill();
+    ctx.restore();
+
+    // 加厚金属边框：斜向金属渐变主框 + 内侧暗槽 + 内圈细高光，读出有厚度的框体。
+    const metal = ctx.createLinearGradient(left, top, right, top + boxH);
+    metal.addColorStop(0, tInfo.metal[0]);
+    metal.addColorStop(.38, tInfo.metal[1]);
+    metal.addColorStop(.62, tInfo.metal[2]);
+    metal.addColorStop(1, tInfo.metal[3]);
+    ctx.save();
+    chamferPath(ctx, left, top, boxW, boxH, 9);
+    ctx.lineWidth = 4.2;
+    ctx.strokeStyle = metal;
+    ctx.stroke();
+    chamferPath(ctx, left + 4.6, top + 4.6, boxW - 9.2, boxH - 9.2, 6);
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = 'rgba(2,6,14,.62)';
+    ctx.stroke();
+    chamferPath(ctx, left + 7, top + 7, boxW - 14, boxH - 14, 5);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = metal;
+    ctx.globalAlpha = .55;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // 顶部一道柔光，让框体有缎面反射而非平涂色块。
+    chamferPath(ctx, left + 3, top + 3, boxW - 6, boxH - 6, 7);
+    ctx.clip();
+    const sheen = ctx.createLinearGradient(left, top, left, top + boxH * .58);
+    sheen.addColorStop(0, 'rgba(255,255,255,.14)');
+    sheen.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(left, top, boxW, boxH);
+    ctx.restore();
+
+    // 两端菱形铆钉：品质的第二处提示，代替原来的文字徽章。
+    for (const gx of [left + 17, right - 17]) {
+      const gy = top + boxH / 2;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(gx, gy - 5);
+      ctx.lineTo(gx + 5, gy);
+      ctx.lineTo(gx, gy + 5);
+      ctx.lineTo(gx - 5, gy);
+      ctx.closePath();
+      ctx.fillStyle = tInfo.gem;
+      ctx.shadowColor = tInfo.gem;
+      ctx.shadowBlur = 6;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = 'rgba(3,8,18,.55)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    text(ctx, tr('等级', 'Level'), left + 36, top + boxH / 2 + 1, 23, tInfo.ink, { weight: 700 });
     ctx.save();
     ctx.font = `650 21px ${FONT}`;
     const denomW = ctx.measureText(' / 60').width;
     ctx.restore();
-    text(ctx, ' / 60', left + 194, GRID.badgeY + 24, 21, COLORS.quiet, { align: 'right', weight: 650 });
-    text(ctx, '60', left + 194 - denomW, GRID.badgeY + 24, 28, COLORS.ink, { align: 'right', weight: 800, shadow: true });
-
-    const tierBg = ctx.createLinearGradient(left + 222, GRID.badgeY, left + 222 + pillW, GRID.badgeY + 46);
-    tierBg.addColorStop(0, tInfo.bg);
-    tierBg.addColorStop(1, tInfo.bg2);
-    decoBox(ctx, left + 222, GRID.badgeY, pillW, 46, 7, tierBg, tInfo.edge, 'rgba(255,255,255,0.12)', true, false);
-    text(ctx, tInfo.label, left + 222 + pillW / 2, GRID.badgeY + 24, isLatin() ? 20 : 23, tInfo.ink, { align: 'center', weight: 750, shadow: true });
+    text(ctx, ' / 60', right - 34, top + boxH / 2 + 1, 21, COLORS.quiet, { align: 'right', weight: 650 });
+    text(ctx, '60', right - 34 - denomW, top + boxH / 2 + 1, 28, COLORS.ink, { align: 'right', weight: 800, shadow: true });
 
 
   }
@@ -1725,7 +1792,7 @@
     return { x: holeCx, y: holeCy, width: bw, bottom: by + bh, kind: guest ? 'Assist' : special ? 'SM' : 'BB' };
   }
 
-  function drawSkills(ctx, kit, moves, loadout, allocation, theme, elemIcon) {
+  function drawSkills(ctx, kit, moves, loadout, allocation, theme, charTotem) {
     const midX = CARD_W / 2, left = GRID.inset, right = CARD_W - left, y = GRID.divider;
     const edgeL = ctx.createLinearGradient(left, 0, midX - 28, 0);
     edgeL.addColorStop(0, 'rgba(213,171,110,.10)');
@@ -1736,19 +1803,16 @@
     edgeR.addColorStop(1, 'rgba(213,171,110,.10)');
     line(ctx, midX + 28, y, right, y, edgeR, 1.8);
 
-    // 分隔线中央原版元素徽章锚点
+    // 分隔线中央角色图腾徽章：深色底衬、无元素色描边，与背景图腾呼应。
     ctx.save();
     ctx.beginPath();
-    ctx.arc(midX, y, 15, 0, Math.PI * 2);
+    ctx.arc(midX, y, 16, 0, Math.PI * 2);
     ctx.fillStyle = '#0f1e32';
     ctx.fill();
-    ctx.lineWidth = 1.4;
-    ctx.strokeStyle = theme?.border || '#d8b77c';
-    ctx.stroke();
-    if (elemIcon) {
+    if (charTotem) {
       ctx.shadowColor = theme?.glow || 'rgba(0,0,0,0.4)';
       ctx.shadowBlur = 8;
-      ctx.drawImage(elemIcon, midX - 11.5, y - 11.5, 23, 23);
+      ctx.drawImage(charTotem, midX - 13.5, y - 13.5, 27, 27);
     }
     ctx.restore();
 
@@ -1893,7 +1957,7 @@
     ctx.fillRect(0, 0, CARD_W, CARD_H);
 
     // 2. 左中头像元素轮廓光（与头像框图腾光感呼应）
-    const rimLight = ctx.createRadialGradient(196, 810, 30, 196, 810, 540);
+    const rimLight = ctx.createRadialGradient(196, 774, 30, 196, 774, 540);
     rimLight.addColorStop(0, theme.rim[0]);
     rimLight.addColorStop(0.6, theme.rim[1]);
     rimLight.addColorStop(1, 'rgba(0,0,0,0)');
@@ -2294,13 +2358,13 @@
     }
   }
 
-  async function renderBuildCard({ variant, panel, allocation, loadout, movesById, watermark, quality = 'hd' }) {
-    const preset = EXPORT_PRESETS[quality] || EXPORT_PRESETS.hd;
+  async function renderBuildCard({ variant, panel, allocation, loadout, movesById, watermark, quality = 'fhd' }) {
+    const preset = EXPORT_PRESETS[quality] || EXPORT_PRESETS.fhd;
     const fast = !!preset.fast;
     const assetTimeout = fast ? 2500 : 7000;
     const loadAsset = src => loadImage(src, assetTimeout);
     const theme = resolveTheme(variant);
-    const hdAssets = quality === 'hd' || quality === 'uhd';
+    const hdAssets = quality === 'fhd' || quality === 'qhd' || quality === 'uhd';
     const kitFiles = hdAssets ? KIT_FILES_HD : KIT_FILES;
     const iconBase = hdAssets ? ICON_BASE_HD : ICON_BASE;
     const kitPromise = Promise.all(Object.keys(KIT_FILES).map(async key => {
@@ -2344,7 +2408,7 @@
     drawPortraitFrame(ctx, kit.portraitFrame, theme, 200, GRID.portraitY, GRID.portraitRadius);
     drawProfile(ctx, variant, theme);
     drawBonusHud(ctx, panel, allocation, variant);
-    drawSkills(ctx, kit, moves, loadout, allocation, theme, elemIcon);
+    drawSkills(ctx, kit, moves, loadout, allocation, theme, charTotem);
     drawLightBlend(ctx, theme);
     drawOuterFrame(ctx);
     drawCornerWeathering(ctx, theme);

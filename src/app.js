@@ -2851,38 +2851,48 @@ async function openExportDialog(useCustom = false) {
 
 const QUALITY_STORAGE_KEY = 'sgm_export_quality';
 const QUALITY_META = {
-  sd: {
-    label: '标清版',
-    suffix: '标清',
-    enLabel: 'SD',
-    format: 'JPG',
-    mime: 'image/jpeg',
-    maxBytes: 1_500_000,
-    desc: '最高 1596×1710 · JPG 不超过 1.5 MB。',
-  },
-  hd: {
-    label: '高清版',
-    suffix: '高清',
-    enLabel: 'HD',
+  fhd: {
+    label: 'FHD 2K',
+    suffix: 'FHD',
+    enLabel: 'FHD 2K',
     format: 'PNG',
     mime: 'image/png',
     maxBytes: 8_000_000,
-    desc: '最高 1916×2052 · PNG 超过 8 MB 自动缩小。',
+    desc: '1916×1932 · PNG 超过 8 MB 自动缩小。',
   },
-  uhd: {
-    label: '超清版',
-    suffix: '超清',
-    enLabel: 'UHD',
+  qhd: {
+    label: 'QHD 4K',
+    suffix: 'QHD',
+    enLabel: 'QHD 4K',
     format: 'PNG',
     mime: 'image/png',
     maxBytes: Infinity,
-    desc: '2554×2736 · PNG，保留完整分辨率和胶片质感。',
+    desc: '3831×3864 · PNG，4K 完整分辨率。',
+  },
+  uhd: {
+    label: 'UHD 8K',
+    suffix: 'UHD',
+    enLabel: 'UHD 8K',
+    format: 'PNG',
+    mime: 'image/png',
+    maxBytes: Infinity,
+    desc: '7662×7728 · PNG，8K 完整分辨率，文件较大。',
   },
 };
-let exportQuality = 'hd';
+// 剪贴板固定走 HD 720P JPG，与下载画质选择互不影响。
+const COPY_META = {
+  label: 'HD 720P',
+  suffix: 'HD',
+  enLabel: 'HD 720P',
+  format: 'JPG',
+  mime: 'image/jpeg',
+  maxBytes: 1_500_000,
+};
+let exportQuality = 'fhd';
 try {
   const saved = localStorage.getItem(QUALITY_STORAGE_KEY);
-  if (Object.prototype.hasOwnProperty.call(QUALITY_META, saved)) exportQuality = saved;
+  const migrated = { sd: 'fhd', hd: 'fhd' }[saved] || saved;
+  if (Object.prototype.hasOwnProperty.call(QUALITY_META, migrated)) exportQuality = migrated;
 } catch {}
 
 const qualityButtons = [...document.querySelectorAll('#exportQualitySeg button')];
@@ -2892,7 +2902,7 @@ function updateExportControls() {
   $('#exportGo').disabled = busy;
   $('#exportGo').textContent = exportAction === 'download' ? '生成中…' : `生成 ${format}`;
   $('#exportCopy').disabled = busy;
-  $('#exportCopy').textContent = exportAction === 'copy' ? '复制中…' : '复制 PNG';
+  $('#exportCopy').textContent = exportAction === 'copy' ? '复制中…' : '复制 JPG';
   $('#exportFillRecommended').disabled = busy;
   $('#dialogWatermark').disabled = busy;
   for (const button of qualityButtons) button.disabled = busy;
@@ -2961,8 +2971,8 @@ async function exportChart(action) {
     $('#exportHint').textContent = '当前浏览器不支持复制图片，请直接保存。';
     return;
   }
-  const quality = exportQuality;
-  const meta = QUALITY_META[quality];
+  const quality = copyImage ? 'copy' : exportQuality;
+  const meta = copyImage ? COPY_META : QUALITY_META[quality];
   const options = {
     variant: chart.variant,
     panel: cardModel.panelStats(chart.r, chart.c),
@@ -2972,8 +2982,8 @@ async function exportChart(action) {
     watermark: readCustomWatermark(),
     quality,
   };
-  const mime = copyImage ? 'image/png' : meta.mime;
-  const maxBytes = copyImage && mime !== meta.mime ? Infinity : meta.maxBytes;
+  const mime = meta.mime;
+  const maxBytes = meta.maxBytes;
 
   exportAction = action;
   clearTimeout(previewTimer);
@@ -2984,9 +2994,23 @@ async function exportChart(action) {
   const image = renderExportImage(options, { mime, maxBytes });
   try {
     let name;
+    let copiedAsPng = false;
+    let copiedImage = image;
     if (copyImage) {
       // Start the write inside the click handler so Safari retains user activation.
-      await Promise.all([navigator.clipboard.write([new ClipboardItem({ [mime]: image })]), image]);
+      const writeImage = async (mimeType, promise) => {
+        await Promise.all([navigator.clipboard.write([new ClipboardItem({ [mimeType]: promise })]), promise]);
+      };
+      try {
+        await writeImage(mime, image);
+      } catch (error) {
+        // Chromium 系浏览器只接受 PNG 剪贴板：退回同一张 720P 图的 PNG 编码。
+        if (mime !== 'image/jpeg') throw error;
+        const pngImage = renderExportImage(options, { mime: 'image/png', maxBytes: Infinity });
+        await writeImage('image/png', pngImage);
+        copiedAsPng = true;
+        copiedImage = pngImage;
+      }
     } else {
       const variantName = SGM_I18N.variantName(chart.variant);
       const tag = SGM_I18N.lang === 'en' ? meta.enLabel
@@ -2995,9 +3019,11 @@ async function exportChart(action) {
       name = `SGM_${variantName}_${tag}_${date}.${meta.format.toLowerCase()}`;
       downloadBlob(await image, name);
     }
-    const size = ((await image).size / 1_000_000).toFixed(2);
+    const size = ((await (copyImage ? copiedImage : image)).size / 1_000_000).toFixed(2);
     const elapsed = ((performance.now() - start) / 1000).toFixed(2);
-    const message = copyImage ? '已复制 PNG 配装卡到剪贴板' : `已导出 ${name}`;
+    const message = copyImage
+      ? (copiedAsPng ? '已复制 720P 配装卡到剪贴板（浏览器限制，使用 PNG）' : '已复制 JPG 配装卡到剪贴板')
+      : `已导出 ${name}`;
     const status = chart.custom ? $(mobileLayout.matches ? '#status' : '#customStatus') : $('#planStatus');
     if (status) {
       if (status.id === 'customStatus') status.style.color = 'var(--ok)';

@@ -369,10 +369,18 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       width: document.querySelector('#exportPreviewCanvas').width,
       height: document.querySelector('#exportPreviewCanvas').height,
     }));
-    assert.deepEqual(preview, { width: 480, height: 492 });
+    assert.deepEqual(preview, { width: 480, height: 484 });
     const summary = await page.locator('#exportGroups').textContent();
     assert.equal(summary, '搭配 1');
     assert.doesNotMatch(summary, /5 \/ 5 技能|BB3/);
+    assert.match(await page.locator('#exportQualityDesc').textContent(), /8 MB/);
+    assert.deepEqual(await page.locator('#exportQualitySeg button').allTextContents(), ['FHD 2K', 'QHD 4K', 'UHD 8K']);
+    assert.equal(await page.locator('#exportCopy').textContent(), '复制 JPG');
+    await page.locator('#exportQualitySeg button[data-q="qhd"]').click();
+    assert.match(await page.locator('#exportQualityDesc').textContent(), /3831×3864/);
+    await page.locator('#exportQualitySeg button[data-q="uhd"]').click();
+    assert.match(await page.locator('#exportQualityDesc').textContent(), /7662×7728/);
+    await page.locator('#exportQualitySeg button[data-q="fhd"]').click();
     assert.match(await page.locator('#exportQualityDesc').textContent(), /8 MB/);
     assert.equal(await page.locator('#exportClarity').count(), 0, 'clarity option should be removed');
   });
@@ -443,7 +451,9 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.ok(marks.filter(i=>i.kind==='totem').length>10,'retain large and tiled mastery emblems');
     const totems=marks.filter(i=>i.kind==='totem');
     const heroTotem=totems.find(i=>i.size>=300&&i.center===heading.x);
-    assert.ok(totems.every(i=>i===heroTotem||Math.hypot(i.center-heroTotem.center,i.y-heroTotem.y)>=heroTotem.size/2+i.size/2),'small mastery emblems must clear the hero emblem');
+    const bgTotems=totems.filter(i=>i.opacity<.15);
+    assert.ok(bgTotems.every(i=>i===heroTotem||Math.hypot(i.center-heroTotem.center,i.y-heroTotem.y)>=heroTotem.size/2+i.size/2),'small mastery emblems must clear the hero emblem');
+    assert.ok(totems.some(i=>i.size===27&&Math.abs(i.center-638.5)<1&&Math.abs(i.y-928)<1&&i.opacity>=.9),'divider badge carries the character totem, not an element icon');
     assert.equal(secondary.baseline,'alphabetic');
     assert.equal(primary.baseline,'alphabetic');
     assert.ok(secondary.top>primary.bottom && secondary.bottom<935,'place the credit below the clue, above the divider');
@@ -478,7 +488,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     const bytes = await fs.readFile(await download.path());
     assert.deepEqual(Array.from(bytes.subarray(0,8)), [137,80,78,71,13,10,26,10]);
     assert.equal(bytes.readUInt32BE(16),1916);
-    assert.equal(bytes.readUInt32BE(20),1965);
+    assert.equal(bytes.readUInt32BE(20),1932);
     assert.ok(bytes.length < 8 * 1024 * 1024);
     assertCreditHierarchy(await page.evaluate(()=>window.collectorInk),{width:1916,...zh});
     if (await page.locator('#exportDialog[open]').count()) await page.keyboard.press('Escape');
@@ -589,8 +599,8 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       await page.evaluate(()=>{window.auditedInk.length=0;});
       await page.locator('#exportPng').click();
       await page.waitForFunction(([name,credit])=>window.auditedInk.some(i=>i.value===name&&i.y<800)
-        && window.auditedInk.some(i=>i.value===credit&&i.y===910),[row.name.zh,sourceLine(id)],{timeout:15000});
-      assert.deepEqual(await page.evaluate(()=>[...new Set(window.auditedInk.filter(x=>x.y===910).map(x=>x.value))]),[sourceLine(id)]);
+        && window.auditedInk.some(i=>i.value===credit&&i.y===902),[row.name.zh,sourceLine(id)],{timeout:15000});
+      assert.deepEqual(await page.evaluate(()=>[...new Set(window.auditedInk.filter(x=>x.y===902).map(x=>x.value))]),[sourceLine(id)]);
       if(process.env.SGM_AUDITED_CARD_DIR){
         await page.waitForFunction(()=>document.querySelector('#exportPreviewNote').textContent==='缩略预览');
         const img=await page.locator('#exportPreviewCanvas').evaluate(c=>c.toDataURL('image/png').split(',')[1]);
