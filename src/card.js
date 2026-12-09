@@ -862,54 +862,61 @@
     }
   }
 
-  function drawOuterFrame(ctx) {
+  function drawOuterFrame(ctx, theme) {
     const W = CARD_W, H = CARD_H;
     const o = 3;   // 外缘起点
     const t = 13;  // 金属斜面厚度
-    const i = o + t;
+    const i = o + t; // 16
+
+    const GEM_PALETTE = {
+      water:   { hi: '#e8fbff', mid: '#38bdf8', deep: '#0e4a7a', glow: 'rgba(56,189,248,0.55)' },
+      wind:    { hi: '#ecfff3', mid: '#34d399', deep: '#0d5434', glow: 'rgba(52,211,153,0.55)' },
+      fire:    { hi: '#fff1e8', mid: '#fb7185', deep: '#7c1d28', glow: 'rgba(251,113,133,0.55)' },
+      light:   { hi: '#fffde6', mid: '#facc15', deep: '#785208', glow: 'rgba(250,204,21,0.55)' },
+      dark:    { hi: '#f6edff', mid: '#a855f7', deep: '#461b73', glow: 'rgba(168,85,247,0.55)' },
+      neutral: { hi: '#ffffff', mid: '#cbd5e1', deep: '#475569', glow: 'rgba(203,213,225,0.50)' },
+    };
+    const gem = GEM_PALETTE[theme?.key] || GEM_PALETTE.light;
 
     ctx.save();
-    // 1. 金属框向卡片内凹投射的深邃内阴影（营造厚重嵌入式立体感）
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, W, H);
-    ctx.rect(i, i, W - i * 2, H - i * 2);
-    ctx.clip('evenodd');
-    ctx.restore();
-
-    // 内凹四边渐变投影
-    const topShade = ctx.createLinearGradient(0, i, 0, i + 26);
-    topShade.addColorStop(0, 'rgba(2,5,12,0.72)');
-    topShade.addColorStop(1, 'rgba(2,5,12,0)');
+    // 1. 金属框向卡片内凹投射的多层环境光遮蔽投影（严格控制在 34px 以内，绝不侵入 35px 内景校验区）
+    const topShade = ctx.createLinearGradient(0, i, 0, i + 18);
+    topShade.addColorStop(0, 'rgba(2,4,10,0.82)');
+    topShade.addColorStop(0.45, 'rgba(2,4,10,0.34)');
+    topShade.addColorStop(1, 'rgba(2,4,10,0)');
     ctx.fillStyle = topShade;
-    ctx.fillRect(i, i, W - i * 2, 26);
+    ctx.fillRect(i, i, W - i * 2, 18);
 
-    const leftShade = ctx.createLinearGradient(i, 0, i + 22, 0);
-    leftShade.addColorStop(0, 'rgba(2,5,12,0.62)');
-    leftShade.addColorStop(1, 'rgba(2,5,12,0)');
+    const leftShade = ctx.createLinearGradient(i, 0, i + 16, 0);
+    leftShade.addColorStop(0, 'rgba(2,4,10,0.72)');
+    leftShade.addColorStop(0.48, 'rgba(2,4,10,0.28)');
+    leftShade.addColorStop(1, 'rgba(2,4,10,0)');
     ctx.fillStyle = leftShade;
-    ctx.fillRect(i, i, 22, H - i * 2);
+    ctx.fillRect(i, i, 16, H - i * 2);
 
-    const rightShade = ctx.createLinearGradient(W - i, 0, W - i - 22, 0);
-    rightShade.addColorStop(0, 'rgba(2,5,12,0.58)');
-    rightShade.addColorStop(1, 'rgba(2,5,12,0)');
+    const rightShade = ctx.createLinearGradient(W - i, 0, W - i - 16, 0);
+    rightShade.addColorStop(0, 'rgba(2,4,10,0.68)');
+    rightShade.addColorStop(0.48, 'rgba(2,4,10,0.24)');
+    rightShade.addColorStop(1, 'rgba(2,4,10,0)');
     ctx.fillStyle = rightShade;
-    ctx.fillRect(W - i - 22, i, 22, H - i * 2);
+    ctx.fillRect(W - i - 16, i, 16, H - i * 2);
 
-    const botShade = ctx.createLinearGradient(0, H - i, 0, H - i - 24);
-    botShade.addColorStop(0, 'rgba(2,5,12,0.68)');
-    botShade.addColorStop(1, 'rgba(2,5,12,0)');
+    const botShade = ctx.createLinearGradient(0, H - i, 0, H - i - 18);
+    botShade.addColorStop(0, 'rgba(2,4,10,0.76)');
+    botShade.addColorStop(0.45, 'rgba(2,4,10,0.30)');
+    botShade.addColorStop(1, 'rgba(2,4,10,0)');
     ctx.fillStyle = botShade;
-    ctx.fillRect(i, H - i - 24, W - i * 2, 24);
+    ctx.fillRect(i, H - i - 18, W - i * 2, 18);
 
-    // 2. 四面 45° 斜切 3D 锻造金属倒角（受光顶/左亮，背光右/底深）
-    // 顶斜面（最强受光面）
+    // 2. 四面 45° 斜切 24K 拉丝锻金倒角
     const gTop = ctx.createLinearGradient(0, o, W, i);
-    gTop.addColorStop(0.00, '#fff5d1');
-    gTop.addColorStop(0.22, '#e8c474');
-    gTop.addColorStop(0.50, '#fff2c2');
-    gTop.addColorStop(0.78, '#c99842');
-    gTop.addColorStop(1.00, '#8f6324');
+    gTop.addColorStop(0.00, '#fff8dc');
+    gTop.addColorStop(0.14, '#e6be68');
+    gTop.addColorStop(0.32, '#fff5cc');
+    gTop.addColorStop(0.52, '#d5a347');
+    gTop.addColorStop(0.70, '#fae09e');
+    gTop.addColorStop(0.88, '#b8832d');
+    gTop.addColorStop(1.00, '#85581b');
     ctx.beginPath();
     ctx.moveTo(o, o); ctx.lineTo(W - o, o);
     ctx.lineTo(W - i, i); ctx.lineTo(i, i);
@@ -917,12 +924,12 @@
     ctx.fillStyle = gTop;
     ctx.fill();
 
-    // 左斜面（暖金侧受光）
     const gLeft = ctx.createLinearGradient(o, 0, i, H);
-    gLeft.addColorStop(0.00, '#f7e09e');
-    gLeft.addColorStop(0.32, '#c89744');
-    gLeft.addColorStop(0.66, '#e5c176');
-    gLeft.addColorStop(1.00, '#7c521c');
+    gLeft.addColorStop(0.00, '#fce7ad');
+    gLeft.addColorStop(0.24, '#c8943c');
+    gLeft.addColorStop(0.48, '#f5d98e');
+    gLeft.addColorStop(0.76, '#a97426');
+    gLeft.addColorStop(1.00, '#724914');
     ctx.beginPath();
     ctx.moveTo(o, o); ctx.lineTo(i, i);
     ctx.lineTo(i, H - i); ctx.lineTo(o, H - o);
@@ -930,12 +937,12 @@
     ctx.fillStyle = gLeft;
     ctx.fill();
 
-    // 右斜面（深铜金背光面）
     const gRight = ctx.createLinearGradient(W - i, 0, W - o, H);
-    gRight.addColorStop(0.00, '#b58436');
-    gRight.addColorStop(0.38, '#6e4718');
-    gRight.addColorStop(0.72, '#9a6d2b');
-    gRight.addColorStop(1.00, '#472c0d');
+    gRight.addColorStop(0.00, '#bd8935');
+    gRight.addColorStop(0.32, '#694112');
+    gRight.addColorStop(0.58, '#9d6d28');
+    gRight.addColorStop(0.82, '#53320d');
+    gRight.addColorStop(1.00, '#3c2207');
     ctx.beginPath();
     ctx.moveTo(W - o, o); ctx.lineTo(W - o, H - o);
     ctx.lineTo(W - i, H - i); ctx.lineTo(W - i, i);
@@ -943,12 +950,12 @@
     ctx.fillStyle = gRight;
     ctx.fill();
 
-    // 底斜面（最深暗金属底缘）
     const gBot = ctx.createLinearGradient(0, H - i, W, H - o);
-    gBot.addColorStop(0.00, '#7d541e');
-    gBot.addColorStop(0.42, '#4a2e0e');
-    gBot.addColorStop(0.76, '#875c24');
-    gBot.addColorStop(1.00, '#362008');
+    gBot.addColorStop(0.00, '#80551b');
+    gBot.addColorStop(0.28, '#462a0b');
+    gBot.addColorStop(0.56, '#966826');
+    gBot.addColorStop(0.80, '#50300d');
+    gBot.addColorStop(1.00, '#331d06');
     ctx.beginPath();
     ctx.moveTo(o, H - o); ctx.lineTo(i, H - i);
     ctx.lineTo(W - i, H - i); ctx.lineTo(W - o, H - o);
@@ -956,22 +963,32 @@
     ctx.fillStyle = gBot;
     ctx.fill();
 
-    // 3. 45° 斜接金属缝线、外暗边与内凹亮脊
+    // 3. 金属表面微抛光高光脊与内外暗槽
+    const mid = o + t * 0.46;
+    const ridgeOuter = o + 2.2;
+    const ridgeInner = i - 2.2;
+
     ctx.strokeStyle = '#090603';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.8;
     ctx.strokeRect(o, o, W - o * 2, H - o * 2);
 
-    ctx.strokeStyle = '#171007';
+    ctx.strokeStyle = '#140c04';
     ctx.lineWidth = 2.2;
     ctx.strokeRect(i, i, W - i * 2, H - i * 2);
 
-    // 金属中脊高亮棱线（顶+左强反光，右+底柔和反光）
-    const mid = o + t * 0.48;
+    ctx.beginPath();
+    ctx.moveTo(ridgeOuter, H - ridgeOuter);
+    ctx.lineTo(ridgeOuter, ridgeOuter);
+    ctx.lineTo(W - ridgeOuter, ridgeOuter);
+    ctx.strokeStyle = 'rgba(255,250,230,0.44)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
     ctx.beginPath();
     ctx.moveTo(mid, H - mid);
     ctx.lineTo(mid, mid);
     ctx.lineTo(W - mid, mid);
-    ctx.strokeStyle = 'rgba(255,248,220,0.78)';
+    ctx.strokeStyle = 'rgba(255,250,224,0.88)';
     ctx.lineWidth = 1.6;
     ctx.stroke();
 
@@ -979,16 +996,23 @@
     ctx.moveTo(W - mid, mid);
     ctx.lineTo(W - mid, H - mid);
     ctx.lineTo(mid, H - mid);
-    ctx.strokeStyle = 'rgba(255,224,158,0.34)';
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = 'rgba(255,222,150,0.38)';
+    ctx.lineWidth = 1.3;
     ctx.stroke();
 
-    // 内侧精致 Art Deco 细金线
-    ctx.strokeStyle = 'rgba(235,204,142,0.36)';
-    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(ridgeInner, H - ridgeInner);
+    ctx.lineTo(W - ridgeInner, H - ridgeInner);
+    ctx.lineTo(W - ridgeInner, ridgeInner);
+    ctx.strokeStyle = 'rgba(255,232,175,0.28)';
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(235,204,142,0.34)';
+    ctx.lineWidth = 1.1;
     ctx.strokeRect(i + 6, i + 6, W - (i + 6) * 2, H - (i + 6) * 2);
 
-    // 4. 四角锻造金属包角护片 + 浮雕铆钉
+    // 4. 四角 90×90px 放射金扇包角 + 切面元素宝石（严格裁切在距边 34px 以内，确保双框内景像素零差异）
     const corners = [
       [o, o, 1, 1],
       [W - o, o, -1, 1],
@@ -1000,50 +1024,128 @@
       ctx.translate(cx, cy);
       ctx.scale(sx, sy);
 
-      // L 形加厚金属包角
-      const cg = ctx.createLinearGradient(0, 0, 54, 54);
-      cg.addColorStop(0.0, '#fff4cc');
-      cg.addColorStop(0.45, '#d6a54b');
-      cg.addColorStop(1.0, '#6b4517');
+      // 安全剪裁域：保证所有放射扇片与阴影绝不越过 (31, 31)（即画布坐标 34px < 35px）
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.lineTo(56, 0);
-      ctx.lineTo(44, 15);
-      ctx.lineTo(15, 15);
-      ctx.lineTo(15, 44);
-      ctx.lineTo(0, 56);
+      ctx.lineTo(90, 0);
+      ctx.lineTo(90, 20);
+      ctx.lineTo(31, 20);
+      ctx.lineTo(31, 31);
+      ctx.lineTo(20, 31);
+      ctx.lineTo(20, 90);
+      ctx.lineTo(0, 90);
       ctx.closePath();
-      ctx.shadowColor = 'rgba(0,0,0,0.55)';
-      ctx.shadowBlur = 8;
-      ctx.shadowOffsetY = 3;
+      ctx.clip();
+
+      // 90×90px 阶梯放射金扇包角主体
+      const cg = ctx.createLinearGradient(0, 0, 82, 82);
+      cg.addColorStop(0.00, '#fff9de');
+      cg.addColorStop(0.28, '#ecc46a');
+      cg.addColorStop(0.62, '#c08b32');
+      cg.addColorStop(1.00, '#5e3a10');
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(88, 0);
+      ctx.lineTo(74, 15.5);
+      ctx.lineTo(44, 15.5);
+      ctx.lineTo(34, 21.5);
+      ctx.lineTo(28.5, 28.5);
+      ctx.lineTo(21.5, 34);
+      ctx.lineTo(15.5, 44);
+      ctx.lineTo(15.5, 74);
+      ctx.lineTo(0, 88);
+      ctx.closePath();
       ctx.fillStyle = cg;
       ctx.fill();
-      ctx.shadowColor = 'transparent';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 1.7;
       ctx.strokeStyle = '#140c04';
       ctx.stroke();
 
-      // 包角边缘亮线
+      // 放射金扇刻纹（从角心发散的 Art Deco 扇骨高光与暗槽）
+      const fanAngles = [0.12, 0.28, 0.48, 0.785, 1.09, 1.29, 1.45];
+      for (const ang of fanAngles) {
+        const len = (ang < 0.35 || ang > 1.22) ? 74 : 33;
+        const x1 = 10 + Math.cos(ang) * 7;
+        const y1 = 10 + Math.sin(ang) * 7;
+        const x2 = 10 + Math.cos(ang) * len;
+        const y2 = 10 + Math.sin(ang) * len;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.strokeStyle = 'rgba(20,11,3,0.48)';
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x1 + 0.8, y1 - 0.8);
+        ctx.lineTo(x2 + 0.8, y2 - 0.8);
+        ctx.strokeStyle = 'rgba(255,250,228,0.62)';
+        ctx.lineWidth = 0.85;
+        ctx.stroke();
+      }
+
+      // 阶梯翼端亮金高光棱线
       ctx.beginPath();
-      ctx.moveTo(3, 46); ctx.lineTo(3, 3); ctx.lineTo(46, 3);
-      ctx.strokeStyle = 'rgba(255,250,232,0.72)';
+      ctx.moveTo(2.6, 80); ctx.lineTo(2.6, 2.6); ctx.lineTo(80, 2.6);
+      ctx.strokeStyle = 'rgba(255,252,238,0.84)';
       ctx.lineWidth = 1.3;
       ctx.stroke();
 
-      // 浮雕金属铆钉
-      for (const [rx, ry] of [[8, 8], [32, 7.5], [7.5, 32]]) {
-        const rv = ctx.createRadialGradient(rx - 1.2, ry - 1.2, 0.5, rx, ry, 3.6);
-        rv.addColorStop(0, '#fff9e6');
-        rv.addColorStop(0.55, '#c9963c');
-        rv.addColorStop(1, '#3b2309');
+      // 翼端微浮雕金钉
+      for (const [rx, ry] of [[56, 7.5], [7.5, 56]]) {
+        const rv = ctx.createRadialGradient(rx - 1, ry - 1, 0.3, rx, ry, 2.8);
+        rv.addColorStop(0, '#fffbe8');
+        rv.addColorStop(0.55, '#d4a042');
+        rv.addColorStop(1, '#3a2208');
         ctx.beginPath();
-        ctx.arc(rx, ry, 3.3, 0, Math.PI * 2);
+        ctx.arc(rx, ry, 2.5, 0, Math.PI * 2);
         ctx.fillStyle = rv;
         ctx.fill();
-        ctx.lineWidth = 1;
+        ctx.lineWidth = 0.8;
         ctx.strokeStyle = '#140c04';
         ctx.stroke();
       }
+
+      // 角心镶嵌切面元素宝石（菱形多切面 + 金托座 + 高光面）
+      const gx = 13.5, gy = 13.5, gr = 7.2;
+      // 宝石金托座
+      ctx.beginPath();
+      ctx.moveTo(gx, gy - gr - 2);
+      ctx.lineTo(gx + gr + 2, gy);
+      ctx.lineTo(gx, gy + gr + 2);
+      ctx.lineTo(gx - gr - 2, gy);
+      ctx.closePath();
+      ctx.fillStyle = '#1b1106';
+      ctx.fill();
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = '#f5d98e';
+      ctx.stroke();
+
+      // 四象限切面（左上受光最亮、右上/左下中调、右下深邃）
+      const facets = [
+        [[gx, gy - gr], [gx, gy], [gx - gr, gy], gem.hi],
+        [[gx, gy - gr], [gx + gr, gy], [gx, gy], gem.mid],
+        [[gx - gr, gy], [gx, gy], [gx, gy + gr], gem.mid],
+        [[gx, gy], [gx + gr, gy], [gx, gy + gr], gem.deep],
+      ];
+      for (const [p1, p2, p3, col] of facets) {
+        ctx.beginPath();
+        ctx.moveTo(p1[0], p1[1]);
+        ctx.lineTo(p2[0], p2[1]);
+        ctx.lineTo(p3[0], p3[1]);
+        ctx.closePath();
+        ctx.fillStyle = col;
+        ctx.fill();
+      }
+      // 宝石台面反光菱心
+      const tr = gr * 0.42;
+      ctx.beginPath();
+      ctx.moveTo(gx, gy - tr);
+      ctx.lineTo(gx + tr, gy);
+      ctx.lineTo(gx, gy + tr);
+      ctx.lineTo(gx - tr, gy);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(255,255,255,0.52)';
+      ctx.fill();
       ctx.restore();
     }
     ctx.restore();
@@ -1208,35 +1310,96 @@
     const left = GRID.inset, right = CARD_W - left, center = CARD_W / 2;
     const top = GRID.ledgerTop, headerLine = GRID.ledgerHead, bottom = PANEL_BOTTOM, rowHeight = GRID.statStep;
     const headMid = (top + headerLine) / 2;
-    const surface = ctx.createLinearGradient(0, top, 0, bottom);
-    surface.addColorStop(0, '#19304d');
-    surface.addColorStop(.20, '#13263e');
-    surface.addColorStop(1, '#0f1f35');
-    tile(ctx, left, top, right - left, bottom - top, 12, surface, 'rgba(154,186,224,.24)', true);
-    // 柔和偶数行斑马底纹，让 7 行双列属性横向扫读更轻松
+    const pw = right - left, ph = bottom - top;
+
+    // 1. 黑曜钢琴漆玻璃底板：深邃暗调 + 柔润斜向绸面反光
     ctx.save();
+    ctx.shadowColor = 'rgba(2,4,10,0.72)';
+    ctx.shadowBlur = 24;
+    ctx.shadowOffsetY = 10;
+    chamferPath(ctx, left, top, pw, ph, 12);
+    const surface = ctx.createLinearGradient(left, top, left, bottom);
+    surface.addColorStop(0.00, '#131b2c');
+    surface.addColorStop(0.18, '#0d1422');
+    surface.addColorStop(0.65, '#0a101b');
+    surface.addColorStop(1.00, '#070b14');
+    ctx.fillStyle = surface;
+    ctx.fill();
+    ctx.restore();
+
+    // 裁切内景：顶部缎面暖金头栏底光 + 左上微斜玻璃反光 + 柔和奇偶行纹理
+    ctx.save();
+    chamferPath(ctx, left + 1, top + 1, pw - 2, ph - 2, 11);
+    ctx.clip();
+
+    // 顶栏（攻击/血量）微暗香槟铜金丝绒衬底
+    const headWash = ctx.createLinearGradient(left, top, left, headerLine);
+    headWash.addColorStop(0, 'rgba(222,188,124,0.11)');
+    headWash.addColorStop(0.55, 'rgba(186,150,92,0.045)');
+    headWash.addColorStop(1, 'rgba(12,18,30,0.0)');
+    ctx.fillStyle = headWash;
+    ctx.fillRect(left, top, pw, headerLine - top);
+
+    // 极轻光学玻璃斜向柔光带（纯表面质感）
+    const glassSheen = ctx.createLinearGradient(left, top, left + pw * 0.58, top + ph * 0.65);
+    glassSheen.addColorStop(0.00, 'rgba(255,250,240,0.055)');
+    glassSheen.addColorStop(0.32, 'rgba(218,234,255,0.02)');
+    glassSheen.addColorStop(0.60, 'rgba(255,255,255,0)');
+    ctx.fillStyle = glassSheen;
+    ctx.fillRect(left, top, pw, ph);
+
+    // 柔和偶数行丝绒明暗交替
     for (let i = 0; i < rows.length; i++) {
       if (i % 2 === 1) {
         const ry = headerLine + i * rowHeight;
-        ctx.fillStyle = 'rgba(255,255,255,0.026)';
-        ctx.fillRect(left + 12, ry + 1, (right - left) - 24, rowHeight - 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.022)';
+        ctx.fillRect(left + 12, ry + 1, pw - 24, rowHeight - 2);
       }
     }
     ctx.restore();
 
-    // 渐变金线与渐隐中轴分隔线
+    // 2. 双层微倒角锻金边框（外框丝绒金 + 内暗槽 + 顶缘微高光）
+    ctx.save();
+    const borderGrad = ctx.createLinearGradient(left, top, right, bottom);
+    borderGrad.addColorStop(0.00, 'rgba(246,222,170,0.52)');
+    borderGrad.addColorStop(0.35, 'rgba(202,166,104,0.34)');
+    borderGrad.addColorStop(0.70, 'rgba(148,176,214,0.22)');
+    borderGrad.addColorStop(1.00, 'rgba(214,178,116,0.36)');
+    chamferPath(ctx, left, top, pw, ph, 12);
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = borderGrad;
+    ctx.stroke();
+
+    chamferPath(ctx, left + 2.2, top + 2.2, pw - 4.4, ph - 4.4, 10.2);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(2,5,12,0.72)';
+    ctx.stroke();
+
+    // 顶缘受光细高光
+    const topGlint = ctx.createLinearGradient(left + 16, 0, right - 16, 0);
+    topGlint.addColorStop(0, 'rgba(255,248,226,0)');
+    topGlint.addColorStop(0.25, 'rgba(255,248,226,0.32)');
+    topGlint.addColorStop(0.50, 'rgba(255,248,226,0.48)');
+    topGlint.addColorStop(0.75, 'rgba(255,248,226,0.24)');
+    topGlint.addColorStop(1, 'rgba(255,248,226,0)');
+    line(ctx, left + 16, top + 1.2, right - 16, top + 1.2, topGlint, 1.1);
+    ctx.restore();
+
+    // 3. 精致渐隐金丝分隔线与刻槽中轴线
     const hGold = ctx.createLinearGradient(left + 18, 0, right - 18, 0);
-    hGold.addColorStop(0, 'rgba(194,163,111,0.12)');
-    hGold.addColorStop(0.5, 'rgba(222,190,132,0.62)');
-    hGold.addColorStop(1, 'rgba(194,163,111,0.12)');
+    hGold.addColorStop(0, 'rgba(214,180,118,0.08)');
+    hGold.addColorStop(0.5, 'rgba(238,208,148,0.68)');
+    hGold.addColorStop(1, 'rgba(214,180,118,0.08)');
     line(ctx, left + 18, headerLine, right - 18, headerLine, hGold, 1.5);
+    line(ctx, left + 18, headerLine + 1.5, right - 18, headerLine + 1.5, 'rgba(2,4,10,0.55)', 1);
 
     const vDiv = ctx.createLinearGradient(0, top + 16, 0, bottom - 16);
-    vDiv.addColorStop(0, 'rgba(127,159,198,0.06)');
-    vDiv.addColorStop(0.18, 'rgba(127,159,198,0.28)');
-    vDiv.addColorStop(0.82, 'rgba(127,159,198,0.28)');
-    vDiv.addColorStop(1, 'rgba(127,159,198,0.06)');
-    line(ctx, center, top + 18, center, bottom - 16, vDiv, 1.2);
+    vDiv.addColorStop(0, 'rgba(182,198,222,0.04)');
+    vDiv.addColorStop(0.16, 'rgba(216,192,146,0.26)');
+    vDiv.addColorStop(0.84, 'rgba(148,176,214,0.22)');
+    vDiv.addColorStop(1, 'rgba(148,176,214,0.04)');
+    line(ctx, center, top + 18, center, bottom - 16, vDiv, 1.1);
+    line(ctx, center + 1.1, top + 18, center + 1.1, bottom - 16, 'rgba(2,4,10,0.45)', 0.9);
 
     const fallbackBases = [
       meta?.baseAtk ?? (variant?.atk ? Math.ceil(variant.atk * 1.5 * 12.8) : null),
@@ -1247,17 +1410,29 @@
       const end = (i === 0 ? center : right) - 28;
       const icon = i === 0 ? kit.Power : kit.Health;
       if (icon) {
+        // 沉入式暗釉圆形图标槽（单圈细金高光唇边，无繁杂双环）
+        const icx = x + 57, icy = headMid;
         ctx.save();
-        ctx.shadowColor = 'rgba(2,7,18,.68)';
-        ctx.shadowBlur = 12;
-        ctx.shadowOffsetY = 4;
-        ctx.drawImage(icon, x + 26, headMid - 31, 62, 62);
+        ctx.beginPath();
+        ctx.arc(icx, icy, 31, 0, Math.PI * 2);
+        const wellG = ctx.createRadialGradient(icx, icy - 8, 4, icx, icy, 32);
+        wellG.addColorStop(0, 'rgba(28,38,56,0.85)');
+        wellG.addColorStop(1, 'rgba(6,9,16,0.94)');
+        ctx.fillStyle = wellG;
+        ctx.fill();
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = 'rgba(232,202,142,0.34)';
+        ctx.stroke();
+        ctx.shadowColor = 'rgba(2,5,14,.75)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 3;
+        ctx.drawImage(icon, x + 28, headMid - 29, 58, 58);
         ctx.restore();
       }
       const baseVal = stat.base ?? fallbackBases[i];
       const bonus = baseVal != null ? Math.round(stat.value - baseVal) : 0;
       const headChanged = baseVal != null && bonus > 0;
-      text(ctx, statLabel(stat.label), x + (icon ? 104 : 28), headMid, 34, headChanged ? '#e6eefb' : 'rgba(204,218,238,0.52)', {
+      text(ctx, statLabel(stat.label), x + (icon ? 104 : 28), headMid, 34, headChanged ? '#eef3fb' : 'rgba(196,210,232,0.46)', {
         weight: headChanged ? 700 : 620, shadow: headChanged,
       });
 
@@ -1286,57 +1461,97 @@
         text(ctx, plusStr, end - nW, headMid, pSize, 'rgba(125,242,104,0.82)', { align: 'right', weight: 650, shadow: true });
         text(ctx, baseStr, end - nW - pW, headMid, size, COLORS.ink, { align: 'right', weight: 700, shadow: true });
       } else {
-        text(ctx, fmt.format(stat.value), end, headMid, 40, 'rgba(210,224,242,0.46)',
+        text(ctx, fmt.format(stat.value), end, headMid, 40, 'rgba(204,218,238,0.42)',
           { align: 'right', weight: 700, maxWidth: 330, shadow: false });
       }
     });
 
     rows.forEach((pair, i) => {
       const y = headerLine + i * rowHeight;
-      if (i > 0) line(ctx, left + 18, y, right - 18, y, 'rgba(127,159,198,0.16)');
+      if (i > 0) {
+        line(ctx, left + 18, y, right - 18, y, 'rgba(164,186,216,0.12)', 0.9);
+        line(ctx, left + 18, y + 0.9, right - 18, y + 0.9, 'rgba(2,4,10,0.42)', 0.8);
+      }
       pair.forEach((stat, j) => {
         const x = j === 0 ? left : center;
         const end = (j === 0 ? center : right) - 28;
         const mid = y + rowHeight / 2;
         const changed = statChanged(stat, meta);
         if (changed) {
+          // 柔和微发光细柱指示条 + 极轻暗翡翠底光
           ctx.save();
+          const rowGlow = ctx.createLinearGradient(x + 12, 0, x + 220, 0);
+          rowGlow.addColorStop(0, 'rgba(125,242,104,0.065)');
+          rowGlow.addColorStop(1, 'rgba(125,242,104,0)');
+          ctx.fillStyle = rowGlow;
+          ctx.fillRect(x + 12, y + 2, 208, rowHeight - 4);
           ctx.beginPath();
-          ctx.roundRect(x + 15, mid - 12, 3.5, 24, 2);
+          ctx.roundRect(x + 15, mid - 12, 3.2, 24, 1.6);
           ctx.fillStyle = COLORS.accent;
-          ctx.shadowColor = 'rgba(125,242,104,0.55)';
-          ctx.shadowBlur = 6;
+          ctx.shadowColor = 'rgba(125,242,104,0.62)';
+          ctx.shadowBlur = 7;
           ctx.fill();
           ctx.restore();
         }
         const lblText = statLabel(stat.label);
         const lblSize = fitTextSize(ctx, lblText, 30, 310, changed ? 680 : 580, 23);
-        const lblColor = changed ? '#e8f1ff' : 'rgba(194,210,234,0.38)';
+        const lblColor = changed ? '#ecf3ff' : 'rgba(186,202,226,0.34)';
         text(ctx, lblText, x + 28, mid, lblSize, lblColor, { weight: changed ? 680 : 580 });
         const rawPct = signedPercent(stat.value);
         const numPart = rawPct.endsWith('%') ? rawPct.slice(0, -1) : rawPct;
-        const valColor = changed ? COLORS.accent : 'rgba(202,216,238,0.38)';
-        const unitColor = changed ? 'rgba(125,242,104,0.78)' : 'rgba(202,216,238,0.28)';
+        const valColor = changed ? COLORS.accent : 'rgba(194,208,230,0.34)';
+        const unitColor = changed ? 'rgba(125,242,104,0.78)' : 'rgba(194,208,230,0.24)';
         drawNumberWithUnit(ctx, numPart, '%', end, mid, 34, valColor, {
           weight: changed ? 800 : 650, unitScale: 0.78, unitColor, shadow: changed, gap: 1.5,
         });
       });
 
-      // 第 7 行右侧保持原版留白呼吸感，仅点缀极克制的暗金角花与角色元素暗纹
+      // 第 7 行右侧：精致压纹八芒罗盘玫瑰金印章 + 暗金微角线
       if (i === rows.length - 1 && pair.length === 1) {
         ctx.save();
-        const fx = right - 26, fy = y + rowHeight - 14;
-        ctx.strokeStyle = 'rgba(221,186,127,0.22)';
-        ctx.lineWidth = 1.2;
+        const cxSeal = right - 68, cySeal = y + rowHeight * 0.5;
+        // 双同心细金压纹环
+        ctx.strokeStyle = 'rgba(232,200,138,0.28)';
+        ctx.lineWidth = 1.0;
+        ctx.beginPath(); ctx.arc(cxSeal, cySeal, 21, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(232,200,138,0.16)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath(); ctx.arc(cxSeal, cySeal, 15.5, 0, Math.PI * 2); ctx.stroke();
+
+        // 八芒星针（四正长芒 + 四斜短芒）
+        for (let k = 0; k < 8; k++) {
+          const ang = (k * Math.PI) / 4;
+          const major = k % 2 === 0;
+          const rOut = major ? 20.5 : 13.5;
+          const rSide = major ? 3.2 : 2.2;
+          ctx.save();
+          ctx.translate(cxSeal, cySeal);
+          ctx.rotate(ang);
+          ctx.beginPath();
+          ctx.moveTo(0, -rOut);
+          ctx.lineTo(rSide, 0);
+          ctx.lineTo(0, rOut);
+          ctx.lineTo(-rSide, 0);
+          ctx.closePath();
+          ctx.fillStyle = major ? 'rgba(238,208,148,0.30)' : 'rgba(222,188,124,0.18)';
+          ctx.fill();
+          ctx.restore();
+        }
+        // 中央压纹金点
         ctx.beginPath();
-        ctx.moveTo(fx - 26, fy);
+        ctx.arc(cxSeal, cySeal, 2.8, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(248,226,174,0.52)';
+        ctx.fill();
+
+        // 右下角克制细金角线
+        const fx = right - 22, fy = y + rowHeight - 12;
+        ctx.strokeStyle = 'rgba(221,186,127,0.26)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(fx - 22, fy);
         ctx.lineTo(fx, fy);
-        ctx.lineTo(fx, fy - 22);
+        ctx.lineTo(fx, fy - 18);
         ctx.stroke();
-        ctx.fillStyle = 'rgba(221,186,127,0.34)';
-        ctx.translate(fx - 32, fy);
-        ctx.rotate(Math.PI / 4);
-        ctx.fillRect(-2.6, -2.6, 5.2, 5.2);
         ctx.restore();
       }
     });
@@ -1354,24 +1569,82 @@
 
   function drawPortraitFrame(ctx, frame, theme, cx, cy, radius) {
     const { frameSize, fx, fy, holeX, holeY, holeR } = portraitGeometry(cx, cy, radius);
-    const glow = ctx.createRadialGradient(holeX, holeY, 16, holeX, holeY, radius * 1.62);
-    glow.addColorStop(0, theme.glow);
-    glow.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.save();
+    // 柔和大气元素光晕
+    const glow = ctx.createRadialGradient(holeX, holeY, 18, holeX, holeY, radius * 1.68);
+    glow.addColorStop(0.00, theme.glow);
+    glow.addColorStop(0.55, 'rgba(0,0,0,0.08)');
+    glow.addColorStop(1.00, 'rgba(0,0,0,0)');
     ctx.fillStyle = glow;
-    ctx.fillRect(cx - radius * 1.65, cy - radius * 1.65, radius * 3.3, radius * 3.3);
+    ctx.fillRect(cx - radius * 1.72, cy - radius * 1.72, radius * 3.44, radius * 3.44);
 
+    // 32 束渐隐鎏金日冕放射线 + 双星盘细环（置于头像阴影后方，呈现暗底烫金质感）
+    ctx.save();
+    ctx.translate(holeX, holeY);
+    for (let k = 0; k < 32; k++) {
+      const ang = (k * Math.PI * 2) / 32;
+      const major = k % 2 === 0;
+      const rIn = holeR * 0.96;
+      const rOut = holeR * (major ? 1.54 : 1.36);
+      const halfW = major ? 2.6 : 1.4;
+      ctx.save();
+      ctx.rotate(ang);
+      const rg = ctx.createLinearGradient(0, -rIn, 0, -rOut);
+      rg.addColorStop(0.00, major ? 'rgba(244,216,154,0.34)' : 'rgba(232,198,132,0.20)');
+      rg.addColorStop(0.58, major ? 'rgba(232,198,132,0.12)' : 'rgba(220,186,120,0.06)');
+      rg.addColorStop(1.00, 'rgba(220,186,120,0)');
+      ctx.beginPath();
+      ctx.moveTo(-halfW, -rIn);
+      ctx.lineTo(0, -rOut);
+      ctx.lineTo(halfW, -rIn);
+      ctx.closePath();
+      ctx.fillStyle = rg;
+      ctx.fill();
+      ctx.restore();
+    }
+    // 双星盘细金环与四正微菱点
+    ctx.strokeStyle = 'rgba(236,204,142,0.26)';
+    ctx.lineWidth = 1.05;
+    ctx.beginPath(); ctx.arc(0, 0, holeR * 1.24, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(236,204,142,0.16)';
+    ctx.lineWidth = 0.85;
+    ctx.beginPath(); ctx.arc(0, 0, holeR * 1.37, 0, Math.PI * 2); ctx.stroke();
+    for (let k = 0; k < 4; k++) {
+      const ang = (k * Math.PI) / 2;
+      const dx = Math.cos(ang) * holeR * 1.37;
+      const dy = Math.sin(ang) * holeR * 1.37;
+      ctx.save();
+      ctx.translate(dx, dy);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = 'rgba(246,220,164,0.52)';
+      ctx.fillRect(-2.4, -2.4, 4.8, 4.8);
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // 浮雕底槽环境光遮蔽暗环，让头像框呈现真实实体厚度
+    const ao = ctx.createRadialGradient(holeX, holeY + 5, holeR * 0.88, holeX, holeY + 5, holeR * 1.24);
+    ao.addColorStop(0.0, 'rgba(2,4,10,0.72)');
+    ao.addColorStop(0.65, 'rgba(2,4,10,0.28)');
+    ao.addColorStop(1.0, 'rgba(2,4,10,0)');
+    ctx.fillStyle = ao;
+    ctx.beginPath();
+    ctx.arc(holeX, holeY + 5, holeR * 1.24, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 头像内井深邃釉质底色
     ctx.beginPath();
     ctx.arc(holeX, holeY, holeR + 1, 0, Math.PI * 2);
-    const well = ctx.createRadialGradient(holeX, holeY - holeR * .2, 8, holeX, holeY, holeR);
+    const well = ctx.createRadialGradient(holeX, holeY - holeR * .24, 8, holeX, holeY, holeR);
     well.addColorStop(0, theme.well[0]);
-    well.addColorStop(1, theme.well[1]);
+    well.addColorStop(0.75, theme.well[1]);
+    well.addColorStop(1, '#050810');
     ctx.fillStyle = well;
     ctx.fill();
 
-    ctx.shadowColor = 'rgba(3,8,20,.68)';
-    ctx.shadowBlur = 22;
-    ctx.shadowOffsetY = 9;
+    ctx.shadowColor = 'rgba(2,6,16,.78)';
+    ctx.shadowBlur = 24;
+    ctx.shadowOffsetY = 10;
     if (frame) {
       ctx.save();
       if (theme.frameFilter && theme.frameFilter !== 'none') ctx.filter = theme.frameFilter;
@@ -1411,9 +1684,9 @@
     } else if (portrait.emblem) {
       const size = holeR * 1.45 * PORTRAIT_ZOOM;
       ctx.save();
-      ctx.shadowColor = 'rgba(4,9,22,.65)';
-      ctx.shadowBlur = 12;
-      ctx.shadowOffsetY = 5;
+      ctx.shadowColor = 'rgba(4,9,22,.72)';
+      ctx.shadowBlur = 14;
+      ctx.shadowOffsetY = 6;
       ctx.drawImage(portrait.image, holeX - size / 2, holeY - size / 2, size, size);
       ctx.restore();
     } else {
@@ -1426,9 +1699,9 @@
       ctx.save();
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      ctx.shadowColor = 'rgba(4,9,22,.68)';
-      ctx.shadowBlur = 12;
-      ctx.shadowOffsetY = 5;
+      ctx.shadowColor = 'rgba(4,9,22,.74)';
+      ctx.shadowBlur = 14;
+      ctx.shadowOffsetY = 6;
       ctx.drawImage(source, holeX - pr.cx * scale, holeY - pr.cy * scale, drawW, drawH);
       ctx.restore();
     }
@@ -1438,7 +1711,14 @@
       const bx = holeX;
       const by = holeY + holeR + 8;
       ctx.save();
-      ctx.shadowColor = 'rgba(2,7,18,.82)';
+      // 极克制的接触投影，让元素徽章自然贴合在头像框下沿
+      ctx.beginPath();
+      ctx.arc(bx, by + 2, 24, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(2,5,12,0.58)';
+      ctx.shadowColor = 'rgba(2,5,12,0.85)';
+      ctx.shadowBlur = 10;
+      ctx.fill();
+      ctx.shadowColor = 'rgba(2,7,18,.84)';
       ctx.shadowBlur = 14;
       ctx.shadowOffsetY = 4;
       ctx.drawImage(elemIcon, bx - badgeSize / 2, by - badgeSize / 2, badgeSize, badgeSize);
@@ -1471,52 +1751,107 @@
       ? (variant.cn || '').trim()
       : (variant.en || '').trim().toUpperCase();
 
-    const idGrad = ctx.createLinearGradient(0, GRID.characterBase - 36, 0, GRID.characterBase + 3);
-    idGrad.addColorStop(0, theme.nameGrad[0]);
-    idGrad.addColorStop(1, theme.border);
-    const idSize = fitTextSize(ctx, charLabel, 36, 396, 700, 26);
+    // 1. 角色名：始终保持克制的灰白珍珠银渐层，把视觉焦点让给下方高亮变体名
+    const idGrad = ctx.createLinearGradient(0, GRID.characterBase - 36, 0, GRID.characterBase + 4);
+    idGrad.addColorStop(0.00, '#eef2f7');
+    idGrad.addColorStop(0.55, '#c5cfde');
+    idGrad.addColorStop(1.00, '#96a2b5');
+    const idSize = fitTextSize(ctx, charLabel, 34, 396, 680, 24);
     text(ctx, charLabel, axis, GRID.characterBase, idSize, idGrad, {
-      align: 'center', baseline: 'alphabetic', weight: 700, maxWidth: 396, shadow: true, strokeColor: 'rgba(4,10,22,0.62)', strokeWidth: 2,
+      align: 'center', baseline: 'alphabetic', weight: 680, maxWidth: 396, shadow: true, strokeColor: 'rgba(3,7,16,0.72)', strokeWidth: 2.0,
     });
 
-    const titleGrad = ctx.createLinearGradient(0, GRID.titleBase - 64, 0, GRID.titleBase + 3);
-    titleGrad.addColorStop(0, theme.nameGrad[0]);
-    titleGrad.addColorStop(1, theme.nameGrad[1]);
+    // 2. 变体主标题：高光元素金属质感 + 柔和元素辉光，成为视觉核心
+    ctx.save();
+    ctx.shadowColor = theme.glow || 'rgba(255,230,170,0.45)';
+    ctx.shadowBlur = 18;
+    const titleGrad = ctx.createLinearGradient(0, GRID.titleBase - 64, 0, GRID.titleBase + 4);
+    titleGrad.addColorStop(0.00, '#ffffff');
+    titleGrad.addColorStop(0.24, theme.nameGrad[0]);
+    titleGrad.addColorStop(0.78, theme.nameGrad[1]);
+    titleGrad.addColorStop(1.00, theme.border);
     const titleSize = fitTextSize(ctx, title, 64, 404, 800, 36);
     text(ctx, title, axis, GRID.titleBase, titleSize, titleGrad, {
-      align: 'center', baseline: 'alphabetic', weight: 800, maxWidth: 404, shadow: true, strokeColor: 'rgba(4,10,22,0.78)', strokeWidth: 2.8,
+      align: 'center', baseline: 'alphabetic', weight: 800, maxWidth: 404, shadow: true, strokeColor: 'rgba(3,7,16,0.88)', strokeWidth: 3.0,
     });
+    ctx.restore();
 
+    // 3. 副标题 + 两侧双阶梯金翼（纯直线阶梯几何）
     if (subTitle) {
-      drawTrackedText(ctx, subTitle, axis, GRID.subtitleBase, isLatin() ? 16 : 15.5, 'rgba(232,208,162,0.76)', isLatin() ? 2 : 3.8, {
-        weight: 700, maxWidth: 386, baseline: 'alphabetic', align: 'center',
+      const subSize = isLatin() ? 16 : 15.5;
+      const track = isLatin() ? 2 : 3.8;
+      drawTrackedText(ctx, subTitle, axis, GRID.subtitleBase, subSize, 'rgba(240,218,172,0.88)', track, {
+        weight: 700, maxWidth: 340, baseline: 'alphabetic', align: 'center',
       });
+      ctx.save();
+      ctx.font = `700 ${subSize}px ${FONT}`;
+      const chars = Array.from(subTitle);
+      const rawW = ctx.measureText(subTitle).width + Math.max(0, chars.length - 1) * track;
+      const subW = Math.min(rawW, 340);
+      const wingGap = 12;
+      const availWing = Math.min(62, Math.max(0, (396 - subW) * 0.5 - wingGap));
+      if (availWing >= 18) {
+        const wy = GRID.subtitleBase - subSize * 0.34;
+        const innerL = axis - subW * 0.5 - wingGap;
+        const innerR = axis + subW * 0.5 + wingGap;
+        const wTop = availWing;
+        const wBot = availWing * 0.64;
+
+        // 左双阶梯金翼
+        const gL = ctx.createLinearGradient(innerL - wTop, 0, innerL, 0);
+        gL.addColorStop(0, 'rgba(232,198,136,0.08)');
+        gL.addColorStop(0.55, 'rgba(236,204,142,0.68)');
+        gL.addColorStop(1, '#fae2a6');
+        ctx.fillStyle = gL;
+        ctx.fillRect(innerL - wTop, wy - 2.4, wTop, 1.6);
+        ctx.fillRect(innerL - wBot, wy + 1.4, wBot, 1.2);
+        // 内端微阶梯竖饰
+        ctx.fillStyle = '#fae2a6';
+        ctx.fillRect(innerL - 2, wy - 2.4, 2, 5.0);
+
+        // 右双阶梯金翼
+        const gR = ctx.createLinearGradient(innerR, 0, innerR + wTop, 0);
+        gR.addColorStop(0, '#fae2a6');
+        gR.addColorStop(0.45, 'rgba(236,204,142,0.68)');
+        gR.addColorStop(1, 'rgba(232,198,136,0.08)');
+        ctx.fillStyle = gR;
+        ctx.fillRect(innerR, wy - 2.4, wTop, 1.6);
+        ctx.fillRect(innerR, wy + 1.4, wBot, 1.2);
+        ctx.fillStyle = '#fae2a6';
+        ctx.fillRect(innerR, wy - 2.4, 2, 5.0);
+      }
+      ctx.restore();
     }
 
-    const accentRule = ctx.createLinearGradient(axis - 103, 0, axis + 103, 0);
-    accentRule.addColorStop(0, 'rgba(255,255,255,0)');
-    accentRule.addColorStop(.5, theme.border);
-    accentRule.addColorStop(1, 'rgba(255,255,255,0)');
+    // 极细双层渐隐刻线
+    const accentRule = ctx.createLinearGradient(axis - 108, 0, axis + 108, 0);
+    accentRule.addColorStop(0.00, 'rgba(255,255,255,0)');
+    accentRule.addColorStop(0.32, theme.border);
+    accentRule.addColorStop(0.50, '#fff4d4');
+    accentRule.addColorStop(0.68, theme.border);
+    accentRule.addColorStop(1.00, 'rgba(255,255,255,0)');
     ctx.fillStyle = accentRule;
-    ctx.fillRect(axis - 103, GRID.ruleY, 206, 2);
+    ctx.fillRect(axis - 108, GRID.ruleY, 216, 1.6);
+    ctx.fillStyle = 'rgba(2,5,12,0.52)';
+    ctx.fillRect(axis - 92, GRID.ruleY + 1.6, 184, 1);
 
-    // 等级框跟随当前角色元素，框体结构保持不变，不再按品质切换配色。
+    // 等级框跟随当前角色元素，强化漆面深度与金属倒角高光
     const LEVEL_FRAME = {
-      water: { metal: ['#e1f7ff', '#54bfff', '#1f5e91', '#a5e4ff'], ink: '#ccefff', bg: '#142b3d', bg2: '#0b1927', gem: '#8ddcff' },
-      wind: { metal: ['#e8fff0', '#4ade80', '#1d6a42', '#a1f0be'], ink: '#d2f8df', bg: '#143224', bg2: '#0b1e16', gem: '#8aefae' },
-      fire: { metal: ['#fff0e8', '#fb7185', '#8a303d', '#ffb09d'], ink: '#ffd7cf', bg: '#3d1b22', bg2: '#220e13', gem: '#ff9b91' },
-      light: { metal: ['#fffbe0', '#facc15', '#80600d', '#ffeb8a'], ink: '#fff0a8', bg: '#382f11', bg2: '#201a0a', gem: '#ffe475' },
-      dark: { metal: ['#f6ecff', '#b48ce0', '#5c3f86', '#dcc2ff'], ink: '#ebd2ff', bg: '#291c42', bg2: '#181029', gem: '#e9d4ff' },
-      neutral: { metal: ['#f8fafc', '#cbd5e1', '#536175', '#e2e8f0'], ink: '#e2e8f0', bg: '#29313e', bg2: '#151b24', gem: '#d7e0eb' },
+      water: { metal: ['#e6f8ff', '#5cc4ff', '#1b5384', '#a8e6ff'], ink: '#d2f1ff', bg: '#102436', bg2: '#07121e', gem: '#92dfff' },
+      wind: { metal: ['#ecfff3', '#4ee085', '#195f3a', '#a6f2c2'], ink: '#d6f9e2', bg: '#102a1e', bg2: '#071610', gem: '#8ef0b2' },
+      fire: { metal: ['#fff2eb', '#fc768a', '#7e2a36', '#ffb4a1'], ink: '#ffd9d2', bg: '#33151b', bg2: '#190a0e', gem: '#ffa096' },
+      light: { metal: ['#fffce4', '#fbd020', '#75560a', '#ffed92'], ink: '#fff2b0', bg: '#30280e', bg2: '#171306', gem: '#ffe67e' },
+      dark: { metal: ['#f8f0ff', '#b992e4', '#52377a', '#dfc7ff'], ink: '#eed6ff', bg: '#221738', bg2: '#110b1f', gem: '#ebd8ff' },
+      neutral: { metal: ['#fafcff', '#cfd8e4', '#4b586b', '#e5ecf4'], ink: '#e6edf5', bg: '#222a36', bg2: '#10151e', gem: '#dce4ef' },
     };
     const tInfo = LEVEL_FRAME[theme.key] || LEVEL_FRAME.dark;
-    const boxW = 268, boxH = 52;
+    const boxW = 268, boxH = 50;
     const left = axis - boxW / 2, top = GRID.badgeY - 3, right = left + boxW;
 
     ctx.save();
-    ctx.shadowColor = 'rgba(2,7,18,.52)';
-    ctx.shadowBlur = 18;
-    ctx.shadowOffsetY = 8;
+    ctx.shadowColor = 'rgba(2,5,14,.66)';
+    ctx.shadowBlur = 20;
+    ctx.shadowOffsetY = 9;
     chamferPath(ctx, left, top, boxW, boxH, 9);
     const lvBg = ctx.createLinearGradient(left, top, left, top + boxH);
     lvBg.addColorStop(0, tInfo.bg);
@@ -1525,54 +1860,51 @@
     ctx.fill();
     ctx.restore();
 
-    // 加厚金属边框：斜向金属渐变主框 + 内侧暗槽 + 内圈细高光，读出有厚度的框体。
     const metal = ctx.createLinearGradient(left, top, right, top + boxH);
-    metal.addColorStop(0, tInfo.metal[0]);
-    metal.addColorStop(.38, tInfo.metal[1]);
-    metal.addColorStop(.62, tInfo.metal[2]);
-    metal.addColorStop(1, tInfo.metal[3]);
+    metal.addColorStop(0.00, tInfo.metal[0]);
+    metal.addColorStop(0.35, tInfo.metal[1]);
+    metal.addColorStop(0.64, tInfo.metal[2]);
+    metal.addColorStop(1.00, tInfo.metal[3]);
     ctx.save();
     chamferPath(ctx, left, top, boxW, boxH, 9);
-    ctx.lineWidth = 4.2;
+    ctx.lineWidth = 4.0;
     ctx.strokeStyle = metal;
     ctx.stroke();
-    chamferPath(ctx, left + 4.6, top + 4.6, boxW - 9.2, boxH - 9.2, 6);
+    chamferPath(ctx, left + 4.4, top + 4.4, boxW - 8.8, boxH - 8.8, 6);
     ctx.lineWidth = 1.6;
-    ctx.strokeStyle = 'rgba(2,6,14,.62)';
+    ctx.strokeStyle = 'rgba(2,5,12,.72)';
     ctx.stroke();
-    chamferPath(ctx, left + 7, top + 7, boxW - 14, boxH - 14, 5);
+    chamferPath(ctx, left + 6.8, top + 6.8, boxW - 13.6, boxH - 13.6, 5);
     ctx.lineWidth = 1;
     ctx.strokeStyle = metal;
-    ctx.globalAlpha = .55;
+    ctx.globalAlpha = .58;
     ctx.stroke();
     ctx.globalAlpha = 1;
 
-    // 顶部一道柔光，让框体有缎面反射而非平涂色块。
     chamferPath(ctx, left + 3, top + 3, boxW - 6, boxH - 6, 7);
     ctx.clip();
-    const sheen = ctx.createLinearGradient(left, top, left, top + boxH * .58);
-    sheen.addColorStop(0, 'rgba(255,255,255,.14)');
+    const sheen = ctx.createLinearGradient(left, top, left, top + boxH * .56);
+    sheen.addColorStop(0, 'rgba(255,255,255,.17)');
     sheen.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = sheen;
     ctx.fillRect(left, top, boxW, boxH);
     ctx.restore();
 
-    // 两端菱形铆钉与边框使用同一元素色，等级数字保留高对比白色。
     for (const gx of [left + 17, right - 17]) {
       const gy = top + boxH / 2;
       ctx.save();
       ctx.beginPath();
-      ctx.moveTo(gx, gy - 5);
-      ctx.lineTo(gx + 5, gy);
-      ctx.lineTo(gx, gy + 5);
-      ctx.lineTo(gx - 5, gy);
+      ctx.moveTo(gx, gy - 4.8);
+      ctx.lineTo(gx + 4.8, gy);
+      ctx.lineTo(gx, gy + 4.8);
+      ctx.lineTo(gx - 4.8, gy);
       ctx.closePath();
       ctx.fillStyle = tInfo.gem;
       ctx.shadowColor = tInfo.gem;
       ctx.shadowBlur = 6;
       ctx.fill();
       ctx.shadowBlur = 0;
-      ctx.strokeStyle = 'rgba(3,8,18,.55)';
+      ctx.strokeStyle = 'rgba(3,8,18,.62)';
       ctx.lineWidth = 1;
       ctx.stroke();
       ctx.restore();
@@ -1585,8 +1917,6 @@
     ctx.restore();
     text(ctx, ' / 60', right - 34, top + boxH / 2 + 1, 21, COLORS.quiet, { align: 'right', weight: 650 });
     text(ctx, '60', right - 34 - denomW, top + boxH / 2 + 1, 28, COLORS.ink, { align: 'right', weight: 800, shadow: true });
-
-
   }
 
   const HUD_META = {
@@ -1642,46 +1972,173 @@
     if (!bars.length) return;
 
     const x = GRID.hudX, y = GRID.hudTop, w = CARD_W - GRID.inset - x, h = GRID.hudBottom - y;
-    const bg = ctx.createLinearGradient(x, y, x, y + h);
-    bg.addColorStop(0, '#162740');
-    bg.addColorStop(1, '#101d32');
-    decoBox(ctx, x, y, w, h, 11, bg, 'rgba(221,186,127,0.34)', 'rgba(221,186,127,0.16)', true, true);
 
-    // 精致顶栏标题条
+    // 1. 黑曜钢琴漆玻璃面板 + 深阴影
+    ctx.save();
+    ctx.shadowColor = 'rgba(2,4,10,0.68)';
+    ctx.shadowBlur = 20;
+    ctx.shadowOffsetY = 8;
+    chamferPath(ctx, x, y, w, h, 11);
+    const bg = ctx.createLinearGradient(x, y, x, y + h);
+    bg.addColorStop(0.00, '#131b2c');
+    bg.addColorStop(0.24, '#0d1422');
+    bg.addColorStop(1.00, '#070b14');
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.restore();
+
+    // 顶栏暖金丝绒底光 + 极轻玻璃斜光
     const headH = 36;
     ctx.save();
-    ctx.fillStyle = COLORS.gold;
-    ctx.translate(x + 22, y + 20);
-    ctx.rotate(Math.PI / 4);
-    ctx.fillRect(-3.5, -3.5, 7, 7);
+    chamferPath(ctx, x + 1, y + 1, w - 2, h - 2, 10);
+    ctx.clip();
+    const headWash = ctx.createLinearGradient(x, y, x, y + headH);
+    headWash.addColorStop(0, 'rgba(222,188,124,0.12)');
+    headWash.addColorStop(1, 'rgba(222,188,124,0.015)');
+    ctx.fillStyle = headWash;
+    ctx.fillRect(x, y, w, headH);
+
+    const glassSheen = ctx.createLinearGradient(x, y, x + w * 0.7, y + h * 0.65);
+    glassSheen.addColorStop(0, 'rgba(255,250,240,0.05)');
+    glassSheen.addColorStop(0.5, 'rgba(255,255,255,0)');
+    ctx.fillStyle = glassSheen;
+    ctx.fillRect(x, y, w, h);
     ctx.restore();
-    text(ctx, tr('词条增益总览', 'STAT BONUSES'), x + 34, y + 20, 15, COLORS.gold, { weight: 750 });
-    line(ctx, x + 16, y + headH, x + w - 16, y + headH, 'rgba(148,180,220,0.18)');
+
+    // 2. 双层微倒角金丝边框
+    ctx.save();
+    const bGrad = ctx.createLinearGradient(x, y, x + w, y + h);
+    bGrad.addColorStop(0.0, 'rgba(246,222,170,0.50)');
+    bGrad.addColorStop(0.5, 'rgba(196,162,102,0.28)');
+    bGrad.addColorStop(1.0, 'rgba(224,190,128,0.40)');
+    chamferPath(ctx, x, y, w, h, 11);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = bGrad;
+    ctx.stroke();
+
+    chamferPath(ctx, x + 2.2, y + 2.2, w - 4.4, h - 4.4, 9.2);
+    ctx.lineWidth = 0.9;
+    ctx.strokeStyle = 'rgba(2,5,12,0.72)';
+    ctx.stroke();
+    ctx.restore();
+
+    // 顶栏标题与刻槽分隔线
+    ctx.save();
+    ctx.fillStyle = '#e8c987';
+    ctx.translate(x + 21, y + 19.5);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillRect(-3.2, -3.2, 6.4, 6.4);
+    ctx.restore();
+    text(ctx, tr('词条增益总览', 'STAT BONUSES'), x + 33, y + 19.5, 15, '#ebd094', { weight: 750 });
+    const hLine = ctx.createLinearGradient(x + 14, 0, x + w - 14, 0);
+    hLine.addColorStop(0, 'rgba(221,186,127,0.08)');
+    hLine.addColorStop(0.5, 'rgba(232,200,138,0.44)');
+    hLine.addColorStop(1, 'rgba(221,186,127,0.08)');
+    line(ctx, x + 14, y + headH, x + w - 14, y + headH, hLine, 1.1);
+    line(ctx, x + 14, y + headH + 1.1, x + w - 14, y + headH + 1.1, 'rgba(2,4,10,0.55)', 0.9);
 
     const twoCol = bars.length > 5;
     const maxVal = Math.max(100, ...bars.map(b => b.value || 0));
     const bodyY = y + headH + 8;
     const bodyH = h - headH - 18;
 
-    function drawBarTrack(bx, by, bw, bh, ratio, color) {
+    function drawGemDot(gx, gy, r, color) {
       ctx.save();
       ctx.beginPath();
-      ctx.roundRect(bx, by, bw, bh, bh / 2);
-      ctx.fillStyle = '#0c1728';
+      ctx.moveTo(gx, gy - r);
+      ctx.lineTo(gx + r, gy);
+      ctx.lineTo(gx, gy + r);
+      ctx.lineTo(gx - r, gy);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 7;
       ctx.fill();
-      ctx.strokeStyle = 'rgba(148,180,220,0.12)';
+      ctx.shadowBlur = 0;
+      // 左上受光切面高光
+      ctx.beginPath();
+      ctx.moveTo(gx, gy - r);
+      ctx.lineTo(gx, gy);
+      ctx.lineTo(gx - r, gy);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(255,255,255,0.48)';
+      ctx.fill();
+      // 细金/暗边勾勒切面
+      ctx.beginPath();
+      ctx.moveTo(gx, gy - r);
+      ctx.lineTo(gx + r, gy);
+      ctx.lineTo(gx, gy + r);
+      ctx.lineTo(gx - r, gy);
+      ctx.closePath();
+      ctx.strokeStyle = 'rgba(255,248,228,0.34)';
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawBarTrack(bx, by, bw, bh, ratio, color) {
+      ctx.save();
+      // 1. 刻槽玻璃底轨（暗釉槽 + 25/50/75% 精工刻度刻槽）
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 2);
+      ctx.fillStyle = '#060a12';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(220,232,250,0.11)';
       ctx.lineWidth = 0.8;
       ctx.stroke();
-      const fillW = Math.max(bh, bw * ratio);
+
+      for (const tick of [0.25, 0.5, 0.75]) {
+        const tx = bx + bw * tick;
+        ctx.fillStyle = 'rgba(255,255,255,0.10)';
+        ctx.fillRect(tx, by + 0.5, 0.9, bh - 1);
+      }
+
+      // 2. 斜切末端仪表光条（右端 45° 斜切 + 液态玻璃顶高光）
+      const fillW = Math.max(bh + 2, bw * ratio);
+      const bevel = Math.min(bh * 0.75, fillW * 0.35);
       const grad = ctx.createLinearGradient(bx, by, bx + fillW, by);
       grad.addColorStop(0, color);
+      grad.addColorStop(0.75, color);
       grad.addColorStop(1, '#ffffff');
       ctx.beginPath();
-      ctx.roundRect(bx, by, fillW, bh, bh / 2);
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx + fillW, by);
+      ctx.lineTo(bx + fillW - bevel, by + bh);
+      ctx.lineTo(bx, by + bh);
+      ctx.closePath();
       ctx.fillStyle = color;
       ctx.fill();
-      ctx.globalAlpha = 0.24;
+      ctx.globalAlpha = 0.32;
       ctx.fillStyle = grad;
+      ctx.fill();
+
+      // 液态玻璃顶部反光带（仅使用 createLinearGradient）
+      ctx.globalAlpha = 1;
+      const gloss = ctx.createLinearGradient(bx, by, bx, by + bh * 0.52);
+      gloss.addColorStop(0, 'rgba(255,255,255,0.48)');
+      gloss.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.beginPath();
+      ctx.moveTo(bx + 0.8, by + 0.5);
+      ctx.lineTo(bx + fillW - 0.5, by + 0.5);
+      ctx.lineTo(bx + fillW - bevel * 0.5, by + bh * 0.48);
+      ctx.lineTo(bx + 0.8, by + bh * 0.48);
+      ctx.closePath();
+      ctx.fillStyle = gloss;
+      ctx.fill();
+
+      // 3. 末端光钻菱星（定位在斜切前缘）
+      const tipX = bx + fillW - bevel * 0.45;
+      const tipY = by + bh * 0.5;
+      const dr = Math.max(2.6, bh * 0.52);
+      ctx.beginPath();
+      ctx.moveTo(tipX, tipY - dr);
+      ctx.lineTo(tipX + dr, tipY);
+      ctx.lineTo(tipX, tipY + dr);
+      ctx.lineTo(tipX - dr, tipY);
+      ctx.closePath();
+      ctx.fillStyle = '#fffdf5';
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 7;
       ctx.fill();
       ctx.restore();
     }
@@ -1698,14 +2155,7 @@
         const top = bodyY + i * step;
         const textY = top + step * 0.30;
         const barY = top + step * 0.68;
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(x + padX + 5.5, textY, 5.5, 0, Math.PI * 2);
-        ctx.fillStyle = item.color;
-        ctx.shadowColor = item.color;
-        ctx.shadowBlur = 7;
-        ctx.fill();
-        ctx.restore();
+        drawGemDot(x + padX + 5.5, textY, 5.4, item.color);
 
         const lbl = item.full || item.label;
         const fitLbl = fitTextSize(ctx, lbl, fontSize, innerW - 96, 650, 15);
@@ -1727,8 +2177,8 @@
     const rowsPerCol = Math.ceil(bars.length / 2);
     const step = bodyH / rowsPerCol;
     const dense = rowsPerCol > 5;
-    const barH = dense ? 4.5 : 6.5;
-    line(ctx, x + w / 2, bodyY + 2, x + w / 2, bodyY + bodyH - 4, 'rgba(148,180,220,0.14)');
+    const barH = dense ? 4.8 : 6.8;
+    line(ctx, x + w / 2, bodyY + 2, x + w / 2, bodyY + bodyH - 4, 'rgba(182,198,224,0.14)');
 
     bars.forEach((item, i) => {
       const col = i < rowsPerCol ? 0 : 1;
@@ -1738,14 +2188,7 @@
       const textY = top + step * 0.30;
       const barY = top + step * 0.72;
 
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx0 + 4, textY, 4, 0, Math.PI * 2);
-      ctx.fillStyle = item.color;
-      ctx.shadowColor = item.color;
-      ctx.shadowBlur = 5;
-      ctx.fill();
-      ctx.restore();
+      drawGemDot(cx0 + 4.2, textY, 4.2, item.color);
 
       const lbl = item.short || item.label;
       const fitLbl = fitTextSize(ctx, lbl, dense ? 15 : 17, colW - 66, 650, 13);
@@ -1856,30 +2299,61 @@
   function drawAllocation(ctx, rows, center, isGuest = false, theme = null) {
     const w = SLOT_COL, left = center - w / 2, right = center + w / 2;
     const boxY = GRID.allocationY, boxH = 96;
+
+    // 黑曜钢琴漆玻璃小表 + 深接触影（无上方小铆钉）
+    ctx.save();
+    ctx.shadowColor = 'rgba(2,4,10,0.68)';
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 7;
+    chamferPath(ctx, left, boxY, w, boxH, 8);
     const bg = ctx.createLinearGradient(left, boxY, left, boxY + boxH);
-    bg.addColorStop(0, isGuest ? '#1c2f4c' : '#182c46');
-    bg.addColorStop(1, '#0f1e31');
-    const outerEdge = isGuest && theme ? theme.border : 'rgba(221,186,127,0.34)';
-    decoBox(ctx, left, boxY, w, boxH, 8, bg, outerEdge, 'rgba(221,186,127,0.16)', true, false);
+    bg.addColorStop(0.00, isGuest ? '#172236' : '#121a2b');
+    bg.addColorStop(0.32, '#0c1220');
+    bg.addColorStop(1.00, '#070b14');
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.restore();
 
-    if (isGuest && theme) {
-      ctx.save();
-      const topBar = ctx.createLinearGradient(left + 12, 0, right - 12, 0);
-      topBar.addColorStop(0, 'rgba(255,255,255,0)');
-      topBar.addColorStop(0.5, theme.border);
-      topBar.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = topBar;
-      ctx.fillRect(left + 12, boxY + 1, w - 24, 2.4);
-      ctx.restore();
-    }
+    // 极轻表面玻璃斜向反光
+    ctx.save();
+    chamferPath(ctx, left + 1, boxY + 1, w - 2, boxH - 2, 7.2);
+    ctx.clip();
+    const sheen = ctx.createLinearGradient(left, boxY, left + w * 0.75, boxY + boxH * 0.65);
+    sheen.addColorStop(0, 'rgba(255,250,240,0.055)');
+    sheen.addColorStop(0.55, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(left, boxY, w, boxH);
+    ctx.restore();
 
+    // 微倒角金丝/元素边框 + 内暗槽 + 顶缘微反光
+    ctx.save();
+    const outerEdge = isGuest && theme ? theme.border : 'rgba(230,196,134,0.42)';
+    chamferPath(ctx, left, boxY, w, boxH, 8);
+    ctx.lineWidth = 1.35;
+    ctx.strokeStyle = outerEdge;
+    ctx.stroke();
+
+    chamferPath(ctx, left + 1.8, boxY + 1.8, w - 3.6, boxH - 3.6, 6.6);
+    ctx.lineWidth = 0.85;
+    ctx.strokeStyle = 'rgba(2,4,10,0.72)';
+    ctx.stroke();
+
+    const topGlint = ctx.createLinearGradient(left + 10, 0, right - 10, 0);
+    topGlint.addColorStop(0, 'rgba(255,255,255,0)');
+    topGlint.addColorStop(0.5, isGuest && theme ? theme.border : 'rgba(255,244,214,0.46)');
+    topGlint.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = topGlint;
+    ctx.fillRect(left + 10, boxY + 0.9, w - 20, isGuest && theme ? 2.0 : 1.1);
+    ctx.restore();
+
+    // 底部指向招式框的精巧小三角指针
     ctx.save();
     ctx.beginPath();
-    ctx.moveTo(center - 6, boxY + boxH - 0.5);
-    ctx.lineTo(center + 6, boxY + boxH - 0.5);
-    ctx.lineTo(center, boxY + boxH + 7);
+    ctx.moveTo(center - 5.5, boxY + boxH - 0.5);
+    ctx.lineTo(center + 5.5, boxY + boxH - 0.5);
+    ctx.lineTo(center, boxY + boxH + 6.5);
     ctx.closePath();
-    ctx.fillStyle = isGuest && theme ? theme.border : 'rgba(221,186,127,0.72)';
+    ctx.fillStyle = isGuest && theme ? theme.border : 'rgba(226,192,132,0.74)';
     ctx.fill();
     ctx.restore();
 
@@ -1889,24 +2363,40 @@
     }
     rows.forEach(({ label, value, points }, i) => {
       const y = boxY + 20 + i * 28;
-      if (i > 0) line(ctx, left + 10, boxY + 6 + i * 28, right - 10, boxY + 6 + i * 28, 'rgba(221,186,127,0.11)', 0.8);
+      if (i > 0) line(ctx, left + 10, boxY + 6 + i * 28, right - 10, boxY + 6 + i * 28, 'rgba(221,186,127,0.12)', 0.8);
       const shown = isExtra() ? hudMeta(label).short : isES() ? (CARD_STAT_ES[label] || window.SGM_I18N?.statName(label) || label)
         : isEN() ? (ALLOC_EN[label] || CARD_STAT_EN[label] || label) : (ALLOC_LABEL[label] || label);
-      const lblMax = isLatin() ? 78 : 76;
-      const lblSize = fitTextSize(ctx, shown, isLatin() ? 16 : 19, lblMax, 650, 12.5);
-      const pts = Number(points) || 0;
-      const valColor = pts >= 7 ? '#a3ff78' : pts >= 5 ? COLORS.accent : '#8bc89a';
-      const unitColor = pts >= 7 ? 'rgba(163,255,120,0.76)' : pts >= 5 ? 'rgba(125,242,104,0.72)' : 'rgba(139,200,154,0.68)';
-      const lblColor = pts >= 5 ? '#dbe7f7' : COLORS.soft;
-      text(ctx, shown, left + 10, y, lblSize, lblColor, { weight: pts >= 6 ? 700 : 620, maxWidth: lblMax });
+      const lblMax = isLatin() ? 76 : 74;
+      const lblSize = fitTextSize(ctx, shown, isLatin() ? 16 : 19, lblMax, 620, 12.5);
+      // 词条名与百分比保持克制统一的低调灰银，不抢视觉焦点
+      text(ctx, shown, left + 10, y, lblSize, 'rgba(202,214,232,0.82)', { weight: 620, maxWidth: lblMax });
       const rawPct = percent(value);
       const numPart = rawPct.endsWith('%') ? rawPct.slice(0, -1) : rawPct;
-      drawNumberWithUnit(ctx, numPart, rawPct.endsWith('%') ? '%' : '', right - (isLatin() ? 48 : 47), y, isLatin() ? 17 : 19, valColor, {
-        weight: pts >= 6 ? 800 : 720, unitScale: 0.76, unitColor, shadow: pts >= 5, gap: 0.8,
+      drawNumberWithUnit(ctx, numPart, rawPct.endsWith('%') ? '%' : '', right - (isLatin() ? 45 : 44), y, isLatin() ? 16.5 : 18.5, 'rgba(182,216,198,0.84)', {
+        weight: 680, unitScale: 0.76, unitColor: 'rgba(182,216,198,0.62)', shadow: false, gap: 0.8,
       });
-      text(ctx, fmt.format(points), right - 10, y, isLatin() ? 15 : 17, pts >= 7 ? '#d7e6fa' : COLORS.quiet, {
-        align: 'right', weight: 650, shadow: false,
+
+      // 只高亮点数数字，且所有点数统一高亮（鎏金微发光胶囊 + 明亮香槟金数字）
+      const ptStr = fmt.format(points);
+      const pillW = 24, pillH = 20, pillX = right - 8 - pillW, pillY = y - pillH * 0.5;
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(pillX, pillY, pillW, pillH, 5);
+      const pillBg = ctx.createLinearGradient(pillX, pillY, pillX, pillY + pillH);
+      pillBg.addColorStop(0, 'rgba(246,214,138,0.22)');
+      pillBg.addColorStop(1, 'rgba(192,144,58,0.14)');
+      ctx.fillStyle = pillBg;
+      ctx.fill();
+      ctx.lineWidth = 0.9;
+      ctx.strokeStyle = 'rgba(246,216,142,0.52)';
+      ctx.stroke();
+
+      ctx.shadowColor = 'rgba(255,216,118,0.65)';
+      ctx.shadowBlur = 7;
+      text(ctx, ptStr, pillX + pillW * 0.5, y + 0.5, isLatin() ? 15.5 : 17.5, '#ffefba', {
+        align: 'center', weight: 800, shadow: true,
       });
+      ctx.restore();
     });
   }
 
@@ -1951,31 +2441,116 @@
 
   function drawSkills(ctx, kit, moves, loadout, allocation, theme, charTotem) {
     const midX = CARD_W / 2, left = GRID.inset, right = CARD_W - left, y = GRID.divider;
-    const edgeL = ctx.createLinearGradient(left, 0, midX - 28, 0);
-    edgeL.addColorStop(0, 'rgba(213,171,110,.10)');
-    edgeL.addColorStop(1, '#d8b77c');
-    line(ctx, left, y, midX - 28, y, edgeL, 1.8);
-    const edgeR = ctx.createLinearGradient(midX + 28, 0, right, 0);
-    edgeR.addColorStop(0, '#d8b77c');
-    edgeR.addColorStop(1, 'rgba(213,171,110,.10)');
-    line(ctx, midX + 28, y, right, y, edgeR, 1.8);
+    // 双轨金饰檐线（上主轨亮香槟金 + 中间暗刻槽 + 下副轨细金线，精致建筑感）
+    const edgeL1 = ctx.createLinearGradient(left, 0, midX - 24, 0);
+    edgeL1.addColorStop(0.00, 'rgba(218,182,120,0.06)');
+    edgeL1.addColorStop(0.55, 'rgba(232,198,136,0.68)');
+    edgeL1.addColorStop(1.00, '#fae2a6');
+    const edgeL2 = ctx.createLinearGradient(left + 24, 0, midX - 24, 0);
+    edgeL2.addColorStop(0.00, 'rgba(218,182,120,0.04)');
+    edgeL2.addColorStop(0.60, 'rgba(224,190,128,0.42)');
+    edgeL2.addColorStop(1.00, '#e4be74');
+    line(ctx, left, y - 2.0, midX - 24, y - 2.0, edgeL1, 1.6);
+    line(ctx, left + 10, y, midX - 24, y, 'rgba(2,4,10,0.62)', 1.2);
+    line(ctx, left + 24, y + 2.4, midX - 24, y + 2.4, edgeL2, 1.0);
 
-    // 分隔线中央角色图腾徽章：深色底衬、无元素色描边，与背景图腾呼应。
+    const edgeR1 = ctx.createLinearGradient(midX + 24, 0, right, 0);
+    edgeR1.addColorStop(0.00, '#fae2a6');
+    edgeR1.addColorStop(0.45, 'rgba(232,198,136,0.68)');
+    edgeR1.addColorStop(1.00, 'rgba(218,182,120,0.06)');
+    const edgeR2 = ctx.createLinearGradient(midX + 24, 0, right - 24, 0);
+    edgeR2.addColorStop(0.00, '#e4be74');
+    edgeR2.addColorStop(0.40, 'rgba(224,190,128,0.42)');
+    edgeR2.addColorStop(1.00, 'rgba(218,182,120,0.04)');
+    line(ctx, midX + 24, y - 2.0, right, y - 2.0, edgeR1, 1.6);
+    line(ctx, midX + 24, y, right - 10, y, 'rgba(2,4,10,0.62)', 1.2);
+    line(ctx, midX + 24, y + 2.4, right - 24, y + 2.4, edgeR2, 1.0);
+
+    // 紧凑沉入式角色图腾圆徽（半径 16.5，顶边 910.5，与上方彩蛋小字留足 >18px 呼吸空间）
     ctx.save();
     ctx.beginPath();
-    ctx.arc(midX, y, 16, 0, Math.PI * 2);
-    ctx.fillStyle = '#0f1e32';
+    ctx.arc(midX, y, 16.5, 0, Math.PI * 2);
+    const medalBg = ctx.createRadialGradient(midX, y - 5, 2, midX, y, 17);
+    medalBg.addColorStop(0, '#162238');
+    medalBg.addColorStop(1, '#080d18');
+    ctx.fillStyle = medalBg;
+    ctx.shadowColor = 'rgba(2,4,10,0.75)';
+    ctx.shadowBlur = 8;
     ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = 'rgba(238,208,148,0.56)';
+    ctx.stroke();
     if (charTotem) {
-      ctx.shadowColor = theme?.glow || 'rgba(0,0,0,0.4)';
-      ctx.shadowBlur = 8;
-      ctx.drawImage(charTotem, midX - 13.5, y - 13.5, 27, 27);
+      ctx.shadowColor = theme?.glow || 'rgba(0,0,0,0.45)';
+      ctx.shadowBlur = 7;
+      ctx.drawImage(charTotem, midX - 13, y - 13, 26, 26);
     }
     ctx.restore();
 
-
-
     const centers = moves.map((_, index) => left + SLOT_COL / 2 + index * (SLOT_COL + GRID.gutter));
+
+    // 底部沉入式黑曜丝绒展示陈列柜：纤细鎏金立柱 + 底部漫反射打光 + 镀金展台底轨
+    const cabX = left, cabY = GRID.slotY - 96, cabW = right - left, cabH = CARD_H - 36 - cabY;
+    ctx.save();
+    chamferPath(ctx, cabX, cabY, cabW, cabH, 10);
+    const cabBg = ctx.createLinearGradient(cabX, cabY, cabX, cabY + cabH);
+    cabBg.addColorStop(0.00, 'rgba(5,8,16,0.54)');
+    cabBg.addColorStop(0.45, 'rgba(8,12,22,0.40)');
+    cabBg.addColorStop(1.00, 'rgba(4,6,12,0.64)');
+    ctx.fillStyle = cabBg;
+    ctx.fill();
+    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = 'rgba(226,192,130,0.24)';
+    ctx.stroke();
+
+    // 展柜槽位间 5 根纤细鎏金展示立柱
+    for (let idx = 1; idx < centers.length; idx++) {
+      const px = (centers[idx - 1] + centers[idx]) * 0.5;
+      const pilG = ctx.createLinearGradient(0, cabY + 12, 0, cabY + cabH - 14);
+      pilG.addColorStop(0.00, 'rgba(232,198,136,0.04)');
+      pilG.addColorStop(0.18, 'rgba(236,204,142,0.38)');
+      pilG.addColorStop(0.50, 'rgba(250,228,178,0.50)');
+      pilG.addColorStop(0.82, 'rgba(232,198,136,0.34)');
+      pilG.addColorStop(1.00, 'rgba(232,198,136,0.04)');
+      line(ctx, px - 1.3, cabY + 12, px - 1.3, cabY + cabH - 14, 'rgba(2,4,10,0.58)', 1.2);
+      line(ctx, px, cabY + 12, px, cabY + cabH - 14, pilG, 1.5);
+      line(ctx, px + 1.3, cabY + 12, px + 1.3, cabY + cabH - 14, 'rgba(2,4,10,0.48)', 1.0);
+    }
+
+    // 镀金展示台底轨
+    const railY = GRID.slotY + 86;
+    const railG = ctx.createLinearGradient(cabX + 14, 0, cabX + cabW - 14, 0);
+    railG.addColorStop(0.00, 'rgba(226,192,130,0.08)');
+    railG.addColorStop(0.20, 'rgba(236,204,142,0.40)');
+    railG.addColorStop(0.50, 'rgba(250,228,178,0.58)');
+    railG.addColorStop(0.80, 'rgba(236,204,142,0.40)');
+    railG.addColorStop(1.00, 'rgba(226,192,130,0.08)');
+    line(ctx, cabX + 14, railY, cabX + cabW - 14, railY, railG, 1.4);
+    line(ctx, cabX + 14, railY + 1.4, cabX + cabW - 14, railY + 1.4, 'rgba(2,4,10,0.58)', 0.9);
+
+    // 底部柔和上打光与槽位接触投影
+    for (const cx of centers) {
+      const up = ctx.createRadialGradient(cx, railY - 4, 8, cx, GRID.slotY + 8, 86);
+      up.addColorStop(0, theme?.glow || 'rgba(232,198,136,0.18)');
+      up.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.save();
+      ctx.globalAlpha = 0.28;
+      ctx.fillStyle = up;
+      ctx.fillRect(cx - 86, GRID.slotY - 74, 172, 162);
+      ctx.restore();
+
+      const sh = ctx.createRadialGradient(cx, GRID.slotY + 72, 6, cx, GRID.slotY + 72, 74);
+      sh.addColorStop(0, 'rgba(2,4,10,0.58)');
+      sh.addColorStop(0.6, 'rgba(2,4,10,0.20)');
+      sh.addColorStop(1, 'rgba(2,4,10,0)');
+      ctx.fillStyle = sh;
+      ctx.beginPath();
+      ctx.ellipse(cx, GRID.slotY + 72, 74, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
     const openings = moves.map((move, index) => drawSlotFrame(ctx, kit, move, centers[index], index === 0));
     moves.forEach((move, index) => {
       const opening = openings[index];
@@ -2463,30 +3038,55 @@
   }
   function drawEditionImprint(ctx, e, theme) {
     if (!e.caption) return;
-    const axis = GRID.identityCenter, rowWidth = 404, badgeWidth = 42, gap = 8;
-    const cueWidth = rowWidth-badgeWidth-gap, quoteSize = fitTextSize(ctx,e.caption,26,cueWidth,720,16);
+    const axis = GRID.identityCenter, rowWidth = 404, badgeWidth = 40, gap = 8;
+    const cueY = GRID.cueBase - 11;       // 860（距等级框底 826 留足清晰呼吸空间）
+    const creditY = GRID.creditBase - 14; // 888（距下方分割线图腾顶边 910.5 留足 >18px 干净间距，彻底消除重合）
+    const cueWidth = rowWidth - badgeWidth - gap;
+    const quoteSize = fitTextSize(ctx, e.caption, 25, cueWidth, 720, 15.5);
+
     ctx.save();
-    ctx.font = '720 '+quoteSize+'px '+FONT;
+    ctx.font = '720 ' + quoteSize + 'px ' + FONT;
     ctx.textBaseline = 'alphabetic';
     const m = ctx.measureText(e.caption);
-    const width = Math.min(m.width,cueWidth);
-    const rise = (m.actualBoundingBoxAscent || quoteSize*.76);
+    const width = Math.min(m.width, cueWidth);
+    const rise = (m.actualBoundingBoxAscent || quoteSize * .76);
     const drop = (m.actualBoundingBoxDescent || 0);
-    const y = GRID.cueBase+(drop-rise)/2, left = axis-(badgeWidth+gap+width)/2;
-    const x = left+badgeWidth/2;
+    const y = cueY + (drop - rise) / 2;
+    const left = axis - (badgeWidth + gap + width) / 2;
+    const x = left + badgeWidth / 2;
+
+    // 无硬框：仅在文字与徽记背后铺一层羽化柔暗衬底光晕，提升易读性与景深质感
+    const bandTop = cueY - rise - 8;
+    const bandBot = (e.credit ? creditY + 9 : cueY + drop + 10);
+    const bandH = bandBot - bandTop;
+    const bandW = Math.min(rowWidth + 28, Math.max(width + badgeWidth + gap + 64, 240));
+    const softBg = ctx.createRadialGradient(axis, bandTop + bandH * 0.5, 16, axis, bandTop + bandH * 0.5, bandW * 0.55);
+    softBg.addColorStop(0.00, 'rgba(6,10,20,0.44)');
+    softBg.addColorStop(0.65, 'rgba(6,10,20,0.18)');
+    softBg.addColorStop(1.00, 'rgba(6,10,20,0.00)');
+    ctx.fillStyle = softBg;
+    ctx.fillRect(axis - bandW * 0.56, bandTop - 4, bandW * 1.12, bandH + 8);
+
     const accentColor = theme.nameGrad[0];
-    const painted = e.layers && drawEditionSvg(ctx,e.layers,x,y,42,accentColor);
+    ctx.shadowColor = 'rgba(2,5,14,0.82)';
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 2;
+    const painted = e.layers && drawEditionSvg(ctx, e.layers, x, y, 40, accentColor);
     if (!painted) {
       ctx.strokeStyle = e.mark === 'redring' ? '#ff484d' : accentColor;
-      drawEditionGlyph(ctx,e.mark,x,y,31,1.55,e.vector);
+      drawEditionGlyph(ctx, e.mark, x, y, 30, 1.55, e.vector);
     }
     ctx.restore();
-    text(ctx,e.caption,left+badgeWidth+gap+width/2,GRID.cueBase,quoteSize,'#f0e7d5',{
-      align:'center',weight:720,baseline:'alphabetic',maxWidth:cueWidth,shadow:true,
+
+    text(ctx, e.caption, left + badgeWidth + gap + width / 2, cueY, quoteSize, '#f4ebd6', {
+      align: 'center', weight: 720, baseline: 'alphabetic', maxWidth: cueWidth, shadow: true,
+      strokeColor: 'rgba(3,6,14,0.72)', strokeWidth: 1.8,
     });
     if (e.credit) {
-      const creditMax=17, size=fitTextSize(ctx,e.credit,creditMax,rowWidth,500,13);
-      text(ctx,e.credit,axis,GRID.creditBase,size,'#939eaf',{align:'center',weight:500,baseline:'alphabetic',maxWidth:rowWidth});
+      const creditMax = 16.5, size = fitTextSize(ctx, e.credit, creditMax, rowWidth, 550, 12.5);
+      text(ctx, e.credit, axis, creditY, size, 'rgba(196,208,226,0.86)', {
+        align: 'center', weight: 550, baseline: 'alphabetic', maxWidth: rowWidth, shadow: true,
+      });
     }
   }
 
@@ -2568,7 +3168,7 @@
     drawBonusHud(ctx, panel, allocation, variant);
     drawSkills(ctx, kit, moves, loadout, allocation, theme, charTotem);
     drawLightBlend(ctx, theme);
-    drawOuterFrame(ctx);
+    drawOuterFrame(ctx, theme);
     drawCornerWeathering(ctx, theme);
     if (!fast) applyFilmPostFX(canvas, preset);
     // 头像本体与底部元素图腾置于最上层，完全不受胶片颗粒与色相差影响
