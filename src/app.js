@@ -596,7 +596,7 @@ function syncMoveRowState(el) {
   if (moveEdit) {
     moveEdit.dataset.i18nSkip = '';
     const translate = SGM_I18N.translateText;
-    moveEdit.textContent = entered > 0 ? translate('词条') + ' ' + entered + '/3' +
+    moveEdit.textContent = entered > 0 || planMode === 'retake' ? translate('词条') + ' ' + entered + '/3' +
       (lockedCount ? ' 🔒' + lockedCount : '') : translate('词条');
     moveEdit.setAttribute('aria-label', translate('词条') + ' · ' +
       translate('已录入') + ' ' + entered + '/3 · ' + translate('已锁定') + ' ' + lockedCount + '/3');
@@ -655,6 +655,7 @@ function selectPlanMode(mode) {
   const custom = actual === 'custom';
   $('#movesBox').classList.toggle('retake-mode', retake);
   $('#movesBox').classList.toggle('custom-mode', custom);
+  $('#movesBox').querySelectorAll('.mv').forEach(syncMoveRowState);
   $('#retakeOptions').classList.toggle('hidden', !retake);
   $('#sourceHint')?.classList.toggle('hidden', !retake);
   $('#customBar').classList.toggle('hidden', !custom);

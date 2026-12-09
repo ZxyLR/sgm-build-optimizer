@@ -86,7 +86,10 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
         'all five regular moves should fit between the points header and bottom actions: '+JSON.stringify(layout));
       await open(page);
       assert.equal(await sheet(page).locator('.qp-input:visible').count(),3);
-      const fits=await sheet(page).evaluate(el=>{
+      const fits=await sheet(page).evaluate(async el=>{
+        // showModal can resolve just before Chromium paints its sheet entrance,
+        // even with the short prefers-reduced-motion duration.
+        await Promise.all(el.getAnimations().map(a=>a.finished));
         const r=el.getBoundingClientRect(), v=window.visualViewport;
         return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,w:v.width,h:v.height,cw:el.clientWidth,sw:el.scrollWidth};
       });
@@ -195,6 +198,46 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     assert.ok(await sheet(page).locator('#qpNext').isDisabled(),'disabled guest is not a sixth step');
     await sheet(page).locator('#qpCopy').click();
     assert.equal(await recipient(page,'move-g').count(),0,'inactive guest not offered');
+    await sheet(page).locator('#qpCopyCancel').click();
+    await close(page);
+  });
+
+  await t.test('320px dark English: long game names remain readable in the editor and copy preview',async t=>{
+    const page=await workspace(t,320,640,'en');
+    await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
+    await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
+    // Use the longest eligible native option for this row, not artificial text.
+    const pick=page.locator('#move-m1 .mv-pick');
+    const candidate=await pick.evaluate(el=>[...el.options].filter(o=>o.value&&!o.disabled)
+      .sort((a,b)=>b.textContent.length-a.textContent.length).map(o=>[o.value,o.textContent.trim()])[0]);
+    assert.ok(candidate[1].length>=10,'uses a real long English name');
+    await pick.selectOption(candidate[0]);
+    await open(page);
+    assert.equal((await sheet(page).locator('#qpSkill').innerText()).trim(),candidate[1]);
+    function inside(el){
+      const r=el.getBoundingClientRect(),box=el.closest('dialog').getBoundingClientRect();
+      return el.scrollWidth<=el.clientWidth+1&&r.x>=box.x-1&&r.right<=box.right+1;
+    }
+    assert.ok(await sheet(page).locator('#qpSkill').evaluate(inside),'full skill string fits');
+    // Effective foreground and backdrop are both opaque token colors here.
+    const ratio=await sheet(page).evaluate(el=>{
+      const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+      function lum(color){
+        ctx.fillStyle=color;ctx.fillRect(0,0,1,1);
+        const rgb=[...ctx.getImageData(0,0,1,1).data].slice(0,3).map(n=>{
+          const v=n/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
+        });
+        return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;
+      }
+      const a=lum(getComputedStyle(el.querySelector('#qpSkill')).color),b=lum(getComputedStyle(el).backgroundColor);
+      return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+    });
+    assert.ok(ratio>=4.5,'dark-mode skill name contrast '+ratio.toFixed(2));
+    await sheet(page).locator('#qpCopy').click();
+    const names=sheet(page).locator('.qp-copy-name');
+    assert.ok((await names.first().innerText()).includes(candidate[1]),'source move is identified by name');
+    for(const el of await names.all()) assert.ok(await el.evaluate(inside),'copy text is not clipped horizontally');
+    assert.ok(await sheet(page).locator('#qpCopyApply').isVisible());
     await sheet(page).locator('#qpCopyCancel').click();
     await close(page);
   });
