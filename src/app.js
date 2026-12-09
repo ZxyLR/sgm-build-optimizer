@@ -2839,7 +2839,7 @@ async function openExportDialog(useCustom = false) {
 
   $('#exportFillRecommended').checked = false;
   applyExportLoadoutGroup(chart);
-  $('#exportFrameOption').hidden = chart.variant.tier !== 3;
+  syncExportFrameButtons(chart.variant);
   const preview = $('#exportPreviewCanvas');
   preview.getContext('2d').clearRect(0, 0, preview.width, preview.height);
   $('#exportPreviewNote').textContent = '预览生成中…';
@@ -2897,19 +2897,26 @@ try {
 } catch {}
 
 const frameButtons = [...document.querySelectorAll('#exportFrameSeg button')];
-let exportFrameStyle = 'prism';
+// Remember each rarity's choice without changing the defaults for the others.
+const exportFramesByTier = new Map();
 function selectedExportFrame(variant) {
-  return variant?.tier === 3 ? exportFrameStyle : 'gold';
+  return exportFramesByTier.get(variant?.tier) ?? (variant?.tier === 3 ? 'prism' : 'gold');
+}
+function syncExportFrameButtons(variant) {
+  const frame = selectedExportFrame(variant);
+  for (const button of frameButtons) {
+    const selected = button.dataset.frame === frame;
+    button.classList.toggle('on', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  }
 }
 for (const button of frameButtons) {
   button.addEventListener('click', () => {
-    if (exportAction || exportSelection?.chart?.variant?.tier !== 3 || exportFrameStyle === button.dataset.frame) return;
-    exportFrameStyle = button.dataset.frame;
-    for (const item of frameButtons) {
-      const selected = item === button;
-      item.classList.toggle('on', selected);
-      item.setAttribute('aria-pressed', String(selected));
-    }
+    const variant = exportSelection?.chart?.variant;
+    const frame = button.dataset.frame;
+    if (exportAction || !variant || selectedExportFrame(variant) === frame) return;
+    exportFramesByTier.set(variant.tier, frame);
+    syncExportFrameButtons(variant);
     scheduleExportPreview(0);
   });
 }

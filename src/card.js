@@ -2516,7 +2516,7 @@
     }
   }
 
-  async function renderBuildCard({ variant, panel, allocation, loadout, movesById, watermark, quality = 'fhd', frameStyle = 'prism' }) {
+  async function renderBuildCard({ variant, panel, allocation, loadout, movesById, watermark, quality = 'fhd', frameStyle = variant?.tier === 3 ? 'prism' : 'gold' }) {
     const preset = EXPORT_PRESETS[quality] || EXPORT_PRESETS.fhd;
     const fast = !!preset.fast;
     const assetTimeout = fast ? 2500 : 7000;
@@ -2576,7 +2576,7 @@
     drawPortraitTop(ctx, portrait, elemIcon, 200, GRID.portraitY, GRID.portraitRadius, fast);
     drawPanelTail(ctx, panel);
     drawEditionImprint(ctx,edition,theme);
-    if (variant?.tier === 3 && frameStyle === 'prism') drawDiamondPrismFrame(ctx, theme);
+    if (frameStyle === 'prism') drawDiamondPrismFrame(ctx, theme);
     const rawWm = normalizeWatermark(watermark).replace(/\s*[·•|-]?\s*v\d+$/i, '').trim();
     const isDefaultWm = !rawWm || rawWm === DEFAULT_WATERMARK_ZH || rawWm === DEFAULT_WATERMARK_EN || rawWm === DEFAULT_WATERMARK_ES;
     const colophon = isDefaultWm ? (rawWm || 'SGM BUILD OPTIMIZER') : `SGM BUILD OPTIMIZER  ◆  ${rawWm}`;

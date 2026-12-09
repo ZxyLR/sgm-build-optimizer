@@ -5,7 +5,7 @@ const fs = require('node:fs/promises');
 const { createServer } = require('node:http');
 const path = require('node:path');
 
-test('diamond cards can switch gold/prism without changing card content', { skip: process.env.SGM_BROWSER_TEST !== '1' }, async t => {
+test('every rarity can switch gold/prism without changing card content', { skip: process.env.SGM_BROWSER_TEST !== '1' }, async t => {
   const root = path.resolve(__dirname, '..');
   const server = createServer(async (req, res) => {
     const target = path.resolve(root, '.' + decodeURIComponent(new URL(req.url, 'http://localhost').pathname));
@@ -63,15 +63,16 @@ test('diamond cards can switch gold/prism without changing card content', { skip
     const ctx=c.getContext('2d',{willReadFrequently:true}); ctx.drawImage(src,0,0);
     const s=w/1277, start=Math.round(5*s), width=Math.round(6*s);
     const band=ctx.getImageData(Math.round(70*s), start, Math.round(1120*s), width).data;
-    let warm=0, green=0;
+    let warm=0, green=0, rail=2166136261;
     for(let i=0;i<band.length;i+=4){
+      for (let j=0;j<4;j++) rail=Math.imul(rail^band[i+j],16777619)>>>0;
       if(band[i]-band[i+2]>36 && band[i]>100)warm++;
       if(band[i+1]-band[i]>24 && band[i+1]-band[i+2]>15)green++;
     }
     const inside=ctx.getImageData(Math.ceil(35*s),Math.ceil(35*s),w-2*Math.ceil(35*s),h-2*Math.ceil(35*s)).data;
     let hash=2166136261;
     for(const v of inside)hash=Math.imul(hash^v,16777619)>>>0;
-    return {w,h,warm:warm*4/band.length,green:green*4/band.length,hash};
+    return {w,h,warm:warm*4/band.length,green:green*4/band.length,hash,rail};
   },kind);
   const previewPrism=await sample({kind:'preview'});
   await btn('gold').click();
@@ -104,7 +105,7 @@ test('diamond cards can switch gold/prism without changing card content', { skip
   assert.deepEqual([prismCopy.w,prismCopy.h],[714,720]);
   assert.ok(prismCopy.green > .02 && prismCopy.warm < .30, 'actual clipboard image has wind prism reflections');
 
-  // Desktop localized render and unchanged non-diamond export dialog.
+  // Desktop localization applies to the same frame buttons on all rarities.
   await open('sOut');
   const goldLabels={zh:'金框',en:'Gold Frame',es:'Marco dorado',ja:'金の枠',ko:'금색 테두리',de:'Goldrahmen',fr:'Cadre doré',ru:'Золотая рамка','pt-br':'Moldura dourada'};
   for (const [lang,label] of Object.entries(goldLabels)) {
@@ -112,6 +113,39 @@ test('diamond cards can switch gold/prism without changing card content', { skip
     await page.getByRole('button',{name:label,exact:true}).waitFor();
   }
   await page.keyboard.press('Escape');
-  await open('gloom');
-  assert.equal(await page.locator('#exportFrameOption').isVisible(), false);
+  await page.evaluate(()=>SGM_I18N.setLanguage('zh'));
+  const rails = new Set([previewPrism.rail]);
+  for (const [variant, width] of [['inDeni', 360], ['bValen', 1280], ['rVelvet', 1280]]) {
+    await open(variant, width);
+    assert.equal(await page.locator('#exportFrameOption').isVisible(), true);
+    assert.equal(await btn('gold').getAttribute('aria-pressed'), 'true');
+    const before = await sample({kind:'preview'});
+    const readCorner = () => document.querySelector('#exportPreviewCanvas')
+      .getContext('2d').getImageData(50,3,1,1).data[0];
+    const beforeCorner = await page.evaluate(readCorner);
+    await btn('prism').click();
+    await page.waitForFunction(old => document.querySelector('#exportPreviewCanvas')
+      .getContext('2d').getImageData(50,3,1,1).data[0] !== old &&
+      !document.querySelector('#exportPreviewWrap').classList.contains('is-loading'), beforeCorner);
+    const after = await sample({kind:'preview'});
+    assert.equal(await btn('prism').getAttribute('aria-pressed'), 'true');
+    assert.ok(before.warm > after.warm + .30, variant + ' displays a different outer rim');
+    assert.notEqual(before.rail, after.rail);
+    assert.equal(before.hash, after.hash, variant + ' preserves all card interior pixels');
+    rails.add(after.rail);
+    if (variant === 'bValen') {
+      const downloadingPrism = page.waitForEvent('download');
+      await page.locator('#exportGo').click();
+      const exported = await fs.readFile(await (await downloadingPrism).path());
+      const silverPng = await sample({kind:'png',data:exported.toString('base64')});
+      assert.deepEqual([silverPng.w,silverPng.h],[1916,1932]);
+      assert.ok(silverPng.green > .02 && silverPng.warm < .30, 'silver card PNG has wind prism reflections');
+      await show();
+      assert.equal(await btn('prism').getAttribute('aria-pressed'), 'true');
+    }
+    await page.keyboard.press('Escape');
+  }
+  assert.equal(rails.size, 3, 'water and fire rims differ; both wind variants share the same prism rim');
+  await open('sOut');
+  assert.equal(await btn('prism').getAttribute('aria-pressed'), 'true');
 });
