@@ -1345,14 +1345,16 @@
     ctx.fillStyle = accentRule;
     ctx.fillRect(axis - 103, GRID.ruleY, 206, 2);
 
-    // 品质不再单独挂徽章，直接由等级框的金属材质表达：原铜/原银/原金/自然钻。
-    const TIER_FRAME = [
-      { metal: ['#f0b98a', '#a0653c', '#5c3a24', '#c98f5f'], ink: '#f2c191', bg: '#2b1c15', bg2: '#1b110d', gem: '#e8a06a' },
-      { metal: ['#f4f9ff', '#9fb4cf', '#4d617c', '#c8d8ec'], ink: '#e2ebf7', bg: '#222d40', bg2: '#141b28', gem: '#dce9fb' },
-      { metal: ['#fff0b8', '#d9a844', '#7a5417', '#f4d67e'], ink: '#ffe08a', bg: '#302613', bg2: '#1d160b', gem: '#ffe598' },
-      { metal: ['#f6ecff', '#b48ce0', '#5c3f86', '#dcc2ff'], ink: '#ebd2ff', bg: '#291c42', bg2: '#181029', gem: '#e9d4ff' },
-    ];
-    const tInfo = TIER_FRAME[variant?.tier] || TIER_FRAME[3];
+    // 等级框跟随当前角色元素，框体结构保持不变，不再按品质切换配色。
+    const LEVEL_FRAME = {
+      water: { metal: ['#e1f7ff', '#54bfff', '#1f5e91', '#a5e4ff'], ink: '#ccefff', bg: '#142b3d', bg2: '#0b1927', gem: '#8ddcff' },
+      wind: { metal: ['#e8fff0', '#4ade80', '#1d6a42', '#a1f0be'], ink: '#d2f8df', bg: '#143224', bg2: '#0b1e16', gem: '#8aefae' },
+      fire: { metal: ['#fff0e8', '#fb7185', '#8a303d', '#ffb09d'], ink: '#ffd7cf', bg: '#3d1b22', bg2: '#220e13', gem: '#ff9b91' },
+      light: { metal: ['#fffbe0', '#facc15', '#80600d', '#ffeb8a'], ink: '#fff0a8', bg: '#382f11', bg2: '#201a0a', gem: '#ffe475' },
+      dark: { metal: ['#f6ecff', '#b48ce0', '#5c3f86', '#dcc2ff'], ink: '#ebd2ff', bg: '#291c42', bg2: '#181029', gem: '#e9d4ff' },
+      neutral: { metal: ['#f8fafc', '#cbd5e1', '#536175', '#e2e8f0'], ink: '#e2e8f0', bg: '#29313e', bg2: '#151b24', gem: '#d7e0eb' },
+    };
+    const tInfo = LEVEL_FRAME[theme.key] || LEVEL_FRAME.dark;
     const boxW = 268, boxH = 52;
     const left = axis - boxW / 2, top = GRID.badgeY - 3, right = left + boxW;
 
@@ -1400,7 +1402,7 @@
     ctx.fillRect(left, top, boxW, boxH);
     ctx.restore();
 
-    // 两端菱形铆钉：品质的第二处提示，代替原来的文字徽章。
+    // 两端菱形铆钉与边框使用同一元素色，等级数字保留高对比白色。
     for (const gx of [left + 17, right - 17]) {
       const gy = top + boxH / 2;
       ctx.save();
@@ -2232,8 +2234,9 @@
     const localizedCredit = (labels, max) => cleanText(get(labels, creditKey), max)
       || cleanText(get(labels, 'en'), max);
     const work = get(imprints?.works, id);
+    const workTitle = localizedCredit(work, 88);
     const credit = clean && direct ? [
-      localizedCredit(work, 88),
+      workTitle ? `《${workTitle}》` : '',
       localizedCredit(row.characterCredit, 90),
     ].filter(Boolean).join(' · ') : '';
     // Artwork for unsure origins must remain neutral; neither an unverified

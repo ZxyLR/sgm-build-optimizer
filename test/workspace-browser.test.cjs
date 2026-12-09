@@ -391,7 +391,8 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
   const collectorImprints = require('../data/variant-imprints.json');
   const sourceLine = (id, lang = 'zh') => {
     const work = collectorImprints.works[id], name = collectorCatalog[id].characterCredit;
-    return [work?.[lang] || work?.en, name?.[lang] || name?.en].filter(Boolean).join(' · ');
+    const workTitle = work?.[lang] || work?.en;
+    return [workTitle ? `《${workTitle}》` : '', name?.[lang] || name?.en].filter(Boolean).join(' · ');
   };
 
   function recordCollectorInk(){
@@ -539,7 +540,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.locator('#exportPng').click();
     await page.waitForFunction(v=>window.collectorInk.some(i=>i.value===v&&i.width===480),credit.zh,{timeout:15000});
     const ink=await page.evaluate(()=>window.collectorInk);
-    assert.equal(credit.zh,'我的世界 · 僵尸、末影龙');
+    assert.equal(credit.zh,'《我的世界》 · 僵尸、末影龙');
     assertCreditHierarchy(ink,{width:480,title:'还魂恶灵',clue:caption.zh,credit:credit.zh,
       origin:/Minecraft|我的世界|末影龙|僵尸/i});
     if(process.env.SGM_GRASS_PREVIEW) {
