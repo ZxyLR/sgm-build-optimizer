@@ -5,7 +5,7 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
 const result = spawnSync(process.execPath, ['--test', '--test-concurrency=1', path.join('test', 'workspace-browser.test.cjs'),
-  path.join('test', 'export-frame.browser.test.cjs')], {
+  path.join('test', 'export-frame.browser.test.cjs'), path.join('test', 'mobile-fighter-picker.browser.test.cjs')], {
   cwd: ROOT,
   env: { ...process.env, SGM_BROWSER_TEST: '1' },
   stdio: 'inherit',

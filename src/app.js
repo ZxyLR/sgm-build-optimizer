@@ -1601,11 +1601,27 @@ const CHAR_EN = {
   pe: 'Peacock', pw: 'Painwheel', rf: 'Robo-Fortune', sq: 'Squigly', um: 'Umbrella', va: 'Valentine',
 };
 const normalizeSearch = text => text.normalize('NFKC').toLowerCase().replace(/[\p{P}\s]+/gu, '');
-const variantSearch = VARIANTS.map(v => {
-  const names = [v.cn, v.en, v.chCN, CHAR_EN[v.ch] || ''];
-  const words = names.flatMap(name => name.normalize('NFKC').split(/[\p{P}\s]+/u)).map(normalizeSearch);
-  return { v, names: names.map(normalizeSearch), words };
-});
+// Build search data only when somebody searches and only for the active
+// language. Reuse exact game names without normalizing all 311 every keystroke.
+let variantSearchBase, variantSearchLocalized, variantSearchLang;
+function indexedVariants() {
+  const lang = SGM_I18N.lang;
+  if (variantSearchLang === lang && variantSearchLocalized) return variantSearchLocalized;
+  variantSearchBase ||= VARIANTS.map(v => {
+    const names = [v.cn, v.en, v.chCN, CHAR_EN[v.ch] || ''];
+    const words = names.flatMap(name => name.normalize('NFKC').split(/[\p{P}\s]+/u)).map(normalizeSearch);
+    return { v, names: names.map(normalizeSearch), words };
+  });
+  const characters = new Map();
+  variantSearchLocalized = variantSearchBase.map(({ v, names, words }) => {
+    if (!characters.has(v.ch)) characters.set(v.ch, SGM_I18N.charName(v.ch));
+    const local = [characters.get(v.ch), SGM_I18N.variantName(v)];
+    return { v, names: [...names, ...local.map(normalizeSearch)],
+      words: [...words, ...local.flatMap(name => name.split(/[\p{P}\s]+/u)).map(normalizeSearch)] };
+  });
+  variantSearchLang = lang;
+  return variantSearchLocalized;
+}
 const varSearch = $('#varSearch');
 const varHits = $('#varHits');
 const varSearchClear = $('#varSearchClear');
@@ -1614,15 +1630,15 @@ const SEARCH_ELEMENT_ZH = { water: '水', wind: '风', fire: '火', light: '光'
 const SEARCH_TIER_ZH = ['铜', '银', '金', '钻'];
 /* --- 手机端角色选择器：头像角色条 + 变体卡片网格 --- */
 function findVariantMatches(query, limit = 12) {
-  return variantSearch.flatMap(({ v, names: baseNames, words: baseWords }) => {
-    const localized = [SGM_I18N.charName(v.ch), SGM_I18N.variantName(v)];
-    const names = [...baseNames, ...localized.map(normalizeSearch)];
-    const words = [...baseWords, ...localized.flatMap(name => name.split(/[\p{P}\s]+/u)).map(normalizeSearch)];
-    if (names.includes(query)) return [{ v, rank: 0 }];
-    if (words.includes(query)) return [{ v, rank: 1 }];
-    if (names.some(name => name.startsWith(query))) return [{ v, rank: 2 }];
-    return names.some(name => name.includes(query)) ? [{ v, rank: 3 }] : [];
-  }).sort((a, b) => a.rank - b.rank || b.v.tier - a.v.tier).slice(0, limit).map(item => item.v);
+  const matches = [];
+  for (const { v, names, words } of indexedVariants()) {
+    const rank = names.includes(query) ? 0 : words.includes(query) ? 1 :
+      names.some(name => name.startsWith(query)) ? 2 :
+      names.some(name => name.includes(query)) ? 3 : -1;
+    if (rank >= 0) matches.push({ v, rank });
+  }
+  return matches.sort((a, b) => a.rank - b.rank || b.v.tier - a.v.tier)
+    .slice(0, limit).map(item => item.v);
 }
 const MP_PORTRAIT_BASE = 'data/art/portraits/';
 const MP_PORTRAIT_MISSING = new Set(['ma/wCrimes', 'pw/rCord']);
@@ -1666,135 +1682,293 @@ function mpPortraitSources(v) {
   const own = MP_PORTRAIT_MISSING.has(key) ? '' : `${MP_PORTRAIT_BASE}${key}.png`;
   return { primary: own || fallback, fallback };
 }
+// Native lazy loading can fetch an entire horizontally clipped rail. Observe the
+// tile (not the oversized source image) so opening the sheet loads visible faces.
+let mpPortraitObserver;
+function deferMobilePortrait(frame, url) {
+  if (!mpPortraitObserver) {
+    mpPortraitObserver = new IntersectionObserver(entries => {
+      for (const {target, isIntersecting} of entries) {
+        if (!isIntersecting || !target.isConnected || !target.dataset.mpSrc) continue;
+        mpPortraitObserver.unobserve(target);
+        target.firstElementChild.src = target.dataset.mpSrc;
+        delete target.dataset.mpSrc;
+      }
+    }, {rootMargin: '48px'});
+    // Search and language changes can remove an unseen tile before it intersects.
+    // Drop those observations, but leave nodes moved within the picker alone.
+    new MutationObserver(records => {
+      for (const {removedNodes} of records) for (const node of removedNodes) {
+        if (node.nodeType !== 1 || node.isConnected) continue;
+        if (node.hasAttribute('data-mp-src')) mpPortraitObserver.unobserve(node);
+        for (const tile of node.querySelectorAll('[data-mp-src]')) mpPortraitObserver.unobserve(tile);
+      }
+    }).observe(mpPicker, {childList: true, subtree: true});
+  }
+  frame.dataset.mpSrc = url;
+  mpPortraitObserver.observe(frame);
+}
+
 function makeMobilePortrait(v, className) {
   const frame = document.createElement('span');
   frame.className = className;
+  frame.setAttribute('aria-hidden', 'true');
   const { primary, fallback } = mpPortraitSources(v);
   const img = document.createElement('img');
   img.alt = '';
-  img.loading = 'lazy';
   img.decoding = 'async';
   let triedFallback = !primary || primary === fallback;
-  img.src = primary || '';
+  if (!triedFallback) frame.dataset.mpFace = v.ch;
   img.addEventListener('error', () => {
+    // Mastery icons are finished square art, not card-layout PNGs. Never crop
+    // them like a variant, or substitute another skin's colors when art is absent.
+    delete frame.dataset.mpFace;
     if (!triedFallback && fallback) {
       triedFallback = true;
       img.src = fallback;
       return;
     }
-    img.remove();
-    frame.textContent = (v.cn || v.en || '?').slice(0, 1);
+    frame.textContent = Array.from(mpVariantName(v) || mpCharName(v.ch) || '?')[0];
   });
   frame.append(img);
+  if (className === 'mp-avatar' && mpPicker.closest('dialog[open]')) {
+    img.src = primary;
+  } else if (typeof IntersectionObserver === 'function') {
+    deferMobilePortrait(frame, primary);
+  } else {
+    img.loading = 'lazy';
+    img.src = primary;
+  }
   return frame;
 }
-function renderMobilePicker() {
-  if (!mpPicker || !mpCurrent || !mpCharStrip || !mpVariantGrid || !curVariant) return;
-  const query = normalizeSearch(varSearch.value.trim());
-  mpPicker.classList.toggle('is-searching', Boolean(query));
-  const matches = query ? findVariantMatches(query, 60) : null;
+// A sheet selection is a draft. Browsing must not change a saved build, invalidate
+// a result, or recalculate a loadout until the user explicitly presses Done.
+const mpSheet = $('#fighterSheet');
+const mpRosterToggle = $('#mpRosterToggle');
+const mpVariantsById = new Map(VARIANTS.map(v => [v.id, v]));
+let mpDraft = null;
+let mpExpanded = false;
+let mpRosterLang, mpRosterActive, mpCurrentKey, mpGridKey, mpGridSearch;
+let mpCardNodes = new Map();
+let mpSelectedCard = null, mpTabStop = null;
+let mpScrollFrame = 0;
 
-  mpCurrent.replaceChildren(
-    makeMobilePortrait(curVariant, 'mp-avatar'),
-    (() => {
-      const copy = document.createElement('span');
-      copy.className = 'mp-current-copy';
-      copy.append(
-        textElement('strong', mpVariantName(curVariant)),
-        textElement('small', `${mpCharName(curVariant.ch)} · ${mpElementName(curVariant.element)}`),
-      );
-      return copy;
-    })(),
-    textElement('span', mpTierName(curVariant.tier), 'mp-current-tier'),
-  );
-
-  mpCharStrip.replaceChildren();
-  const locale = SGM_I18N?.lang === 'zh' ? 'zh' : SGM_I18N?.lang || undefined;
-  const chars = [...MP_CHARS].sort((a, b) => mpCharName(a.ch).localeCompare(mpCharName(b.ch), locale));
-  for (const c of chars) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'mp-char';
-    button.dataset.ch = c.ch;
-    const selected = c.ch === curVariant.ch;
-    button.setAttribute('aria-pressed', String(selected));
-    button.setAttribute('aria-label', `${mpCharName(c.ch)} · ${c.list.length}`);
-    const representative = selected ? curVariant : c.list[0];
-    button.append(
-      makeMobilePortrait(representative, 'mp-char-avatar'),
-      textElement('span', mpCharName(c.ch), 'mp-char-name'),
-    );
-    mpCharStrip.append(button);
+function setRosterExpanded(expanded) {
+  mpExpanded = expanded;
+  mpPicker.classList.toggle('roster-expanded', expanded);
+  if (mpRosterToggle) {
+    mpRosterToggle.setAttribute('aria-expanded', String(expanded));
+    mpRosterToggle.textContent = SGM_I18N.translateText(expanded ? '全部收起' : '全部展开');
   }
-
-  mpVariantGrid.replaceChildren();
-  const list = matches || MP_BY_CHAR.get(curVariant.ch) || [];
-  for (const v of list) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'mp-card';
-    button.dataset.id = v.id;
-    button.setAttribute('role', 'option');
-    button.setAttribute('aria-selected', String(v.id === curVariant.id));
-    button.setAttribute('aria-label',
-      `${mpVariantName(v)} · ${mpCharName(v.ch)} · ${mpElementName(v.element)} · ${mpTierName(v.tier)}`);
-    const copy = document.createElement('span');
-    copy.className = 'mp-card-copy';
-    const meta = query
-      ? `${mpCharName(v.ch)} · ${mpElementName(v.element)} · ${mpTierName(v.tier)}`
-      : `${mpElementName(v.element)} · ${mpTierName(v.tier)}`;
-    copy.append(
-      textElement('strong', mpVariantName(v)),
-      textElement('small', meta),
-    );
-    button.append(
-      makeMobilePortrait(v, 'mp-card-art'),
-      copy,
-    );
-    mpVariantGrid.append(button);
-  }
-  if (!list.length) {
-    const empty = textElement('p',
-      SGM_I18N?.lang && SGM_I18N.lang !== 'zh'
-        ? SGM_I18N.translateText('未找到匹配的角色或变体。')
-        : '未找到匹配的角色或变体。',
-      'mp-empty');
-    empty.setAttribute('role', 'status');
-    mpVariantGrid.append(empty);
-  }
-
-  requestAnimationFrame(() => {
-    const active = [...mpCharStrip.children].find(child => child.getAttribute('aria-pressed') === 'true');
-    if (active && mpCharStrip.scrollWidth > mpCharStrip.clientWidth) {
-      mpCharStrip.scrollLeft = Math.max(0,
-        active.offsetLeft - (mpCharStrip.clientWidth - active.offsetWidth) / 2);
-    }
+}
+function centerRosterCharacter() {
+  cancelAnimationFrame(mpScrollFrame);
+  mpScrollFrame = requestAnimationFrame(() => {
+    if (!mpSheet.open || mpExpanded || varSearch.value.trim()) return;
+    const active = mpCharStrip.querySelector('[aria-pressed="true"]');
+    if (!active || mpCharStrip.clientWidth >= mpCharStrip.scrollWidth) return;
+    const a = active.getBoundingClientRect(), s = mpCharStrip.getBoundingClientRect();
+    mpCharStrip.scrollLeft += a.left + a.width / 2 - s.left - s.width / 2;
   });
 }
+function renderPickerRoster(lang, ch) {
+  const newLocale = lang !== mpRosterLang;
+  if (newLocale) {
+    const fragment = document.createDocumentFragment();
+    const sorted = [...MP_CHARS].sort((a, b) => mpCharName(a.ch).localeCompare(mpCharName(b.ch), lang));
+    for (const c of sorted) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'mp-char';
+      button.dataset.ch = c.ch;
+      button.dataset.i18nSkip = '';
+      button.setAttribute('aria-pressed', String(c.ch === ch));
+      button.setAttribute('aria-label', mpCharName(c.ch) + ' · ' + c.list.length);
+      // A fighter's portrait is a stable landmark, not a reflection of the last skin browsed.
+      button.append(makeMobilePortrait(c.list[0], 'mp-char-avatar'),
+        textElement('span', mpCharName(c.ch), 'mp-char-name'));
+      fragment.append(button);
+    }
+    mpCharStrip.replaceChildren(fragment);
+    mpRosterLang = lang;
+    setRosterExpanded(mpExpanded);
+  } else if (ch !== mpRosterActive) {
+    mpCharStrip.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+    mpCharStrip.querySelector('[data-ch="' + ch + '"]')?.setAttribute('aria-pressed', 'true');
+  }
+  if (newLocale || ch !== mpRosterActive) centerRosterCharacter();
+  mpRosterActive = ch;
+}
+function makePickerCard(v, searching) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'mp-card';
+  button.dataset.id = v.id;
+  button.dataset.element = v.element;
+  button.dataset.tier = v.tier;
+  button.dataset.i18nSkip = '';
+  button.tabIndex = -1;
+  button.setAttribute('role', 'option');
+  button.setAttribute('aria-selected', 'false');
+  const name = mpVariantName(v), fighter = mpCharName(v.ch);
+  const meta = mpElementName(v.element) + ' · ' + mpTierName(v.tier);
+  button.setAttribute('aria-label', name + ' · ' + fighter + ' · ' + meta);
+  const copy = document.createElement('span');
+  copy.className = 'mp-card-copy';
+  copy.append(textElement('strong', name), textElement('small', searching ? fighter + ' · ' + meta : meta));
+  button.append(makeMobilePortrait(v, 'mp-card-art'), copy);
+  return button;
+}
+function setPickerTabStop(button) {
+  if (button === mpTabStop) return;
+  if (mpTabStop) mpTabStop.tabIndex = -1;
+  mpTabStop = button;
+  if (button) button.tabIndex = 0;
+}
+function renderMobilePicker() {
+  if (!mpSheet?.open || !mobileLayout.matches || !curVariant || !mpVariantGrid) return;
+  const v = mpDraft || curVariant;
+  const lang = SGM_I18N.lang || 'zh';
+  const query = normalizeSearch(varSearch.value.trim());
+  mpPicker.classList.toggle('is-searching', Boolean(query));
+  if (!query) {
+    const key = lang + ':' + v.id;
+    if (mpCurrentKey !== key) {
+      const copy = document.createElement('span');
+      copy.className = 'mp-current-copy';
+      copy.dataset.i18nSkip = '';
+      copy.append(textElement('strong', mpVariantName(v)), textElement('small', mpCharName(v.ch) + ' · ' + mpElementName(v.element)));
+      const tier = textElement('span', mpTierName(v.tier), 'mp-current-tier');
+      tier.dataset.i18nSkip = '';
+      mpCurrent.replaceChildren(makeMobilePortrait(v, 'mp-avatar'), copy, tier);
+      mpCurrentKey = key;
+    }
+    renderPickerRoster(lang, v.ch);
+  }
+  const key = lang + ':' + (query ? 'q:' + query : 'ch:' + v.ch);
+  const changedList = key !== mpGridKey;
+  if (changedList) {
+    const list = query ? findVariantMatches(query, 60) : MP_BY_CHAR.get(v.ch) || [];
+    // Keep the overlap between successive searches. DOM work is bounded by the
+    // visible result set, not the entire roster; old searches aren't retained.
+    const reuse = mpGridKey?.startsWith(lang + ':') && mpGridSearch === Boolean(query);
+    const next = new Map();
+    for (const variant of list) {
+      const button = (reuse && mpCardNodes.get(variant.id)) || makePickerCard(variant, Boolean(query));
+      next.set(variant.id, button);
+    }
+    // Reconcile in place. Narrowing the query must not remove/refetch portraits
+    // or move options that kept the same rank in consecutive results.
+    for (const node of [...mpVariantGrid.children]) {
+      if (next.get(node.dataset.id) !== node) node.remove();
+    }
+    let cursor = mpVariantGrid.firstElementChild;
+    for (const button of next.values()) {
+      if (cursor === button) cursor = cursor.nextElementSibling;
+      else mpVariantGrid.insertBefore(button, cursor);
+    }
+    if (!list.length) {
+      const empty = textElement('p', SGM_I18N.translateText('未找到匹配的角色或变体。'), 'mp-empty');
+      empty.dataset.i18nSkip = '';
+      empty.setAttribute('role', 'status');
+      mpVariantGrid.append(empty);
+    }
+    mpGridKey = key;
+    mpGridSearch = Boolean(query);
+    mpCardNodes = next;
+  }
+  const selected = mpCardNodes.get(v.id) || null;
+  if (mpSelectedCard !== selected) {
+    mpSelectedCard?.setAttribute('aria-selected', 'false');
+    selected?.setAttribute('aria-selected', 'true');
+    mpSelectedCard = selected;
+    setPickerTabStop(selected || mpVariantGrid.querySelector('.mp-card'));
+  } else if (changedList) setPickerTabStop(selected || mpVariantGrid.querySelector('.mp-card'));
+}
 
+function beginMobilePicker() {
+  // Explicit entry points also work on older mobile browsers without dialog "toggle".
+  mpDraft = curVariant;
+  varSearch.value = '';
+  closeSearch();
+  setRosterExpanded(false);
+  mpSheet.showModal();
+  mpSheet.querySelector('.sheet-content').scrollTop = 0;
+  renderMobilePicker();
+  centerRosterCharacter();
+}
+mpRosterToggle?.addEventListener('click', () => {
+  setRosterExpanded(!mpExpanded);
+  if (!mpExpanded) centerRosterCharacter();
+});
 mpCharStrip?.addEventListener('click', event => {
   const button = event.target.closest('[data-ch]');
-  if (!button || !curVariant) return;
+  if (!button || !mpSheet.open) return;
   const ch = button.dataset.ch;
-  if (ch === curVariant.ch) return;
-  $('#charSel').value = ch;
-  buildVars(ch);
+  if (mpDraft?.ch !== ch) mpDraft = (curVariant.ch === ch ? curVariant : MP_BY_CHAR.get(ch)?.[0]) || mpDraft;
+  if (mpExpanded) mpSheet.querySelector('.sheet-content').scrollTop = 0;
+  setRosterExpanded(false);
+  renderMobilePicker();
+  centerRosterCharacter();
 });
-mpVariantGrid?.addEventListener('click', event => {
-  const button = event.target.closest('[data-id]');
-  if (!button) return;
-  const variant = VARIANTS.find(v => v.id === button.dataset.id);
-  if (!variant) return;
-  $('#charSel').value = variant.ch;
-  buildVars(variant.ch, variant.id);
+function selectPickerCard(button) {
+  const v = mpVariantsById.get(button?.dataset.id);
+  if (!v || !mpSheet.open) return;
+  const fromSearch = Boolean(varSearch.value.trim());
+  mpDraft = v;
+  if (fromSearch) {
+    varSearch.value = '';
+    closeSearch();
+  }
+  renderMobilePicker();
+  if (fromSearch) {
+    // Dismiss the software keyboard and move to the corresponding normal-list option.
+    const selected = mpCardNodes.get(v.id);
+    selected?.focus({preventScroll:true});
+    selected?.scrollIntoView({block:'nearest', inline:'nearest'});
+    centerRosterCharacter();
+  }
+}
+mpVariantGrid?.addEventListener('click', event => selectPickerCard(event.target.closest('.mp-card')));
+mpVariantGrid?.addEventListener('keydown', event => {
+  const button = event.target.closest('.mp-card');
+  if (!button || !['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+  const cards = [...mpCardNodes.values()];
+  const from = cards.indexOf(button);
+  const columns = Math.max(1, getComputedStyle(mpVariantGrid).gridTemplateColumns.trim().split(/\s+/).length);
+  const delta = {ArrowDown:columns, ArrowUp:-columns, ArrowLeft:-1, ArrowRight:1};
+  const next = event.key === 'Home' ? 0 : event.key === 'End' ? cards.length - 1 : from + delta[event.key];
+  event.preventDefault();
+  const target = cards[Math.min(cards.length - 1, Math.max(0, next))];
+  setPickerTabStop(target);
+  target.focus();
 });
-$('#fighterSheet')?.addEventListener('toggle', event => {
-  if (event.newState === 'open') renderMobilePicker();
+mpSheet?.querySelector('form[method="dialog"]')?.addEventListener('submit', event => {
+  event.preventDefault();
+  const choice = mpDraft;
+  mpSheet.close();
+  if (mobileLayout.matches && choice && choice.id !== curVariant.id) {
+    $('#charSel').value = choice.ch;
+    buildVars(choice.ch, choice.id);
+  }
+});
+mpSheet?.addEventListener('close', () => {
+  if (mpSheet.open) return;
+  mpDraft = null;
+  varSearch.value = '';
+  closeSearch();
+  if (mobileLayout.matches && document.body.dataset.page !== 'guide'
+      && !document.querySelector('dialog[open]') && (document.activeElement === document.body
+        || mpSheet.contains(document.activeElement))) {
+    $('#openFighter').focus({preventScroll:true});
+  }
 });
 
 let activeSearchIndex = -1;
 function syncSearchChrome() {
-  varSearch.setAttribute('aria-expanded', String(!varHits.classList.contains('hidden')));
+  if (varSearch.getAttribute('role') === 'combobox') {
+    varSearch.setAttribute('aria-expanded', String(!varHits.classList.contains('hidden')));
+  }
   varSearchClear?.classList.toggle('hidden', !varSearch.value);
 }
 function setActiveSearch(buttons, index, scroll = false) {
@@ -1877,7 +2051,7 @@ searchBox.addEventListener('focusout', event => {
 });
 searchBox.addEventListener('keydown', event => {
   if (event.isComposing) return;
-  if (event.key === 'Enter' && mobileLayout.matches && mpPicker && varSearch.value.trim()) {
+  if (event.target === varSearch && event.key === 'Enter' && mpSheet?.open && varSearch.value.trim()) {
     const first = mpVariantGrid?.querySelector('.mp-card');
     if (first) {
       first.click();
@@ -2022,10 +2196,19 @@ window.addEventListener('popstate', showLocationView);
 function placeCharacterPicker() {
   const picker = $('#sharedCharacter');
   $('#skipInputs').setAttribute('href', mobileLayout.matches ? '#openFighter' : '#charSel');
-  if (mobileLayout.matches && document.body.dataset.page !== 'guide') {
-    $('#fighterSheetContent').prepend(picker);
+  const mobile = mobileLayout.matches && document.body.dataset.page !== 'guide';
+  if (mobile) $('#fighterSheetContent').prepend(picker);
+  else $('#characterDock').after(picker);
+  varSearch.setAttribute('role', mobile ? 'searchbox' : 'combobox');
+  varSearch.setAttribute('aria-controls', mobile ? 'mpVariantGrid' : 'varHits');
+  if (mobile) {
+    varSearch.removeAttribute('aria-autocomplete');
+    varSearch.removeAttribute('aria-expanded');
+    varSearch.enterKeyHint = 'go';
   } else {
-    $('#characterDock').after(picker);
+    varSearch.setAttribute('aria-autocomplete', 'list');
+    varSearch.removeAttribute('enterkeyhint');
+    syncSearchChrome();
   }
 }
 
@@ -2085,7 +2268,8 @@ function setupMobileWorkspace() {
       document.querySelectorAll('dialog[open]').forEach(d => { if (d !== sheet) d.close(); });
       if (!sheet.open) {
         if (sheet.id === 'resultsSheet') $('#resultsSheetContent').scrollTop = 0;
-        sheet.showModal();
+        if (sheet === mpSheet) beginMobilePicker();
+        else sheet.showModal();
       }
     });
   });
@@ -3584,7 +3768,7 @@ document.addEventListener('keydown', event => {
     const search = $('#varSearch');
     if (search && !document.querySelector('dialog[open]')) {
       event.preventDefault();
-      if (mobileLayout.matches && document.body.dataset.page !== 'guide') $('#fighterSheet')?.showModal();
+      if (mobileLayout.matches && document.body.dataset.page !== 'guide') beginMobilePicker();
       search.focus();
       search.select();
     }

@@ -290,16 +290,17 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await page.locator('#treeChk').isVisible(), false);
     assert.equal(await page.locator('#mpCharStrip .mp-char').count(), 18);
 
+    const original = await page.locator('#varSel').inputValue();
     const target = page.locator('#mpCharStrip .mp-char').nth(3);
     const ch = await target.getAttribute('data-ch');
     await target.click();
-    await page.waitForFunction(expected => document.querySelector('#charSel').value === expected, ch);
+    await page.waitForFunction(expected => document.querySelector('#mpCharStrip [aria-pressed="true"]')?.dataset.ch === expected, ch);
     assert.ok(await page.locator('#mpVariantGrid .mp-card').count() > 0);
 
     const card = page.locator('#mpVariantGrid .mp-card').first();
     const id = await card.getAttribute('data-id');
     await card.click();
-    await page.waitForFunction(expected => document.querySelector('#varSel').value === expected, id);
+    assert.equal(await page.locator('#varSel').inputValue(), original, 'browsing changes only the picker draft');
     assert.equal(await page.locator('#mpVariantGrid .mp-card[aria-selected="true"]').getAttribute('data-id'), id);
 
     await page.locator('#varSearch').fill('生物危害');
