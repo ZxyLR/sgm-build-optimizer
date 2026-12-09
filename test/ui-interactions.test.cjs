@@ -171,7 +171,11 @@ const appSrc = readText('src/app.js');
 const i18nSrc = readText('src/i18n.js');
 
 const { body: syncBody } = extractFunction(appSrc, 'syncMoveRowState');
-const syncMoveRowState = new Function(`return function syncMoveRowState(el) {${syncBody}};`)();
+const { body: quickBody } = extractFunction(appSrc, 'syncQuickPointRow');
+const syncMoveRowState = new Function('SGM_I18N', 'MOVE_DEFS', 'planMode',
+  `function syncQuickPointRow(el, inputs) {${quickBody}}
+   return function syncMoveRowState(el) {${syncBody}};`)(
+  {translateText: value => value}, [{k: 'm1', label: '技能 1'}, {k: 'g', label: '支援嘉宾', guest: true}], 'retake');
 
 const setHardLock = (button, locked) => {
   button.setAttribute('aria-pressed', String(locked));
@@ -417,6 +421,24 @@ test('move row auto-swaps an unlocked duplicate stat and flags a locked conflict
   assert.equal(row2.classList.contains('has-entered-stats'), true);
 });
 
+test('mobile summary exposes exact points and current affix count without rewriting inputs', () => {
+  const row = makeMoveRow(['', '', ''], [], [5, 5, 4]);
+  row.id = 'move-m1';
+  const picker = new Node('mv-pick');
+  picker.value = 'mv';
+  picker.selectedOptions = [{textContent: '定音鼓猛击'}];
+  const name = new Node('mv-skill').append(picker);
+  const numbers = new Node('mv-points-values');
+  const button = new Node('mv-quick-points').append(numbers);
+  row.append(name, button);
+  syncMoveRowState(row);
+  assert.equal(name.dataset.qpName, '定音鼓猛击');
+  assert.equal(numbers.textContent, '5 / 5 / 4');
+  assert.equal(button.getAttribute('aria-label'), '定音鼓猛击 · 编辑点数 · 5 / 5 / 4');
+  assert.equal(row.querySelector('.move-edit').textContent, '词条 0/3');
+  assert.deepEqual(row.querySelectorAll('.pt').map(input => input.value), ['5', '5', '4']);
+});
+
 test('move row point sum drives the guest overflow flag and the stat badge', () => {
   const row = makeMoveRow([0, 1, ''], [false, true, false], [9, 6, 5], true);
   syncMoveRowState(row);
@@ -425,7 +447,8 @@ test('move row point sum drives the guest overflow flag and the stat badge', () 
   assert.equal(sum.textContent, '20 / 19 点');
   assert.equal(sum.dataset.over, 'true');
   const edit = row.querySelector('.move-edit');
-  assert.equal(edit.textContent, '词条 2/3🔒');
+  assert.equal(edit.textContent, '词条 2/3 🔒1');
+  assert.equal(edit.getAttribute('aria-label'), '词条 · 已录入 2/3 · 已锁定 1/3');
   assert.equal(edit.dataset.invalid, 'true');
 
   const regular = makeMoveRow([0, 1, 2], [false, false, false], [9, 6, 5]);
