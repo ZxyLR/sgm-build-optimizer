@@ -19,7 +19,6 @@ function createSolverEngine() {
   // Reusable engine-level open-addressed hash memo pool (avoids per-solve Map & TypedArray allocation)
   const HASH_BITS = 16;
   const HASH_SIZE = 1 << HASH_BITS;
-  const HASH_MASK = HASH_SIZE - 1;
   const MAX_PROBE = 8;
   // Memoization must never grow without bound: a pathological search used to
   // fill the overflow Map until V8 threw "Map maximum size exceeded".
@@ -40,33 +39,45 @@ function createSolverEngine() {
     cache.set(key, value);
   }
 
-  function acquireMemo(depths, arrayMemo, stride) {
+  function acquireMemo(order, arrayMemo, maxCost, useFlat) {
     globalStamp = (globalStamp + 1) | 0;
     if (globalStamp <= 0) {
       globalStamp = 1;
-      for (const slot of memoPool) slot.stamps.fill(0);
+      for (const slot of memoPool) if (slot.stamps) slot.stamps.fill(0);
     }
-    while (memoPool.length < depths) {
-      memoPool.push({
-        stamps: new Int32Array(HASH_SIZE),
-        keysLo: new Float64Array(HASH_SIZE),
-        keysHi: new Float64Array(HASH_SIZE),
-        fixedVals: new Int32Array(HASH_SIZE),
-        retakeVals: null,
-        retakeStride: 0,
-        overflow: new Map(),
-      });
-    }
-    for (let i = 0; i < depths; i++) {
-      const m = memoPool[i];
+    let prefixes = 1, prefixCost = 0;
+    for (let i = 0; i < order.length; i++) {
+      let m = memoPool[i];
+      if (!m) {
+        m = memoPool[i] = { stamps: null, keysLo: null, keysHi: null, fixedVals: null,
+          mask: -1, retakeVals: null, retakeStride: 0, budget: 0, overflow: new Map() };
+      }
       if (m.overflow.size) m.overflow.clear();
-      if (arrayMemo && m.retakeStride < stride) {
-        let cap = m.retakeStride || 24;
-        while (cap < stride) cap <<= 1;
-        // Int16 keeps the per-depth budget table compact on mobile; values
-        // are percentage totals and are bounded before array mode is chosen.
-        m.retakeVals = new Int16Array(HASH_SIZE * cap);
-        m.retakeStride = cap;
+      if (!useFlat) continue; // Sparse string/cost keys only use the overflow map.
+      // A depth cannot have more distinct prefixes than its Cartesian product.
+      // Give the small root tables spare hash capacity; keep the same ceiling
+      // and exact key comparison / overflow path for larger searches.
+      let size = 1;
+      const desired = Math.min(HASH_SIZE, prefixes * 4);
+      while (size < desired) size *= 2;
+      prefixes = Math.min(HASH_SIZE, prefixes * order[i].group.length);
+      if (size > m.mask + 1) {
+        m.mask = size - 1;
+        m.stamps = new Int32Array(size);
+        m.keysLo = new Float64Array(size);
+        m.keysHi = new Float64Array(size);
+        m.fixedVals = new Int32Array(size);
+        m.retakeVals = null;
+        m.retakeStride = 0;
+      }
+      if (arrayMemo) {
+        // At depth i only costs incurred by the first i rows can be queried.
+        m.budget = Math.min(maxCost, prefixCost);
+        if (m.retakeStride <= m.budget) {
+          m.retakeStride = m.budget + 1;
+          m.retakeVals = new Int16Array((m.mask + 1) * m.retakeStride);
+        }
+        prefixCost += order[i].maxCost;
       }
     }
     return globalStamp;
@@ -1087,6 +1098,7 @@ function createSolverEngine() {
           if (c > hi) hi = c;
         }
         suffixMinCost[i] = suffixMinCost[i + 1] + lo;
+        order[i].maxCost = hi;
         maxRetakeCost += hi;
       }
       // 预计算 suffixByCost[i][c]：剩余招式 i..count-1 在最多花费 c 步重洗时的精确上下界与点数预算
@@ -1255,7 +1267,8 @@ function createSolverEngine() {
       const lo0 = keyLo | 0, hi0 = (keyLo / 4294967296) | 0;
       const lo1 = keyHi | 0, hi1 = (keyHi / 4294967296) | 0;
       const h = Math.imul((lo0 ^ hi1) + Math.imul(hi0 ^ lo1, 0x85ebca6b), 0x9e3779b1);
-      let idx = (h ^ (h >>> 16)) & HASH_MASK;
+      const mask = m.mask;
+      let idx = (h ^ (h >>> 16)) & mask;
       const { stamps, keysLo, keysHi } = m;
       for (let p = 0; p < MAX_PROBE; p++) {
         if (stamps[idx] !== stamp) {
@@ -1266,7 +1279,7 @@ function createSolverEngine() {
             const base = idx * m.retakeStride;
             const rv = m.retakeVals;
             for (let k = 0; k < usedCost; k++) rv[base + k] = -1;
-            for (let k = usedCost; k <= maxCost; k++) rv[base + k] = d;
+            for (let k = usedCost; k <= m.budget; k++) rv[base + k] = d;
           } else {
             m.fixedVals[idx] = d;
           }
@@ -1277,14 +1290,14 @@ function createSolverEngine() {
             const base = idx * m.retakeStride;
             const rv = m.retakeVals;
             if (rv[base + usedCost] >= d) return false;
-            for (let k = usedCost; k <= maxCost && rv[base + k] < d; k++) rv[base + k] = d;
+            for (let k = usedCost; k <= m.budget && rv[base + k] < d; k++) rv[base + k] = d;
           } else {
             if (m.fixedVals[idx] >= d) return false;
             m.fixedVals[idx] = d;
           }
           return true;
         }
-        idx = (idx + 1) & HASH_MASK;
+        idx = (idx + 1) & mask;
       }
       const cache = m.overflow;
       const sk = costKeyed
@@ -1315,42 +1328,110 @@ function createSolverEngine() {
     function makeSuffixSlots(need, limits) {
       const dims = need.map((v, d) => v > 0 ? d : -1).filter(d => d >= 0);
       if (!fullTargets || dims.length < 3 || count > 64) return null;
+      // Production affixes have small nonnegative integer rolls. Leave all
+      // legacy paths alone for custom/imported unsupported numbers.
+      if (rows.some(row => !Array.isArray(row.pts) || row.pts.length !== 3 ||
+          row.pts.some(v => !Number.isSafeInteger(v) || v < 0 || v > 256))) return null;
       const tables = Array.from({length: count + 1}, () => []);
-      const inf = 32767;
+      // Distinct stat IDs occupy distinct slots. Each new target ID assigned
+      // to a different known slot also costs at least one retake (even with
+      // swap cycles, whose extra move is ignored for a conservative bound).
+      const stats = defense ? GUARD_DIMENSIONS : [0,1,2,3,4,5,6,7,TAG_STAT];
+      const inf = 255;
       for (const dim of dims) {
         const bounded = Number.isFinite(limits[dim]);
         const cap = bounded ? Math.floor(limits[dim]) : need[dim];
-        // A skipped dimension contributes zero to the lower bound. These
-        // projections are only profitable on the small integer in-game ranges.
         if (!Number.isSafeInteger(need[dim]) || cap > 256 || cap < need[dim]) continue;
-        const values = order.map(row => [...new Set(row.group.map(q => q.totals[dim]))]);
-        if (values.some(row => row.some(v => !Number.isSafeInteger(v) || v < 0))) continue;
-        let reach = new Int16Array(cap + 1).fill(inf);
-        reach[0] = 0;
+        const values = order.map(({index, group}) => {
+          const items = new Map(), cur = rows[index].cur;
+          for (const config of group) {
+            const v = config.totals[dim];
+            let cost = 0;
+            if (v > 0 && retake && cur) {
+              const k = config.arr.findIndex(([s]) => s === stats[dim]);
+              if (k >= 0 && cur[k] != null && cur[k] !== stats[dim]) cost = 1;
+            }
+            if (cost < (items.get(v) ?? Infinity)) items.set(v, cost);
+          }
+          return items;
+        });
+        if (values.some(row => [...row.keys()].some(v => !Number.isSafeInteger(v) || v < 0))) continue;
+        let reach = new Uint8Array(cap + 1).fill(inf);
+        let paid = new Uint8Array(cap + 1).fill(inf);
+        reach[0] = paid[0] = 0;
         for (let i = count; i >= 0; i--) {
-          const tab = new Int16Array(cap + 1).fill(inf);
+          const tab = new Int32Array(cap + 1);
           for (let prefix = 0; prefix <= cap; prefix++) {
             const lo = Math.max(0, need[dim] - prefix), hi = bounded ? cap - prefix : cap;
-            for (let y = lo; y <= hi; y++) if (reach[y] < tab[prefix]) tab[prefix] = reach[y];
+            let n = inf, c = inf;
+            for (let y = lo; y <= hi; y++) {
+              if (reach[y] < n) n = reach[y];
+              if (paid[y] < c) c = paid[y];
+            }
+            // Each lane sums at most 9 * 255 (<4096); no cross-lane carry.
+            tab[prefix] = n + c * 4096;
           }
           tables[i][dim] = tab;
           if (!i) break;
-          const next = new Int16Array(cap + 1).fill(inf);
-          for (const v of values[i - 1]) for (let x = 0; x <= cap; x++) {
-            // Only an unbounded floor may merge larger suffix sums at cap.
+          const next = new Uint8Array(cap + 1).fill(inf);
+          const nextPaid = new Uint8Array(cap + 1).fill(inf);
+          for (const [v, cost] of values[i - 1]) for (let x = 0; x <= cap; x++) {
             if (bounded && x + v > cap) continue;
-            const y = Math.min(cap, x + v), n = reach[x] + Number(v > 0);
+            const y = Math.min(cap, x + v), n = reach[x] + Number(v > 0), c = paid[x] + cost;
             if (n < next[y]) next[y] = n;
+            if (c < nextPaid[y]) nextPaid[y] = c;
           }
           reach = next;
+          paid = nextPaid;
         }
       }
       const cost = (tab, v) => tab ? tab[Math.min(v, tab.length - 1)] : 0;
-      return (i, a, p, c, e, q, m, r, t) => {
+      const lookup = (i, a, p, c, e, q, m, r, t) => {
         const x = tables[i];
-        return cost(x[0], a) + cost(x[1], p) + cost(x[3], c) + cost(x[4], e)
-          + cost(x[5], q) + cost(x[6], m) + cost(x[7], r) + cost(x[8], t) <= 3 * (count - i);
+        const n = cost(x[0], a) + cost(x[1], p) + cost(x[3], c) + cost(x[4], e)
+          + cost(x[5], q) + cost(x[6], m) + cost(x[7], r) + cost(x[8], t);
+        return n;
       };
+      // Attack and crit damage use two other distinct affixes. After reserving
+      // slots needed to clear the hard goals, split the surplus between them.
+      // Each stat appears at most once per move. Independent per-stat maxima
+      // may double-spend the best row, which only makes this ceiling looser.
+      // Row totals already use the distinct guest and regular line values.
+      // Ignoring surplus affinity/utility, caps and locks here is optimistic;
+      // the final feasibility test (including +overflow) is unchanged. The
+      // score ceiling needs monotone attack factors; skip it outside that domain.
+      if (!defense && !need[0] && !need[2] &&
+          Number.isFinite(ctx.enemyDef) && ctx.enemyDef >= 0 && ctx.enemyDef <= 100 &&
+          Number.isFinite(ctx.combatAtk) && ctx.combatAtk >= 0 &&
+          Number.isFinite(ctx.pierceCap) && ctx.pierceCap >= 0 &&
+          Number.isFinite(ctx.critCap) && ctx.critCap >= 0) {
+        const tops = dim => {
+          const out = Array(count), maxima = [];
+          for (let i = count - 1; i >= 0; i--) {
+            // suffix.max is additive across independent rows.
+            maxima.push(suffix[i].max[dim] - suffix[i + 1].max[dim]);
+            maxima.sort((a,b) => b-a);
+            let sum = 0;
+            out[i] = [0, ...maxima.map(v => sum += v)];
+          }
+          return out;
+        };
+        const atk = tops(0), cd = tops(2);
+        lookup.canBeat = (i, free, a, p, d, c, e, minCost, b, inc) => {
+          if (!inc || free >= 2*(count-i)) return true;
+          const max = b.max, lowWaste = pierceWaste(p + b.min[1]);
+          // If either stat has fewer assigned slots than this split, padding
+          // with zero-use slots can only increase these nonnegative maxima.
+          const hi = Math.min(free, count-i), lo = Math.max(0, free - (count-i));
+          for (let k = lo; k <= hi; k++) {
+            if (isBetter(valueOf(a + Math.min(max[0], atk[i][k]), p + max[1],
+                d + Math.min(max[2], cd[i][free-k]), c + max[3], e + max[4]),
+                minCost, lowWaste, inc)) return true;
+          }
+          return false;
+        };
+      }
+      return lookup;
     }
 
     // If the following rows cannot reach a floor alone, the current move must
@@ -1409,7 +1490,7 @@ function createSolverEngine() {
         suffix[0].max[2] <= MEMO_ARRAY_VALUE_MAX;
       const costKeyed = retake && maxCost > 0 && !arrayMemo;
       const useFlat = !costKeyed && damageNumeric && utilNumeric && suffix[0].max[2] <= 0x7fffffff;
-      const stamp = acquireMemo(count, arrayMemo, arrayMemo ? maxCost + 1 : 1);
+      const stamp = acquireMemo(order, arrayMemo, maxCost, useFlat);
 
       function boxFeasible(bound, a, p, d, c, e, q, m, r, tag, minCost) {
         const bmin = bound.min, bmax = bound.max;
@@ -1436,7 +1517,7 @@ function createSolverEngine() {
       }
 
       function visit(i, a, p, d, c, e, q, m, r, tag, usedCost) {
-        const minCost = usedCost + suffixMinCost[i];
+        let minCost = usedCost + suffixMinCost[i];
         if (minCost > maxCost) return;
         if (a > limA || p > limP || c > limCR || e > limE ||
             q > limQ || m > limM || r > limR || tag > limT) return;
@@ -1453,7 +1534,14 @@ function createSolverEngine() {
         }
         const boundNow = retake ? suffixByCost[i][maxCost - usedCost] : suffix[i];
         if (!boundNow || !boxFeasible(boundNow, a, p, d, c, e, q, m, r, tag, minCost)) return;
-        if (slotsFit && !slotsFit(i,a,p,c,e,q,m,r,tag)) return;
+        let free;
+        if (slotsFit) {
+          const projected = slotsFit(i,a,p,c,e,q,m,r,tag);
+          free = 3 * (count - i) - (projected & 4095);
+          minCost = Math.max(minCost, usedCost + (projected >>> 12));
+          if (free < 0 || minCost > maxCost) return;
+          if (slotsFit.canBeat && !slotsFit.canBeat(i,free,a,p,d,c,e,minCost,boundNow,best)) return;
+        }
 
         const cappedA = a < aCap ? a : aCap;
         const cappedP = p < pCap ? p : pCap;
@@ -1561,7 +1649,7 @@ function createSolverEngine() {
         suffix[0].max[2] <= MEMO_ARRAY_VALUE_MAX;
       const costKeyed = maxBudget > 0 && !arrayMemo;
       const useFlat = !costKeyed && damageNumeric && utilNumeric && suffix[0].max[2] <= 0x7fffffff;
-      const stamp = acquireMemo(count, arrayMemo, arrayMemo ? maxBudget + 1 : 1);
+      const stamp = acquireMemo(order, arrayMemo, maxBudget, useFlat);
 
       function recordLeaf(value, fa, fp, fd, fc, fe, fq, fm, fr, ft, totalCost, waste) {
         let planObj = null;
@@ -1576,7 +1664,7 @@ function createSolverEngine() {
       }
 
       function visitM(i, a, p, d, c, e, q, m, r, tag, usedCost) {
-        const minCost = usedCost + suffixMinCost[i];
+        let minCost = usedCost + suffixMinCost[i];
         if (minCost > maxBudget) return;
         if (a > limA || p > limP || c > limCR || e > limE ||
             q > limQ || m > limM || r > limR || tag > limT) return;
@@ -1590,7 +1678,14 @@ function createSolverEngine() {
         // O(1) feasibility + upper-bound precheck using widest suffix bound [maxBudget] vs weakest incumbent [minCost]
         const bHi = suffixByCost[i][maxBudget - usedCost];
         if (!bHi) return;
-        if (slotsFit && !slotsFit(i,a,p,c,e,q,m,r,tag)) return;
+        let free;
+        if (slotsFit) {
+          const projected = slotsFit(i,a,p,c,e,q,m,r,tag);
+          free = 3 * (count - i) - (projected & 4095);
+          minCost = Math.max(minCost, usedCost + (projected >>> 12));
+          if (free < 0 || minCost > maxBudget) return;
+          if (slotsFit.canBeat && !slotsFit.canBeat(i,free,a,p,d,c,e,minCost,bHi,bestAt[minCost])) return;
+        }
         {
           const bmin = bHi.min, bmax = bHi.max;
           if (p + bmax[1] < needP || c + bmax[3] < needCR || a + bmax[0] < needDef || e + bmax[4] < needAcc) return;
@@ -1663,7 +1758,7 @@ function createSolverEngine() {
         while (effMax >= minCost) {
           const inc = bestAt[effMax];
           const b = suffixByCost[i][effMax - usedCost];
-          if (b && canBeatThreshold(i, a, p, d, c, e, q, m, r, tag, minCost, b, need, limits, inc)) {
+          if (b && (!slotsFit?.canBeat || slotsFit.canBeat(i,free,a,p,d,c,e,minCost,b,inc)) && canBeatThreshold(i, a, p, d, c, e, q, m, r, tag, minCost, b, need, limits, inc)) {
             if (defense || attackBounds[i].length <= 1) break;
             const ab = attackBounds[i];
             let ok = false;
