@@ -29,6 +29,7 @@
     "请先补全已启用招式的当前词条，才能确定最少重洗步数。": "Trage für jeden aktiven Angriff die aktuellen Werte ein, um die Mindestzahl an Schritten zu berechnen.",
     "当前点数与锁定条件下，无法同时满足所有目标。": "Mit den aktuellen Punkten und Sperren lassen sich nicht alle Ziele zugleich erreichen.",
     "搜索未完成，无法确定最少重洗步数。": "Die Suche wurde nicht abgeschlossen; die Mindestzahl an Schritten ist unbekannt.",
+    "阶梯搜索未完成。": "Die Suche nach Kostenstufen wurde nicht abgeschlossen.",
     "最少达标步数": "Minimale Schritte für alle Ziele",
     "每次重洗计一步，互换所需的中转也计入。": "Jeder Neuwurf zählt als ein Schritt, auch ein Zwischenschritt für einen Tausch.",
     "当前配装已满足所有目标，无需重洗。": "Der aktuelle Build erfüllt alle Ziele. Kein Neuwurf nötig.",

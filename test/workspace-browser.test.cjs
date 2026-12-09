@@ -138,6 +138,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.ok(await page.locator('#costMetric').isVisible());
     assert.ok(await page.locator('#retakeTolerance').isVisible());
     assert.ok(await page.evaluate(()=>lastRetake.result.incomplete && lastRetake.selectedPlan.feasible));
+    assert.equal(await page.locator('#retakeMinimum').isVisible(), false, 'a partial estimate is never certified');
     // Fresh allocation maximizes damage with bounded overflow; use an exact-
     // target retake witness, not a fresh plan that may miss a lower target.
     const current = await page.evaluate(() => lastRetake.selectedPlan);
@@ -146,6 +147,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.locator('#ladder button[data-cost="0"]').click();
     await page.getByText('当前配装已满足所有目标，无需重洗。',{exact:true}).filter({visible:true}).first().waitFor();
     assert.ok(await page.evaluate(()=>lastRetake.result.tiers[0]?.feasible && lastRetake.result.tiers[0]?.cost===0));
+    assert.equal(await page.locator('#retakeMinimum').getAttribute('data-cost'), '0');
     const unlock = await page.evaluate(() => {
       const rows = [...document.querySelectorAll('#movesBox .mv')];
       const currentAtk = rows[0].querySelector('.cur option[value="0"]:checked')?.parentElement;
@@ -161,11 +163,13 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await page.locator('#ladder button[data-cost="0"]').count(),0,'a near-miss baseline must not be offered');
     assert.ok(await page.getByText('改动性价比阶梯',{exact:true}).first().isVisible());
     assert.equal(await page.evaluate(()=>lastRetake.selectedPlan.feasible),true);
+    assert.equal(await page.locator('#retakeMinimum').getAttribute('data-cost'), '1');
     await page.evaluate(()=>[...document.querySelectorAll('#movesBox .hard')].forEach(lock=>setHardLock(lock,true)));
     await page.locator('#reqAccuracy').fill('2');
     await page.locator('#calcBtn').click();
     await page.getByText('当前点数与锁定条件下，无法同时满足所有目标。',{exact:true}).filter({visible:true}).first().waitFor();
     assert.equal(await page.locator('#ladder button').count(),0);
+    assert.equal(await page.locator('#retakeMinimum').isVisible(), false);
     assert.ok(await page.locator('#exportPng').isDisabled());
   });
 
@@ -217,6 +221,34 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await page.evaluate(() => window.slowWorker.stopped), true);
     await page.evaluate(() => window.slowWorker.onmessage({data:{result:null,error:'late solver error'}}));
     assert.notEqual(await page.locator('#status').textContent(), 'late solver error');
+  });
+
+  await t.test('minimum retake proof survives a failed ladder, but not edited inputs', async t => {
+    const page = await workspace(t, 1280, () => {
+      window.Worker = class {
+        constructor() { window.proofWorker = this; }
+        postMessage() {}
+        terminate() { this.stopped = true; }
+      };
+    });
+    await page.locator('#planSource [data-v="existing"]').click();
+    await page.locator('#calcBtn').click();
+    const witness = { phase: 'minimum', proof: {
+      retakeStatus: 'optimal', minimumCost: 3, costMetric: 'steps',
+      minimumPlan: { cost: 3, feasible: true }, overflowFallback: false,
+    } };
+    await page.evaluate(data => proofWorker.onmessage({ data }), witness);
+    await page.locator('#retakeWorkingMinimum[data-cost="3"]').waitFor();
+    assert.ok(await page.locator('#calcBtn').isDisabled(), 'proof is not a completed ladder');
+    await page.evaluate(() => proofWorker.onmessage({ data: { error: 'fixture: search interrupted' } }));
+    await page.locator('#retakeMinimum[data-cost="3"]').waitFor();
+    assert.equal(await page.locator('#retakeWorkingMinimum').isVisible(), false);
+    assert.match(await page.locator('#resultNotice').textContent(), /阶梯搜索未完成/);
+    assert.ok(await page.locator('#exportPng').isDisabled(), 'incomplete ladder cannot be exported');
+    await page.locator('#reqAccuracy').fill('1');
+    await page.waitForFunction(() => document.querySelector('#retakeMinimum').hidden);
+    await page.evaluate(data => proofWorker.onmessage({ data }), witness);
+    assert.equal(await page.locator('#retakeWorkingMinimum').isVisible(), false);
   });
 
   await t.test('an invalid custom preview disables stale actions and recovers after a correction', async t => {

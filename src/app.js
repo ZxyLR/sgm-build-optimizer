@@ -801,6 +801,15 @@ function createSolverWorker() {
   const source = `const { solve } = (${createSolverEngine.toString()})();
     self.onmessage = ({ data: [moves, guest, options] }) => {
       try {
+        if (options.retakeFullTargets && moves.concat(guest ? [guest] : [])
+            .every(row => row.cur?.length === 3 && row.cur.every(stat => stat != null))) {
+          // A diagnostic problem in the optional proof must not stop the
+          // existing budget ladder from completing for the same inputs.
+          try {
+            const proof = solve(moves, guest, { ...options, retakePhase: 'minimum' });
+            self.postMessage({ phase: 'minimum', proof });
+          } catch {}
+        }
         self.postMessage({ result: solve(moves, guest, options) });
       } catch (error) {
         if (!(error instanceof RangeError)) throw error;
@@ -826,8 +835,24 @@ function getSolverWorker() {
   return solverWorker;
 }
 
+function renderRetakeMinimum(element, proof) {
+  const valid = proof?.retakeStatus === 'optimal' && Number.isSafeInteger(proof.minimumCost) &&
+    proof.minimumCost >= 0 && proof.minimumPlan?.feasible === true &&
+    proof.minimumPlan.cost === proof.minimumCost;
+  element.replaceChildren();
+  element.hidden = !valid;
+  if (!valid) { delete element.dataset.cost; return; }
+  const label = proof.costMetric === 'slots' ? '最少改动格数' : '最少重洗步数（含中转）';
+  element.append(textElement('span', label), document.createTextNode(' · '),
+    textElement('strong', fmt(proof.minimumCost)));
+  element.dataset.cost = String(proof.minimumCost);
+  if (proof.overflowFallback) element.append(document.createTextNode(' · '),
+    textElement('span', '当前锁定/点数无法将溢出控制在 3% 内，已自动放宽上限限制。'));
+}
+
 function invalidateResult(validationMessage) {
   stopRun?.();
+  renderRetakeMinimum($('#retakeMinimum'), null);
   const out = $('#out');
   if (!lastPlan && !lastRetake) return;
   if (out.classList.contains('stale') && !validationMessage) return;
@@ -872,6 +897,7 @@ function run() {
   const btn = $('#calcBtn');
   if (btn.disabled) return;
   status.textContent = '';
+  renderRetakeMinimum($('#retakeMinimum'), null);
   let c;
   try {
     c = collect();
@@ -904,8 +930,10 @@ function run() {
 
   let worker;
   let hardTimer = null;
+  let minimumProof = null;
   function cancel(keepWorker = false) {
     stopRun = null;
+    renderRetakeMinimum($('#retakeWorkingMinimum'), null);
     clearInterval(progressTimer);
     if (hardTimer) { clearTimeout(hardTimer); hardTimer = null; }
     if (!keepWorker) disposeSolverWorker();
@@ -929,7 +957,7 @@ function run() {
       // A search cap is not an impossibility proof; the localized unknown
       // state explains it without displaying an internal worker error token.
       lastRetake = { result: result || { retakeStatus: 'unknown' }, c,
-        error };
+        error, minimumProof };
       renderRetake();
     } else if (result) {
       lastRetake = null;
@@ -942,7 +970,15 @@ function run() {
 
   try {
     worker = getSolverWorker();
-    worker.onmessage = ({ data }) => finish(data.result, data.error);
+    worker.onmessage = ({ data }) => {
+      if (stopRun !== cancel) return;
+      if (data.phase === 'minimum') {
+        minimumProof = data.proof;
+        renderRetakeMinimum($('#retakeWorkingMinimum'), minimumProof);
+        return;
+      }
+      finish(data.result, data.error);
+    };
     worker.onerror = event => {
       event.preventDefault();
       disposeSolverWorker();
@@ -969,7 +1005,7 @@ function run() {
 // Restore ranking damage/EHP by the old retake-budget ladder, but never
 // render, recommend or export a result that does not meet all targets.
 function renderRetake(selectedCost) {
-  const { result, c, error } = lastRetake;
+  const { result, c, error, minimumProof } = lastRetake;
   const out = $('#out');
   const score = p => p.ehp ?? p.damage;
   const byCost = new Map();
@@ -987,7 +1023,13 @@ function renderRetake(selectedCost) {
   const title = $('#outTitle');
   const tag = $('#outTag');
   const notice = $('#resultNotice');
-  const status = plan ? 'optimal' : ['incomplete','infeasible'].includes(result.retakeStatus) ? result.retakeStatus : 'unknown';
+  // An exact proof is independent from the damage/EHP ladder. It remains
+  // useful if the latter times out but must not certify a partial-input estimate.
+  const proof = !result.incomplete && minimumProof?.retakeStatus === 'optimal' &&
+    (!plan || (!!result.overflowFallback === !!minimumProof.overflowFallback && options[0].cost === minimumProof.minimumCost))
+    ? minimumProof : null;
+  renderRetakeMinimum($('#retakeMinimum'), proof);
+  const status = plan ? 'optimal' : !proof && ['incomplete','infeasible'].includes(result.retakeStatus) ? result.retakeStatus : 'unknown';
   $('#retakeResults').dataset.status = status;
   if (!plan) {
     $('#retakeResults').classList.add('hidden');
@@ -1003,7 +1045,7 @@ function renderRetake(selectedCost) {
     tag.dataset.feasible = impossible ? 'no' : 'unknown';
     const message = impossible ? '当前点数与锁定条件下，无法同时满足所有目标。'
       : result.retakeStatus === 'incomplete' ? '请先补全已启用招式的当前词条，才能确定最少重洗步数。'
-      : '搜索未完成，无法确定最少重洗步数。';
+      : proof ? '阶梯搜索未完成。' : '搜索未完成，无法确定最少重洗步数。';
     notice.replaceChildren(textElement('span', message));
     if (error) notice.append(document.createTextNode(' '), textElement('span', error));
     for (const id of ['resultAllocation','resultStats','resultSummary','resultConditions']) $('#'+id).classList.add('hidden');

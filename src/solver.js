@@ -547,7 +547,7 @@ function createSolverEngine() {
   // Minimum real retakes is a feasibility problem, not a damage-vs-budget
   // frontier. Search increasing budgets and stop at the FIRST provable witness.
   // Never feed a near miss, partial input or an unfinished search to the UI.
-  function minimumRetakes(rows, regularCount, opt, dims, lower, upper, makePlan) {
+  function minimumRetakes(rows, regularCount, opt, dims, lower, upper, makePlan, wantSteps = true) {
     let visits = 0;
     const workLimit = Number.isSafeInteger(opt.strictRetakeWorkLimit)
       ? Math.max(1, Math.min(4_000_000, opt.strictRetakeWorkLimit)) : 4_000_000;
@@ -621,7 +621,7 @@ function createSolverEngine() {
         // Only clip unbounded goals. Rounding or clipping an upper-bounded
         // dimension would conceal a raw panel overflow.
         for (let d = 0; d < size; d++) if (hi[d] === Infinity) v[d] = Math.min(v[d], lo[d]);
-        const key = v.join(','), cost = retakeCostFast(...cur, a, b, c, true);
+        const key = v.join(','), cost = retakeCostFast(...cur, a, b, c, wantSteps);
         const old = byVector.get(key);
         if (!old || cost < old.cost) byVector.set(key, { ids, v, cost });
       }
@@ -747,7 +747,8 @@ function createSolverEngine() {
       let cost = 0;
       groups.forEach(({ index }, i) => {
         solution[index] = path[i].ids.map((s, k) => [s, rows[index].pts[k]]);
-        cost += retakeChanges(rows[index].cur, solution[index]).steps;
+        const change = retakeChanges(rows[index].cur, solution[index]);
+        cost += wantSteps ? change.steps : change.slots;
       });
       const plan = summarize(solution, cost);
       if (!plan.feasible || cost !== b) throw new Error('Invalid minimum-retake witness');
@@ -759,6 +760,9 @@ function createSolverEngine() {
   function solve(moves, guestMove, opt) {
     const strict = opt.mode === 'retake' && opt.strictRetake === true;
     const fullTargets = opt.mode === 'retake' && opt.retakeFullTargets === true;
+    // An opt-in first worker phase: obtain a certified witness under exactly the
+    // ladder's constraints, without searching for optimal damage or EHP.
+    const minPhase = fullTargets && opt.retakePhase === 'minimum';
     const defense = opt.objective === 'defense';
     const [baseCR, baseCD] = critBase(opt.tree, opt.noCritTree);
     const critTarget = opt.precision ? 0 : opt.crTarget;
@@ -923,6 +927,11 @@ function createSolverEngine() {
       const caps = defense ? [50-guard.baseDef,100,Infinity,50,50,Infinity,Infinity,Infinity,Infinity]
         : [Infinity,PIERCE_CAP,Infinity,Infinity,Infinity,100-cooldownFromTree,100,50,100-tagCooldownFromTree];
       if (requirements.some((goal,d)=>goal>caps[d] || goal>upperLimits[d])) {
+        if (minPhase) {
+          const rows = moves.concat(guestMove ? [guestMove] : []);
+          const incomplete = !rows.length || rows.some(row => [0,1,2].some(k => row?.cur?.[k] == null));
+          return { ...emptyMinimum(incomplete ? 'incomplete' : 'infeasible'), costMetric: metric };
+        }
         return {baseline:null,tiers:[],retakeStatus:'infeasible',incomplete:false,states:0};
       }
     }
@@ -934,7 +943,7 @@ function createSolverEngine() {
 
     const guest = Array.isArray(guestMove) ? { pts: guestMove } : guestMove;
     const rows = moves.concat(guest ? [guest] : []);
-    const groups = strict ? rows.map(() => []) : rows.map((move, i) => {
+    const groups = strict || minPhase ? rows.map(() => []) : rows.map((move, i) => {
       const isGuest = i === moves.length;
       const row = retake && isGuest && opt.keepGuest
         ? { ...move, locks: [true, true, true] } : move;
@@ -946,7 +955,7 @@ function createSolverEngine() {
       return genConfigs(row, pool, isGuest, active, metric, defense ? GUARD_DIMENSIONS : null,
         defense ? null : [reqCooldownGear, reqMeter, reqAccuracy, reqTagCooldownGear], upperLimits);
     });
-    if (!strict && groups.some(group => !group.length)) return null;
+    if (!strict && !minPhase && groups.some(group => !group.length)) return null;
 
     // Resolve the guest first. The remaining moves then share the same 3% grid.
     // Among normal moves, small groups constrain the rest of the search first.
@@ -957,6 +966,46 @@ function createSolverEngine() {
       (a.index === moves.length ? -1 : a.group.length) -
       (b.index === moves.length ? -1 : b.group.length));
     const count = order.length;
+    function emptyMinimum(status, states = 0) {
+      return { retakeStatus: status, minimumCost: null, minimumSteps: null,
+        minimumPlan: null, baseline: null, tiers: [], certified: false,
+        overflowFallback: false, incomplete: status === 'incomplete', states };
+    }
+    function fallbackLimits() {
+      return defense && fullTargets && opt.noCritRes ? noLimits.map((n,i)=>i===1 ? 0 : n) : noLimits;
+    }
+    if (minPhase) {
+      const dims = defense ? GUARD_DIMENSIONS : [0,1,2,3,4,5,6,7,TAG_STAT];
+      const wantSteps = metric === 'steps';
+      const makeWitness = (arrs, totals, cost, feasible) => {
+        const configs = order.map(({index}) => ({arr: arrs[index]}));
+        return { ...buildPlan({configs, totals, cost, value: valueOf(...totals)}), feasible };
+      };
+      // The second worker phase will compute the complete score frontier even
+      // when this fast proof cannot finish. Never infer impossibility or relax
+      // an upper bound following a limit/timeout.
+      const limit = Number.isSafeInteger(opt.strictRetakeWorkLimit)
+        ? Math.max(1, Math.min(4_000_000,opt.strictRetakeWorkLimit)) : 50_000;
+      let visited = 0;
+      function attempt(limits, overflowFallback) {
+        if (visited >= limit) return { ...emptyMinimum('unknown', visited), costMetric: metric };
+        try {
+          const r = minimumRetakes(rows, moves.length, { ...opt, strictRetakeWorkLimit: limit - visited },
+            dims, requirements.slice(0,dims.length), limits.slice(0,dims.length), makeWitness, wantSteps);
+          visited += r.states;
+          const cost = r.minimumPlan?.cost ?? null;
+          return { ...r, minimumCost: cost, minimumSteps: wantSteps ? cost : null,
+            costMetric: metric, certified: r.retakeStatus === 'optimal',
+            overflowFallback: overflowFallback && r.retakeStatus === 'optimal', states: visited };
+        } catch (e) {
+          if (!(e instanceof RangeError) || e.message !== 'STRICT_RETAKE_SEARCH_LIMIT') throw e;
+          return { ...emptyMinimum('unknown', limit), costMetric: metric };
+        }
+      }
+      const bounded = attempt(upperLimits, false);
+      return bounded.retakeStatus === 'infeasible' && boundedOverflow
+        ? attempt(fallbackLimits(), true) : bounded;
+    }
     if (strict) {
       const dims = defense ? GUARD_DIMENSIONS : [0, 1, 2, 3, 4, 5, 6, 7, TAG_STAT];
       // Damage/EHP are reported for the witness, not extra player-selected
@@ -1258,7 +1307,83 @@ function createSolverEngine() {
       return true;
     }
 
+
+    // Every nonzero stat on a move consumes a separate affix. Project each
+    // suffix onto one stat at a time and tabulate the minimum number of
+    // contributing rows it needs. Their sum is a lower bound, not a proposed
+    // assignment. Comparing it with the remaining slots cannot drop a witness.
+    function makeSuffixSlots(need, limits) {
+      const dims = need.map((v, d) => v > 0 ? d : -1).filter(d => d >= 0);
+      if (!fullTargets || dims.length < 3 || count > 64) return null;
+      const tables = Array.from({length: count + 1}, () => []);
+      const inf = 32767;
+      for (const dim of dims) {
+        const bounded = Number.isFinite(limits[dim]);
+        const cap = bounded ? Math.floor(limits[dim]) : need[dim];
+        // A skipped dimension contributes zero to the lower bound. These
+        // projections are only profitable on the small integer in-game ranges.
+        if (!Number.isSafeInteger(need[dim]) || cap > 256 || cap < need[dim]) continue;
+        const values = order.map(row => [...new Set(row.group.map(q => q.totals[dim]))]);
+        if (values.some(row => row.some(v => !Number.isSafeInteger(v) || v < 0))) continue;
+        let reach = new Int16Array(cap + 1).fill(inf);
+        reach[0] = 0;
+        for (let i = count; i >= 0; i--) {
+          const tab = new Int16Array(cap + 1).fill(inf);
+          for (let prefix = 0; prefix <= cap; prefix++) {
+            const lo = Math.max(0, need[dim] - prefix), hi = bounded ? cap - prefix : cap;
+            for (let y = lo; y <= hi; y++) if (reach[y] < tab[prefix]) tab[prefix] = reach[y];
+          }
+          tables[i][dim] = tab;
+          if (!i) break;
+          const next = new Int16Array(cap + 1).fill(inf);
+          for (const v of values[i - 1]) for (let x = 0; x <= cap; x++) {
+            // Only an unbounded floor may merge larger suffix sums at cap.
+            if (bounded && x + v > cap) continue;
+            const y = Math.min(cap, x + v), n = reach[x] + Number(v > 0);
+            if (n < next[y]) next[y] = n;
+          }
+          reach = next;
+        }
+      }
+      const cost = (tab, v) => tab ? tab[Math.min(v, tab.length - 1)] : 0;
+      return (i, a, p, c, e, q, m, r, t) => {
+        const x = tables[i];
+        return cost(x[0], a) + cost(x[1], p) + cost(x[3], c) + cost(x[4], e)
+          + cost(x[5], q) + cost(x[6], m) + cost(x[7], r) + cost(x[8], t) <= 3 * (count - i);
+      };
+    }
+
+    // If the following rows cannot reach a floor alone, the current move must
+    // contribute that stat. Filter by all mandatory bits, in original group
+    // order so tied plans keep their tie-break. seed() may reorder the groups;
+    // each search therefore builds its own index.
+    function makeRequiredIndex(need) {
+      if (!fullTargets || need.filter(x => x > 0).length < 3) return null;
+      const buckets = order.map(() => new Map());
+      return (i, a, p, c, e, q, m, r, t) => {
+        const hi = suffix[i+1].max;
+        const mask = (a+hi[0]<need[0]?1:0) | (p+hi[1]<need[1]?2:0) |
+          (c+hi[3]<need[3]?8:0) | (e+hi[4]<need[4]?16:0) |
+          (q+hi[5]<need[5]?32:0) | (m+hi[6]<need[6]?64:0) |
+          (r+hi[7]<need[7]?128:0) | (t+hi[8]<need[8]?256:0);
+        if (!mask) return null;
+        let ids = buckets[i].get(mask);
+        if (!ids) {
+          ids = [];
+          const group=order[i].group;
+          for(let j=0;j<group.length;j++) {
+            const v=group[j].totals;
+            let present=0; for(let d=0;d<9;d++) if(v[d]>0) present|=1<<d;
+            if ((present & mask) === mask) ids.push(j);
+          }
+          buckets[i].set(mask,ids);
+        }
+        return ids;
+      };
+    }
     function search(need, seedPlan, maxCost = maxRetakeCost, limits = upperLimits) {
+      const requiredIndex = makeRequiredIndex(need);
+      const slotsFit = makeSuffixSlots(need, limits);
       const [needDef, needP, , needCR, needAcc] = need;
       const [needQ, needM, needR, needT] = [need[5] || 0, need[6] || 0, need[7] || 0, need[8] || 0];
       const [limA, limP, , limCR, limE] = limits;
@@ -1328,6 +1453,7 @@ function createSolverEngine() {
         }
         const boundNow = retake ? suffixByCost[i][maxCost - usedCost] : suffix[i];
         if (!boundNow || !boxFeasible(boundNow, a, p, d, c, e, q, m, r, tag, minCost)) return;
+        if (slotsFit && !slotsFit(i,a,p,c,e,q,m,r,tag)) return;
 
         const cappedA = a < aCap ? a : aCap;
         const cappedP = p < pCap ? p : pCap;
@@ -1349,7 +1475,10 @@ function createSolverEngine() {
           const slot = order[i], grp = slot.group;
           const { ta, tp, td, tc, te, tq, tm, tr, ttag, tcost } = slot;
           const maxLocal = maxCost - usedCost;
-          for (let gi = 0; gi < grp.length; gi++) {
+          const ids = requiredIndex && requiredIndex(i,a,p,c,e,q,m,r,tag);
+          const len = ids ? ids.length : grp.length;
+          for (let j = 0; j < len; j++) {
+            const gi = ids ? ids[j] : j;
             const cCost = tcost[gi];
             if (retake && cCost > maxLocal) continue;
             const fa = a + ta[gi], fp = p + tp[gi], fc = c + tc[gi], fe = e + te[gi];
@@ -1382,7 +1511,10 @@ function createSolverEngine() {
         const slot = order[i], grp = slot.group;
         const { ta, tp, td, tc, te, tq, tm, tr, ttag, tcost } = slot;
         const maxLocalCost = maxCost - usedCost - suffixMinCost[i + 1];
-        for (let gi = 0; gi < grp.length; gi++) {
+        const ids = requiredIndex && requiredIndex(i,a,p,c,e,q,m,r,tag);
+        const len = ids ? ids.length : grp.length;
+        for (let j = 0; j < len; j++) {
+          const gi = ids ? ids[j] : j;
           const cCost = tcost[gi];
           if (retake && cCost > maxLocalCost) continue;
           path[i] = grp[gi];
@@ -1397,6 +1529,8 @@ function createSolverEngine() {
 
     // 单遍多预算分支定界：一次性求解 0..maxBudget 全部阶梯，替代逐预算 k 重复搜索
     function searchMulti(need, seedsByBudget, maxBudget, limits = upperLimits) {
+      const requiredIndex = makeRequiredIndex(need);
+      const slotsFit = makeSuffixSlots(need, limits);
       const [needDef, needP, , needCR, needAcc] = need;
       const [needQ, needM, needR, needT] = [need[5] || 0, need[6] || 0, need[7] || 0, need[8] || 0];
       const [limA, limP, , limCR, limE] = limits;
@@ -1456,6 +1590,7 @@ function createSolverEngine() {
         // O(1) feasibility + upper-bound precheck using widest suffix bound [maxBudget] vs weakest incumbent [minCost]
         const bHi = suffixByCost[i][maxBudget - usedCost];
         if (!bHi) return;
+        if (slotsFit && !slotsFit(i,a,p,c,e,q,m,r,tag)) return;
         {
           const bmin = bHi.min, bmax = bHi.max;
           if (p + bmax[1] < needP || c + bmax[3] < needCR || a + bmax[0] < needDef || e + bmax[4] < needAcc) return;
@@ -1500,7 +1635,10 @@ function createSolverEngine() {
           const slot = order[i], grp = slot.group;
           const { ta, tp, td, tc, te, tq, tm, tr, ttag, tcost } = slot;
           const maxLocal = maxBudget - usedCost;
-          for (let gi = 0; gi < grp.length; gi++) {
+          const ids = requiredIndex && requiredIndex(i,a,p,c,e,q,m,r,tag);
+          const len = ids ? ids.length : grp.length;
+          for (let j = 0; j < len; j++) {
+            const gi = ids ? ids[j] : j;
             const cCost = tcost[gi];
             if (cCost > maxLocal) continue;
             const fa = a + ta[gi], fp = p + tp[gi], fc = c + tc[gi], fe = e + te[gi];
@@ -1543,7 +1681,10 @@ function createSolverEngine() {
         const slot = order[i], grp = slot.group;
         const { ta, tp, td, tc, te, tq, tm, tr, ttag, tcost } = slot;
         const maxLocalCost = effMax - usedCost - suffixMinCost[i + 1];
-        for (let gi = 0; gi < grp.length; gi++) {
+        const ids = requiredIndex && requiredIndex(i,a,p,c,e,q,m,r,tag);
+        const len = ids ? ids.length : grp.length;
+        for (let j = 0; j < len; j++) {
+          const gi = ids ? ids[j] : j;
           const cCost = tcost[gi];
           if (cCost > maxLocalCost) continue;
           path[i] = grp[gi];
@@ -1643,7 +1784,7 @@ function createSolverEngine() {
       };
     }
 
-    function buildPlan(result) {
+    function buildPlan(result, limits = upperLimits) {
       const plan = Array(count);
       const totals = Array(MODELED_STATS).fill(0);
       order.forEach(({ index }, i) => {
@@ -1658,7 +1799,7 @@ function createSolverEngine() {
       const kit = {
         plan: plan.slice(0, moves.length),
         guest: guestMove ? { arr: plan[moves.length] } : null,
-        feasible: meets(result, requirements),
+        feasible: meets(result, requirements, limits),
         cost: result.cost,
       };
       if (defense) {
@@ -1700,7 +1841,7 @@ function createSolverEngine() {
       let incumbent = initial && (!meets(probe, need, activeLimits) || probe.value <= initial.value + EPSILON) ? initial : probe;
       let theoretical = search(need, incumbent, maxRetakeCost, activeLimits);
       if (!theoretical && boundedOverflow && !strict) {
-        activeLimits = defense && fullTargets && opt.noCritRes ? noLimits.map((n,i)=>i===1 ? 0 : n) : noLimits;
+        activeLimits = fallbackLimits();
         initial = meets(baseline, need, activeLimits) ? baseline : search(need, null, 0, activeLimits);
         probe = seed(need, activeLimits);
         incumbent = initial && (!meets(probe, need, activeLimits) || probe.value <= initial.value + EPSILON) ? initial : probe;
@@ -1710,10 +1851,10 @@ function createSolverEngine() {
       const tiers = [];
       if (theoretical) {
         if (theoretical.cost === 0) {
-          tiers.push(buildPlan(theoretical));
+          tiers.push(buildPlan(theoretical, activeLimits));
         } else if (theoretical.cost === 1) {
-          tiers.push(initial ? buildPlan(initial) : null);
-          tiers.push(buildPlan(theoretical));
+          tiers.push(initial ? buildPlan(initial, activeLimits) : null);
+          tiers.push(buildPlan(theoretical, activeLimits));
         } else {
           const maxB = theoretical.cost - 1;
           const seeds = Array(maxB + 1).fill(null);
@@ -1725,12 +1866,12 @@ function createSolverEngine() {
             if (meets(p, need, activeLimits) && p.cost <= k) prevCfg = p.configs;
           }
           const multi = searchMulti(need, seeds, maxB, activeLimits);
-          for (let k = 0; k <= maxB; k++) tiers.push(multi[k] ? buildPlan(multi[k]) : null);
-          tiers.push(buildPlan(theoretical));
+          for (let k = 0; k <= maxB; k++) tiers.push(multi[k] ? buildPlan(multi[k], activeLimits) : null);
+          tiers.push(buildPlan(theoretical, activeLimits));
         }
       }
       return {
-        baseline: buildPlan(baseline), tiers, states, overflowFallback,
+        baseline: buildPlan(baseline, activeLimits), tiers, states, overflowFallback,
         ...(fullTargets ? {retakeStatus:tiers.some(plan=>plan?.feasible)?'optimal':'infeasible'} : {}),
         incomplete: rows.some(move => [0, 1, 2].some(i => move.cur?.[i] == null)),
       };

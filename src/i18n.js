@@ -67,6 +67,7 @@
     "请先补全已启用招式的当前词条，才能确定最少重洗步数。": "Enter the current stats for every enabled move to calculate the minimum retake steps.",
     "当前点数与锁定条件下，无法同时满足所有目标。": "No build meets every target with the current points and locks.",
     "搜索未完成，无法确定最少重洗步数。": "The search did not finish; the minimum retake steps are unknown.",
+    "阶梯搜索未完成。": "The tier search did not finish.",
     "最少达标步数": "Minimum steps to meet all targets",
     "每次重洗计一步，互换所需的中转也计入。": "Each reroll counts as one step, including any temporary reroll needed for a swap.",
     "当前配装已满足所有目标，无需重洗。": "The current build meets every target. No retakes needed.",
