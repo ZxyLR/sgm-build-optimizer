@@ -592,31 +592,40 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     }
   });
 
-  await t.test('every custom signet is visible and stays within its drawing box', async t => {
+  await t.test('all signets retain visible color and a bounded silhouette at preview and UHD scale', async t => {
     const page=await workspace(t);
     const vectors=Object.entries(collectorImprints.icons);
     assert.equal(vectors.length,Object.keys(collectorCatalog).length,'exercise the full variant SVG library');
     const bad=await page.evaluate(items=>{
       const canvas=document.createElement('canvas');
-      canvas.width=32; canvas.height=32;
       const ctx=canvas.getContext('2d',{willReadFrequently:true});
-      ctx.lineWidth=1.55;ctx.lineJoin='round';ctx.lineCap='round';
-      return items.flatMap(([id,layers])=>{
-        ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,32,32);
-        ctx.translate(4,4);
+      const variantsAtUhd=new Map();
+      return items.flatMap(([id,layers])=>[15,240].flatMap(size=>{
+        const padding=8, width=size+2*padding;
+        canvas.width=canvas.height=width;
+        ctx.setTransform(size/24,0,0,size/24,padding,padding);
+        ctx.lineJoin='round';ctx.lineCap='round';
         for (const {d,fill,stroke,sw} of layers) {
-          const path = new Path2D(d);
-          if (fill) { ctx.fillStyle=fill==='accent'?'#fff':fill;ctx.fill(path); }
-          if (stroke) { ctx.lineWidth=sw??1.4;ctx.strokeStyle=stroke==='accent'?'#fff':stroke;ctx.stroke(path); }
+          const path=new Path2D(d);
+          if (fill) {ctx.fillStyle=fill==='accent'?'#e4bd82':fill;ctx.fill(path);}
+          if (stroke) {ctx.lineWidth=sw??1.4;ctx.strokeStyle=stroke==='accent'?'#e4bd82':stroke;ctx.stroke(path);}
         }
-        const pixels=ctx.getImageData(0,0,32,32).data;
-        let count=0, border=0;
-        for(let y=0;y<32;y++)for(let x=0;x<32;x++) if(pixels[(y*32+x)*4+3]>40){
-          count++;
-          if(x===0||y===0||x===31||y===31)border++;
+        const data=ctx.getImageData(0,0,width,width).data;
+        const colors=new Set();let strong=0,over=0,hash=2166136261;
+        for(let y=0,i=0;y<width;y++)for(let x=0;x<width;x++,i+=4){
+          if(data[i+3]<60) continue;
+          over=Math.max(over,padding-x,padding-y,x-(padding+size-1),y-(padding+size-1));
+          if(data[i+3]>150) {
+            strong++;
+            colors.add((data[i]>>5<<6)|(data[i+1]>>5<<3)|(data[i+2]>>5));
+          }
+          hash=Math.imul(hash^((data[i]<<24)|(data[i+1]<<16)|(data[i+2]<<8)|data[i+3])^(x<<16)^y,16777619);
         }
-        return count<24||border ? [{id,count,border}] : [];
-      });
+        const prior=size===240?variantsAtUhd.get(hash):null;
+        if(size===240)variantsAtUhd.set(hash,id);
+        return strong<(size===15?16:2500)||over>(size===15?1:5)||colors.size<2||prior
+          ? [{id,size,strong,over,colors:colors.size,duplicateOf:prior}] : [];
+      }));
     },vectors);
     assert.deepEqual(bad,[]);
   });

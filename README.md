@@ -52,4 +52,5 @@ https://zxylr.github.io/sgm-build-optimizer/
 
 - [变体彩蛋溯源图鉴](docs/variant-easter-eggs.md)：并列展示大字题签、下行小字与研究引用。
 - 数据：`data/variant-easter-eggs.json`。只在打开导出时请求；读取失败仍可导出，且不显示推测出处。
+- 彩蛋图标在 `data/variant-imprints.json`，用分层原创 SVG 路径绘制。预览约 15px 保留辨识轮廓，UHD 输出约 240px 显示材质、纹样与结构细节；只改图标造型，不改彩蛋文字、署名或卡面布局。
 - 维护：修改溯源表后运行 `node scripts/build-variant-easter-egg-catalog.mjs` 和 `npm run test:ci`。不确定来源时标注证据级别，不使用外部立绘、标志或原作长句。
