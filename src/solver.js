@@ -154,8 +154,8 @@ function createSolverEngine() {
     const pct0 = new Float64Array(STAT_IDS.length);
     const pct1 = new Float64Array(STAT_IDS.length);
     const pct2 = new Float64Array(STAT_IDS.length);
-    let maxLinePct = 0;
-    let nonNeg = true;
+    let maxDigit = 0;
+    let wholePercent = true;
     for (let s = 0; s < STAT_IDS.length; s++) {
       const d = dimensions ? dimensions.indexOf(s) : (s === TAG_STAT ? 8 : s < 8 ? s : -1);
       if (d >= 0 && active[d]) {
@@ -164,12 +164,17 @@ function createSolverEngine() {
         const v1 = linePercent(s, p1, guest);
         const v2 = linePercent(s, p2, guest);
         pct0[s] = v0; pct1[s] = v1; pct2[s] = v2;
-        if (v0 < 0 || v1 < 0 || v2 < 0) nonNeg = false;
-        const sum = v0 + v1 + v2;
-        if (sum > maxLinePct) maxLinePct = sum;
+        if (![v0, v1, v2].every(v => Number.isSafeInteger(v) && v >= 0)) wholePercent = false;
+        maxDigit = Math.max(maxDigit, v0, v1, v2);
       }
     }
-    const smallPct = nonNeg && maxLinePct < 128;
+    // A move has three distinct stat IDs and each tracks a distinct dimension.
+    // Thus each digit is at most one line's contribution. Fixed base 128 for
+    // all nine dimensions required 63 bits and silently discarded tag cooldown.
+    const radix = Math.max(2, maxDigit + 1);
+    const smallPct = wholePercent && maxDigit < 128; // four-digit Pareto key below
+    const numericConfigKey = wholePercent && Number.isSafeInteger(radix ** MODELED_STATS)
+      && (!utilityCaps || utilityCaps.every(cap => !Number.isFinite(cap) || Number.isSafeInteger(cap)));
     // A zero utility requirement means "no requirement", not "force this
     // stat to zero".  This distinction matters for no-crit builds, where the
     // utility dimensions are active purely to absorb points left over after
@@ -221,8 +226,8 @@ function createSolverEngine() {
           }
           const t0 = tb[0], t1 = tb[1], t2 = tb[2], t3 = tb[3], t4 = tb[4];
           const t5 = tb[5], t6 = tb[6], t7 = tb[7], t8 = tb[8];
-          const key = smallPct
-            ? ((((((((t0 * 128 + t1) * 128 + t2) * 128 + t3) * 128 + t4) * 128 + t5) * 128 + t6) * 128 + t7) * 128 + t8)
+          const key = numericConfigKey
+            ? ((((((((t0 * radix + t1) * radix + t2) * radix + t3) * radix + t4) * radix + t5) * radix + t6) * radix + t7) * radix + t8)
             : `${t0},${t1},${t2},${t3},${t4},${t5},${t6},${t7},${t8}`;
           const cost = hasMetric ? retakeCostFast(c0, c1, c2, s0, s1, s2, wantSteps) : 0;
           const previous = configs.get(key);
