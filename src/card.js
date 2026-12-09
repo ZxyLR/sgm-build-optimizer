@@ -1,7 +1,7 @@
 /* 斗士详情页风格的配装卡（对齐内环、嘉宾放大、招式名下置、阴影与胶片质感）。 */
 (function () {
   const CARD_W = 1277;
-  const CARD_H = 1368;
+  const CARD_H = 1310;
   // One print grid for the ledger, identity block and six move columns.
   // Coordinates are design pixels and remain unchanged at every export scale.
   const GRID = Object.freeze({
@@ -720,6 +720,87 @@
     ctx.restore();
   }
 
+  function drawStageLighting(ctx, theme, cx, cy, top, bottom) {
+    // 1920s Dark Deco stage: a warm spotlight pool, alternating fan rays and
+    // a restrained halftone ring behind the portrait. Clipped to the stage so
+    // the ledger and move grid stay legible.
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(GRID.inset, top, CARD_W - GRID.inset * 2, bottom - top);
+    ctx.clip();
+    ctx.translate(cx, cy);
+    ctx.globalCompositeOperation = 'screen';
+
+    const pool = ctx.createRadialGradient(0, 0, 12, 0, 0, 430);
+    pool.addColorStop(0, 'rgba(255,244,216,.36)');
+    pool.addColorStop(.28, theme.keyLight[0]);
+    pool.addColorStop(.64, theme.rim[0]);
+    pool.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = .52;
+    ctx.fillStyle = pool;
+    ctx.fillRect(-440, -440, 880, 880);
+
+    const rays = 20;
+    for (let i = 0; i < rays; i++) {
+      const a0 = (i / rays) * Math.PI * 2;
+      const a1 = a0 + (Math.PI / rays) * .54;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, 760, a0, a1);
+      ctx.closePath();
+      const rayGrad = ctx.createRadialGradient(0, 0, 52, 0, 0, 720);
+      rayGrad.addColorStop(0, 'rgba(255,246,222,.52)');
+      rayGrad.addColorStop(.32, theme.keyLight[0]);
+      rayGrad.addColorStop(.64, theme.glow);
+      rayGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = .23;
+      ctx.fillStyle = rayGrad;
+      ctx.fill();
+    }
+
+    ctx.globalAlpha = .18;
+    ctx.fillStyle = 'rgba(255,235,196,.9)';
+    const dotStep = 18;
+    for (let dy = -260; dy <= 260; dy += dotStep) {
+      for (let dx = -250; dx <= 330; dx += dotStep) {
+        const dist = Math.hypot(dx, dy);
+        if (dist < 150 || dist > 310) continue;
+        const r = Math.max(.7, (1 - (dist - 150) / 165) * 2.3);
+        ctx.beginPath();
+        ctx.arc(dx, dy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawTotemField(ctx, charTotem, heroX, heroY, heroRadius) {
+    if (!charTotem) return;
+    const stepX = 132, stepY = 128, iconSize = 68;
+    const angle = -.36, cos = Math.cos(angle), sin = Math.sin(angle);
+    const reach = Math.hypot(CARD_W, CARD_H) / 2 + Math.max(stepX, stepY) * 1.5;
+    const cols = Math.ceil(reach / stepX), rows = Math.ceil(reach / stepY);
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.globalAlpha = .058;
+    ctx.translate(CARD_W / 2, CARD_H / 2);
+    ctx.rotate(angle);
+    for (let row = -rows; row <= rows; row++) {
+      const y = row * stepY;
+      const offset = (row & 1) ? stepX / 2 : 0;
+      for (let col = -cols; col <= cols; col++) {
+        const x = col * stepX + offset;
+        const wx = CARD_W / 2 + x * cos - y * sin;
+        const wy = CARD_H / 2 + x * sin + y * cos;
+        if (wx < -iconSize || wx > CARD_W + iconSize || wy < -iconSize || wy > CARD_H + iconSize) continue;
+        if (Math.hypot(wx - heroX, wy - heroY) < heroRadius + iconSize * 1.2) continue;
+        ctx.drawImage(charTotem, x - iconSize / 2, y - iconSize / 2, iconSize, iconSize);
+      }
+    }
+    ctx.restore();
+  }
+
   function drawBackground(ctx, theme, charTotem) {
     const base = ctx.createLinearGradient(0, 0, 0, CARD_H);
     base.addColorStop(0, '#182c46');
@@ -728,23 +809,28 @@
     ctx.fillStyle = base;
     ctx.fillRect(0, 0, CARD_W, CARD_H);
 
-    // The fighter's mastery emblem is ink in the background, not a
-    // symbol beside the name. Upright tiles replace the diagonal foil.
+    const heroX = GRID.identityCenter;
+    const heroY = GRID.portraitY;
+    const heroSize = 340;
+    const heroRadius = heroSize / 2;
+    const stageTop = PANEL_BOTTOM - 8;
+
+    // The mastery emblem is ink in the background. A diagonal field covers the
+    // whole card, but a clear halo keeps small marks off the hero emblem.
+    drawTotemField(ctx, charTotem, heroX, heroY, heroRadius);
+
+    // A quiet ink pool separates the large emblem from the lit stage behind it.
     if (charTotem) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'screen';
-      ctx.globalAlpha = .043;
-      const stepX = 168, stepY = 152, iconSize = 76;
-      for (let y = 76; y < CARD_H; y += stepY) {
-        for (let x = 50; x < CARD_W; x += stepX) {
-          ctx.drawImage(charTotem, x - iconSize / 2, y - iconSize / 2, iconSize, iconSize);
-        }
-      }
-      const heroSize = 328;
-      ctx.globalAlpha = .108;
-      ctx.drawImage(charTotem, GRID.identityCenter - heroSize / 2, 777 - heroSize / 2, heroSize, heroSize);
-      ctx.restore();
+      const halo = ctx.createRadialGradient(heroX, heroY, heroRadius * .28, heroX, heroY, heroRadius * 1.55);
+      halo.addColorStop(0, 'rgba(4,9,20,.24)');
+      halo.addColorStop(.58, 'rgba(4,9,20,.13)');
+      halo.addColorStop(1, 'rgba(4,9,20,0)');
+      ctx.fillStyle = halo;
+      ctx.fillRect(heroX - heroRadius * 1.6, heroY - heroRadius * 1.6, heroRadius * 3.2, heroRadius * 3.2);
     }
+
+    // 1920s Dark Deco stage behind the portrait.
+    drawStageLighting(ctx, theme, 200, heroY, stageTop, GRID.divider);
 
     // 按元素色系渲染更通透的氛围光晕
     const sheen = ctx.createRadialGradient(210, 790, 24, 210, 790, 620);
@@ -753,6 +839,16 @@
     sheen.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = sheen;
     ctx.fillRect(0, 0, CARD_W, CARD_H);
+
+    // Keep the hero emblem crisp above the lighting. Its footprint is already
+    // excluded from the tile field and its own ink halo.
+    if (charTotem) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = .132;
+      ctx.drawImage(charTotem, GRID.identityCenter - heroRadius, GRID.portraitY - heroRadius, heroSize, heroSize);
+      ctx.restore();
+    }
   }
 
   function drawOuterFrame(ctx) {
@@ -1661,18 +1757,8 @@
     const centers = moves.map((_, index) => left + SLOT_COL / 2 + index * (SLOT_COL + GRID.gutter));
     const openings = moves.map((move, index) => drawSlotFrame(ctx, kit, move, centers[index], index === 0));
     moves.forEach((move, index) => {
-      const guest = index === 0;
       const opening = openings[index];
-      const emptyName = guest ? tr('未选嘉宾', 'No Guest')
-        : isES() ? `Movimiento ${index} · Ranura vacía` : tr(`技能 ${index} · 空槽`, `Move ${index} · Empty slot`);
-      let name = emptyName;
-      if (opening) {
-        drawMoveIcon(ctx, move.icon, opening.x, opening.y, opening.width, opening.kind, opening.bottom);
-        name = guest ? guestLabel(move, emptyName)
-          : isES() || isExtra() ? (window.SGM_I18N?.moveName(move) || move.en || move.cn || emptyName)
-          : tr(move.cn || move.en || emptyName, move.en || move.cn || emptyName);
-      }
-      drawMoveName(ctx, name, centers[index], GRID.moveNameBase);
+      if (opening) drawMoveIcon(ctx, move.icon, opening.x, opening.y, opening.width, opening.kind, opening.bottom);
     });
     centers.forEach((center, index) => drawAllocation(ctx, allocation[index], center, index === 0, theme));
   }

@@ -369,7 +369,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       width: document.querySelector('#exportPreviewCanvas').width,
       height: document.querySelector('#exportPreviewCanvas').height,
     }));
-    assert.deepEqual(preview, { width: 480, height: 514 });
+    assert.deepEqual(preview, { width: 480, height: 492 });
     const summary = await page.locator('#exportGroups').textContent();
     assert.equal(summary, '搭配 1');
     assert.doesNotMatch(summary, /5 \/ 5 技能|BB3/);
@@ -441,6 +441,9 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.ok(primary.x-primary.drawnWidth/2>=glyph.center+21,'clear spacing between signet and clue');
     assert.ok(marks.some(i=>i.kind==='totem'&&i.center===heading.x&&i.size>=300&&i.opacity<.15));
     assert.ok(marks.filter(i=>i.kind==='totem').length>10,'retain large and tiled mastery emblems');
+    const totems=marks.filter(i=>i.kind==='totem');
+    const heroTotem=totems.find(i=>i.size>=300&&i.center===heading.x);
+    assert.ok(totems.every(i=>i===heroTotem||Math.hypot(i.center-heroTotem.center,i.y-heroTotem.y)>=heroTotem.size/2+i.size/2),'small mastery emblems must clear the hero emblem');
     assert.equal(secondary.baseline,'alphabetic');
     assert.equal(primary.baseline,'alphabetic');
     assert.ok(secondary.top>primary.bottom && secondary.bottom<935,'place the credit below the clue, above the divider');
@@ -475,7 +478,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     const bytes = await fs.readFile(await download.path());
     assert.deepEqual(Array.from(bytes.subarray(0,8)), [137,80,78,71,13,10,26,10]);
     assert.equal(bytes.readUInt32BE(16),1916);
-    assert.equal(bytes.readUInt32BE(20),2052);
+    assert.equal(bytes.readUInt32BE(20),1965);
     assert.ok(bytes.length < 8 * 1024 * 1024);
     assertCreditHierarchy(await page.evaluate(()=>window.collectorInk),{width:1916,...zh});
     if (await page.locator('#exportDialog[open]').count()) await page.keyboard.press('Escape');
