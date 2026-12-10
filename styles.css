@@ -413,6 +413,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
 .loadout-groups .grp-add{border:1px dashed var(--n-hairline);background:transparent}
 .loadout-groups .grp-del{margin-left:auto;border:0;background:none;color:var(--n-ink-2);text-decoration:underline;font-size:12.5px;padding:4px 2px}
 .exp-group-tabs{margin:0 0 8px;gap:5px}
+#applyExportLoadout{margin-top:5px}
 
 /* Library rows are read-only: a badge, an official name, and no false button affordance. */
 .move-catalog .move-catalog-heading{

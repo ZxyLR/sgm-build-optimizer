@@ -44,6 +44,11 @@
       grainOverlay: 0,
       vignette: 0.20,
     },
+    light: {
+      key: 'light',
+      scale: 1,
+      fast: true,
+    },
     fhd: {
       key: 'fhd',
       scale: 1.5,          // 1916×1932：FHD 2K，PNG 通常 5~8MB，上限 8MB
@@ -2785,6 +2790,7 @@
       ctx.globalAlpha = preset.key === 'uhd' ? 0.08 : 0.05;
       ctx.drawImage(sc, shift, 0, w - shift * 2, h);
       ctx.restore();
+      if (preset.key === 'qhd' || preset.key === 'uhd') sc.width = sc.height = 0;
     }
 
     // 2. 分级银盐胶片颗粒感。标清跳过纹理处理，保留文字锐度。
@@ -3170,6 +3176,10 @@
     canvas.width = Math.round(CARD_W * scale);
     canvas.height = Math.round(CARD_H * scale);
     const ctx = canvas.getContext('2d', { alpha: false });
+    if (!ctx) {
+      canvas.width = canvas.height = 0;
+      throw new Error('浏览器无法分配导出画布。');
+    }
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     try {

@@ -153,6 +153,103 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await page.locator('#presetSel option').count(), 3);
   });
 
+  await t.test('two tabs save distinct builds against the latest library', async t => {
+    const first = await workspace(t);
+    const second = await first.context().newPage();
+    await second.goto(first.url());
+    async function save(page, name) {
+      page.once('dialog', dialog => dialog.accept(name));
+      await page.locator('#presetSave').click();
+      await page.locator('#presetStatus', {hasText:`已保存方案「${name}」`}).waitFor();
+    }
+    await Promise.all([save(first, '标签页甲'), save(second, '标签页乙')]);
+    await first.reload();
+    for (const name of ['标签页甲', '标签页乙']) {
+      assert.equal(await first.locator('#presetSel option', {hasText:name}).count(), 1);
+    }
+    await second.waitForFunction(() => document.querySelector('#presetSel').options.length === 3);
+  });
+
+  await t.test('a saved result restores calculated affixes, points and guest as a custom build', async t => {
+    const page = await workspace(t);
+    await page.locator('#calcBtn').click();
+    await page.locator('#saveResult:enabled').waitFor();
+    const expected = await page.evaluate(() => [...lastChart.r.plan, lastChart.r.guest.arr]);
+    page.once('dialog', dialog => dialog.accept('实测结果'));
+    await page.locator('#saveResult').click();
+    await page.locator('#planStatus', {hasText:'已保存方案「实测结果」'}).waitFor();
+    assert.equal(await page.locator('#movesBox .cur').evaluateAll(fields => fields.filter(field => field.value).length), 0);
+    await page.locator('#presetSel').selectOption('');
+    await page.locator('#presetSel').selectOption('0');
+    await page.waitForFunction(() => lastChart?.custom);
+    assert.deepEqual(await page.evaluate(() => [...lastChart.r.plan, lastChart.r.guest.arr]), expected);
+  });
+
+  await t.test('custom preview and export reject invalid battle inputs and recover on correction', async t => {
+    const page = await workspace(t);
+    await page.locator('#modeSeg [data-v="custom"]').click();
+    const defense = page.locator('#enemyDef');
+    await defense.fill('110');
+    await page.locator('#customStatus',{hasText:'对手防御'}).waitFor();
+    await page.locator('#customExportBtn').click();
+    assert.equal(await page.locator('#exportDialog').isVisible(), false);
+    assert.equal(await page.locator('#exportPng').isDisabled(), true);
+    await defense.fill('50');
+    await page.locator('#exportPng:enabled').waitFor();
+  });
+
+  await t.test('export loadout preview is temporary until explicitly applied', async t => {
+    const page = await workspace(t);
+    const first = page.locator('#move-m1 .mv-pick');
+    await first.locator('option[value="bd_burst"]').waitFor({state:'attached'});
+    const original = await first.inputValue();
+    await page.locator('#loadoutBar .grp-add').click();
+    await first.selectOption('bd_burst');
+    await page.locator('#loadoutBar button[aria-pressed]').first().click();
+    await page.locator('#modeSeg [data-v="custom"]').click();
+    const tryOtherGroup = async () => {
+      await page.locator('#customExportBtn').click();
+      await page.locator('#exportGroupTabs button').nth(1).click();
+      assert.equal(await first.inputValue(), original);
+      assert.equal(await page.locator('#exportGroupTabs button').nth(1).getAttribute('aria-pressed'), 'true');
+    };
+    await tryOtherGroup();
+    await page.locator('#exportDialog form button').click();
+    assert.equal(await first.inputValue(), original);
+    await tryOtherGroup();
+    await page.locator('#applyExportLoadout').click();
+    assert.equal(await first.inputValue(), 'bd_burst');
+    await page.reload();
+    await page.waitForFunction(() => guideStatus === 'loaded');
+    assert.equal(await first.inputValue(), 'bd_burst');
+  });
+
+  await t.test('light download stays within 1.5 MB and unsupported 8K falls back to PNG', async t => {
+    const page = await workspace(t, 1280, () => {
+      const original = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (...args) {
+        return this.width > 2000 ? null : original.apply(this, args);
+      };
+    });
+    await page.locator('#modeSeg [data-v="custom"]').click();
+    async function download(quality) {
+      await page.locator('#customExportBtn').click();
+      await page.locator('#exportQualitySeg [data-q="'+quality+'"]').click();
+      const saved = page.waitForEvent('download');
+      await page.locator('#exportGo').click();
+      const file = await saved;
+      return {name:file.suggestedFilename(),bytes:await fs.readFile(await file.path())};
+    }
+    const light = await download('light');
+    assert.match(light.name, /\.jpg$/);
+    assert.equal(light.bytes.subarray(0,2).toString('hex'), 'ffd8');
+    assert.ok(light.bytes.length <= 1_500_000);
+    const fallback = await download('uhd');
+    assert.match(fallback.name, /_FHD_.*\.png$/);
+    assert.equal(fallback.bytes.subarray(1, 4).toString('ascii'), 'PNG');
+    assert.match(await page.locator('#customStatus').textContent(), /已改用 FHD 2K/);
+  });
+
   await t.test('overflow switch describes a 3-point allowance and localizes it', async t => {
     const page = await workspace(t);
     const box = page.locator('#allowOverflow');
@@ -596,7 +693,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(summary, '搭配 1');
     assert.doesNotMatch(summary, /5 \/ 5 技能|BB3/);
     assert.match(await page.locator('#exportQualityDesc').textContent(), /8 MB/);
-    assert.deepEqual(await page.locator('#exportQualitySeg button').allTextContents(), ['FHD 2K', 'QHD 4K', 'UHD 8K']);
+    assert.deepEqual(await page.locator('#exportQualitySeg button').allTextContents(), ['轻量 JPG', 'FHD 2K', 'QHD 4K', 'UHD 8K']);
     assert.equal(await page.locator('#exportCopy').textContent(), '复制 JPG');
     await page.locator('#exportQualitySeg button[data-q="qhd"]').click();
     assert.match(await page.locator('#exportQualityDesc').textContent(), /3831×3864/);
@@ -1128,7 +1225,8 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     });
     page.on('dialog', dialog => dialog.accept('Quota test'));
     await page.locator('#presetSave').click();
-    await page.waitForFunction(() => document.querySelector('.n-toast')?.textContent.includes('请先导出备份'));
+    await page.locator('#presetStatus', {hasText:'保存失败'}).waitFor();
     assert.match(await page.locator('#status').textContent(), /保存失败/);
+    assert.equal(await page.locator('#presetSel option').count(), 1);
   });
 });

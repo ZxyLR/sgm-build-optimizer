@@ -13,13 +13,13 @@ https://zxylr.github.io/sgm-build-optimizer/
 - 求解器性能基线：`npm run bench -- --quick`
 - 发布版本（同步 `package.json`、全部 HTML 的资源查询串和 Service Worker 缓存名）：`npm run release -- --dry-run` 预演，确认后运行 `npm run release`
 
-`npm test` 使用 `test/run-all-tests.cjs` 显式枚举测试文件，不会误扫 `_backup/`。CI 在 `.github/workflows/test.yml` 中分单元测试和浏览器测试两个 job。
+`npm test` 使用 `test/run-all-tests.cjs` 显式枚举测试文件。CI 的浏览器任务使用与锁文件配套的 Playwright 镜像。将 GitHub 仓库的 **Settings → Pages → Source** 设为 **GitHub Actions** 后，`main` 的单元测试和浏览器测试通过才会发布 Pages。
 
 ## 数据与模块分层
 - 优化器和「招式」标签共用 `data/guides-core.json`。连招页不再提供，也不会在前台请求连招数据；旧 `?view=guide` 链接转到招式页。
 - `data/guides.json` 仍是完整数据源；`node scripts/build-guides.mjs` 会同时生成 core/combos 两个投影，`npm run validate:data` 会校验三者一致。
 - 首屏招式徽章由轻量 `src/skill-badge.js` 渲染，配装卡渲染器在导出时运行。首次在线访问后，离线缓存会准备基础导出资源和当前装备素材。缺失的素材会在预览中提示。
-- HD/UHD 导出读取 `data/art/card/hd/` 的 2× PNG 招式框与 `data/icons-hd/` 的 2× 招式图标；高清 PNG 上限 8 MB。
+- 轻量 JPG 最大 1.5 MB，FHD 2K PNG 最大 8 MB。4K 和 8K 优先保留完整分辨率，生成失败时尝试较低档位。PNG 高清档位使用 2× 招式框和图标。
 - 结果总览的封顶/溢出规则集中在 `src/result-view.js`，改上限时只需改这一处并补 `test/result-view.test.cjs`。
 
 另附「状态图鉴」`modifiers.html`：全部 39 条增益／减益的数值、叠加、替换与克制、常见拥有者。数据在 `data/manual/modifiers-*.json`，改完运行 `node scripts/build-modifiers.mjs` 生成 `data/modifiers.json`（拥有者中文名自动从 `data/variants.js` 的官方简中名匹配）。
@@ -27,6 +27,8 @@ https://zxylr.github.io/sgm-build-optimizer/
 「Raid Boss 图鉴」`raid.html`：收录暴击喵、末日陈述者、不朽者战士三名团队副本首领的敌方数值、元素、固有能力与中英文档案。数据在 `data/raid-bosses.json`，与普通 60 级配点池分离。
 
 优化器支持按角色自建多组技能搭配（技能 1–5 + 支援嘉宾，本机自动保存），并可把最优分配和选中的技能搭配导出为 PNG 配装卡。复制配置链接和保存方案时会一起记录已选招式与嘉宾。
+
+「保存此结果」会把选中的配点结果、招式和对局条件保存为可重新打开的自定义方案。导出弹窗内试选的技能搭配可以通过「设为当前搭配」应用到主界面。
 
 本地方案、技能搭配和旧连招记录都保存在浏览器 localStorage；下线连招页不删除已有记录。存储空间不足或被禁用时页面会提示先导出 JSON 备份。导入会先校验备份，再合并方案和技能组。同名不同内容会另存一份，同一变体有草稿冲突时保留本机草稿。
 

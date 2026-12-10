@@ -1,6 +1,10 @@
-name: Test optimizer and guide data
+name: Test and publish optimizer
 
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
+
+concurrency:
+  group: optimizer-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -9,10 +13,10 @@ jobs:
   unit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
-          node-version: '20'
+          node-version: '24'
           cache: npm
       - run: npm ci
       - run: npm run validate:data
@@ -20,12 +24,34 @@ jobs:
 
   browser:
     runs-on: ubuntu-latest
+    # Match the Playwright version in package-lock.json.
+    container: mcr.microsoft.com/playwright:v1.61.1-noble
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: npm
+      - uses: actions/checkout@v5
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
+
+  pages:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [unit, browser]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/configure-pages@v5
+      - name: Stage static site
+        shell: bash
+        run: |
+          mkdir -p .pages
+          git archive HEAD -- '*.html' '*.css' manifest.json sw.js data docs src | tar -x -C .pages
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .pages
+      - uses: actions/deploy-pages@v4
+        id: deploy

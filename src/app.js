@@ -865,6 +865,24 @@ bindSeg('#pieSeg', v => {
 });
 
 /* --- 计算 --- */
+function validateBattleInputs(precision, deadeye, useAccuracy) {
+  const defense = objective === 'defense';
+  const selectors = defense ? ['#enemyPierce', '#enemyCR', '#enemyCD', '#resTarget']
+    : ['#combatAtk', '#enrage', '#reqCooldown', '#reqTagCooldown', '#reqAccuracy', '#reqMeter'];
+  if (defense && useAccuracy) selectors.push('#accTarget');
+  if (!defense && !precision && crMode === 'custom') selectors.push('#crCust');
+  if (!defense && !deadeye) {
+    selectors.push('#enemyDef');
+    if (pieMode === 'custom') selectors.push('#pieCust');
+  }
+  const invalid = selectors.map($).find(input => !input.validity.valid || !Number.isFinite(+input.value));
+  if (invalid) {
+    const label = invalid.getAttribute('aria-label') || invalid.labels?.[0]?.textContent.trim();
+    const message = SGM_I18N.t('请检查优化目标和局内加成的数值范围。', 'Check the ranges for targets and combat bonuses.');
+    throw new Error(label ? `${message} ${label}` : message);
+  }
+}
+
 function collect() {
   const tree = $('#tree').checked;
   const noCritTree = $('#noCrit').checked;
@@ -902,22 +920,13 @@ function collect() {
   // Each point adds at most 3%, plus at most 12% in initial lines per move.
   const maximumTotal = moves.reduce((sum, move) => sum + 12 + 3 * move.pts.reduce((a, b) => a + b, 0), 0);
   if (!Number.isSafeInteger(maximumTotal)) throw new Error('招式总点数超出了可精确计算的数值范围。');
-  const defense = objective === 'defense';
   const useAccuracy = $('#useAccuracy').checked;
   const noCritRes = $('#noCritRes').checked;
   const reqCooldown = Math.max(0, +$('#reqCooldown').value || 0);
   const reqAccuracy = Math.max(0, +$('#reqAccuracy').value || 0);
   const reqMeter = Math.max(0, +$('#reqMeter').value || 0);
   const reqTagCooldown = Math.max(0, +$('#reqTagCooldown').value || 0);
-  const inputs = defense ? ['#enemyPierce', '#enemyCR', '#enemyCD', '#resTarget']
-    : ['#combatAtk', '#enrage', '#reqCooldown', '#reqTagCooldown', '#reqAccuracy', '#reqMeter'];
-  if (defense && useAccuracy) inputs.push('#accTarget');
-  if (!defense && !precision && crMode === 'custom') inputs.push('#crCust');
-  if (!defense && !deadeye) {
-    inputs.push('#enemyDef');
-    if (pieMode === 'custom') inputs.push('#pieCust');
-  }
-  if (inputs.some(sel => !$(sel).validity.valid || !Number.isFinite(+$(sel).value))) throw new Error('请检查优化目标和局内加成的数值范围。');
+  validateBattleInputs(precision, deadeye, useAccuracy);
   return {
     objective, tree, noCritTree, baseAtk, baseHp: Math.ceil(curVariant.hp * (tree ? 1.5 : 1) * 12.8),
     enemyDef, crTarget, pierceTarget, precision, deadeye, deathMark, moves, variant: curVariant.cn,
@@ -1035,6 +1044,7 @@ function invalidateResult(validationMessage) {
     : '参数已更新，请重新计算';
   $('#resultNotice').textContent = validationMessage || '参数已更新，请重新计算。';
   $('#copyPlan').disabled = true;
+  $('#saveResult').disabled = true;
   $('#fineTunePlan').disabled = true;
   $('#fineTunePlan').classList.add('hidden');
   $('#adoptPlan').disabled = true;
@@ -1073,7 +1083,7 @@ function renderFixedStop(c, state, message) {
     $('#'+id).classList.add('hidden');
   }
   for (const id of ['planBox','barsBox','warnBox','noteBox','ladder','retakeHint','planStatus']) $('#'+id).replaceChildren();
-  for (const id of ['copyPlan','exportPng','fineTunePlan','adoptPlan']) $('#'+id).disabled = true;
+  for (const id of ['copyPlan','saveResult','exportPng','fineTunePlan','adoptPlan']) $('#'+id).disabled = true;
   $('#openResults').disabled = false;
 }
 
@@ -1243,7 +1253,7 @@ function renderRetake(selectedCost) {
     if (error) notice.append(document.createTextNode(' '), textElement('span', error));
     for (const id of ['resultAllocation','resultStats','resultSummary','resultConditions']) $('#'+id).classList.add('hidden');
     for (const id of ['planBox','barsBox','warnBox','noteBox','retakeHint','planStatus']) $('#'+id).replaceChildren();
-    for (const id of ['copyPlan','exportPng','fineTunePlan','adoptPlan']) $('#'+id).disabled = true;
+    for (const id of ['copyPlan','saveResult','exportPng','fineTunePlan','adoptPlan']) $('#'+id).disabled = true;
     $('#fineTunePlan').classList.add('hidden');
     $('#adoptPlan').classList.add('hidden');
     $('#openResults').disabled = false;
@@ -1363,6 +1373,8 @@ function render(r, c) {
   for (const id of ['resultAllocation','resultStats','resultSummary','resultConditions']) $('#'+id).classList.remove('hidden');
   $('#resultNotice').textContent = '';
   $('#copyPlan').disabled = false;
+  $('#saveResult').hidden = c.mode === 'custom';
+  $('#saveResult').disabled = c.mode === 'custom';
   $('#fineTunePlan').disabled = true;
   $('#adoptPlan').disabled = false;
   $('#exportPng').disabled = false;
@@ -2606,7 +2618,7 @@ let pendingLoadout = null;
 const requestedOfflineArt = new Set();
 const MOVE_ORDER = { SM: 0, BB1: 1, BB2: 2, BB3: 3, GUEST: 9 };
 function saveLoadouts() {
-  writeStoredJson(LOADOUT_KEY, loadoutStore, '技能配装');
+  return writeStoredJson(LOADOUT_KEY, loadoutStore, '技能配装');
 }
 function characterMoves(ch) {
   return Object.entries(guideMoves)
@@ -3143,6 +3155,10 @@ function updateExportSummary() {
 
 function buildCustomChart() {
   if (!curVariant) throw new Error('请先选择角色与变体。');
+  const precision = $('#precision').checked;
+  const deadeye = $('#deadeye').checked;
+  const useAccuracy = $('#useAccuracy').checked;
+  validateBattleInputs(precision, deadeye, useAccuracy);
   const tree = $('#tree').checked;
   const noCritTree = $('#noCrit').checked;
   const atkMul = tree ? (noCritTree ? 1.34 : 1.5) : 1;
@@ -3182,8 +3198,6 @@ function buildCustomChart() {
   if (guest) {
     for (const [stat, pts] of guest.arr) gear[stat] += solverEngine.linePercent(stat, pts, true);
   }
-  const precision = $('#precision').checked;
-  const deadeye = $('#deadeye').checked;
   const deathMark = $('#deathMark').checked;
   const enemyDef = +$('#enemyDef').value || 0;
   const useEB = $('#useEB').checked;
@@ -3193,8 +3207,7 @@ function buildCustomChart() {
   const enemyCR = +$('#enemyCR').value || 0;
   const enemyCD = +$('#enemyCD').value || 0;
   const resTarget = +$('#resTarget').value || 0;
-  const useAccuracy = $('#useAccuracy').checked;
-  const accTarget = +$('#accTarget').value || 50;
+  const accTarget = +$('#accTarget').value;
   const crTarget = crMode === 'full' ? 100 : crMode === 'none' ? 0 : (+$('#crCust').value || 0);
   const pierceTarget = pieMode === 'full' ? 50 : pieMode === 'none' ? 0 : (+$('#pieCust').value || 0);
 
@@ -3230,12 +3243,13 @@ function buildCustomChart() {
   return { custom: true, variant: curVariant, r, c };
 }
 
-function applyExportLoadoutGroup(chart) {
+function applyExportLoadoutGroup(chart, previewIndex) {
   const state = ensureLoadout(chart.variant);
-  state.active = Math.max(0, Math.min(state.active ?? 0, state.groups.length - 1));
-  const group = state.groups[state.active] || null;
+  const active = Math.max(0, Math.min(state.active ?? 0, state.groups.length - 1));
+  const index = state.groups[previewIndex] ? previewIndex : active;
+  const group = state.groups[index];
   exportSelection = {
-    chart,
+    chart, index,
     name: group?.name || '当前搭配',
     current: cardModel.exportLoadout(chart.variant, group, guideMoves, guides.movesetsByVariant),
     recommended: cardModel.exportLoadout(chart.variant, group, guideMoves, guides.movesetsByVariant, true),
@@ -3246,19 +3260,16 @@ function applyExportLoadoutGroup(chart) {
     tabs.replaceChildren(...state.groups.map((item, i) => {
       const button = textElement('button', item.name || `搭配 ${i + 1}`);
       button.type = 'button';
-      button.setAttribute('aria-pressed', String(i === state.active));
+      button.setAttribute('aria-pressed', String(i === index));
       button.addEventListener('click', () => {
-        if (state.active === i) return;
-        state.active = i;
-        saveLoadouts();
-        renderMoveLoadouts();
-        syncPlanMoveLabels();
-        applyExportLoadoutGroup(chart);
+        if (exportAction || index === i) return;
+        applyExportLoadoutGroup(chart, i);
         scheduleExportPreview(40);
       });
       return button;
     }));
   }
+  $('#applyExportLoadout').hidden = index === active;
   $('#exportFillOption').hidden = exportSelection.recommended.filled === 0;
   updateExportSummary();
   updateExportHint();
@@ -3274,6 +3285,23 @@ function applyExportLoadoutGroup(chart) {
   if (typeof window.preloadBuildCardAssets === 'function') preload();
   else loadCardModule().then(preload).catch(() => {});
 }
+
+$('#applyExportLoadout').addEventListener('click', () => {
+  if (exportAction || !exportSelection) return;
+  const { chart, index } = exportSelection;
+  const state = ensureLoadout(chart.variant);
+  if (!state.groups[index]) return;
+  const previous = state.active;
+  state.active = index;
+  if (!saveLoadouts()) {
+    state.active = previous;
+    $('#exportHint').textContent = SGM_I18N.t('技能搭配保存失败。', 'Could not save the loadout.');
+    return;
+  }
+  renderMoveLoadouts();
+  syncPlanMoveLabels();
+  $('#applyExportLoadout').hidden = true;
+});
 
 async function openExportDialog(useCustom = false) {
   const dialog = $('#exportDialog');
@@ -3311,6 +3339,15 @@ async function openExportDialog(useCustom = false) {
 
 const QUALITY_STORAGE_KEY = 'sgm_export_quality';
 const QUALITY_META = {
+  light: {
+    label: '轻量 JPG',
+    suffix: 'Light',
+    enLabel: 'Light JPG',
+    format: 'JPG',
+    mime: 'image/jpeg',
+    maxBytes: 1_500_000,
+    desc: '1277×1288 · JPG，最大 1.5 MB。',
+  },
   fhd: {
     label: 'FHD 2K',
     suffix: 'FHD',
@@ -3336,15 +3373,11 @@ const QUALITY_META = {
     format: 'PNG',
     mime: 'image/png',
     maxBytes: Infinity,
-    desc: '7662×7728 · PNG，8K 完整分辨率，文件较大。',
+    desc: '7662×7728 · PNG 可能超过 100 MB，手机优先选轻量 JPG 或 2K。',
   },
 };
 // 剪贴板固定走 HD 720P JPG，与下载画质选择互不影响。
 const COPY_META = {
-  label: 'HD 720P',
-  suffix: 'HD',
-  enLabel: 'HD 720P',
-  format: 'JPG',
   mime: 'image/jpeg',
   maxBytes: 1_500_000,
 };
@@ -3390,6 +3423,8 @@ function updateExportControls() {
   $('#exportCopy').textContent = exportAction === 'copy' ? '复制中…' : '复制 JPG';
   $('#exportFillRecommended').disabled = busy;
   $('#dialogWatermark').disabled = busy;
+  $('#applyExportLoadout').disabled = busy;
+  for (const button of $('#exportGroupTabs').querySelectorAll('button')) button.disabled = busy;
   for (const button of qualityButtons) button.disabled = busy;
   for (const button of frameButtons) button.disabled = busy;
 }
@@ -3416,7 +3451,8 @@ function updateExportHint() {
   const name = SGM_I18N.variantName(variant);
   const label = SGM_I18N.lang === 'en' ? meta.enLabel
     : SGM_I18N.lang !== 'zh' ? SGM_I18N.translateText(meta.label) : meta.label;
-  $('#exportHint').textContent = `${fighter} · ${name} · ${label} ${meta.format}`;
+  const output = label.endsWith(meta.format) ? label : `${label} ${meta.format}`;
+  $('#exportHint').textContent = `${fighter} · ${name} · ${output}`;
 }
 
 for (const button of qualityButtons) {
@@ -3441,7 +3477,28 @@ async function renderExportImage(options, encoding) {
   await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
   await loadCardModule();
   const canvas = await renderBuildCard(options);
-  return encodeBuildCard(canvas, encoding);
+  try {
+    return await encodeBuildCard(canvas, encoding);
+  } finally {
+    canvas.width = canvas.height = 0;
+  }
+}
+
+async function renderDownload(options) {
+  await loadCardModule();
+  const fallback = ['uhd', 'qhd', 'fhd'];
+  const start = fallback.indexOf(options.quality);
+  const qualities = start === -1 ? [options.quality] : fallback.slice(start);
+  for (const quality of qualities) {
+    try {
+      const { mime, maxBytes } = QUALITY_META[quality];
+      const blob = await renderExportImage({ ...options, quality }, { mime, maxBytes });
+      return { blob, quality };
+    } catch (error) {
+      if (quality === qualities.at(-1)) throw error;
+      $('#exportHint').textContent = SGM_I18N.t('当前画质生成失败，正在尝试较低分辨率。', 'Trying a lower resolution.');
+    }
+  }
 }
 
 async function exportChart(action) {
@@ -3458,7 +3515,6 @@ async function exportChart(action) {
     return;
   }
   const quality = copyImage ? 'copy' : exportQuality;
-  const meta = copyImage ? COPY_META : QUALITY_META[quality];
   const options = {
     variant: chart.variant,
     panel: cardModel.panelStats(chart.r, chart.c),
@@ -3469,48 +3525,48 @@ async function exportChart(action) {
     frameStyle: selectedExportFrame(chart.variant),
     quality,
   };
-  const mime = meta.mime;
-  const maxBytes = meta.maxBytes;
-
   exportAction = action;
   clearTimeout(previewTimer);
   previewSeq++;
   updateExportControls();
   updateExportHint();
   const start = performance.now();
-  const image = renderExportImage(options, { mime, maxBytes });
+  const image = copyImage ? renderExportImage(options, COPY_META) : null;
   try {
-    let name;
-    let copiedAsPng = false;
-    let copiedImage = image;
+    let blob, message;
     if (copyImage) {
       // Start the write inside the click handler so Safari retains user activation.
       const writeImage = async (mimeType, promise) => {
         await Promise.all([navigator.clipboard.write([new ClipboardItem({ [mimeType]: promise })]), promise]);
       };
       try {
-        await writeImage(mime, image);
-      } catch (error) {
+        await writeImage(COPY_META.mime, image);
+        blob = await image;
+        message = '已复制 JPG 配装卡到剪贴板';
+      } catch {
         // Chromium 系浏览器只接受 PNG 剪贴板：退回同一张 720P 图的 PNG 编码。
-        if (mime !== 'image/jpeg') throw error;
+        image.catch(() => {});
         const pngImage = renderExportImage(options, { mime: 'image/png', maxBytes: Infinity });
+        pngImage.catch(() => {});
         await writeImage('image/png', pngImage);
-        copiedAsPng = true;
-        copiedImage = pngImage;
+        blob = await pngImage;
+        message = '已复制 720P 配装卡到剪贴板（浏览器限制，使用 PNG）';
       }
     } else {
+      const output = await renderDownload(options);
+      blob = output.blob;
+      const meta = QUALITY_META[output.quality];
       const variantName = SGM_I18N.variantName(chart.variant);
       const tag = SGM_I18N.lang === 'en' ? meta.enLabel
         : SGM_I18N.lang !== 'zh' ? SGM_I18N.translateText(meta.suffix) : meta.suffix;
       const date = new Date().toISOString().slice(0, 10);
-      name = `SGM_${variantName}_${tag}_${date}.${meta.format.toLowerCase()}`;
-      downloadBlob(await image, name);
+      const name = `SGM_${variantName}_${tag}_${date}.${meta.format.toLowerCase()}`;
+      downloadBlob(blob, name);
+      message = output.quality === quality ? `已导出 ${name}` : SGM_I18N.t(
+        `原画质生成失败，已改用 ${meta.label} 导出 ${name}`, `Exported ${name} at ${meta.enLabel} after the original quality failed.`);
     }
-    const size = ((await (copyImage ? copiedImage : image)).size / 1_000_000).toFixed(2);
+    const size = (blob.size / 1_000_000).toFixed(2);
     const elapsed = ((performance.now() - start) / 1000).toFixed(2);
-    const message = copyImage
-      ? (copiedAsPng ? '已复制 720P 配装卡到剪贴板（浏览器限制，使用 PNG）' : '已复制 JPG 配装卡到剪贴板')
-      : `已导出 ${name}`;
     const status = chart.custom ? $(mobileLayout.matches ? '#status' : '#customStatus') : $('#planStatus');
     if (status) {
       if (status.id === 'customStatus') status.style.color = 'var(--ok)';
@@ -3519,7 +3575,7 @@ async function exportChart(action) {
     $('#exportDialog').close();
   } catch (error) {
     // If the clipboard rejected synchronously, still consume the encoder's result.
-    await image.catch(() => {});
+    await image?.catch(() => {});
     $('#exportHint').textContent = copyImage
       ? `复制失败（可直接保存图片）：${error.message}`
       : `导出失败：${error.message}`;
@@ -3784,8 +3840,14 @@ $('#customClearBtn')?.addEventListener('click', () => {
 });
 
 /* --- 本地配装方案库（按变体保存 + JSON 备份导入/导出） --- */
-function persistSavedBuilds() {
-  writeStoredJson(SAVED_BUILDS_KEY, savedBuilds, '配装方案库');
+function withBuildLibraryLock(task) {
+  return navigator.locks?.request ? navigator.locks.request(SAVED_BUILDS_KEY, task) : task();
+}
+
+function persistSavedBuilds(next) {
+  if (!writeStoredJson(SAVED_BUILDS_KEY, next, '配装方案库')) return false;
+  savedBuilds = next;
+  return true;
 }
 
 function snapshotCurrentBuild(name) {
@@ -3809,6 +3871,26 @@ function snapshotCurrentBuild(name) {
       cur: statValues(el, '.cur'),
       hard: hardLocks(el),
     })),
+  };
+}
+
+function snapshotResultBuild(name, result) {
+  const snapshot = snapshotCurrentBuild(name);
+  const rows = result.guest ? [...result.plan, result.guest.arr] : result.plan;
+  return {
+    ...snapshot,
+    kind: 'result',
+    mode: 'custom',
+    guestOn: Boolean(result.guest),
+    moves: snapshot.moves.map((row, i) => {
+      const completed = rows[i];
+      if (!completed) return row;
+      return {
+        pts: completed.map(([, points]) => points),
+        cur: completed.map(([stat]) => stat),
+        hard: [false, false, false],
+      };
+    }),
   };
 }
 
@@ -3865,17 +3947,27 @@ function applyBuildSnapshot(snap) {
   planMode === 'custom' ? scheduleCustomLivePreview() : invalidateResult();
 }
 
-function refreshPresetDropdown() {
+function refreshPresetDropdown(selectedName) {
   const sel = $('#presetSel');
   if (!sel || !curVariant) return;
   const list = savedBuilds[curVariant.id] || [];
   sel.replaceChildren(new Option(`已存方案（${list.length}）`, ''));
   list.forEach((item, idx) => {
     const mode = item.mode === 'free' ? 'fixed' : item.mode;
-    sel.add(new Option(`${item.name}（${PLAN_NAMES[mode] || mode}）`, idx));
+    const label = item.kind === 'result' ? SGM_I18N.t('计算结果', 'Result') : PLAN_NAMES[mode] || mode;
+    sel.add(new Option(`${item.name}（${label}）`, idx));
   });
-  $('#presetDel').disabled = true;
+  const selected = list.findIndex(item => item.name === selectedName);
+  sel.value = selected < 0 ? '' : String(selected);
+  $('#presetDel').disabled = selected < 0;
 }
+
+window.addEventListener('storage', event => {
+  if (event.key !== SAVED_BUILDS_KEY && event.key !== null) return;
+  const selected = savedBuilds[curVariant?.id]?.[$('#presetSel').value]?.name;
+  savedBuilds = readStoredJson(SAVED_BUILDS_KEY);
+  refreshPresetDropdown(selected);
+});
 
 $('#presetSel')?.addEventListener('change', () => {
   const idx = $('#presetSel').value;
@@ -3887,36 +3979,65 @@ $('#presetSel')?.addEventListener('change', () => {
   }
 });
 
-$('#presetSave')?.addEventListener('click', () => {
+async function saveBuild(fromResult, status) {
   if (!curVariant) return;
+  const variantId = curVariant.id;
+  const chart = lastChart;
+  if (fromResult && (!chart?.r.feasible || chart.c.mode === 'custom' || $('#out').classList.contains('stale'))) return;
   const localized = SGM_I18N?.lang !== 'zh';
   const variant = localized ? SGM_I18N.variantName(curVariant) : curVariant.cn;
   const modeName = SGM_I18N.t(objective === 'defense' ? '防御方案' : '进攻方案', objective === 'defense' ? 'Defense Build' : 'Offense Build');
-  const defName = `${variant} ${modeName}`;
+  const suffix = fromResult ? SGM_I18N.t('计算结果', 'Result') : modeName;
+  const defName = `${variant} ${suffix}`;
   const name = (prompt(SGM_I18N.t('请输入配装方案名称：', 'Enter a build name:'), defName) || '').trim();
   if (!name) return;
-  const list = savedBuilds[curVariant.id] || [];
-  const existIdx = list.findIndex(x => x.name === name);
-  const snap = snapshotCurrentBuild(name);
-  if (existIdx >= 0) list[existIdx] = snap;
-  else list.push(snap);
-  savedBuilds[curVariant.id] = list;
-  persistSavedBuilds();
-  refreshPresetDropdown();
-  $('#presetSel').value = String(existIdx >= 0 ? existIdx : list.length - 1);
-  $('#presetDel').disabled = false;
-  $('#presetStatus').textContent = `已保存方案「${name}」。`;
-});
+  const snap = fromResult ? snapshotResultBuild(name, chart.r) : snapshotCurrentBuild(name);
+  try {
+    const saved = await withBuildLibraryLock(() => {
+      const current = readStoredJson(SAVED_BUILDS_KEY);
+      const list = [...(current[variantId] || [])];
+      const existing = list.findIndex(item => item.name === name);
+      if (existing >= 0) list[existing] = snap;
+      else list.push(snap);
+      return persistSavedBuilds({ ...current, [variantId]: list });
+    });
+    if (!saved) throw new Error('Storage unavailable');
+    if (curVariant?.id === variantId) refreshPresetDropdown(name);
+    status.textContent = `已保存方案「${name}」。`;
+  } catch {
+    status.textContent = SGM_I18N.t('保存失败，浏览器无法写入方案。', 'Could not save the build to browser storage.');
+  }
+}
 
-$('#presetDel')?.addEventListener('click', () => {
+$('#presetSave')?.addEventListener('click', () => saveBuild(false, $('#presetStatus')));
+$('#saveResult').addEventListener('click', () => saveBuild(true, $('#planStatus')));
+
+$('#presetDel')?.addEventListener('click', async () => {
+  const variantId = curVariant?.id;
   const idx = $('#presetSel').value;
-  const list = savedBuilds[curVariant?.id] || [];
-  if (idx === '' || !list[+idx]) return;
-  const removed = list.splice(+idx, 1)[0];
-  if (!list.length) delete savedBuilds[curVariant.id];
-  persistSavedBuilds();
-  refreshPresetDropdown();
-  $('#presetStatus').textContent = `已删除方案「${removed.name}」。`;
+  const selected = savedBuilds[variantId]?.[idx];
+  if (!selected) return;
+  const status = $('#presetStatus');
+  try {
+    const deleted = await withBuildLibraryLock(() => {
+      const current = readStoredJson(SAVED_BUILDS_KEY);
+      const list = current[variantId] || [];
+      if (!list.some(item => item.name === selected.name && item.savedAt === selected.savedAt)) {
+        savedBuilds = current;
+        return false;
+      }
+      const remaining = list.filter(item => item.name !== selected.name);
+      if (remaining.length) current[variantId] = remaining;
+      else delete current[variantId];
+      if (!persistSavedBuilds(current)) throw new Error('Storage unavailable');
+      return true;
+    });
+    if (curVariant?.id === variantId) refreshPresetDropdown();
+    status.textContent = deleted ? `已删除方案「${selected.name}」。`
+      : SGM_I18N.t('方案已更新，请重新选择。', 'The build changed. Select it again.');
+  } catch {
+    status.textContent = SGM_I18N.t('删除失败，浏览器无法写入方案。', 'Could not delete the build from browser storage.');
+  }
 });
 
 $('#presetExport')?.addEventListener('click', () => {
@@ -4027,17 +4148,23 @@ $('#presetFile')?.addEventListener('change', async event => {
   if (!file) return;
   let merged;
   try {
-    merged = mergeBackup(JSON.parse(await file.text()), savedBuilds, customAutoStore, loadoutStore);
+    const data = JSON.parse(await file.text());
+    merged = await withBuildLibraryLock(() => {
+      const result = mergeBackup(data, readStoredJson(SAVED_BUILDS_KEY),
+        readStoredJson(CUSTOM_AUTOSAVE_KEY), readStoredJson(LOADOUT_KEY));
+      if (result.added && !persistBackup(result)) return null;
+      if (result.added) ({ builds: savedBuilds, drafts: customAutoStore, loadouts: loadoutStore } = result);
+      return result;
+    });
   } catch {
     $('#presetStatus').textContent = '导入失败：请选择有效的 JSON 备份文件。';
     return;
   }
-  if (merged.added && !persistBackup(merged)) {
+  if (!merged) {
     $('#presetStatus').textContent = SGM_I18N.t('导入失败：浏览器无法保存备份。', 'Import failed because browser storage is unavailable.');
     return;
   }
   if (merged.added) {
-    ({ builds: savedBuilds, drafts: customAutoStore, loadouts: loadoutStore } = merged);
     refreshPresetDropdown();
     renderMoveLoadouts();
     syncPlanMoveLabels();
