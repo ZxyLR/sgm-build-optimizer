@@ -590,7 +590,8 @@
   }
   #workflowActions :is(#openSettings,#openPresets,.calcbtn,#cancelCalc){min-height:44px}
   #movesPanel .points-heading h2{color:var(--n-ink);font-weight:650;font-size:13px}
-  #movesPanel #openResults{min-height:36px}
+  #movesPanel :is(#openResults,#mobileClearPointInputs){min-height:36px}
+  #movesPanel #mobileClearPointInputs{flex:none;color:var(--n-ink-2)}
   .home-page .mobile-tabs button,.home-page .sheet-head .action{min-height:40px}
   .home-page .site-nav a{line-height:1.2}
   .home-page .site-nav a > svg{width:19px;height:19px;flex-shrink:0}

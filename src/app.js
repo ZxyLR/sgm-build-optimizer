@@ -723,11 +723,11 @@ function syncUnifiedState() {
   const {kind, names} = enteredCoverage();
   document.body.dataset.inputCoverage = kind;
   const custom = planMode === 'custom';
-  const clear = $('#clearPointInputs');
-  if (clear) {
+  const hasPoints = [...document.querySelectorAll('#movesBox .pt')].some(input => input.value !== '');
+  document.querySelectorAll('[data-clear-points]').forEach(clear => {
     clear.hidden = custom;
-    clear.disabled = ![...document.querySelectorAll('#movesBox .pt')].some(input => input.value !== '');
-  }
+    clear.disabled = !hasPoints;
+  });
   const btn = $('#calcBtn');
   if (btn && !btn.disabled && !custom) {
     const label = kind === 'empty' ? '计算配点' : kind === 'full' && $('#costMetric')?.value !== 'slots' ? '计算最少重洗' : '计算方案';
@@ -3546,9 +3546,9 @@ try {
 if (!location.hash && navDraft) {
   restoreConfig(new URLSearchParams(navDraft.slice(1)).get('cfg'));
 } else {
-  // Apply desktop defaults only on a fresh optimizer entry. A saved URL
+  // Apply defaults only on a fresh optimizer entry. A saved URL
   // can intentionally contain blank or zero points; resize must not refill it.
-  if (!mobileLayout.matches && !new URLSearchParams(location.hash.slice(1)).has('cfg')) {
+  if (!new URLSearchParams(location.hash.slice(1)).has('cfg')) {
     $('#movesBox').querySelectorAll('.mv').forEach((row, i) => {
       row.querySelectorAll('.pt').forEach((input, j) => { input.value = MOVE_DEFS[i].d[j]; });
       syncMoveRowState(row);
@@ -3556,12 +3556,14 @@ if (!location.hash && navDraft) {
   }
   applyHash();
 }
-$('#clearPointInputs')?.addEventListener('click', () => {
+function clearPointInputs() {
   if (planMode === 'custom') return;
   for (const input of document.querySelectorAll('#movesBox .pt')) input.value = '';
   $('#movesBox').querySelectorAll('.mv').forEach(syncMoveRowState);
   invalidateResult();
-});
+}
+document.querySelectorAll('[data-clear-points]').forEach(button =>
+  button.addEventListener('click', clearPointInputs));
 
 /* --- 导出弹窗实时缩略预览 & 一键复制图片 --- */
 let previewTimer = null;

@@ -111,12 +111,45 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     });
   }
 
+  await t.test('mobile prefills recorded points and can clear them without changing affixes or locks',async t=>{
+    const page=await workspace(t,390,800,'zh');
+    const ordinary=page.locator('#move-m1 .mv-points-values'), guest=page.locator('#move-g .mv-points-values');
+    assert.equal(await ordinary.innerText(),'5 / 5 / 4');
+    assert.equal(await guest.innerText(),'8 / 6 / 5');
+    const presets=[...Array.from({length:5},()=>[5,5,4]),[8,6,5]];
+    const readPoints=()=>page.evaluate(()=>collect().moves.map(r=>r.pts));
+    assert.deepEqual(await readPoints(),presets);
+    await page.locator('#calcBtn').tap();
+    const result=page.locator('#resultsSheet[open]');
+    await result.locator('#outTag[data-feasible="yes"]').waitFor();
+    assert.deepEqual(await page.evaluate(()=>lastChart.r.plan.concat([lastChart.r.guest.arr]).map(r=>r.map(x=>x[1]))),presets);
+    await result.locator('.sheet-head button').tap();
+    await open(page);
+    assert.deepEqual(await inputs(page),['5','5','4']);
+    await chooseAffix(page,0,'0');
+    await sheet(page).locator('.qp-lock[data-slot="0"]').tap();
+    await close(page,'#qpDone');
+    const clear=page.locator('#mobileClearPointInputs');
+    await clear.tap();
+    assert.deepEqual(await readPoints(),Array.from({length:6},()=>[null,null,null]));
+    assert.equal(await ordinary.innerText(),'自动配点');
+    assert.equal(await guest.innerText(),'自动配点');
+    assert.equal(await clear.isDisabled(),true);
+    assert.equal((await read(page))[0].stats[0],'0');
+    assert.equal((await read(page))[0].locks[0],'true');
+    await page.locator('#modeSeg [data-v=custom]').tap();
+    assert.equal(await clear.isVisible(),false);
+    await page.locator('#modeSeg [data-v=fixed]').tap();
+    assert.deepEqual(await readPoints(),Array.from({length:6},()=>[null,null,null]));
+  });
+
   await t.test('automatic, point-only, affix-only and mixed inputs stay distinct through edits and clearing',async t=>{
     const page=await workspace(t,390,740,'zh');
     const ordinary=page.locator('#move-m1 .mv-points-values'), guest=page.locator('#move-g .mv-points-values');
     const readOptions=()=>page.evaluate(()=>{
       const {mode,coverage,moves}=collect(); return {mode,coverage,pts:moves[0].pts,cur:moves[0].cur};
     });
+    await page.locator('#mobileClearPointInputs').tap();
     assert.equal(await ordinary.innerText(),'自动配点');
     assert.equal(await guest.innerText(),'自动配点');
     assert.deepEqual(await readOptions(),{mode:'fixed',coverage:'empty',pts:[null,null,null],cur:null});
@@ -158,7 +191,8 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
         for(const id of ['crSeg','pieSeg']) await page.locator('#'+id+' [data-v=none]').tap();
         await page.locator('#reqAccuracy').fill('1');
         await page.locator('#settingsSheet[open] .sheet-head button').tap();
-      } // 390px keeps production defaults, including both full crit and pierce.
+      } // 390px keeps the default full crit and pierce goals.
+      await page.locator('#mobileClearPointInputs').tap();
       await open(page);
       assert.deepEqual(await inputs(page),['','','']);
       await chooseAffix(page,0,'0');

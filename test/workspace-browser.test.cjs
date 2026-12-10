@@ -898,10 +898,11 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     const base = 'http://127.0.0.1:' + server.address().port;
     const locales = ['ja', 'ko', 'fr', 'de', 'ru', 'pt-br'];
     const zh=await workspace(t,390);
+    await zh.locator('#mobileClearPointInputs').click();
     await zh.locator('#calcBtn').click();
     await zh.locator('#planBox .chip').first().waitFor();
     const chineseDamage=await zh.locator('#dmgDps').textContent();
-    // The free-point default uses an exact 14/19 budget, not the suggested triplets.
+    // Explicit clearing re-enables a free 14/19 budget.
     assert.equal(chineseDamage,'32,931');
     const witness=p=>p.evaluate(()=>{const r=lastChart.r;return [r.feasible,!!r.overflowFallback,r.crPct,r.piercePct];});
     const chineseWitness=await witness(zh);
@@ -921,6 +922,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       assert.equal(await page.locator('.locale-select').first().locator('option').count(), 9);
       assert.equal(await page.locator('.locale-select').first().locator('option[value="zh"]').textContent(), '简体中文');
       assert.equal(await page.locator('#varSel option[value="unholy"]').getAttribute('label'),pack.game.variants.unholy);
+      await page.locator('#mobileClearPointInputs').click();
       await page.locator('#calcBtn').click();
       await page.waitForFunction(() => document.querySelectorAll('#planBox .chip').length > 0,null,{timeout:30_000});
       assert.equal(await page.locator('#dmgDps').textContent(),chineseDamage);
