@@ -723,6 +723,29 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.deepEqual(errors, []);
   });
 
+  await t.test('status guide does not reserve the browser top safe area twice', async t => {
+    const context = await browser.newContext({
+      viewport:{width:360,height:650}, isMobile:true, hasTouch:true, serviceWorkers:'block'
+    });
+    t.after(() => context.close());
+    const page = await context.newPage();
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', {insets:{top:44}});
+    await page.goto('http://127.0.0.1:' + server.address().port + '/modifiers.html?lang=zh');
+    await page.locator('#fx-armor').waitFor();
+    const state = await page.evaluate(() => {
+      const probe = document.createElement('span');
+      probe.style.paddingTop = 'env(safe-area-inset-top)';
+      document.body.append(probe);
+      return {
+        safe:getComputedStyle(probe).paddingTop,
+        browser:matchMedia('(display-mode: browser)').matches,
+        header:Math.round(document.querySelector('.compact-head').getBoundingClientRect().top),
+      };
+    });
+    assert.deepEqual(state,{safe:'44px',browser:true,header:10});
+  });
+
   await t.test('phone codices keep controls reachable and retain search, details and boss selection', async t => {
     const base = 'http://127.0.0.1:' + server.address().port;
     const context = await browser.newContext({
