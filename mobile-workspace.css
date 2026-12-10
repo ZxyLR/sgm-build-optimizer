@@ -61,9 +61,6 @@
   #mobileObjective{display:flex;align-items:center;min-width:0}
   #mobileObjective .seg{width:100%;margin:0;border-radius:10px}
   #movesPanel #modeSeg{margin:7px 0 4px;border-radius:10px}
-  #movesPanel .source-row{gap:5px;margin:4px 0 2px}
-  #movesPanel .source-label{font-size:11px}
-  #movesPanel .source-seg button{min-height:30px;padding:3px;font-size:11px;border-radius:8px}
   #movesPanel .seg button{
     min-width:0;min-height:35px;padding:4px;border-radius:8px;white-space:normal;
     font-size:12px;line-height:1.2;overflow-wrap:break-word;
@@ -138,20 +135,25 @@
     display:none;max-width:100%;color:var(--n-ink-2);font-size:10.5px;font-weight:550;
     line-height:1.13;white-space:normal;overflow-wrap:anywhere;
   }
-  #movesBox:is(.retake-mode,.custom-mode) .mv-affix-summary:not(:empty):not([hidden]){display:block}
+  #movesBox.unified-affixes .mv-affix-summary:not(:empty):not([hidden]){display:block}
+  #movesBox .mv-affix-summary[data-entered="0"]{color:var(--n-tint)}
+  #movesBox .mv-affix-summary[data-entered="0"]::before{content:"+";margin-inline-end:.22em;font-weight:700}
+  #movesBox.unified-affixes .mv-affix-summary:not([data-entered="0"]):not(:empty):not([hidden]){
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+  }
   /* A long localized word must never steal the space needed for a move name.
      Only the decorative summary is abbreviated; its button keeps the full
      localized action, stat count, and lock count as its accessible name. */
   @media(max-width:359px){
     #movesBox .mv{column-gap:2px}
-    #movesBox:is(.retake-mode,.custom-mode) .mv-affix-summary[data-compact]:not(:empty):not([hidden]){
+    #movesBox.unified-affixes .mv-affix-summary[data-compact]:not([data-entered="0"]):not(:empty):not([hidden]){
       display:inline-flex;align-items:center;gap:3px;font-size:0;white-space:nowrap;
     }
-    #movesBox .mv-affix-summary[data-compact]::before{
+    #movesBox .mv-affix-summary[data-compact]:not([data-entered="0"])::before{
       content:"";width:11px;height:11px;flex:none;background:currentColor;
       mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M2 4h2m4 0h6M2 12h6m4 0h2'/%3E%3Ccircle cx='6' cy='4' r='2'/%3E%3Ccircle cx='10' cy='12' r='2'/%3E%3C/svg%3E") center/contain no-repeat;
     }
-    #movesBox .mv-affix-summary[data-compact]::after{content:attr(data-compact);font-size:10.5px;line-height:1.15}
+    #movesBox .mv-affix-summary[data-compact]:not([data-entered="0"])::after{content:attr(data-compact);font-size:10.5px;line-height:1.15}
   }
   #movesBox .mv-quick-points:active{background:var(--n-well)}
   #movesBox .mv-quick-points:is([aria-invalid=true],[data-invalid=true]){border-color:var(--n-error);color:var(--n-error)}
@@ -277,6 +279,7 @@
   #settingsSheet .override-note{padding:6px 9px;border-inline-start:2px solid var(--n-tint)}
   #settingsSheet #manualCritStrict{margin:2px 0 0}
   #settingsSheet #retakeOptions{margin:0}
+  #settingsSheet #retakeOptions summary{min-height:44px;align-content:center}
   #settingsSheet #retakeOptions :is(label,.f){overflow-wrap:anywhere}
   #settingsSheet .setting-detail{color:var(--n-ink-2)}
   #settingsSheet .segwrap .lbl{gap:6px;margin:0 0 4px;color:var(--n-ink)}
@@ -294,7 +297,7 @@
   #movesBox .move-editor .sheet-content > .pts .slot-input{
     display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:8px;align-items:center;
   }
-  #movesBox.retake-mode .move-editor .sheet-content > .pts .slot-input{
+  #movesBox.unified-affixes:not(.custom-mode) .move-editor .sheet-content > .pts .slot-input{
     grid-template-columns:minmax(0,1fr) 64px 42px;
   }
   #movesBox .move-editor .sheet-content > .pts .cur{min-height:44px}
@@ -570,8 +573,7 @@
       display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:3px 9px;padding-block-start:4px;
     }
     #movesPanel #modeSeg{margin:0;align-self:center}
-    #movesPanel #buildSource{grid-column:1;grid-row:2}
-    #movesPanel #loadoutBar{grid-column:2;grid-row:2;min-width:0;align-self:center;margin:0;padding:0;border:0}
+    #movesPanel #loadoutBar{grid-column:1 / -1;grid-row:2;min-width:0;align-self:center;margin:0;padding:0;border:0}
     #movesPanel :is(.points-heading,#movesBox){grid-column:1 / -1}
     #movesPanel #movesBox{grid-template-columns:minmax(0,1fr)}
   }

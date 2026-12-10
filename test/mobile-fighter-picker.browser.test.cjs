@@ -125,7 +125,6 @@ test('mobile fighter and variant picker', {skip: process.env.SGM_BROWSER_TEST !=
   await t.test('roster, global search, cancel and Done isolate the optimizer from browsing', async t=>{
     const page=await workspace(t,390,844);
     // Seed an actual user-edited existing stat. Do not rely on a pristine form to detect lost input.
-    await page.locator('#planSource [data-v="existing"]').click();
     await page.locator('#move-m1 .mv-quick-points').click();
     await page.locator('#quickPointsSheet[open] button.qp-stat[data-slot="0"]').tap();
     await page.locator('#qpAffixHost .ma-option[data-stat-id="2"]').tap();

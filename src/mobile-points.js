@@ -18,7 +18,7 @@
   }
   function checked(points, guest) {
     const values = points.map(integer);
-    const index = values.indexOf(null);
+    const index = values.findIndex((value,i) => value === null && points[i] !== '');
     if (index !== -1) return {error: numberError, index};
     const sum = values.reduce((a, b) => a + b, 0);
     if (!Number.isSafeInteger(sum)) return {error: totalError, index: 0};
@@ -163,7 +163,7 @@
           <div class="qp-stepper">
             <button type="button" class="action qp-minus" data-step="-1" data-for="${i}">−</button>
             <input class="qp-input" id="qpSlot${i+1}" data-slot="${i}" type="text" inputmode="numeric"
-              enterkeyhint="next" pattern="[0-9]+" autocomplete="off" required aria-describedby="qpError">
+              enterkeyhint="next" pattern="[0-9]+" autocomplete="off" placeholder="—" aria-describedby="qpError">
             <button type="button" class="action qp-plus" data-step="1" data-for="${i}">+</button></div>
           <button type="button" class="action qp-lock" data-slot="${i}" aria-pressed="false" hidden>
             <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -233,10 +233,10 @@
       const r = current(), result = checked(r.raw, r.guest);
       fields.forEach((f, i) => {
         const n = integer(r.raw[i]);
-        f.setAttribute('aria-invalid', String(n === null || (r.guest && result.sum > 19)));
+        f.setAttribute('aria-invalid', String((n === null && r.raw[i] !== '') || (r.guest && result.sum > 19)));
         const wrap = f.closest('.qp-field');
         wrap.querySelector('.qp-minus').disabled = n === null || n === 0;
-        wrap.querySelector('.qp-plus').disabled = n === null || n === Number.MAX_SAFE_INTEGER || (r.guest && result.sum >= 19);
+        wrap.querySelector('.qp-plus').disabled = (n === null && r.raw[i] !== '') || n === Number.MAX_SAFE_INTEGER || (r.guest && result.sum >= 19);
       });
       const sum = result.sum === undefined ? '—' : String(result.sum);
       el('qpSum').value = r.guest ? sum + ' / 19' : sum;
@@ -299,11 +299,11 @@
       const rows = activeRows().map(snapshot);
       const at = rows.findIndex(r => r.row === trigger.closest('.mv'));
       if (at < 0 || rows.some(r => r.raw.length !== 3)) return;
-      const mode = document.body.dataset.planMode, hasAffixes = mode === 'retake' || mode === 'custom';
+      const mode = document.body.dataset.planMode, hasAffixes = true;
       if (hasAffixes && rows.some(r => r.stats.length !== 3 || r.locks.length !== 3)) return;
       session = {trigger, rows, at, hasAffixes, context: context()};
       sheet.dataset.qpAffixes = String(hasAffixes);
-      sheet.dataset.qpMode = mode || '';
+      sheet.dataset.qpMode = mode === 'custom' ? 'custom' : 'retake';
       words(); show(at);
       sheet.showModal();
       el('qpRowName').focus({preventScroll:true});
@@ -346,9 +346,9 @@
         onApply(ids, values) {
           if (!session) return;
           for (const item of session.rows) {
-            if (item.id === r.id || !ids.includes(item.id) || checked(values.map(String), item.guest).error) continue;
+            if (item.id === r.id || !ids.includes(item.id) || checked(values.map(v => v == null ? '' : String(v)), item.guest).error) continue;
             if (item.locks.some((locked, i) => locked && integer(item.raw[i]) !== values[i])) continue;
-            item.raw = values.map(String);
+            item.raw = values.map(v => v == null ? '' : String(v));
           }
           returnMain();
         }, onCancel: returnMain});
@@ -407,7 +407,7 @@
           e.altKey || e.metaKey || e.ctrlKey) return;
       e.preventDefault();
       const i = Number(e.target.dataset.slot);
-      if (integer(current().raw[i]) === null) { feedback(); return; }
+      if (current().raw[i] !== '' && integer(current().raw[i]) === null) { feedback(); return; }
       if (i < 2) focusField(i + 1);
       else if (session.at + 1 < session.rows.length) { show(session.at + 1); focusField(0); }
       else el('qpDone').focus();
@@ -417,7 +417,7 @@
       const b = e.target.closest('button');
       if (!b || b.disabled || !main.contains(b)) return;
       if (b.dataset.step) {
-        const i = Number(b.dataset.for), n = integer(current().raw[i]);
+        const i = Number(b.dataset.for), n = current().raw[i] === '' ? 0 : integer(current().raw[i]);
         if (n === null) return;
         const v = n + Number(b.dataset.step);
         if (Number.isSafeInteger(v) && v >= 0) fields[i].value = current().raw[i] = String(v);

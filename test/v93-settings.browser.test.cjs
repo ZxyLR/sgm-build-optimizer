@@ -72,7 +72,7 @@ test('settings, guest elements and full-crit target', {skip:process.env.SGM_BROW
       assert.equal(await native.inputValue(),'');await open();assert.equal(await active.getAttribute('data-ms-element'),keys[0],'an empty slot defaults to first nonempty element, not All');
     });
   }
-  await t.test('full and custom 100 constrain the actual worker: exact, over-only and 99 are distinct',async t=>{
+  await t.test('full and custom 100 constrain the unified actual worker: points-only 99 is never a successful plan',async t=>{
     const p=await workspace(t,1280,'zh');
     await p.locator('#pieSeg [data-v=none]').click();
     async function points(values,guest){
@@ -93,10 +93,10 @@ test('settings, guest elements and full-crit target', {skip:process.env.SGM_BROW
     assert.equal(await p.evaluate(()=>collect().crStrict),true,'typed 100 is the same numeric target');
     assert.ok(!await p.locator('#crStrict').isVisible(),'no duplicate checkbox to request full crit');
     await points([4,4,4,4,4],1); // max 20+5×15+4 = 99
-    const impossible=await run();assert.equal(impossible.fixed,'full-crit-infeasible');
+    const impossible=await run();assert.ok(['full-crit-infeasible','infeasible'].includes(impossible.fixed));
     assert.equal(impossible.plan,undefined);assert.equal(impossible.canExport,false);
     await p.locator('#allowOverflow').uncheck();
-    const near=await run();assert.equal(near.plan,99);assert.equal(near.met,false);assert.match(near.tag,/未达满暴/);
+    const near=await run();assert.equal(near.plan,undefined);assert.equal(near.canExport,false,'points-only input must not yield a 99% near miss as a successful 100% result');
     await points([5,5,4,4,4],null);
     // Without a guest the 3-point lattice never hits 100 from a 20% base.
     await p.locator('#allowOverflow').check();const over=await run();

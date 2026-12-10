@@ -38,6 +38,25 @@
   /* Interface copy. Game names are deliberately not listed here: they come from
      the official localization registry below. */
   const UI_EN = {
+    "推荐": "Suggested",
+    "重洗 {0} 步（含中转）": "Retake steps: {0} (incl. transfers)",
+    "配点与配装": "Points and builds",
+    "选好角色和目标，再编辑招式。": "Choose a fighter and your targets, then edit the moves.",
+    "自动配点": "Auto allocation",
+    "只填点数或同时录入已有词条，都能直接计算。": "Enter just the points or add any known stats, then calculate.",
+    "重洗": "Retakes",
+    "录全词条后，计算满足所有目标的最少重洗步数。": "With all stats entered, find the fewest retakes needed to meet every target.",
+    "重洗设置": "Retake settings",
+    "SGM 招式配点优化器：自动配点、词条重洗、自定义配装与导出卡。": "SGM move optimizer: allocate points, plan stat retakes, customize builds and export cards.",
+    "计算配点": "Optimize points",
+    "计算方案": "Calculate build",
+    "计算最少重洗": "Find fewest retakes",
+    "录入词条": "Add stat",
+    "推荐分配": "Suggested allocation",
+    "已录入词条": "Entered stats",
+    "推荐词条": "Suggested stats",
+    "已录入词条需重洗 {0} 步": "Retakes for entered stats: {0}",
+    "已录入词条需改动 {0} 格": "Entered slots to change: {0}",
     "相较满技能树：攻击加成少 16 个百分点，暴击率与暴伤各少 15 个百分点。": "Compared with a full skill tree: 16 percentage points less bonus ATK and 15 points less each in Crit Rate and Crit Damage.",
     "0 表示不设最低要求。": "0 means no minimum.",
     "对手属性": "Opponent stats",
@@ -970,9 +989,19 @@
     return out;
   }
 
+  function planCostCopy(core, dictionary) {
+    // A partial plan counts only known slots; a selected alternative need not have the global minimum cost.
+    if (!core.startsWith('已录入词条需') && !core.startsWith('重洗 ')) return null;
+    const match = /\d+/.exec(core);
+    if (!match) return null;
+    return dictionary[core.replace(match[0], '{0}')]?.replace('{0}', match[0]) || null;
+  }
+
   function translateCoreEN(core) {
     if (!core) return core;
     if (Object.prototype.hasOwnProperty.call(UI_EN, core)) return UI_EN[core];
+    const cost = planCostCopy(core, UI_EN);
+    if (cost) return cost;
 
     const variant = translateVariantLabel(core);
     if (variant) return variant;
@@ -1006,6 +1035,8 @@
   function translateCoreES(core) {
     if (!core) return core;
     if (Object.prototype.hasOwnProperty.call(UI_ES, core)) return UI_ES[core];
+    const cost = planCostCopy(core, UI_ES);
+    if (cost) return cost;
     const critShortfall = core.match(/^面板暴击率 ([\d.]+)%，低于 ([\d.]+)% 的目标。$/u);
     if (critShortfall) return `Prob. de crítico: ${critShortfall[1]} %, por debajo del objetivo del ${critShortfall[2]} %.`;
 
@@ -1253,11 +1284,7 @@
       introLang.title = chrome.aria;
     }
     document.querySelectorAll('meta[name="description"]').forEach(meta => {
-      meta.setAttribute('content', extra()?.ui['SGM 招式配点优化器：最优配点（从零或基于现有词条）、完全自定义、支援嘉宾、防御配装与导出卡。'] || (lang === 'es'
-        ? 'Optimizador de builds de SGM: reparto óptimo de estadísticas, invitados, builds defensivas y cartas para compartir.'
-        : lang === 'en'
-        ? 'SGM build optimizer for move stats, guest support, optimization and export cards.'
-        : 'SGM 招式配点优化器：最优配点（从零或基于现有词条）、完全自定义、支援嘉宾、防御配装与导出卡。'));
+      meta.setAttribute('content', translateText('SGM 招式配点优化器：自动配点、词条重洗、自定义配装与导出卡。', lang));
     });
   }
 

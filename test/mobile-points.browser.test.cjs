@@ -111,6 +111,55 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     });
   }
 
+  for(const width of [320,390]) {
+    await t.test(width+'px: calculate a partly recorded move directly, preserving blanks, zero and locks',async t=>{
+      const page=await workspace(t,width,740,'zh'),prompts=[];
+      page.on('dialog',async d=>{prompts.push(d.message());await d.dismiss();});
+      assert.equal(await page.locator('#planSource:visible,#buildSource:visible').count(),0);
+      if(width===320){
+        await page.locator('#openSettings').tap();
+        for(const id of ['crSeg','pieSeg']) await page.locator('#'+id+' [data-v=none]').tap();
+        await page.locator('#reqAccuracy').fill('1');
+        await page.locator('#settingsSheet[open] .sheet-head button').tap();
+      } // 390px keeps production defaults, including both full crit and pierce.
+      await open(page);
+      assert.deepEqual(await inputs(page),['','','']);
+      await chooseAffix(page,0,'0');
+      await slot(page,0).fill('0'); // a real recorded zero must not become a missing value
+      await sheet(page).locator('.qp-lock[data-slot="0"]').tap();
+      await close(page,'#qpDone');
+      const entered=await read(page),first=entered[0];
+      assert.deepEqual(first.points,['0','','']);
+      assert.deepEqual(first.stats,['0','','']);
+      assert.deepEqual(first.locks,['true','false','false']);
+      await page.locator('#calcBtn').tap();
+      const result=page.locator('#resultsSheet[open]');
+      await result.locator('#out[data-cost-scope=entered] [data-recommended]').first().waitFor({timeout:65000});
+      assert.ok(await result.locator('#exportPng').isEnabled());
+      assert.equal(await result.locator('#retakeMinimum').getAttribute('data-cost'),'0');
+      assert.match(await result.locator('#retakeMinimum').innerText(),/已录入/);
+      assert.equal(await page.evaluate(()=>lastRetake.selectedPlan.feasible),true);
+      assert.equal(await result.locator('#planBox .chip:not([data-recommended])').count(),1);
+      assert.deepEqual(await read(page),entered);
+      assert.deepEqual(prompts,[]);
+      await result.locator('.sheet-head button').tap();
+      // Same state codec used by the share button; open in a genuinely new page
+      // without using the autosave as the oracle for unknown or zero values.
+      const shared=await page.evaluate(()=>configLink());
+      const reloaded=await page.context().newPage();
+      await reloaded.goto(shared,{waitUntil:'domcontentloaded'});
+      await reloaded.waitForFunction(()=>document.body.dataset.inputCoverage==='partial');
+      await reloaded.locator('#resultsSheet[open] #out[data-cost-scope=entered] [data-recommended]').first().waitFor({timeout:65000});
+      await reloaded.locator('#resultsSheet[open] .sheet-head button').tap();
+      assert.deepEqual(await read(reloaded),entered);
+      await open(reloaded);
+      assert.deepEqual(await inputs(reloaded),['0','','']);
+      await slot(reloaded,0).fill('5');
+      await close(reloaded);
+      assert.deepEqual(await read(reloaded),entered,'browsing and cancelling keep the shared input intact');
+    });
+  }
+
   await t.test('a normal mobile browser does not reserve the system top inset twice in either workspace',async t=>{
     const page=await workspace(t,390,844,'zh');
     const cdp=await page.context().newCDPSession(page);
@@ -168,7 +217,6 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
 
   await t.test('bulk copy has explicit preview, opt-out, staged rollback and preserves real stats, locks and skills',async t=>{
     const page=await workspace(t,390,844);
-    await page.locator('#planSource [data-v="existing"]').click();
     // Seed a real locked stat via the merged phone editor, not hidden canonical controls.
     await open(page,'move-m5');
     await chooseAffix(page,0,'2');
@@ -308,13 +356,12 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     assert.deepEqual(await read(page),before.map((r,i)=>i===0?{...r,skill:next.id}:r));
     await open(page);
     assert.equal(await skillDialog(page).count(),0,'right action only opens points');
-    assert.equal(await sheet(page).locator('.qp-stat:visible').count(),0,'scratch mode does not expose retake controls');
+    assert.equal(await sheet(page).locator('.qp-stat:visible').count(),3,'a fresh build can record any current affix directly');
     await close(page);
   });
 
   await t.test('retake merges skill, points, affix and lock into one draft and prevents duplicates before selection',async t=>{
     const page=await workspace(t,360,740);
-    await page.locator('#planSource [data-v="existing"]').click();
     const before=await read(page),next=await unusedSkill(page);
     const stat=i=>statButton(page,i);
     const lock=i=>sheet(page).locator('.qp-lock[data-slot="'+i+'"]');
@@ -360,7 +407,6 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     await t.test(width+'px '+lang+' '+mode+': compact affix rows open the grouped chooser in place',async t=>{
       const page=await workspace(t,width,740,lang);
       if(mode==='custom')await page.locator('#modeSeg [data-v="custom"]').tap();
-      else await page.locator('#planSource [data-v="existing"]').tap();
       const before=await read(page);
       await open(page);
       assert.equal(await sheet(page).locator('select:visible').count(),0,'no native selector in the editable rows');
@@ -418,7 +464,6 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
   await t.test('existing and custom modes share one editor but keep separate points, affixes and locks',async t=>{
     const page=await workspace(t,390,844,'zh');
     const mode=v=>page.locator('#modeSeg [data-v="'+v+'"]');
-    await page.locator('#planSource [data-v="existing"]').tap();
     await open(page);
     await chooseAffix(page,0,'0');
     await slot(page,0).fill('6');

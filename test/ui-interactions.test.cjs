@@ -172,10 +172,11 @@ const i18nSrc = readText('src/i18n.js');
 
 const { body: syncBody } = extractFunction(appSrc, 'syncMoveRowState');
 const { body: quickBody } = extractFunction(appSrc, 'syncQuickPointRow');
-const syncMoveRowState = new Function('SGM_I18N', 'MOVE_DEFS', 'planMode',
+const syncMoveRowState = new Function('SGM_I18N', 'MOVE_DEFS', 'STAT_NAME', 'syncUnifiedState',
   `function syncQuickPointRow(el, inputs) {${quickBody}}
    return function syncMoveRowState(el) {${syncBody}};`)(
-  {translateText: value => value}, [{k: 'm1', label: '技能 1'}, {k: 'g', label: '支援嘉宾', guest: true}], 'retake');
+  {translateText: value => value}, [{k: 'm1', label: '技能 1'}, {k: 'g', label: '支援嘉宾', guest: true}],
+  ['攻击', '穿透', '暴伤'], () => {});
 
 const setHardLock = (button, locked) => {
   button.setAttribute('aria-pressed', String(locked));
@@ -200,7 +201,7 @@ function makeI18nHarness({ withEs = false } = {}) {
 
   const meta = new FakeElement('meta');
   meta.setAttribute('name', 'description');
-  meta.setAttribute('content', 'SGM 招式配点优化器：最优配点（从零或基于现有词条）、完全自定义、支援嘉宾、防御配装与导出卡。');
+  meta.setAttribute('content', readText('index.html').match(/<meta name="description" content="([^"]+)"/)[1]);
 
   const documentElement = new FakeElement('html');
   documentElement.lang = 'zh-CN';
@@ -295,7 +296,7 @@ test('i18n setLanguage translates and restores text, attributes and meta in plac
   assert.equal(h.groupTabs.getAttribute('aria-label'), 'Switch export loadout');
   assert.equal(h.pointSum.textContent, '19 / 19 pts');
   assert.equal(h.statBadge.textContent, 'Stats 2/3🔒');
-  assert.match(h.meta.getAttribute('content'), /^SGM build optimizer/);
+  assert.match(h.meta.getAttribute('content'), /^SGM move optimizer/);
   assert.equal(h.events.length, 1);
   assert.equal(h.events[0].type, 'sgm:langchange');
   assert.equal(h.events[0].detail.lang, 'en');
@@ -334,7 +335,7 @@ test('i18n Spanish translates UI, attributes and meta and restores Chinese', () 
   assert.equal(h.groupTabs.getAttribute('aria-label'), 'Cambiar combinación de exportación');
   assert.equal(h.pointSum.textContent, '19 / 19 pts');
   assert.equal(h.statBadge.textContent, 'Estadísticas 2/3🔒');
-  assert.match(h.meta.getAttribute('content'), /^Optimizador de builds de SGM/);
+  assert.match(h.meta.getAttribute('content'), /^Optimizador de movimientos de SGM/);
   assert.equal(api.translateText('方式一：'), 'Método 1:');
   assert.equal(api.t('防御方案', 'Defense Build'), 'Build defensiva');
   assert.match(h.historyCalls.at(-1), /lang=es/);
@@ -435,10 +436,17 @@ test('mobile summary exposes exact points and current affix count without rewrit
   syncMoveRowState(row);
   assert.equal(name.dataset.qpName, '定音鼓猛击');
   assert.equal(numbers.textContent, '5 / 5 / 4');
-  assert.equal(button.getAttribute('aria-label'), '定音鼓猛击 · 点数与词条 · 5 / 5 / 4 · 已录入 0/3 · 已锁定 0/3');
-  assert.equal(summary.textContent, '词条 0/3');
-  assert.equal(row.querySelector('.move-edit').textContent, '词条 0/3');
+  assert.equal(button.getAttribute('aria-label'), '定音鼓猛击 · 点数与词条 · 5 / 5 / 4 · 录入词条 · 已锁定 0/3');
+  assert.equal(summary.textContent, '录入词条');
+  assert.equal(row.querySelector('.move-edit').textContent, '词条');
   assert.deepEqual(row.querySelectorAll('.pt').map(input => input.value), ['5', '5', '4']);
+  row.querySelectorAll('.pt')[0].value = '';
+  row.querySelectorAll('.pt')[1].value = '0';
+  row.querySelectorAll('.cur')[1].value = '1';
+  syncMoveRowState(row);
+  assert.equal(numbers.textContent, '— / 0 / 4');
+  assert.equal(summary.textContent, '穿透');
+  assert.deepEqual(row.querySelectorAll('.pt').map(input => input.value), ['', '0', '4']);
 });
 
 test('move row point sum drives the guest overflow flag and the stat badge', () => {
@@ -583,7 +591,7 @@ test('snapshotCurrentBuild and applyBuildSnapshot keep mode, objective and every
   const h = makeAppHarness({ planMode: 'retake', crMode: 'custom', pieMode: 'none', objective: 'defense' });
   h.rows.push(
     makeMoveRow([0, 1, 2], [true, false, false], [4, 5, 6]),
-    makeMoveRow([3, '', ''], [false, false, false], [7, 0, 0]),
+    makeMoveRow([3, '', ''], [false, false, false], [7, 0, '']),
   );
   h.$('#tree').checked = true;
   h.$('#enemyDef').value = '35';
@@ -606,11 +614,13 @@ test('snapshotCurrentBuild and applyBuildSnapshot keep mode, objective and every
   assert.equal(snap.accTarget, 40);
   assert.equal(snap.moves.length, 2);
   assert.deepEqual(snap.moves[0].hard, [true, false, false]);
+  assert.deepEqual(snap.moves[1].pts, [7, 0, null]);
 
   // Restoring a v2 snapshot puts every field back and refreshes the segment state.
   h.nodes.get('tree').checked = false;
   h.nodes.get('enemyDef').value = '0';
   h.nodes.get('costMetric').value = 'steps';
+  h.rows[1].querySelectorAll('.pt')[2].value = '3';
   h.segmentClicks.length = 0;
   applyBuildSnapshot(h.$, h.document, SHARE_FIELDS, h.PLAN_MODES, h.STAT_IDS, 'retake', h.state.planSource,
     setHardLock, syncMoveRowState, h.updateBase, h.syncAccuracy, h.syncAttackEffects,
@@ -630,6 +640,8 @@ test('snapshotCurrentBuild and applyBuildSnapshot keep mode, objective and every
   assert.ok(h.calls.includes('syncAttackEffects'));
   assert.equal(h.calls.at(-1), 'invalidateResult');
   assert.equal(String(h.rows[0].querySelectorAll('.cur')[0].dataset.prevStat), '0');
+  assert.equal(String(h.rows[1].querySelectorAll('.pt')[1].value), '0');
+  assert.equal(h.rows[1].querySelectorAll('.pt')[2].value, '');
 });
 
 test('applyBuildSnapshot stays backward compatible with v1 snapshots', () => {

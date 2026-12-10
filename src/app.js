@@ -13,7 +13,7 @@ function blurActiveField() {
 const fmt = n => n.toLocaleString('zh-CN', {maximumFractionDigits: 0});
 const fmt1 = n => n.toLocaleString('zh-CN', {maximumFractionDigits: 1});
 
-let crMode = 'full', pieMode = 'full', planMode = 'fixed', planSource = 'scratch', objective = 'attack';
+let crMode = 'full', pieMode = 'full', planMode = 'fixed', objective = 'attack';
 const PLAN_MODES = ['fixed', 'retake', 'custom'];
 const PLAN_NAMES = { fixed: '最优配点', retake: '最优配点', custom: '完全自定义' };
 let curVariant = null;
@@ -193,7 +193,7 @@ function buildMoves() {
             <option value="">槽 ${i + 1} · 未录入</option>
             ${STAT_NAME.map((name, stat) => `<option value="${stat}">${name}</option>`).join('')}
           </select>
-          <input type="number" class="pt" inputmode="numeric" value="${p}" min="0"${max == null ? '' : ` max="${max}"`} required aria-label="${m.label}槽位 ${i + 1} 点数">
+          <input type="number" class="pt" inputmode="numeric" placeholder="${p}" min="0"${max == null ? '' : ` max="${max}"`} aria-label="${m.label}槽位 ${i + 1} 点数">
           <button class="action hard" type="button" aria-label="${m.label}槽位 ${i + 1} 锁定" aria-pressed="false">🔓</button>
         </div>`).join('')}</div>
       <button class="action mobile-only mv-quick-points" type="button" aria-haspopup="dialog" aria-controls="quickPointsSheet" aria-label="编辑点数" data-i18n-skip>
@@ -637,26 +637,28 @@ function syncMoveRowState(el) {
   }
   const inputs = [...el.querySelectorAll('.pt')];
   const ptsSum = inputs.reduce((sum, input) => sum + (+input.value || 0), 0);
+  const hasPoints = inputs.some(input => input.value !== '');
   syncQuickPointRow(el, inputs);
   const guest = el.classList.contains('guest');
   const over = guest && ptsSum > 19;
   el.dataset.ptsOver = String(over);
   const sumEl = el.querySelector('.mv-pts-sum');
   if (sumEl) {
-    sumEl.textContent = guest ? `${ptsSum} / 19 点` : `${ptsSum} 点`;
+    sumEl.textContent = !hasPoints ? '—' : guest ? `${ptsSum} / 19 点` : `${ptsSum} 点`;
     sumEl.dataset.over = String(over);
   }
   const moveEdit = el.querySelector('.move-edit');
   if (moveEdit) {
     moveEdit.dataset.i18nSkip = '';
     const translate = SGM_I18N.translateText;
-    moveEdit.textContent = entered > 0 || planMode === 'retake' ? translate('词条') + ' ' + entered + '/3' +
+    moveEdit.textContent = entered > 0 ? translate('词条') + ' ' + entered + '/3' +
       (lockedCount ? ' 🔒' + lockedCount : '') : translate('词条');
     moveEdit.setAttribute('aria-label', translate('词条') + ' · ' +
       translate('已录入') + ' ' + entered + '/3 · ' + translate('已锁定') + ' ' + lockedCount + '/3');
     moveEdit.dataset.invalid = String(dupValues.size > 0 || over);
   }
   el.classList.toggle('has-entered-stats', entered > 0);
+  syncUnifiedState();
 }
 
 function syncQuickPointRow(el, inputs = [...el.querySelectorAll('.pt')]) {
@@ -679,47 +681,62 @@ function syncQuickPointRow(el, inputs = [...el.querySelectorAll('.pt')]) {
     const slot = MOVE_DEFS.find(move => 'move-' + move.k === el.id);
     const moveName = picker?.value && skill;
     const label = moveName || SGM_I18N.translateText(slot?.label || '招式');
-    const editsAffixes = planMode !== 'fixed';
-    const entered = [...el.querySelectorAll('.cur')].filter(input => input.value !== '').length;
+    const stats = [...el.querySelectorAll('.cur')].filter(input => input.value !== '');
+    const entered = stats.length;
     const locks = [...el.querySelectorAll('.hard')].filter(button => button.getAttribute('aria-pressed') === 'true').length;
     const summary = quick.querySelector('.mv-affix-summary');
     if (summary) {
-      summary.hidden = !editsAffixes;
-      summary.dataset.compact = entered + '/3' + (locks ? ' · 🔒' + locks : '');
-      summary.textContent = editsAffixes ? SGM_I18N.translateText('词条') + ' ' + entered + '/3' +
-        (locks ? ' · 🔒' + locks : '') : '';
+      summary.hidden = false;
+      const names = stats.map(input => SGM_I18N.translateText(STAT_NAME[+input.value])).join(' · ');
+      summary.dataset.entered = String(entered);
+      summary.dataset.compact = (entered ? entered + '/3' : SGM_I18N.translateText('录入词条')) + (locks ? ' · 🔒' + locks : '');
+      summary.textContent = names || SGM_I18N.translateText('录入词条');
+      summary.title = names;
     }
-    const description = editsAffixes ? SGM_I18N.translateText('点数与词条') : SGM_I18N.translateText('编辑点数');
-    quick.setAttribute('aria-label', label + ' · ' + description + ' · ' + pointValues +
-      (editsAffixes ? ' · ' + SGM_I18N.translateText('已录入') + ' ' + entered + '/3 · ' +
-        SGM_I18N.translateText('已锁定') + ' ' + locks + '/3' : ''));
+    quick.setAttribute('aria-label', label + ' · ' + SGM_I18N.translateText('点数与词条') + ' · ' + pointValues +
+      ' · ' + (summary?.textContent || '') + ' · ' + SGM_I18N.translateText('已锁定') + ' ' + locks + '/3');
     quick.disabled = slot?.guest === true && !el.querySelector('#guestOn')?.checked;
   }
 }
 
-function syncPlanSourceButtons() {
-  const value = planSource === 'existing' ? 'existing' : 'scratch';
-  document.querySelectorAll('#planSource button').forEach(button => {
-    const on = button.dataset.v === value;
-    button.classList.toggle('on', on);
-    button.setAttribute('aria-pressed', String(on));
-  });
+// Coverage is derived, never saved as a second operating mode. Empty inputs
+// remain unknown in the draft, even when their placeholder is a common roll.
+function enteredCoverage() {
+  const rows = [...document.querySelectorAll('#movesBox > .mv')]
+    .filter(row => !row.classList.contains('guest') || row.querySelector('#guestOn')?.checked);
+  let points = 0, names = 0;
+  for (const row of rows) {
+    points += [...row.querySelectorAll('.pt')].filter(input => input.value !== '').length;
+    names += [...row.querySelectorAll('.cur')].filter(input => input.value !== '').length;
+  }
+  const total = rows.length * 3;
+  const kind = !points && !names ? 'empty' : points === total && names === total ? 'full' : 'partial';
+  return { kind, names, points, total };
 }
-
-function selectPlanSource(value) {
-  planSource = value === 'existing' ? 'existing' : 'scratch';
-  selectPlanMode(planMode === 'custom' ? 'custom' : 'fixed');
+function syncUnifiedState() {
+  const {kind, names} = enteredCoverage();
+  const previous = document.body.dataset.inputCoverage;
+  document.body.dataset.inputCoverage = kind;
+  if (kind !== previous) {
+    document.querySelectorAll('#movesBox > .mv').forEach((row,i) =>
+      row.querySelectorAll('.pt').forEach((input,k) => {
+        input.placeholder = kind === 'empty' ? String(MOVE_DEFS[i].d[k]) : '—';
+      }));
+  }
+  const custom = planMode === 'custom';
+  const btn = $('#calcBtn');
+  if (btn && !btn.disabled && !custom) {
+    const label = kind === 'empty' ? '计算配点' : kind === 'full' && $('#costMetric')?.value !== 'slots' ? '计算最少重洗' : '计算方案';
+    const text = SGM_I18N.translateText(label);
+    if (btn.textContent !== text) btn.textContent = text;
+  }
+  $('#retakeOptions')?.classList.toggle('hidden', custom || !names);
 }
 
 function selectPlanMode(mode) {
-  // 'retake' remains accepted for old links and saved builds, but the UI now
-  // exposes it as the “from current stats” starting point of one build mode.
-  if (mode === 'retake') {
-    planSource = 'existing';
-    mode = 'fixed';
-  }
+  // Legacy "retake" links restore their data into the same optimizer.
   const topMode = mode === 'custom' ? 'custom' : 'fixed';
-  const actual = topMode === 'custom' ? 'custom' : planSource === 'existing' ? 'retake' : 'fixed';
+  const actual = topMode;
   const enteringCustom = actual === 'custom' && planMode !== 'custom';
   const leavingCustom = actual !== 'custom' && planMode === 'custom';
   if (planMode !== actual) {
@@ -733,9 +750,8 @@ function selectPlanMode(mode) {
   }
   planMode = actual;
   document.body.dataset.planMode = actual;
-  const retake = actual === 'retake';
   const custom = actual === 'custom';
-  $('#movesBox').classList.toggle('retake-mode', retake);
+  $('#movesBox').classList.toggle('retake-mode', !custom);
   $('#movesBox').classList.toggle('custom-mode', custom);
   if (enteringCustom) restoreCustomAutoForVariant();
   if (leavingCustom) {
@@ -743,13 +759,11 @@ function selectPlanMode(mode) {
     standardPointDraft = null;
   }
   $('#movesBox').querySelectorAll('.mv').forEach(syncMoveRowState);
-  $('#retakeOptions').classList.toggle('hidden', !retake);
-  $('#sourceHint')?.classList.toggle('hidden', !retake);
   $('#customBar').classList.toggle('hidden', !custom);
-  $('#pointsHint').classList.toggle('hidden', retake || custom);
-  $('#buildSource')?.classList.toggle('hidden', custom);
+  $('#pointsHint')?.classList.toggle('hidden', custom);
   if ($('#customStatus')) $('#customStatus').textContent = '';
-  syncPlanSourceButtons();
+  if (enteringCustom || leavingCustom) invalidateResult();
+  syncUnifiedState();
   document.querySelectorAll('#modeSeg button').forEach(button => {
     const on = button.dataset.v === topMode;
     button.classList.toggle('on', on);
@@ -834,7 +848,6 @@ function selectObjective(value) {
 }
 
 bindSeg('#modeSeg', selectPlanMode);
-bindSeg('#planSource', selectPlanSource);
 selectPlanMode('fixed');
 bindSeg('#objectiveSeg', selectObjective);
 bindSeg('#crSeg', v => applyCrMode(v));
@@ -859,17 +872,21 @@ function collect() {
   const enemyDef = +$('#enemyDef').value;
   const crTarget = crMode === 'full' ? 100 : crMode === 'none' ? 0 : +$('#crCust').value;
   const pierceTarget = pieMode === 'full' ? 50 : pieMode === 'none' ? 0 : +$('#pieCust').value;
+  const coverage = enteredCoverage();
+  const mode = planMode === 'custom' ? 'custom' : coverage.names ? 'retake' : 'fixed';
+  const unifiedPlanning = mode !== 'custom';
   const moves = [...document.querySelectorAll('.mv')].flatMap((el, i) => {
     const def = MOVE_DEFS[i];
     if (def.guest && !$('#guestOn').checked) return [];
     const points = [...el.querySelectorAll('.pt')];
-    const pts = points.map(input => +input.value);
-    const retake = planMode === 'retake';
+    const pts = points.map((input, k) => input.value !== '' ? +input.value :
+      coverage.kind === 'empty' && unifiedPlanning ? def.d[k] : null);
+    const retake = mode === 'retake';
     const cur = retake ? statValues(el, '.cur') : null;
     // From-scratch planning only takes the point distribution; stats are solved.
     const locks = retake ? hardLocks(el) : [null, null, null];
     const known = retake ? cur.filter(x => x != null) : [];
-    if (points.some(input => !input.validity.valid) || pts.some(value => !Number.isSafeInteger(value))) {
+    if (points.some(input => !input.validity.valid) || pts.some(value => value !== null && (!Number.isSafeInteger(value) || value < 0))) {
       throw new Error(`${def.label}的点数须为可精确表示的非负整数。`);
     }
     if (def.guest && pts.reduce((a, b) => a + b, 0) > 19) {
@@ -903,9 +920,9 @@ function collect() {
     enemyPierce: +$('#enemyPierce').value, enemyCR: +$('#enemyCR').value, enemyCD: +$('#enemyCD').value,
     defTarget: 0, resTarget: +$('#resTarget').value, useAccuracy, accTarget: +$('#accTarget').value,
     noCritRes,
-    useEB: $('#useEB').checked, mode: planMode, crStrict: strictCritTarget(crTarget), allowOverflow: $('#allowOverflow').checked,
+    useEB: $('#useEB').checked, mode, unifiedPlanning, coverage:coverage.kind, crStrict: strictCritTarget(crTarget), allowOverflow: $('#allowOverflow').checked,
     maxOverflow: $('#allowOverflow').checked ? 3 : 0,
-    retakeFullTargets: planMode === 'retake', costMetric: $('#costMetric').value === 'slots' ? 'slots' : 'steps',
+    retakeFullTargets: mode === 'retake', costMetric: $('#costMetric').value === 'slots' ? 'slots' : 'steps',
     tolerance: $('#retakeTolerance').validity.valid ? +$('#retakeTolerance').value : 1, keepGuest: $('#keepGuest').checked,
     requireRetakeTargets: true,
     combatAtk: +$('#combatAtk').value, enrage: +$('#enrage').value,
@@ -932,13 +949,16 @@ function createSolverWorker() {
   const source = `const { solve } = (${createSolverEngine.toString()})();
     self.onmessage = ({ data: [moves, guest, options] }) => {
       try {
-        if (options.retakeFullTargets && moves.concat(guest ? [guest] : [])
-            .every(row => row.cur?.length === 3 && row.cur.every(stat => stat != null))) {
+        if (options.retakeFullTargets) {
           // A diagnostic problem in the optional proof must not stop the
           // existing budget ladder from completing for the same inputs.
           try {
             const proof = solve(moves, guest, { ...options, retakePhase: 'minimum' });
             self.postMessage({ phase: 'minimum', proof });
+            if (proof.retakeStatus === 'infeasible') {
+              self.postMessage({ result: proof });
+              return;
+            }
           } catch {}
         }
         self.postMessage({ result: solve(moves, guest, options) });
@@ -966,15 +986,25 @@ function getSolverWorker() {
   return solverWorker;
 }
 
-function renderRetakeMinimum(element, proof) {
+function knownCostLabel(cost, metric) {
+  return SGM_I18N.translateText(metric === 'slots' ? `已录入词条需改动 ${cost} 格` : `已录入词条需重洗 ${cost} 步`);
+}
+function planCostLabel(c, r) {
+  if (c.coverage === 'partial') return knownCostLabel(r.cost, c.costMetric);
+  return SGM_I18N.translateText(c.costMetric === 'slots' ? `变动 ${r.cost} 处` : `重洗 ${r.cost} 步（含中转）`);
+}
+function renderRetakeMinimum(element, proof, coverage) {
   const valid = proof?.retakeStatus === 'optimal' && Number.isSafeInteger(proof.minimumCost) &&
     proof.minimumCost >= 0 && proof.minimumPlan?.feasible === true &&
     proof.minimumPlan.cost === proof.minimumCost;
   element.replaceChildren();
   element.hidden = !valid;
-  if (!valid) { delete element.dataset.cost; return; }
+  if (!valid) { delete element.dataset.cost; delete element.dataset.costScope; return; }
+  const entered = coverage === 'partial' || proof.costScope === 'entered';
+  element.dataset.costScope = entered ? 'entered' : 'complete';
   const label = proof.costMetric === 'slots' ? '最少改动格数' : '最少重洗步数（含中转）';
-  element.append(textElement('span', label), document.createTextNode(' · '),
+  if (entered) element.append(textElement('strong', knownCostLabel(proof.minimumCost, proof.costMetric)));
+  else element.append(textElement('span', label), document.createTextNode(' · '),
     textElement('strong', fmt(proof.minimumCost)));
   element.dataset.cost = String(proof.minimumCost);
   if (proof.overflowFallback) element.append(document.createTextNode(' · '),
@@ -988,9 +1018,9 @@ function invalidateResult(validationMessage) {
   if (!lastPlan && !lastRetake && !out.dataset.fixedStatus) return;
   if (out.classList.contains('stale') && !validationMessage) return;
   out.classList.add('stale');
-  if (lastRetake) {
-    // A prior tier may miss the new targets. Do not leave it on screen.
-    $('#outTitle').textContent = '改动性价比阶梯';
+  if (lastRetake || lastChart && !lastChart.custom) {
+    // A prior allocation is not evidence under the edited constraints.
+    if (lastRetake) $('#outTitle').textContent = lastRetake.c.coverage === 'partial' ? '推荐分配' : '改动性价比阶梯';
     $('#retakeResults').dataset.status = 'stale';
     $('#retakeResults').classList.add('hidden');
     for (const id of ['resultAllocation','resultStats','resultSummary','resultConditions']) $('#'+id).classList.add('hidden');
@@ -1030,7 +1060,7 @@ function renderFixedStop(c, state, message) {
   const out = $('#out'), tag = $('#outTag');
   out.style.display = 'block';
   out.classList.remove('hidden', 'stale');
-  out.dataset.resultKind = 'attack'; out.dataset.fixedStatus = state;
+  out.dataset.resultKind = c.objective; delete out.dataset.costScope; out.dataset.fixedStatus = state;
   $('#outTitle').textContent = '最优分配';
   tag.dataset.feasible = state === 'unknown' ? 'unknown' : 'no';
   tag.textContent = state === 'unknown' ? '—' : '无达标方案';
@@ -1055,12 +1085,6 @@ function run() {
   } catch (error) {
     invalidateResult(error.message);
     status.textContent = error.message;
-    return;
-  }
-  if (c.retakeFullTargets && c.keepGuest && c.moves.some(move => move.guest && move.cur.includes(null))) {
-    lastRetake = { result: { retakeStatus: 'incomplete' }, c };
-    renderRetake();
-    revealSolverResult();
     return;
   }
   const normal = c.moves.filter(m => !m.guest);
@@ -1089,7 +1113,7 @@ function run() {
     if (hardTimer) { clearTimeout(hardTimer); hardTimer = null; }
     if (!keepWorker) disposeSolverWorker();
     btn.disabled = false;
-    btn.textContent = '计算最优分配';
+    syncUnifiedState();
     $('#exportPng').disabled = !lastChart || $('#out').classList.contains('stale');
     $('#cancelCalc').classList.add('hidden');
   }
@@ -1113,8 +1137,10 @@ function run() {
     } else if (result?.fixedStatus === 'full-crit-infeasible' || result?.fixedStatus === 'no-capped-plan') {
       renderFixedStop(c, result.fixedStatus, result.fixedStatus === 'no-capped-plan'
         ? '当前条件无法在不溢出的范围内配装。' : '无法同时满足满暴与当前配装条件。');
-    } else if (!result && c.objective === 'attack' && !c.precision && c.crTarget === 100) {
-      renderFixedStop(c, error ? 'unknown' : 'no-slot-plan', error || '没有符合槽位约束的配装。');
+    } else if (!result || result.feasible !== true || !Array.isArray(result.plan)) {
+      const unknown = !!error || result?.fixedStatus === 'unknown' || result?.retakeStatus === 'unknown';
+      renderFixedStop(c, unknown ? 'unknown' : 'infeasible', error || (unknown
+        ? '搜索未完成，无法确定最少重洗步数。' : '当前点数与锁定条件下，无法同时满足所有目标。'));
       revealSolverResult();
       return;
     } else if (result) {
@@ -1123,7 +1149,7 @@ function run() {
       $('#adoptPlan').classList.add('hidden');
       render(result, c);
     } else status.textContent = error || '没有符合槽位约束的配装。';
-    if (result || c.retakeFullTargets) revealSolverResult();
+    revealSolverResult();
   }
 
   try {
@@ -1132,7 +1158,7 @@ function run() {
       if (stopRun !== cancel) return;
       if (data.phase === 'minimum') {
         minimumProof = data.proof;
-        renderRetakeMinimum($('#retakeWorkingMinimum'), minimumProof);
+        renderRetakeMinimum($('#retakeWorkingMinimum'), minimumProof, c.coverage);
         return;
       }
       finish(data.result, data.error);
@@ -1167,7 +1193,12 @@ function renderRetake(selectedCost) {
   const out = $('#out');
   const score = p => p.ehp ?? p.damage;
   const byCost = new Map();
-  for (const plan of result.tiers || []) {
+  // Even if scoring the optional ladder times out, a certified full-target
+  // witness from the first worker phase can still be rendered and exported.
+  const plans = [...(result.tiers || [])];
+  if (minimumProof?.retakeStatus === 'optimal' && minimumProof.minimumPlan?.feasible === true &&
+      (!plans.length || !!result.overflowFallback === !!minimumProof.overflowFallback)) plans.push(minimumProof.minimumPlan);
+  for (const plan of plans) {
     if (plan?.feasible !== true || !Number.isSafeInteger(plan.cost) || plan.cost < 0 || !Number.isFinite(score(plan))) continue;
     if (!byCost.has(plan.cost) || score(plan) > score(byCost.get(plan.cost))) byCost.set(plan.cost,plan);
   }
@@ -1175,7 +1206,7 @@ function renderRetake(selectedCost) {
   const peak = options.length ? Math.max(...options.map(score)) : 0;
   const input = $('#retakeTolerance');
   const tolerance = input.validity.valid ? +input.value : c.tolerance;
-  const recommended = options.find(p=>score(p)>=peak*(1-tolerance/100)-1e-7) || options.at(-1);
+  const recommended = c.coverage === 'partial' ? options[0] : options.find(p=>score(p)>=peak*(1-tolerance/100)-1e-7) || options.at(-1);
   const plan = byCost.get(selectedCost) || recommended;
   lastRetake.selectedPlan = plan ?? null;
   const title = $('#outTitle');
@@ -1183,11 +1214,12 @@ function renderRetake(selectedCost) {
   const notice = $('#resultNotice');
   // An exact proof is independent from the damage/EHP ladder. It remains
   // useful if the latter times out but must not certify a partial-input estimate.
-  const proof = !result.incomplete && minimumProof?.retakeStatus === 'optimal' &&
-    (!plan || (!!result.overflowFallback === !!minimumProof.overflowFallback && options[0].cost === minimumProof.minimumCost))
+  const proof = minimumProof?.retakeStatus === 'optimal' &&
+    (!plan || ((!result.tiers?.length || !!result.overflowFallback === !!minimumProof.overflowFallback) && options[0].cost === minimumProof.minimumCost))
     ? minimumProof : null;
-  renderRetakeMinimum($('#retakeMinimum'), proof);
-  const status = plan ? 'optimal' : !proof && ['incomplete','infeasible'].includes(result.retakeStatus) ? result.retakeStatus : 'unknown';
+  renderRetakeMinimum($('#retakeMinimum'), proof, c.coverage);
+  const status = plan ? 'optimal' : result.retakeStatus === 'infeasible' ? 'infeasible' : 'unknown';
+  out.dataset.costScope = c.coverage === 'partial' ? 'entered' : 'complete';
   $('#retakeResults').dataset.status = status;
   if (!plan) {
     $('#retakeResults').classList.add('hidden');
@@ -1195,14 +1227,13 @@ function renderRetake(selectedCost) {
     lastPlan = '';
     lastChart = null;
     out.style.display = 'block';
-    out.classList.remove('stale');
+    out.classList.remove('hidden','stale');
     out.dataset.resultKind = 'retake';
-    title.textContent = '改动性价比阶梯';
+    title.textContent = c.coverage === 'partial' ? '推荐分配' : '改动性价比阶梯';
     const impossible = status === 'infeasible';
     tag.textContent = impossible ? '无达标方案' : '—';
     tag.dataset.feasible = impossible ? 'no' : 'unknown';
     const message = impossible ? '当前点数与锁定条件下，无法同时满足所有目标。'
-      : result.retakeStatus === 'incomplete' ? '请先补全已启用招式的当前词条，才能确定最少重洗步数。'
       : proof ? '阶梯搜索未完成。' : '搜索未完成，无法确定最少重洗步数。';
     notice.replaceChildren(textElement('span', message));
     if (error) notice.append(document.createTextNode(' '), textElement('span', error));
@@ -1214,7 +1245,7 @@ function renderRetake(selectedCost) {
     $('#openResults').disabled = false;
     return;
   }
-  render(result.overflowFallback ? {...plan, overflowFallback:true} : plan, c);
+  render((result.overflowFallback || (!result.tiers?.length && proof?.overflowFallback)) ? {...plan, overflowFallback:true} : plan, c);
   const unit = c.costMetric === 'slots' ? '处' : '步';
   // No infeasible baseline or disabled near-miss options in this list.
   $('#ladder').replaceChildren(...options.map(candidate => {
@@ -1233,9 +1264,10 @@ function renderRetake(selectedCost) {
     return button;
   }));
   $('#retakeResults').classList.remove('hidden');
+  $('#ladder').hidden = c.coverage === 'partial' && options.length <= 1;
   const baseline = result.baseline?.feasible === true && !result.incomplete && plan.cost === 0;
-  $('#retakeHint').textContent = result.incomplete
-    ? '先录入每个槽位的当前词条；锁定槽位必须录入。未录入槽位按 0 改动补齐估算。'
+  $('#retakeHint').textContent = c.coverage === 'partial'
+    ? (proof?.minimumCost === plan.cost ? '' : knownCostLabel(plan.cost,c.costMetric))
     : baseline ? '当前配装已满足所有目标，无需重洗。'
       : c.costMetric === 'steps' ? '每次重洗计一步，互换所需的中转也计入。' : '';
   $('#adoptPlan').classList.toggle('hidden', baseline);
@@ -1263,27 +1295,6 @@ function importPlanToSlots(plan, clearLocks = false) {
     syncMoveRowState(row);
     row.dispatchEvent(new Event('change', { bubbles: true }));
   });
-}
-
-function fineTuneFromPlan() {
-  if (!lastChart || $('#out').classList.contains('stale')) return;
-  // From-scratch results are suggestions, not evidence of the player's
-  // current rolls. Never overwrite (or silently complete) the input baseline.
-  planSource = 'existing';
-  selectPlanMode('retake');
-  const sheet = $('#resultsSheet');
-  if (sheet?.open) sheet.close();
-  invalidateResult();
-  const rows = [...document.querySelectorAll('.mv')].filter((_, i) => !MOVE_DEFS[i].guest || $('#guestOn').checked);
-  if (rows.every(row => statValues(row, '.cur').every(value => value != null))) {
-    run();
-  } else {
-    $('#status').textContent = '已保留当前词条和锁定，请补全后计算。';
-    const missing = rows.find(row => statValues(row, '.cur').some(value => value == null));
-    const input = mobileLayout.matches ? missing?.querySelector('.mv-quick-points') :
-      [...(missing?.querySelectorAll('.cur') || [])].find(select => select.value === '');
-    input?.focus();
-  }
 }
 
 function adoptRetake() {
@@ -1348,17 +1359,19 @@ function render(r, c) {
   for (const id of ['resultAllocation','resultStats','resultSummary','resultConditions']) $('#'+id).classList.remove('hidden');
   $('#resultNotice').textContent = '';
   $('#copyPlan').disabled = false;
-  $('#fineTunePlan').disabled = false;
+  $('#fineTunePlan').disabled = true;
   $('#adoptPlan').disabled = false;
   $('#exportPng').disabled = false;
   $('#openResults').disabled = false;
   lastChart = { r, c, variant: curVariant };
   const retake = c.mode === 'retake';
-  $('#fineTunePlan').classList.toggle('hidden', retake || c.mode === 'custom');
+  $('#fineTunePlan').classList.add('hidden');
   const defense = c.objective === 'defense';
   $('#primaryResultLabel').textContent = defense ? '最终生命 HP' : '局内攻击 ATK';
   $('#scoreResultLabel').textContent = defense ? '有效生命值 EHP' : '期望伤害 / 次';
-  $('#outTitle').textContent = retake ? '改动性价比阶梯' : defense ? '最佳防御分配' : '最优分配';
+  $('#outTitle').textContent = c.coverage === 'partial' ? '推荐分配' : retake ? '改动性价比阶梯' : defense ? '最佳防御分配' : '最优分配';
+  if (retake) out.dataset.costScope = c.coverage === 'partial' ? 'entered' : 'complete';
+  else delete out.dataset.costScope;
   out.dataset.resultKind = c.mode === 'custom' ? 'custom' : retake ? 'retake' : defense ? 'defense' : 'attack';
   $('#outTag').dataset.feasible = r.feasible ? 'yes' : 'no';
   const metFullCritOnly = !defense && !retake && c.mode !== 'custom' && !c.precision &&
@@ -1378,15 +1391,15 @@ function render(r, c) {
     el.dataset.guest = row.guest ? '1' : '0';
     el.dataset.slotLabel = row.label;
     const chips = row.arr.map(([stat, pts], i) => {
-      const locked = retake ? row.locks[i] || (row.guest && c.keepGuest) : false;
+      const locked = retake && row.cur[i] != null && (row.locks[i] || (row.guest && c.keepGuest));
       const value = stat === 8 ? '' : ` · ${linePercent(stat, pts, row.guest)}%`;
       const old = retake ? row.cur[i] : null;
       const changed = retake && old != null && old !== stat;
-      const fill = retake && old == null;
-      const origin = changed ? `${STAT_NAME[old]} → ` : fill ? '未录入 → ' : '';
+      const fill = c.coverage === 'partial' && (old == null || row.pts[i] == null);
+      const origin = changed ? `${STAT_NAME[old]} → ` : fill ? SGM_I18N.translateText('推荐') + ' · ' : '';
       const text = `${origin}${STAT_NAME[stat]} ${pts}${value}${locked ? '（锁）' : ''}`;
       const style = changed ? ' diff-changed' : fill ? ' diff-fill' : retake ? ' diff-muted' : '';
-      return { stat, pts, percentage: value ? value.slice(3) : '', origin, locked, text, style };
+      return { stat, pts, percentage: value ? value.slice(3) : '', origin, locked, fill, text, style };
     });
     const label = row.label;
     const moveId = equippedMoveId(row.slotIndex, !!row.guest);
@@ -1405,9 +1418,10 @@ function render(r, c) {
     setPlanRowIndex(idxEl, label, moveName);
     const chipsEl = document.createElement('div');
     chipsEl.className = 'chips';
-    for (const { stat, pts, percentage, origin, locked, style } of chips) {
+    for (const { stat, pts, percentage, origin, locked, fill, style } of chips) {
       const chip = document.createElement('span');
       chip.className = `chip${style}`;
+      if (fill) chip.dataset.recommended = '';
       const swatch = document.createElement('i');
       swatch.style.background = STAT_COLOR[stat];
       swatch.setAttribute('aria-hidden', 'true');
@@ -1450,7 +1464,7 @@ function render(r, c) {
     { k: '暴击伤害 Crit DMG', short: '暴伤', v: r.cdPct, cap: null, color: 'var(--cd)' },
     { k: '暴击率 Crit Rate', short: '暴击率', v: r.crPct, raw: r.crPct, cap: crCapUsed > 0 ? crCapUsed : 0, color: 'var(--cr)' },
   ];
-  if (c.retakeFullTargets) {
+  if (c.unifiedPlanning || c.retakeFullTargets) {
     // Targets use panel values, even when the matchup grants no extra damage.
     // Do not truncate a requested CR above 100% or call unused piercing a miss.
     bars[1] = { k: es ? 'Perforación' : '穿透', v: r.piercePct, cap: 50, color: 'var(--pie)' };
@@ -1482,7 +1496,7 @@ function render(r, c) {
   }
   const crTolerance = c.crTarget === 100 ? 0 : (c.retakeFullTargets || c.crStrict || c.allowOverflow) ? .001 : 3.001;
   const pieTolerance = c.retakeFullTargets || c.allowOverflow ? .001 : 3.001;
-  if (pieCapUsed > 0 && (c.retakeFullTargets ? r.piercePct : r.effectivePierce) < pieCapUsed - pieTolerance) {
+  if (pieCapUsed > 0 && ((c.unifiedPlanning || c.retakeFullTargets) ? r.piercePct : r.effectivePierce) < pieCapUsed - pieTolerance) {
     warns.push(`有效穿透 ${fmt1(r.effectivePierce)}%，低于 ${fmt1(pieCapUsed)}% 的目标。`);
   }
   if (!c.precision && c.crTarget > 0 && r.crPct < c.crTarget - crTolerance) {
@@ -1526,8 +1540,8 @@ function render(r, c) {
     c.allowOverflow === false ? '严格不溢出' : '最多溢出 3%（优先最佳攻防）',
   ].filter(Boolean).join(' · ');
   lastPlan = [
-    `SGM 招式配装 · ${c.variant} · ${PLAN_NAMES[c.mode]}`,
-    ...(retake ? [c.costMetric === 'steps' ? `最少重洗 ${r.cost} 步（含中转）` : `变动 ${r.cost} 处`] : []),
+    `SGM 招式配装 · ${c.variant} · ${c.coverage === 'partial' ? SGM_I18N.translateText('推荐分配') : PLAN_NAMES[c.mode]}`,
+    ...(retake ? [planCostLabel(c,r)] : []),
     c.tree ? (c.noCritTree ? '满技能树（无爆分支，含 -15% 特招/换人冷却）' : '满技能树（含 -15% 特招/换人冷却）') : '无技能树',
     options.filter(Boolean).join(' · '), ...shareRows,
     `局内 ATK ${fmt(r.finalAtk)} · 期望伤害 ${fmt(r.damage)} / 次`,
@@ -1571,9 +1585,9 @@ function renderDefense(r, c, rows) {
     ? `放开最低词条目标后，EHP 可再提升 ${fmt1((r.unconstrained.ehp / r.ehp - 1) * 100)}%。` : '';
   renderResultWarnings(warns, tradeoff);
   $('#noteBox').textContent = `有效防御 ${fmt1(r.effectiveDef)}% · 对手有效暴击率 ${fmt1(r.effectiveCR)}% · 技能树防御 ${r.baseDef}% · ${c.allowOverflow === false ? '严格不溢出' : '最多溢出 3%（优先最佳攻防）'}${c.noCritRes ? ' · 不堆暴击抗性' : ''}`;
-  const cost = c.costMetric === 'steps' ? `最少重洗 ${r.cost} 步（含中转）` : `变动 ${r.cost} 处`;
+  const cost = c.mode === 'retake' ? planCostLabel(c,r) : '';
   lastPlan = [
-    `SGM 防御配装 · ${c.variant} · ${PLAN_NAMES[c.mode]}`,
+    `SGM 防御配装 · ${c.variant} · ${c.coverage === 'partial' ? SGM_I18N.translateText('推荐分配') : PLAN_NAMES[c.mode]}`,
     ...(c.mode === 'retake' ? [cost] : []),
     `对手穿透 ${fmt1(c.enemyPierce)}% · 暴击率 ${fmt1(c.enemyCR)}% · 暴伤 ${fmt1(c.enemyCD)}%`,
     `最低 Debuff 抗性 ${fmt1(c.resTarget)}%${c.useAccuracy ? ` · 准度 ${fmt1(c.accTarget)}%` : ''}${c.noCritRes ? ' · 不要暴击抗性' : ''}`,
@@ -1599,7 +1613,7 @@ function configLink() {
   }));
   settings.objective = objective;
   const slots = [...document.querySelectorAll('.mv')].map(el => [
-    [...el.querySelectorAll('.pt')].map(input => +input.value),
+    [...el.querySelectorAll('.pt')].map(input => input.value === '' ? null : +input.value),
     [null, null, null], statValues(el, '.cur'), hardLocks(el),
   ]);
   const url = new URL(location.href);
@@ -1619,7 +1633,6 @@ function restoreConfig(raw = new URLSearchParams(location.hash.slice(1)).get('cf
     const restoredTopMode = restoredMode === 'custom' ? 'custom' : 'fixed';
     if (!variant || !modes.includes(cr) || !modes.includes(pie) || !settings || !Array.isArray(slots) ||
         !PLAN_MODES.includes(restoredMode)) throw new Error();
-    planSource = restoredMode === 'retake' ? 'existing' : 'scratch';
     selectPlanMode(restoredTopMode);
     $('#charSel').value = variant.ch;
     buildVars(variant.ch, id);
@@ -1640,7 +1653,8 @@ function restoreConfig(raw = new URLSearchParams(location.hash.slice(1)).get('cf
       if (!Array.isArray(slot) || !Array.isArray(slot[0]) || !Array.isArray(slot[1])) return;
       el.querySelectorAll('.pt').forEach((input, j) => {
         const value = slot[0][j];
-        if (Number.isSafeInteger(value) && value >= 0 && (!input.max || value <= +input.max)) input.value = value;
+        if (value === null) input.value = '';
+        else if (Number.isSafeInteger(value) && value >= 0 && (!input.max || value <= +input.max)) input.value = value;
       });
       el.querySelectorAll('.slot-input').forEach((group, j) => {
         const value = version === 2 ? slot[2]?.[j] : null;
@@ -3495,10 +3509,10 @@ $('#retakeTolerance').addEventListener('input', () => {
   if (lastRetake && !$('#out').classList.contains('stale')) renderRetake();
 });
 $('#adoptPlan').addEventListener('click', adoptRetake);
-$('#fineTunePlan').addEventListener('click', fineTuneFromPlan);
 function onSolverInput(event) {
   const input = event.target;
   if (input.classList.contains('mv-pick')) return;
+  if (input.id === 'costMetric') syncUnifiedState();
   if (input.id === 'retakeTolerance') return;
   if (!input.matches('select,input[type=number],input[type=checkbox]') ||
       !input.closest('#fighterStats,#movesBox,#conditionPanel,#moveOptions,#retakeOptions')) return;
@@ -3587,9 +3601,10 @@ function applyPointDraft(saved) {
   $('#movesBox').querySelectorAll('.mv').forEach((el, i) => {
     const row = saved?.rows?.[i];
     el.querySelectorAll('.pt').forEach((input, j) => {
+      input.required = planMode === 'custom';
       const points = row?.pts?.[j];
       input.value = points === '' || (Number.isSafeInteger(points) && points >= 0 && (!input.max || points <= +input.max))
-        ? points : input.defaultValue;
+        ? points : planMode === 'custom' ? MOVE_DEFS[i].d[j] : '';
     });
     const locks = el.querySelectorAll('.hard');
     el.querySelectorAll('.cur').forEach((sel, j) => {
@@ -3682,7 +3697,7 @@ function snapshotCurrentBuild(name) {
     pieMode,
     ...settings,
     moves: [...document.querySelectorAll('.mv')].map(el => ({
-      pts: [...el.querySelectorAll('.pt')].map(i => +i.value || 0),
+      pts: [...el.querySelectorAll('.pt')].map(i => i.value === '' ? null : +i.value),
       locks: [null, null, null],
       cur: statValues(el, '.cur'),
       hard: hardLocks(el),
@@ -3697,7 +3712,6 @@ function applyBuildSnapshot(snap) {
   }
   const savedMode = snap.mode === 'free' ? 'fixed' : snap.mode;
   if (PLAN_MODES.includes(savedMode)) {
-    planSource = savedMode === 'retake' ? 'existing' : 'scratch';
     const topMode = savedMode === 'custom' ? 'custom' : 'fixed';
     $(`#modeSeg button[data-v="${topMode}"]`)?.click();
   }
@@ -3721,7 +3735,8 @@ function applyBuildSnapshot(snap) {
       const m = snap.moves[i];
       if (!m) return;
       el.querySelectorAll('.pt').forEach((inp, j) => {
-        if (Number.isSafeInteger(m.pts?.[j]) && m.pts[j] >= 0) inp.value = m.pts[j];
+        if (m.pts?.[j] === null) inp.value = '';
+        else if (Number.isSafeInteger(m.pts?.[j]) && m.pts[j] >= 0) inp.value = m.pts[j];
       });
       el.querySelectorAll('.slot-input').forEach((grp, j) => {
         const curSel = grp.querySelector('.cur');
@@ -4009,7 +4024,7 @@ window.SGM_MOBILE_POINTS?.install({
       if (!row?.matches('.mv') || row.parentElement !== movesBox ||
           (row.classList.contains('guest') && !$('#guestOn').checked) ||
           !Array.isArray(points) || points.length !== 3 ||
-          points.some(n => !Number.isSafeInteger(n) || n < 0) ||
+          points.some(n => n !== null && (!Number.isSafeInteger(n) || n < 0)) ||
           (row.classList.contains('guest') && points.reduce((a, b) => a + b, 0) > 19)) return false;
       const inputs = [...row.querySelectorAll('.pt')];
       const curs = [...row.querySelectorAll('.cur')];
@@ -4018,7 +4033,7 @@ window.SGM_MOBILE_POINTS?.install({
       let normalized;
       let flags;
       if (stats !== undefined || locks !== undefined) {
-        if (planMode === 'fixed' || (stats !== undefined && (!Array.isArray(stats) || stats.length !== 3)) ||
+        if ((stats !== undefined && (!Array.isArray(stats) || stats.length !== 3)) ||
             (locks !== undefined && (!Array.isArray(locks) || locks.length !== 3 || locks.some(x => typeof x !== 'boolean')))) return false;
         normalized = (stats ?? curs.map(el => el.value)).map(value => value == null ? '' : String(value));
         const filled = normalized.filter(Boolean);
@@ -4048,8 +4063,9 @@ window.SGM_MOBILE_POINTS?.install({
     let changedInput;
     for (const [row, { inputs, points, curs, buttons, normalized, flags }] of updates) {
       inputs.forEach((input, i) => {
-        if (input.value === String(points[i])) return;
-        input.value = String(points[i]);
+        const raw = points[i] == null ? '' : String(points[i]);
+        if (input.value === raw) return;
+        input.value = raw;
         changedInput ||= input;
       });
       if (normalized) for (let i = 0; i < 3; i += 1) {

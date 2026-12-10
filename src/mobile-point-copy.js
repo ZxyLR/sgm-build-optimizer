@@ -16,7 +16,7 @@
   function prepare({sourceId, points, rows} = {}) {
     if (sourceId == null || !Array.isArray(rows) || !Array.isArray(points) || points.length !== 3) return null;
     const next = snapshot(points);
-    if (next.includes(null)) return null;
+    if (points.some((raw,i) => next[i] === null && raw !== null && raw !== '')) return null;
     const total = next.reduce((a, b) => a + b, 0);
     const ids = new Set();
     let source = null;

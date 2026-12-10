@@ -35,11 +35,18 @@ test('bulk copy rejects a target on any conflicting lock, including a blank lock
 });
 
 test('bulk model rejects invalid source triplets, missing source and ambiguous row IDs', () => {
-  for (const points of [[0, 1], [0, 1, ''], [0, 1, Infinity], [0, 1, -1], [0, 1, 1.1], [0, 1, 2**53], [0, 1, null], [0, 1, true]]) {
+  for (const points of [[0, 1], [0, 1, undefined], [0, 1, Infinity], [0, 1, -1], [0, 1, 1.1], [0, 1, 2**53], [0, 1, true]]) {
     assert.equal(prepare({sourceId: 0, rows: [source], points}), null);
   }
   assert.equal(prepare({sourceId: 5, points: [1, 1, 1], rows: [source]}), null);
   assert.equal(prepare({sourceId: 0, points: [1, 1, 1], rows: [source, row('0')]}), null);
+});
+
+test('bulk copy preserves blank points as unknown, not zero', () => {
+  const model = prepare({sourceId: 0, points: ['', 0, null], rows: [source, row(1), row(2, [1, 0, 0], {locks:[true,false,false]})]});
+  assert.deepEqual(model.next,[null,0,null]);
+  assert.equal(model.targets[0].checked,true);
+  assert.equal(model.targets[1].checked,false);
 });
 
 test('bulk previews use snapshots and cannot mutate their originating drafts', () => {

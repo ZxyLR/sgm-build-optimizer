@@ -24,7 +24,7 @@ test('one gesture dismisses one layer of the mobile editor',{skip:process.env.SG
     await ctx.addInitScript(()=>localStorage.setItem('sgm_intro_seen_v1','1'));
     const p=await ctx.newPage();p.setDefaultTimeout(5000);await p.goto('http://127.0.0.1:'+server.address().port+'/index.html?lang=zh');
     await p.waitForFunction(()=>document.querySelector('#move-m1 .mv-pick')?.options.length>1);
-    await p.locator(custom?'#modeSeg [data-v=custom]':'#planSource [data-v=existing]').tap();
+    if(custom) await p.locator('#modeSeg [data-v=custom]').tap();
     return p;
   }
   for(const [title,row,trigger,panel,sameControl] of [

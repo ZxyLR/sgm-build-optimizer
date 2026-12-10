@@ -555,6 +555,42 @@ function createSolverEngine() {
     }
   }
 
+  const unknownPoint = n => n == null || n === '';
+
+  // Planning variables are not zero-valued rolls. Keep each supplied point
+  // count (including 0); distribute the remainder of the per-move budget only
+  // over unknown cells. Fully recorded rows retain the legacy level semantics.
+  function pointChoices(row, guest, unified) {
+    if (!row || !Array.isArray(row.pts) || row.pts.length !== 3) throw new RangeError('Invalid move point distribution');
+    const gaps = [], pts = [...row.pts];
+    let sum = 0;
+    for (let k = 0; k < 3; k++) {
+      if (unified && unknownPoint(pts[k])) gaps.push(k);
+      else if (!Number.isSafeInteger(pts[k]) || pts[k] < 0) throw new RangeError('Invalid move point distribution');
+      else sum += pts[k];
+    }
+    const budget = gaps.length ? row.pointBudget ?? (guest ? 19 : Math.max(14, sum)) : sum;
+    if (!Number.isSafeInteger(budget) || budget < sum || !Number.isSafeInteger(18 + 3 * budget) || (guest && budget > 19))
+      throw new RangeError('Invalid move point total');
+    if (!gaps.length) return [pts];
+    const left = budget - sum;
+    // Never allocate an unbounded array for a malformed/custom budget.
+    if (gaps.length > 1 && (gaps.length === 2 ? left + 1 : (left + 2) * (left + 1) / 2) > 4096)
+      throw new RangeError('STRICT_RETAKE_SEARCH_LIMIT');
+    const out = [];
+    function split(i, n) {
+      const k = gaps[i];
+      if (i === gaps.length - 1) { pts[k] = n; out.push([...pts]); return; }
+      for (let v = 0; v <= n; v++) { pts[k] = v; split(i + 1, n - v); }
+    }
+    split(0, left);
+    // At equal feasibility and cost, prefer a balanced proposal; each legal
+    // allocation remains in the domain, including concentrated 14/0/0 rolls.
+    const spread = a => Math.max(...a) - Math.min(...a);
+    out.sort((a,b) => spread(a)-spread(b) || b[0]-a[0] || b[1]-a[1]);
+    return out;
+  }
+
   // Minimum real retakes is a feasibility problem, not a damage-vs-budget
   // frontier. Search increasing budgets and stop at the FIRST provable witness.
   // Never feed a near miss, partial input or an unfinished search to the UI.
@@ -570,14 +606,14 @@ function createSolverEngine() {
       baseline, tiers: plan ? [...Array(plan.cost).fill(null), plan] : [],
       incomplete: status === 'incomplete', states: visits,
     });
+    const unified = opt.unifiedPlanning === true;
     let incomplete = rows.length === 0;
+    const distributions = [];
     let totalBound = 0;
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
-      if (!row || !Array.isArray(row.pts) || row.pts.length !== 3 ||
-          ![0, 1, 2].every(k => Number.isSafeInteger(row.pts[k]) && row.pts[k] >= 0))
-        throw new RangeError('Invalid move point distribution');
-      const sum = row.pts.reduce((a, b) => a + b, 0);
+      distributions[i] = pointChoices(row, i === regularCount, unified);
+      const sum = distributions[i][0].reduce((a, b) => a + b, 0);
       totalBound += 18 + 3 * sum;
       if (!Number.isSafeInteger(totalBound) || (i === regularCount && sum > 19))
         throw new RangeError('Invalid move point total');
@@ -585,11 +621,9 @@ function createSolverEngine() {
       if (current.length > 3 || current.some(s => s != null && !STAT_IDS.includes(s)) ||
           new Set(current.filter(s => s != null)).size !== current.filter(s => s != null).length)
         throw new RangeError('Invalid current move stats');
-      if ([0, 1, 2].some(k => current[k] == null)) incomplete = true;
+      if ([0, 1, 2].some(k => current[k] == null || unknownPoint(row.pts[k]))) incomplete = true;
     }
-    if (incomplete) return result('incomplete');
-
-    const byRow = rows.map(row => row.cur.map((s, k) => [s, row.pts[k]]));
+    if (incomplete && (!unified || !rows.length)) return result('incomplete');
     const within = v => lower.every((goal, d) => v[d] >= goal && v[d] <= upper[d]);
     const summarize = (arrs, cost) => {
       const totals = Array(MODELED_STATS).fill(0);
@@ -599,8 +633,10 @@ function createSolverEngine() {
       }));
       return makePlan(arrs, totals, cost, within(totals));
     };
-    baseline = summarize(byRow, 0);
-    if (baseline.feasible) return result('optimal', baseline);
+    if (!incomplete) {
+      baseline = summarize(rows.map(row => row.cur.map((s,k) => [s,row.pts[k]])), 0);
+      if (baseline.feasible) return result('optimal', baseline);
+    }
     if (lower.some((n, d) => n > upper[d])) return result('infeasible');
 
     const dimFor = STAT_IDS.map(s => dims.indexOf(s));
@@ -617,24 +653,25 @@ function createSolverEngine() {
     const size = lo.length, all = size;
     const trackedOf = STAT_IDS.map(s => tracked.indexOf(dimFor[s]));
     const groups = rows.map((row, index) => {
-      const guest = index === regularCount, cur = row.cur;
-      const pool = [...new Set([...cur, ...required, ...substitutes])];
-      const choices = cur.map((s, k) => (row.locks?.[k] || (guest && opt.keepGuest)) ? [s] : pool);
+      const guest = index === regularCount, cur = [0,1,2].map(k => row.cur?.[k] ?? null);
+      const pool = [...new Set([...cur.filter(s => s != null), ...required, ...substitutes])];
+      const choices = cur.map((s, k) => s != null && (row.locks?.[k] || (guest && opt.keepGuest)) ? [s] : pool);
       const byVector = new Map();
       for (const a of choices[0]) for (const b of choices[1]) for (const c of choices[2]) {
         if (a === b || a === c || b === c) continue;
-        const ids = [a, b, c], v = Array(size).fill(0);
-        for (let k = 0; k < 3; k++) {
-          const s = ids[k], d = trackedOf[s];
-          if (d >= 0) v[d] += linePercent(s, row.pts[k], guest);
+        const ids = [a,b,c], cost = retakeCostFast(...cur, a,b,c, wantSteps);
+        for (const points of distributions[index]) {
+          const v = Array(size).fill(0);
+          for (let k = 0; k < 3; k++) {
+            const s = ids[k], d = trackedOf[s];
+            if (d >= 0) v[d] += linePercent(s, points[k], guest);
+          }
+          if (v.some((n,d) => n > hi[d])) continue;
+          // Never clip upper-bounded dimensions; raw panel overflow matters.
+          for (let d=0; d<size; d++) if (hi[d]===Infinity) v[d]=Math.min(v[d],lo[d]);
+          const key = v.join(','), old = byVector.get(key);
+          if (!old || cost < old.cost) byVector.set(key, { ids, v, cost, points });
         }
-        if (v.some((n, d) => n > hi[d])) continue;
-        // Only clip unbounded goals. Rounding or clipping an upper-bounded
-        // dimension would conceal a raw panel overflow.
-        for (let d = 0; d < size; d++) if (hi[d] === Infinity) v[d] = Math.min(v[d], lo[d]);
-        const key = v.join(','), cost = retakeCostFast(...cur, a, b, c, wantSteps);
-        const old = byVector.get(key);
-        if (!old || cost < old.cost) byVector.set(key, { ids, v, cost });
       }
       const choicesByCost = [...byVector.values()].sort((a, b) => a.cost - b.cost);
       return { index, choices: choicesByCost };
@@ -707,7 +744,7 @@ function createSolverEngine() {
         const add = new Map(), out = Array(cap + 1).fill(Infinity);
         for (const q of group.choices) {
           const slot = q.ids.indexOf(stat), v = q.v[d];
-          const c = Number(slot >= 0 && rows[group.index].cur[slot] !== stat);
+          const c = Number(slot >= 0 && rows[group.index].cur?.[slot] != null && rows[group.index].cur[slot] !== stat);
           add.set(v, Math.min(c, add.get(v) ?? Infinity));
         }
         for (const [v, c] of add) for (let k = 0; k <= cap; k++) {
@@ -752,27 +789,61 @@ function createSolverEngine() {
       if (memo[i].size < 32_768) memo[i].set(key, budget);
       return false;
     }
-    for (let b = 1; b <= maxB; b++) {
+    for (let b = baseline ? 1 : 0; b <= maxB; b++) {
       if (!search(0, b)) continue;
       const solution = Array(n);
       let cost = 0;
       groups.forEach(({ index }, i) => {
-        solution[index] = path[i].ids.map((s, k) => [s, rows[index].pts[k]]);
-        const change = retakeChanges(rows[index].cur, solution[index]);
+        solution[index] = path[i].ids.map((s, k) => [s, path[i].points[k]]);
+        const change = retakeChanges(rows[index].cur || [], solution[index]);
         cost += wantSteps ? change.steps : change.slots;
       });
-      const plan = summarize(solution, cost);
+      let plan = summarize(solution, cost);
       if (!plan.feasible || cost !== b) throw new Error('Invalid minimum-retake witness');
+      // The feasibility projection deliberately drops all score-only stats.
+      // Polish a mixed witness before displaying it: improve the score at the
+      // *same proved cost*, never alter a lock, recorded point, bound or floor.
+      // This is only a tie-break, not a claim of globally optimal damage/EHP.
+      if (unified && incomplete) {
+        const score = p => p.ehp ?? p.damage;
+        for (let sweep = 0; sweep < 3; sweep++) {
+          let improved = false;
+          for (let i = 0; i < n; i++) {
+            const row = rows[i], cur = row.cur || [], guest = i === regularCount;
+            const costOf = arr => retakeCostFast(cur[0],cur[1],cur[2],arr[0][0],arr[1][0],arr[2][0],wantSteps);
+            const originalCost = costOf(solution[i]);
+            const tryRow = arr => {
+              if (costOf(arr) !== originalCost) return;
+              const previous = solution[i];
+              solution[i] = arr;
+              const other = summarize(solution, cost);
+              if (other.feasible && score(other) > score(plan) + EPSILON) { plan = other; improved = true; }
+              else solution[i] = previous;
+            };
+            for (const pts of distributions[i]) tryRow(solution[i].map(([id],k)=>[id,pts[k]]));
+            for (let k = 0; k < 3; k++) {
+              if (cur[k] != null && (row.locks?.[k] || (guest && opt.keepGuest))) continue;
+              for (const id of STAT_IDS) {
+                if (solution[i].some(([s]) => s === id)) continue;
+                tryRow(solution[i].map((pair,j) => j===k ? [id,pair[1]] : pair));
+              }
+            }
+          }
+          if (!improved) break;
+        }
+      }
       return result('optimal', plan);
     }
     return result('infeasible');
   }
 
   function solve(moves, guestMove, opt) {
+    const unified = opt.unifiedPlanning === true;
     const strict = opt.mode === 'retake' && opt.strictRetake === true;
     const fullTargets = opt.mode === 'retake' && opt.retakeFullTargets === true;
     // An opt-in first worker phase: obtain a certified witness under exactly the
     // ladder's constraints, without searching for optimal damage or EHP.
+    const mustMeetAll = fullTargets || unified;
     const minPhase = fullTargets && opt.retakePhase === 'minimum';
     const defense = opt.objective === 'defense';
     const [baseCR, baseCD] = critBase(opt.tree, opt.noCritTree);
@@ -786,7 +857,7 @@ function createSolverEngine() {
       baseCD: baseCD + 100 - 100 / critScale,
       critScale, critCap: opt.precision ? 100 : Math.min(100, critTarget),
       baseEB: opt.useEB ? 20 : 0, useEB: !!opt.useEB, combatAtk: opt.combatAtk || 0, enemyDef,
-      pierceCap: ((strict || fullTargets) ? !opt.deadeye : enemyDef > 0) ? Math.min(opt.pierceTarget, PIERCE_CAP) : 0,
+      pierceCap: ((strict || mustMeetAll) ? !opt.deadeye : enemyDef > 0) ? Math.min(opt.pierceTarget, PIERCE_CAP) : 0,
     };
     const allowOverflow = opt.allowOverflow;
     const maxOverflow = Number.isFinite(opt.maxOverflow) && opt.maxOverflow >= 0
@@ -821,7 +892,7 @@ function createSolverEngine() {
     const active = defense ? [defMatters, critResMatters, true, resMatters, accMatters]
       : [true, ctx.pierceCap > 0, ctx.critCap > 0, critTarget > 0, !!opt.useEB,
           reqCooldownGear > 0, reqMeter > 0, reqAccuracy > 0, reqTagCooldownGear > 0];
-    if (fullTargets && defense && opt.noCritRes) active[1] = true;
+    if (mustMeetAll && defense && opt.noCritRes) active[1] = true;
     // With the no-crit branch and the explicit "do not chase crit" target,
     // the four utility stats should absorb spare rolls instead of letting the
     // search spend them on crit rate / crit damage.  They are not hard
@@ -845,6 +916,12 @@ function createSolverEngine() {
           const dim = defense ? GUARD_DIMENSIONS.indexOf(stat) : (stat === TAG_STAT ? 8 : stat < 8 ? stat : -1);
           return active[dim];
         });
+    if (unified && !retake) {
+      // Always allow three legal filler stats for strict ceilings/crowded rows.
+      const dims = defense ? GUARD_DIMENSIONS : [0,1,2,3,4,5,6,7,TAG_STAT];
+      for (const id of STAT_IDS.filter(id => !active[dims.indexOf(id)]).slice(0,3))
+        if (!pool.includes(id)) pool.push(id);
+    }
     if (noCritFill) {
       // Prefer the "useful leftovers" named by the build rule: accuracy and
       // meter gain first, then the two cooldown utilities.  Equal-damage
@@ -929,7 +1006,7 @@ function createSolverEngine() {
       if (reqTagCooldownGear === 0) upperLimits[8] = Math.min(upperLimits[8], Math.max(0, 100 - tagCooldownFromTree));
     }
     const critResNeed = preferFull && critResMatters ? Math.min(100, guard.enemyCR) : 0;
-    const requirements = fullTargets
+    const requirements = mustMeetAll
       ? (defense
         ? [Math.max(0,rawDefTarget-guard.baseDef),0,0,rawResTarget,rawAccTarget,0,0,0,0]
         : [0,opt.deadeye ? 0 : opt.pierceTarget || 0,0,Math.max(0,(critTarget || 0)-ctx.baseCR),0,
@@ -937,16 +1014,17 @@ function createSolverEngine() {
       : (defense
         ? [defNeed, critResNeed, 0, resNeed, accNeed, 0, 0, 0, 0]
         : [0, pReq, 0, crReq, 0, reqCooldownGear, reqMeter, reqAccuracy, reqTagCooldownGear]);
-    if (fullTargets) {
+    if (mustMeetAll) {
       if (defense && opt.noCritRes) upperLimits[1] = 0;
       const caps = defense ? [50-guard.baseDef,100,Infinity,50,50,Infinity,Infinity,Infinity,Infinity]
         : [Infinity,PIERCE_CAP,Infinity,Infinity,Infinity,100-cooldownFromTree,100,50,100-tagCooldownFromTree];
       if (requirements.some((goal,d)=>goal>caps[d] || goal>upperLimits[d])) {
         if (minPhase) {
           const rows = moves.concat(guestMove ? [guestMove] : []);
-          const incomplete = !rows.length || rows.some(row => [0,1,2].some(k => row?.cur?.[k] == null));
+          const incomplete = !rows.length || (!unified && rows.some(row => [0,1,2].some(k => row?.cur?.[k] == null)));
           return { ...emptyMinimum(incomplete ? 'incomplete' : 'infeasible'), costMetric: metric };
         }
+        if (!retake) return {fixedStatus:'infeasible',feasible:false,plan:null,states:0,overflowFallback:false};
         return {baseline:null,tiers:[],retakeStatus:'infeasible',incomplete:false,states:0};
       }
     }
@@ -958,17 +1036,58 @@ function createSolverEngine() {
 
     const guest = Array.isArray(guestMove) ? { pts: guestMove } : guestMove;
     const rows = moves.concat(guest ? [guest] : []);
+    const enteredScope = unified && retake && rows.some(row =>
+      [0,1,2].some(k => row.cur?.[k] == null || unknownPoint(row.pts[k])));
+    const scope = enteredScope ? {costScope:'entered'} : {};
+    const pointDomains = unified && !minPhase ? rows.map((row,i) => pointChoices(row,i===moves.length,true)) : null;
+    // Large Cartesian products of unknown points are an entirely different
+    // optimization problem. Certify minimum steps over ALL completions first;
+    // optimize damage/EHP for its concrete allocation without suggesting it is
+    // the global damage optimum. Small point domains use the full frontier.
+    if (pointDomains && pointDomains.reduce((size, domain) => Math.min(1025,size*domain.length),1) > 1024) {
+      const r = solve(moves, guest, {...opt,mode:'retake',retakeFullTargets:true,retakePhase:'minimum',
+        costMetric:opt.costMetric,strictRetakeWorkLimit:opt.strictRetakeWorkLimit ?? 400_000});
+      if (!r.minimumPlan) return retake ? {...r,...scope} :
+        {fixedStatus:r.retakeStatus,plan:null,feasible:false,states:r.states};
+      const proposal = r.minimumPlan.plan.concat(guest ? [r.minimumPlan.guest.arr] : []);
+      const concrete = rows.map((row,i) => ({...row,pts:proposal[i].map(([,p])=>p)}));
+      let scored;
+      try {
+        scored = solve(concrete.slice(0,moves.length), guest ? concrete.at(-1) : null,opt);
+      } catch (e) {
+        // A scoring resource limit cannot invalidate an independently checked
+        // feasible witness. Don't silently mask programming errors.
+        if (!(e instanceof RangeError)) throw e;
+      }
+      const conditional = { ...scope, objectiveScope:'plannedPoints', objectiveCertified:false };
+      if (retake) {
+        const usable = scored?.tiers?.some(plan => plan?.feasible && plan.cost === r.minimumCost);
+        return { ...r, ...(usable ? scored : {}), ...conditional, baseline:null,
+          overflowFallback:r.overflowFallback, states:r.states+(scored?.states || 0) };
+      }
+      return { ...(scored?.feasible ? scored : {...r.minimumPlan,unconstrained:null}), ...conditional,
+        overflowFallback:r.overflowFallback, states:r.states+(scored?.states || 0) };
+    }
     const groups = strict || minPhase ? rows.map(() => []) : rows.map((move, i) => {
       const isGuest = i === moves.length;
       const row = retake && isGuest && opt.keepGuest
-        ? { ...move, locks: [true, true, true] } : move;
+        ? { ...move, locks: [0,1,2].map(k => !unified || move.cur?.[k] != null) }
+        : unified && !retake && move.locks ? { ...move, locks: move.locks.map(v => Number.isInteger(v) ? v : null) } : move;
       if (retake) {
         const known = row.cur?.filter(stat => stat != null) || [];
         if (new Set(known).size !== known.length ||
-            row.locks?.some((lock, slot) => lock && row.cur?.[slot] == null)) return [];
+            (!unified && row.locks?.some((lock, slot) => lock && row.cur?.[slot] == null))) return [];
       }
-      return genConfigs(row, pool, isGuest, active, metric, defense ? GUARD_DIMENSIONS : null,
+      const makeConfigs = pts => genConfigs({...row,pts}, pool, isGuest, active, metric, defense ? GUARD_DIMENSIONS : null,
         defense ? null : [reqCooldownGear, reqMeter, reqAccuracy, reqTagCooldownGear], upperLimits);
+      const variants = pointDomains?.[i];
+      if (!variants || variants.length === 1) return makeConfigs(variants?.[0] || row.pts);
+      const merged = new Map();
+      for (const pts of variants) for (const cfg of makeConfigs(pts)) {
+        const key = cfg.totals.join(','), previous = merged.get(key);
+        if (!previous || cfg.cost < previous.cost) merged.set(key,cfg);
+      }
+      return [...merged.values()];
     });
     if (!strict && !minPhase && groups.some(group => !group.length)) return null;
 
@@ -982,12 +1101,12 @@ function createSolverEngine() {
       (b.index === moves.length ? -1 : b.group.length));
     const count = order.length;
     function emptyMinimum(status, states = 0) {
-      return { retakeStatus: status, minimumCost: null, minimumSteps: null,
+      return { ...(opt.unifiedPlanning && retake ? {costScope:'entered'} : {}), retakeStatus: status, minimumCost: null, minimumSteps: null,
         minimumPlan: null, baseline: null, tiers: [], certified: false,
         overflowFallback: false, incomplete: status === 'incomplete', states };
     }
     function fallbackLimits() {
-      return defense && fullTargets && opt.noCritRes ? noLimits.map((n,i)=>i===1 ? 0 : n) : noLimits;
+      return defense && mustMeetAll && opt.noCritRes ? noLimits.map((n,i)=>i===1 ? 0 : n) : noLimits;
     }
     if (minPhase) {
       const dims = defense ? GUARD_DIMENSIONS : [0,1,2,3,4,5,6,7,TAG_STAT];
@@ -1009,7 +1128,7 @@ function createSolverEngine() {
             dims, requirements.slice(0,dims.length), limits.slice(0,dims.length), makeWitness, wantSteps);
           visited += r.states;
           const cost = r.minimumPlan?.cost ?? null;
-          return { ...r, minimumCost: cost, minimumSteps: wantSteps ? cost : null,
+          return { ...r, ...scope, minimumCost: cost, minimumSteps: wantSteps ? cost : null,
             costMetric: metric, certified: r.retakeStatus === 'optimal',
             overflowFallback: overflowFallback && r.retakeStatus === 'optimal', states: visited };
         } catch (e) {
@@ -1331,7 +1450,7 @@ function createSolverEngine() {
     // assignment. Comparing it with the remaining slots cannot drop a witness.
     function makeSuffixSlots(need, limits) {
       const dims = need.map((v, d) => v > 0 ? d : -1).filter(d => d >= 0);
-      if (!fullTargets || dims.length < 3 || count > 64) return null;
+      if (!mustMeetAll || dims.length < 3 || count > 64) return null;
       // Production affixes have small nonnegative integer rolls. Leave all
       // legacy paths alone for custom/imported unsupported numbers.
       if (rows.some(row => !Array.isArray(row.pts) || row.pts.length !== 3 ||
@@ -1443,7 +1562,7 @@ function createSolverEngine() {
     // order so tied plans keep their tie-break. seed() may reorder the groups;
     // each search therefore builds its own index.
     function makeRequiredIndex(need) {
-      if (!fullTargets || need.filter(x => x > 0).length < 3) return null;
+      if (!mustMeetAll || need.filter(x => x > 0).length < 3) return null;
       const buckets = order.map(() => new Map());
       return (i, a, p, c, e, q, m, r, t) => {
         const hi = suffix[i+1].max;
@@ -1970,12 +2089,24 @@ function createSolverEngine() {
         }
       }
       return {
-        baseline: buildPlan(baseline, activeLimits), tiers, states, overflowFallback,
+        baseline: enteredScope ? null : buildPlan(baseline, activeLimits), tiers, states, overflowFallback, ...scope,
         ...(fullTargets ? {retakeStatus:tiers.some(plan=>plan?.feasible)?'optimal':'infeasible'} : {}),
-        incomplete: rows.some(move => [0, 1, 2].some(i => move.cur?.[i] == null)),
+        incomplete: !unified && rows.some(move => [0, 1, 2].some(i => move.cur?.[i] == null)),
       };
     }
 
+    if (unified) {
+      // One workbench, one acceptance rule: never return a below-floor preview.
+      let limits=upperLimits, overflowFallback=false;
+      let best=search(requirements,seed(requirements,limits),maxRetakeCost,limits);
+      if (!best && boundedOverflow) {
+        limits=fallbackLimits();
+        best=search(requirements,seed(requirements,limits),maxRetakeCost,limits);
+        overflowFallback=!!best;
+      }
+      return best ? {...buildPlan(best,limits), unconstrained:null, states, overflowFallback} :
+        {fixedStatus:'infeasible',feasible:false,plan:null,states,overflowFallback:false};
+    }
     // Fixed mode: 先求可行解作为无约束最优解的强初值，显著收紧上界剪枝
     const hasRequirements = requirements.some(v => v > 0);
     let feasible = null;

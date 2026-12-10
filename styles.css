@@ -159,11 +159,6 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
   background:var(--n-seg-active);color:var(--n-ink);font-weight:600;
   box-shadow:var(--n-seg-shadow);
 }
-.source-row{display:flex;align-items:center;gap:8px;min-width:0;margin:8px 0 2px}
-.source-row.hidden{display:none}
-.source-label{flex:none;font-size:12px;font-weight:600;color:var(--n-ink-2);white-space:nowrap}
-.source-seg{flex:1;min-width:0;margin:0;padding:2px;border-radius:10px}
-.source-seg button{min-height:30px;padding:3px 8px;font-size:12px;border-radius:8px}
 .segwrap{margin-bottom:14px}
 .segwrap .lbl{font-size:13px;color:var(--n-ink-2);margin-bottom:6px;font-weight:600;display:flex;justify-content:space-between}
 .segwrap .lbl span.v{color:var(--n-tint);font-weight:600}
@@ -269,23 +264,26 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
 
 #status{margin-top:0}
 #status:empty,#planStatus:empty,#presetStatus:empty,#customStatus:empty{display:none}
-.slot-input{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:6px;align-items:center}
-.slot-input :is(.cur,.hard){display:none}
-/* From scratch: only point inputs; stats come from the solver. */
-#movesBox:not(.retake-mode):not(.custom-mode) .mv .pts{grid-template-columns:repeat(3,minmax(0,1fr))}
-#movesBox:not(.retake-mode):not(.custom-mode) .slot-input{display:block}
-.retake-mode .slot-input{grid-template-columns:minmax(0,1fr) 56px 38px}
-.retake-mode .slot-input .cur,.retake-mode .slot-input .hard{display:block}
-.custom-mode .slot-input{grid-template-columns:minmax(0,1fr) 62px}
-.custom-mode .slot-input .cur{display:block}
-.slot-input .cur{width:100%;min-height:38px;padding:6px 10px;font-size:13.5px;background:var(--n-seg-active)}
+/* Every move uses one three-slot editor. An empty stat remains completely
+   optional; entering one never rearranges its points or lock control. */
+.slot-input{
+  min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 3.5rem 2.375rem;
+  gap:5px;align-items:center;
+}
+.custom-mode .slot-input{grid-template-columns:minmax(0,1fr) 3.875rem}
+.custom-mode .slot-input .hard{display:none}
+.slot-input .cur{width:100%;min-height:38px;padding:6px 22px 6px 9px;font-size:13.5px;background-color:var(--n-seg-active);text-overflow:ellipsis}
+.slot-input .cur:has(option:checked[value=""]){color:var(--n-ink-2)}
+.slot-input .cur:has(option:checked:not([value=""])){box-shadow:inset 2px 0 var(--n-tint)}
 .slot-input .cur[aria-invalid="true"], .mv[data-pts-over="true"] .pts input.pt{border-color:var(--n-error);box-shadow:0 0 0 2px color-mix(in srgb,var(--n-error) 18%,transparent)}
 #customBar{margin:12px 0}
 .hard{height:38px;padding:0;font-size:15px;color:var(--n-ink-2);border-radius:10px}
 .hard[aria-pressed=true]{background:var(--n-glow);border-color:transparent;color:#111113}
 .hard:disabled{opacity:.35;cursor:default}
 
-#retakeOptions{margin:12px 0}
+#retakeOptions{margin:8px 0;border:1px solid var(--n-hairline);border-radius:10px;padding-inline:10px}
+#retakeOptions summary{padding-block:8px;color:var(--n-ink-2);font-size:13px;font-weight:600;cursor:pointer}
+#retakeOptions[open] summary{color:var(--n-ink)}
 #retakeOptions .row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 #retakeOptions .chk{padding:6px 0}
 /* A valid strict retake has exactly one certified step count, including zero. */
@@ -393,7 +391,6 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
 .settings-group-title .wide-label{color:var(--n-ink-2);font-weight:400}
 .setting-detail{color:var(--n-ink-2);font-size:12px;font-weight:400;line-height:1.4}
 #fighterStats .setting-detail{display:block;margin-top:2px}
-#retakeOptions .retake-note{margin:4px 0}
 .attack-effects,.opponent-settings{margin:0 0 12px;padding-top:10px;border-top:1px solid var(--line)}
 .settings-effect-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px}
 .attack-effects .chk{margin:0;min-width:0;overflow-wrap:anywhere}
@@ -777,19 +774,24 @@ dialog[open]::backdrop{animation:n-fade 200ms ease-out both}
   .home-page:not(.mobile-screen) #workflowActions .calcbtn{margin:0}
   .home-page:not(.mobile-screen) #out{margin-top:0}
 }
-@container (min-width:445px){
-  .home-page:not(.mobile-screen) #movesBox:not(.retake-mode):not(.custom-mode) .mv{
-    grid-template: auto auto / 46px minmax(0,1fr) clamp(124px,30%,180px);
+/* Pair the move identity with its three aligned stat / points / lock rows
+   only when the panel, not the viewport, can fit both. Narrow desktop
+   split views keep the same rows below the full-width move name. */
+@container (min-width:490px){
+  .home-page:not(.mobile-screen) #movesBox .mv{
+    grid-template:auto auto / 44px minmax(0,1fr) minmax(215px,47%);
   }
-  .home-page:not(.mobile-screen) #movesBox:not(.retake-mode):not(.custom-mode) .mv > .pts{
-    grid-area:1/3/3/4;gap:4px;margin:0;
+  .home-page:not(.mobile-screen) #movesBox .mv > .pts{
+    grid-area:1 / 3 / 3 / 4;gap:4px;margin:0;padding-inline-start:8px;border-inline-start:1px solid var(--n-hairline);
   }
+  .home-page:not(.mobile-screen) #movesBox .mv .mv-head{align-self:end;flex-wrap:wrap;row-gap:2px}
+  .home-page:not(.mobile-screen) #movesBox .mv .mv-skill{align-self:start}
+  .home-page:not(.mobile-screen) #movesBox .mv .mv-pts-sum{margin-left:0}
 }
 
 /* Compact moves workspace, inline BB3 pill & long-press drag-to-reorder */
 .home-page .moves-head{margin-bottom:8px}
-.home-page .source-row{margin-top:6px;gap:8px}
-.home-page #pointsHint{margin:5px 0 0;font-size:11.5px;line-height:1.4}
+.home-page #pointsHint:empty{display:none}
 .home-page .loadout-bar{margin:8px 0 6px;padding-top:8px}
 .home-page .loadout-bar .loadout-groups{margin:0;gap:5px}
 .home-page .loadout-groups button{min-height:30px;padding:3px 10px;font-size:12.5px}

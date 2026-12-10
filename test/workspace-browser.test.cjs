@@ -52,7 +52,6 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
 
   await t.test('native select input/change swaps two occupied unlocked slots', async t => {
     const page = await workspace(t);
-    await page.locator('#planSource [data-v="existing"]').click();
     const cur = page.locator('#move-m1 select.cur');
     await cur.nth(0).selectOption('0');
     await cur.nth(1).selectOption('2');
@@ -119,7 +118,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await sheet.locator('#resultConditions summary').click();
     assert.match(await sheet.locator('#noteBox').textContent(), /溢出/);
     assert.ok(await sheet.locator('#noteBox').isVisible());
-    for (const action of ['copyPlan','fineTunePlan','exportPng']) {
+    for (const action of ['copyPlan','exportPng']) {
       assert.ok(await sheet.locator('#' + action).isVisible(), action);
       assert.ok(await sheet.locator('#' + action).isEnabled(), action);
     }
@@ -129,50 +128,76 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     if (process.env.SGM_RESULTS_PREVIEW) await sheet.screenshot({path:process.env.SGM_RESULTS_PREVIEW});
   });
 
-  await t.test('legacy retake tiers allow partial estimates and show only all-target plans', async t => {
-    const page = await workspace(t);
+  const currentRows = page=>page.locator('#movesBox .slot-input').evaluateAll(cells=>cells.map(cell=>[
+    cell.querySelector('.cur').value,cell.querySelector('.pt').value,
+    cell.querySelector('.hard').getAttribute('aria-pressed'),
+  ]));
+  async function noCritOrPierceGoals(page) {
+    for(const id of ['crSeg','pieSeg']) await page.locator('#'+id+' [data-v=none]').click();
+    await page.locator('#guestOn').uncheck();
+  }
+  async function seedComplete(page) {
+    // All 15 occupied slots are known, exactly one Attack line can be changed.
+    // Use the actual form's input handlers, not an internal solver/state fixture.
+    await noCritOrPierceGoals(page);
+    for(const row of await page.locator('#movesBox .mv:not(.guest)').all()) {
+      for(const [i,stat] of ['0','5','8'].entries()) {
+        await row.locator('.cur').nth(i).selectOption(stat);
+        await row.locator('.pt').nth(i).fill(i===0?'6':'4');
+        if(i!==0 || (await row.getAttribute('id'))!=='move-m1') await row.locator('.hard').nth(i).click();
+      }
+    }
+    await page.waitForFunction(()=>document.body.dataset.inputCoverage==='full');
+  }
+
+  await t.test('one desktop page accepts a partial loadout, keeps locks and labels only planned slots', async t=>{
+    const page=await workspace(t),dialogs=[];
+    page.on('dialog',async d=>{dialogs.push(d.message());await d.dismiss();});
+    assert.equal(await page.locator('#buildSource:visible,#planSource:visible').count(),0);
+    await page.waitForFunction(()=>document.body.dataset.inputCoverage==='empty');
+    assert.equal(await page.locator('#move-m1 .pt').first().inputValue(),'','template is not recorded points');
+    await noCritOrPierceGoals(page);
+    await page.locator('#move-m1 .cur').first().selectOption('0');
+    await page.locator('#move-m1 .pt').first().fill('6');
+    await page.locator('#move-m1 .hard').first().click();
+    await page.locator('#reqAccuracy').fill('1');
+    const entered=await currentRows(page);
+    await page.locator('#calcBtn').focus();
+    await page.keyboard.press('Enter');
+    await page.locator('#out[data-cost-scope="entered"] [data-recommended]').first().waitFor({timeout:65000});
+    assert.ok(await page.evaluate(()=>lastRetake.selectedPlan.feasible && lastRetake.result.tiers.every(p=>p.feasible)));
+    assert.equal(await page.locator('#retakeMinimum').getAttribute('data-cost'),'0','the only recorded line stayed locked');
+    assert.match(await page.locator('#retakeMinimum').innerText(),/已录入/);
+    assert.equal(await page.locator('#planBox .chip:not([data-recommended])').count(),1,'only one complete input is not a recommendation');
+    assert.deepEqual(await currentRows(page),entered,'recommendations never silently become the current build');
+    assert.equal(await page.locator('#fineTunePlan:visible').count(),0);
+    assert.deepEqual(dialogs,[],'no completion prompt');
+    assert.doesNotMatch(await page.locator('#retakeHint').innerText(),/请先补|请补全|需要补全|仅供估算/);
+    await page.locator('#reqAccuracy').fill('2');
+    await page.waitForFunction(()=>document.querySelector('#exportPng').disabled && !document.querySelector('#retakeMinimum').checkVisibility());
+  });
+
+  await t.test('a fully recorded loadout reports exact zero or one change and never offers a near miss', async t=>{
+    const page=await workspace(t);
+    await seedComplete(page);
+    const entered=await currentRows(page);
     await page.locator('#calcBtn').click();
-    await page.locator('#planBox .chip').first().waitFor();
-    await page.locator('#fineTunePlan').click();
-    await page.waitForFunction(() => document.body.dataset.planMode === 'retake');
-    assert.equal(await page.locator('#move-m1 .cur').first().inputValue(),'','fine tune must not substitute the scratch result for existing rolls');
-    await page.locator('#calcBtn').click();
-    await page.waitForFunction(()=>document.querySelector('#retakeHint')?.textContent.includes('估算') && document.querySelector('#ladder button'));
-    assert.ok(await page.locator('#costMetric').isVisible());
-    assert.ok(await page.locator('#retakeTolerance').isVisible());
-    assert.ok(await page.evaluate(()=>lastRetake.result.incomplete && lastRetake.selectedPlan.feasible));
-    assert.equal(await page.locator('#retakeMinimum').isVisible(), false, 'a partial estimate is never certified');
-    // Fresh allocation maximizes damage with bounded overflow; use an exact-
-    // target retake witness, not a fresh plan that may miss a lower target.
-    const current = await page.evaluate(() => lastRetake.selectedPlan);
-    await page.evaluate(plan => importPlanToSlots(plan,true),current);
-    await page.locator('#calcBtn').click();
-    await page.locator('#ladder button[data-cost="0"]').click();
-    await page.getByText('当前配装已满足所有目标，无需重洗。',{exact:true}).filter({visible:true}).first().waitFor();
-    assert.ok(await page.evaluate(()=>lastRetake.result.tiers[0]?.feasible && lastRetake.result.tiers[0]?.cost===0));
-    assert.equal(await page.locator('#retakeMinimum').getAttribute('data-cost'), '0');
-    const unlock = await page.evaluate(() => {
-      const rows = [...document.querySelectorAll('#movesBox .mv')];
-      const currentAtk = rows[0].querySelector('.cur option[value="0"]:checked')?.parentElement;
-      if (!currentAtk) return false;
-      const candidate = currentAtk.closest('.slot-input').querySelector('.hard');
-      for (const lock of rows.flatMap(r=>[...r.querySelectorAll('.hard')])) setHardLock(lock,lock!==candidate);
-      return true;
-    });
-    assert.ok(unlock);
+    await page.locator('#ladder button[data-cost="0"]').waitFor();
+    assert.equal(await page.locator('#out').getAttribute('data-cost-scope'),'complete');
+    assert.equal(await page.locator('#retakeMinimum').getAttribute('data-cost'),'0');
+    assert.equal(await page.locator('#planBox [data-recommended]').count(),0);
+    assert.deepEqual(await currentRows(page),entered);
     await page.locator('#reqAccuracy').fill('1');
     await page.locator('#calcBtn').click();
     await page.locator('#ladder button[data-cost="1"]').waitFor();
     assert.equal(await page.locator('#ladder button[data-cost="0"]').count(),0,'a near-miss baseline must not be offered');
-    assert.ok(await page.getByText('改动性价比阶梯',{exact:true}).first().isVisible());
     assert.equal(await page.evaluate(()=>lastRetake.selectedPlan.feasible),true);
-    assert.equal(await page.locator('#retakeMinimum').getAttribute('data-cost'), '1');
-    await page.evaluate(()=>[...document.querySelectorAll('#movesBox .hard')].forEach(lock=>setHardLock(lock,true)));
-    await page.locator('#reqAccuracy').fill('2');
+    assert.equal(await page.locator('#retakeMinimum').getAttribute('data-cost'),'1');
+    await page.locator('#move-m1 .hard').first().click();
     await page.locator('#calcBtn').click();
     await page.getByText('当前点数与锁定条件下，无法同时满足所有目标。',{exact:true}).filter({visible:true}).first().waitFor();
     assert.equal(await page.locator('#ladder button').count(),0);
-    assert.equal(await page.locator('#retakeMinimum').isVisible(), false);
+    assert.equal(await page.locator('#retakeMinimum').isVisible(),false);
     assert.ok(await page.locator('#exportPng').isDisabled());
   });
 
@@ -235,7 +260,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
         terminate() { this.stopped = true; }
       };
     });
-    await page.locator('#planSource [data-v="existing"]').click();
+    await seedComplete(page);
     await page.locator('#calcBtn').click();
     const witness = { phase: 'minimum', proof: {
       retakeStatus: 'optimal', minimumCost: 3, costMetric: 'steps',
@@ -834,6 +859,16 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
   await t.test('all six new languages retain locale across optimizer, Moves and both codices', async t => {
     const base = 'http://127.0.0.1:' + server.address().port;
     const locales = ['ja', 'ko', 'fr', 'de', 'ru', 'pt-br'];
+    const zh=await workspace(t,390);
+    await zh.locator('#calcBtn').click();
+    await zh.locator('#planBox .chip').first().waitFor();
+    const chineseDamage=await zh.locator('#dmgDps').textContent();
+    // Independent verified default: the old 32,794 witness achieved only 48% Pierce.
+    assert.equal(chineseDamage,'32,771');
+    const witness=p=>p.evaluate(()=>{const r=lastChart.r;return [r.feasible,!!r.overflowFallback,r.crPct,r.piercePct];});
+    const chineseWitness=await witness(zh);
+    assert.deepEqual(chineseWitness,[true,false,101,50]);
+
     for (const id of locales.filter(id => !process.env.SGM_TEST_LANGUAGE || process.env.SGM_TEST_LANGUAGE === id)) await t.test(id, async t => {
       const pack = JSON.parse(await fs.readFile(path.join(ROOT, 'data', 'locales', id+'.json'),'utf8'));
       const page = await workspace(t, 390);
@@ -848,9 +883,8 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       assert.equal(await page.locator('#varSel option[value="unholy"]').getAttribute('label'),pack.game.variants.unholy);
       await page.locator('#calcBtn').click();
       await page.waitForFunction(() => document.querySelectorAll('#planBox .chip').length > 0,null,{timeout:30_000});
-      // Full CR is a hard target now: the older 32,893 fixture was faster only by missing it (98%).
-      assert.equal(await page.locator('#dmgDps').textContent(),'32,794');
-      assert.ok(await page.evaluate(()=>!lastChart.r.overflowFallback && lastChart.r.piercePct<=53 && lastChart.r.crPct>=100 && lastChart.r.crPct<=103));
+      assert.equal(await page.locator('#dmgDps').textContent(),chineseDamage);
+      assert.deepEqual(await witness(page),chineseWitness,'chosen language must not change the verified full-target witness');
       await page.evaluate(() => {
         const original = CanvasRenderingContext2D.prototype.fillText;
         window.sgmCapturedCanvasText = [];
