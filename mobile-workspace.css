@@ -131,6 +131,7 @@
     font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;cursor:pointer;
   }
   #movesBox .mv-points-values{max-width:100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #movesBox .mv-quick-points[data-default-points="true"] .mv-points-values{color:var(--n-ink-2)}
   #movesBox .mv-affix-summary{
     display:none;max-width:100%;color:var(--n-ink-2);font-size:10.5px;font-weight:550;
     line-height:1.13;white-space:normal;overflow-wrap:anywhere;

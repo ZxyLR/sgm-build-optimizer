@@ -111,6 +111,28 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     });
   }
 
+  await t.test('default point presets are shown without recording them as current points',async t=>{
+    const page=await workspace(t,390,740,'zh');
+    const ordinary=page.locator('#move-m1 .mv-points-values'), guest=page.locator('#move-g .mv-points-values');
+    assert.equal(await ordinary.innerText(),'5 / 5 / 4');
+    assert.equal(await guest.innerText(),'8 / 6 / 5');
+    assert.equal(await page.locator('body').getAttribute('data-input-coverage'),'empty');
+    assert.deepEqual(await page.evaluate(()=>collect().moves.map(row=>row.pts)),
+      [[5,5,4],[5,5,4],[5,5,4],[5,5,4],[5,5,4],[8,6,5]]);
+    await open(page,'move-g');
+    assert.deepEqual(await inputs(page),['','','']);
+    assert.deepEqual(await sheet(page).locator('.qp-input').evaluateAll(es=>es.map(e=>e.placeholder)),['8','6','5']);
+    await close(page);
+    await open(page);
+    assert.deepEqual(await sheet(page).locator('.qp-input').evaluateAll(es=>es.map(e=>e.placeholder)),['5','5','4']);
+    await slot(page,0).fill('0');
+    await close(page,'#qpDone');
+    assert.equal(await ordinary.innerText(),'0 / — / —');
+    assert.equal(await guest.innerText(),'— / — / —');
+    assert.equal(await page.locator('body').getAttribute('data-input-coverage'),'partial');
+    assert.deepEqual(await page.evaluate(()=>collect().moves[0].pts),[0,null,null]);
+  });
+
   for(const width of [320,390]) {
     await t.test(width+'px: calculate a partly recorded move directly, preserving blanks, zero and locks',async t=>{
       const page=await workspace(t,width,740,'zh'),prompts=[];

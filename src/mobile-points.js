@@ -55,7 +55,8 @@
     // A blank affix has no identity to lock, including when restoring old saves.
     const locks = originalLocks.map((locked, i) => Boolean(locked && stats[i] !== '' && stats[i] != null));
     return {row, id: row.id, guest, label: tr(label), skill, skillLabel, originalSkill: skill,
-      original, raw: original.slice(), stats, originalStats: stats.slice(), locks, originalLocks,
+      original, raw: original.slice(), placeholders: inputs.map(el => el.placeholder || '—'),
+      stats, originalStats: stats.slice(), locks, originalLocks,
       statOptions, signature: rowSignature(row)};
   }
   // The backdrop belongs to the visible layer, not to a button underneath it.
@@ -258,6 +259,7 @@
       el('qpNext').disabled = at + 1 === n;
       fields.forEach((f, i) => {
         f.value = r.raw[i];
+        f.placeholder = r.placeholders[i] || '—';
         f.enterKeyHint = i === 2 && at + 1 === n ? 'done' : 'next';
       });
       feedback();

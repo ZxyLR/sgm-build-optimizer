@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'sgm-optimizer-';
-const CACHE_NAME = CACHE_PREFIX + 'v101';
+const CACHE_NAME = CACHE_PREFIX + 'v102';
 const CORE_ASSETS = [
   './',
   './index.html',

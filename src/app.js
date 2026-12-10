@@ -662,7 +662,7 @@ function syncMoveRowState(el) {
 }
 
 function syncQuickPointRow(el, inputs = [...el.querySelectorAll('.pt')]) {
-  const pointValues = inputs.map(input => input.value || '—').join(' / ');
+  const pointValues = inputs.map(input => input.value || input.placeholder || '—').join(' / ');
   const picker = el.querySelector('.mv-pick');
   const skill = picker?.selectedOptions[0]?.textContent;
   const skillWrap = el.querySelector('.mv-skill');
@@ -678,6 +678,8 @@ function syncQuickPointRow(el, inputs = [...el.querySelectorAll('.pt')]) {
   const quick = el.querySelector('.mv-quick-points');
   if (quick) {
     quick.querySelector('.mv-points-values').textContent = pointValues;
+    quick.dataset.defaultPoints = String(inputs.length > 0 && inputs.every(input =>
+      input.value === '' && /^\d+$/.test(input.placeholder || '')));
     const slot = MOVE_DEFS.find(move => 'move-' + move.k === el.id);
     const moveName = picker?.value && skill;
     const label = moveName || SGM_I18N.translateText(slot?.label || '招式');
@@ -718,10 +720,13 @@ function syncUnifiedState() {
   const previous = document.body.dataset.inputCoverage;
   document.body.dataset.inputCoverage = kind;
   if (kind !== previous) {
-    document.querySelectorAll('#movesBox > .mv').forEach((row,i) =>
-      row.querySelectorAll('.pt').forEach((input,k) => {
+    document.querySelectorAll('#movesBox > .mv').forEach((row,i) => {
+      const inputs = [...row.querySelectorAll('.pt')];
+      inputs.forEach((input,k) => {
         input.placeholder = kind === 'empty' ? String(MOVE_DEFS[i].d[k]) : '—';
-      }));
+      });
+      syncQuickPointRow(row, inputs);
+    });
   }
   const custom = planMode === 'custom';
   const btn = $('#calcBtn');
