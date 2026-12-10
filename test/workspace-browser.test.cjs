@@ -67,7 +67,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await page.locator('#crHint').textContent(), '不要（0%）');
     await page.locator('#calcBtn').click();
     await page.waitForFunction(() => document.querySelector('#planBox')?.children.length > 0, { timeout: 60_000 });
-    const stats = await page.locator('#planBox .chip').evaluateAll(els => els.map(el => el.textContent));
+    const stats = await page.locator('#planBox .chip-stat').allTextContents();
     assert.ok(!stats.some(text => text.startsWith('暴击率')), 'no crit rate chips by default');
     assert.ok(!stats.some(text => text.startsWith('暴伤')), 'no crit damage chips by default');
     assert.ok(stats.some(text => text.startsWith('准度') || text.startsWith('充条率') || text.startsWith('特招冷却')),
@@ -150,12 +150,50 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.waitForFunction(()=>document.body.dataset.inputCoverage==='full');
   }
 
+  await t.test('desktop starts with recorded defaults; clear points preserves locks and automatic fields on restore', async t=>{
+    const page=await workspace(t), clear=page.locator('#clearPointInputs');
+    const points=()=>page.evaluate(()=>collect().moves.map(row=>row.pts));
+    const triplets=[...Array.from({length:5},()=>[5,5,4]),[8,6,5]];
+    assert.deepEqual(await points(),triplets);
+    assert.equal(await page.locator('#move-m1 .pt').first().inputValue(),'5');
+    await page.locator('#calcBtn').click();
+    await page.locator('#outTag[data-feasible="yes"]').waitFor({timeout:20000});
+    assert.deepEqual(await page.evaluate(()=>lastChart.r.plan.concat([lastChart.r.guest.arr]).map(row=>row.map(([,p])=>p))),triplets);
+    await page.locator('#move-m1 .cur').first().selectOption('0');
+    await page.locator('#move-m1 .hard').first().click();
+    await clear.click();
+    const blank=Array.from({length:6},()=>[null,null,null]);
+    assert.deepEqual(await points(),blank);
+    assert.equal(await page.locator('#move-m1 .cur').first().inputValue(),'0');
+    assert.equal(await page.locator('#move-m1 .hard').first().getAttribute('aria-pressed'),'true');
+    assert.equal(await clear.isDisabled(),true);
+    assert.equal(await page.locator('#exportPng').isDisabled(),true);
+    await page.locator('#modeSeg [data-v=custom]').click();
+    assert.equal(await clear.isVisible(),false);
+    await page.locator('#modeSeg [data-v=fixed]').click();
+    assert.deepEqual(await points(),blank,'switching modes must not refill cleared values');
+    await page.setViewportSize({width:390,height:820});
+    assert.equal(await clear.isVisible(),false);
+    await page.setViewportSize({width:1280,height:860});
+    assert.deepEqual(await points(),blank,'resize is not a fresh entry');
+    // A copied build explicitly preserves both cleared entries and typed zero.
+    await page.locator('#move-m1 .pt').first().fill('0');
+    const url=await page.evaluate(()=>configLink());
+    const restored=await page.context().newPage();
+    await restored.goto(url,{waitUntil:'domcontentloaded'});
+    await restored.locator('#move-m1 .pt').first().waitFor();
+    assert.deepEqual(await restored.evaluate(()=>collect().moves.map(row=>row.pts)),
+      [[0,null,null],...blank.slice(1)]);
+    assert.equal(await restored.locator('#move-m1 .hard').first().getAttribute('aria-pressed'),'true');
+  });
+
   await t.test('one desktop page accepts a partial loadout, keeps locks and labels only planned slots', async t=>{
     const page=await workspace(t),dialogs=[];
     page.on('dialog',async d=>{dialogs.push(d.message());await d.dismiss();});
     assert.equal(await page.locator('#buildSource:visible,#planSource:visible').count(),0);
+    await page.locator('#clearPointInputs').click();
     await page.waitForFunction(()=>document.body.dataset.inputCoverage==='empty');
-    assert.equal(await page.locator('#move-m1 .pt').first().inputValue(),'','template is not recorded points');
+    assert.equal(await page.locator('#move-m1 .pt').first().inputValue(),'','clear restores automatic points');
     await noCritOrPierceGoals(page);
     await page.locator('#move-m1 .cur').first().selectOption('0');
     await page.locator('#move-m1 .pt').first().fill('6');

@@ -241,6 +241,7 @@ window.SGM_ES_UI = {
   "直接导出配装卡": "Exportar carta directamente",
   "自定义水印（留空默认站点）": "Marca de agua personalizada (vacío = la del sitio)",
   "清空词条": "Borrar estadísticas",
+  "清空点数": "Borrar puntos",
   "改动成本": "Coste de cambios",
   "最少重洗步数（含中转）": "Mínimo de pasos de reajuste (con traslados)",
   "变动槽位数": "Ranuras cambiadas",

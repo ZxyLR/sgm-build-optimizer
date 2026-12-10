@@ -166,6 +166,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
 
 .moves-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 .moves-head h2{margin-bottom:0}
+.moves-head-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px}
 .icon-src-btn{min-height:30px;padding:4px 10px;font-size:12px}
 .loadout-bar{margin:10px 0 8px;padding-top:10px;border-top:0.5px solid var(--n-hairline)}
 .loadout-bar .loadout-groups{margin:0 0 8px}

@@ -276,6 +276,7 @@
     '直接导出配装卡': 'Export Build Card',
     '自定义水印（留空默认站点）': 'Custom watermark (blank = site default)',
     '清空词条': 'Clear Stats',
+    '清空点数': 'Clear points',
     '改动成本': 'Change Cost',
     '最少重洗步数（含中转）': 'Min. Retake Steps (incl. transfers)',
     '变动槽位数': 'Changed Slots',
