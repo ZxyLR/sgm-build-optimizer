@@ -315,6 +315,22 @@ function createSolverEngine() {
     return total < ELEMENT_CAP ? total : ELEMENT_CAP;
   }
 
+  function attackContext(opt) {
+    const [panelCR, panelCD] = critBase(opt.tree, opt.noCritTree);
+    const critScale = opt.deathMark ? 1.5 : 1;
+    return {
+      panelCR, panelCD,
+      baseCR: opt.precision ? 100 : panelCR,
+      // Apply Death Mark to the entire critical hit in the linear search formula.
+      baseCD: panelCD + 100 - 100 / critScale,
+      critScale, critCap: 100,
+      baseEB: opt.useEB ? 20 : 0,
+      useEB: !!opt.useEB, combatAtk: opt.combatAtk || 0,
+      enemyDef: opt.deadeye ? 0 : opt.enemyDef,
+      pierceCap: opt.deadeye ? 0 : PIERCE_CAP,
+    };
+  }
+
   function damageFactor(a, p, d, c, e, ctx) {
     return (100 + ctx.combatAtk + a) *
       (100 - ctx.enemyDef * (1 - (p < ctx.pierceCap ? p : ctx.pierceCap) / 100)) *
@@ -325,6 +341,20 @@ function createSolverEngine() {
   function critSlope(cr, ctx) {
     const eff = ctx.baseCR + cr;
     return (eff < ctx.critCap ? eff : ctx.critCap) * ctx.critScale / 10_000;
+  }
+
+  function evaluateAttack([atkPct, piercePct, cd, cr, eb], opt, ctx = attackContext(opt)) {
+    const effectivePierce = Math.min(ctx.pierceCap, piercePct);
+    const effectiveCR = Math.min(ctx.critCap, ctx.baseCR + cr);
+    const enrageMult = 1 + .2 * (opt.enrage || 0);
+    return {
+      damage: opt.baseAtk * enrageMult * damageFactor(atkPct, piercePct, cd, cr, eb, ctx) / 1e6,
+      atkPct, piercePct, cdPct: ctx.panelCD + cd, crPct: ctx.panelCR + cr,
+      effectiveCR, effectivePierce, effectiveDef: ctx.enemyDef * (1 - effectivePierce / 100),
+      ebPct: ctx.useEB ? elementTotal(ctx.baseEB, eb) : 0,
+      ebRawPct: ctx.useEB ? ctx.baseEB + eb : 0,
+      finalAtk: opt.baseAtk * (1 + (atkPct + ctx.combatAtk) / 100),
+    };
   }
 
   function defenseContext(opt) {
@@ -594,7 +624,7 @@ function createSolverEngine() {
   // Minimum real retakes is a feasibility problem, not a damage-vs-budget
   // frontier. Search increasing budgets and stop at the FIRST provable witness.
   // Never feed a near miss, partial input or an unfinished search to the UI.
-  function minimumRetakes(rows, regularCount, opt, dims, lower, upper, makePlan, wantSteps = true) {
+  function minimumRetakes(rows, regularCount, opt, dims, lower, upper, makePlan, canRoll, wantSteps = true) {
     let visits = 0;
     const workLimit = Number.isSafeInteger(opt.strictRetakeWorkLimit)
       ? Math.max(1, Math.min(4_000_000, opt.strictRetakeWorkLimit)) : 4_000_000;
@@ -646,7 +676,7 @@ function createSolverEngine() {
     // without increasing cost or introducing a swap cycle. Retain every
     // original identity independently for actual step costs and slot locks.
     const substitutes = dims.concat(STAT_IDS).filter((s, j, arr) =>
-      arr.indexOf(s) === j && (dimFor[s] < 0 || (lower[dimFor[s]] === 0 && upper[dimFor[s]] === Infinity))
+      canRoll(s) && arr.indexOf(s) === j && (dimFor[s] < 0 || (lower[dimFor[s]] === 0 && upper[dimFor[s]] === Infinity))
     ).slice(0, 3);
     const tracked = dims.map((s, d) => d).filter(d => lower[d] > 0 || upper[d] < Infinity);
     const lo = tracked.map(d => lower[d]), hi = tracked.map(d => upper[d]);
@@ -824,6 +854,7 @@ function createSolverEngine() {
             for (let k = 0; k < 3; k++) {
               if (cur[k] != null && (row.locks?.[k] || (guest && opt.keepGuest))) continue;
               for (const id of STAT_IDS) {
+                if (!canRoll(id) && !row.cur?.includes(id)) continue;
                 if (solution[i].some(([s]) => s === id)) continue;
                 tryRow(solution[i].map((pair,j) => j===k ? [id,pair[1]] : pair));
               }
@@ -846,19 +877,17 @@ function createSolverEngine() {
     const mustMeetAll = fullTargets || unified;
     const minPhase = fullTargets && opt.retakePhase === 'minimum';
     const defense = opt.objective === 'defense';
-    const [baseCR, baseCD] = critBase(opt.tree, opt.noCritTree);
+    const ctx = attackContext(opt);
+    const { enemyDef } = ctx;
+    const baseCR = ctx.panelCR;
     const critTarget = opt.precision ? 0 : opt.crTarget;
-    const enemyDef = opt.deadeye ? 0 : opt.enemyDef;
-    const critScale = opt.deathMark ? 1.5 : 1;
-    const ctx = {
-      baseCR: opt.precision ? 100 : baseCR,
-      // Rewriting the marked critical hit multiplier (1 + CD / 100) × scale
-      // as a bonus over a normal hit keeps the search bound linear in CD.
-      baseCD: baseCD + 100 - 100 / critScale,
-      critScale, critCap: opt.precision ? 100 : Math.min(100, critTarget),
-      baseEB: opt.useEB ? 20 : 0, useEB: !!opt.useEB, combatAtk: opt.combatAtk || 0, enemyDef,
-      pierceCap: ((strict || mustMeetAll) ? !opt.deadeye : enemyDef > 0) ? Math.min(opt.pierceTarget, PIERCE_CAP) : 0,
-    };
+    const pierceGoal = !opt.deadeye && (strict || mustMeetAll || ctx.enemyDef > 0)
+      ? Math.min(opt.pierceTarget || 0, PIERCE_CAP) : 0;
+    // Dropping a target limits new rolls. Equipped stats still contribute to damage.
+    const canRoll = stat => defense ||
+      ((stat !== STAT.PIE || pierceGoal > 0) &&
+       (stat !== STAT.CR || critTarget > 0) &&
+       (stat !== STAT.CD || critTarget > 0 || opt.precision));
     const allowOverflow = opt.allowOverflow;
     const maxOverflow = Number.isFinite(opt.maxOverflow) && opt.maxOverflow >= 0
       ? opt.maxOverflow
@@ -890,7 +919,7 @@ function createSolverEngine() {
     const accMatters = rawAccTarget > 0;
     const critResMatters = !opt.noCritRes && guard.enemyCR > 0 && guard.enemyCD > 0;
     const active = defense ? [defMatters, critResMatters, true, resMatters, accMatters]
-      : [true, ctx.pierceCap > 0, ctx.critCap > 0, critTarget > 0, !!opt.useEB,
+      : [true, !opt.deadeye, true, !opt.precision, !!opt.useEB,
           reqCooldownGear > 0, reqMeter > 0, reqAccuracy > 0, reqTagCooldownGear > 0];
     if (mustMeetAll && defense && opt.noCritRes) active[1] = true;
     // With the no-crit branch and the explicit "do not chase crit" target,
@@ -910,16 +939,16 @@ function createSolverEngine() {
     // remain representable even when those stats have no value in the model.
     const tagMatters = reqTagCooldownGear > 0;
     const pool = retake
-      ? STAT_IDS.filter(stat => (!defense || stat !== GUARD.ACC || accMatters) &&
+      ? STAT_IDS.filter(stat => canRoll(stat) && (!defense || stat !== GUARD.ACC || accMatters) &&
           (stat !== TAG_STAT || tagMatters))
       : (defense ? GUARD_DIMENSIONS : STAT_IDS).filter(stat => {
           const dim = defense ? GUARD_DIMENSIONS.indexOf(stat) : (stat === TAG_STAT ? 8 : stat < 8 ? stat : -1);
-          return active[dim];
+          return canRoll(stat) && active[dim];
         });
     if (unified && !retake) {
       // Always allow three legal filler stats for strict ceilings/crowded rows.
       const dims = defense ? GUARD_DIMENSIONS : [0,1,2,3,4,5,6,7,TAG_STAT];
-      for (const id of STAT_IDS.filter(id => !active[dims.indexOf(id)]).slice(0,3))
+      for (const id of STAT_IDS.filter(id => canRoll(id) && !active[dims.indexOf(id)]).slice(0,3))
         if (!pool.includes(id)) pool.push(id);
     }
     if (noCritFill) {
@@ -966,10 +995,10 @@ function createSolverEngine() {
         ? 0
         : Math.max(0, Math.ceil(critTarget - 3.001 - ctx.baseCR));
     const pReq = preferFull || fullTargets || opt.pierceStrict
-      ? Math.max(0, Math.ceil(ctx.pierceCap))
+      ? Math.max(0, Math.ceil(pierceGoal))
       : boundedOverflow
         ? 0
-        : Math.max(0, Math.ceil(ctx.pierceCap - 3.001));
+        : Math.max(0, Math.ceil(pierceGoal - 3.001));
     const noLimits = [Infinity, Infinity, Infinity, Infinity, Infinity, Infinity, Infinity, Infinity, Infinity];
     const upperLimits = (!hasUpperCap ? noLimits : (defense
       ? [
@@ -982,7 +1011,7 @@ function createSolverEngine() {
         ]
       : [
           Infinity,
-          ctx.pierceCap > 0 ? ctx.pierceCap + maxOverflow : Infinity,
+          pierceGoal > 0 ? pierceGoal + maxOverflow : Infinity,
           Infinity,
           !opt.precision && critTarget > 0 ? Math.max(0, critTarget - ctx.baseCR) + maxOverflow : Infinity,
           ctx.baseEB ? Math.max(0, ELEMENT_CAP - ctx.baseEB) + maxOverflow : Infinity,
@@ -1074,7 +1103,9 @@ function createSolverEngine() {
         if (new Set(known).size !== known.length ||
             (!unified && row.locks?.some((lock, slot) => lock && row.cur?.[slot] == null))) return [];
       }
-      const makeConfigs = pts => genConfigs({...row,pts}, pool, isGuest, active, metric, defense ? GUARD_DIMENSIONS : null,
+      const rowPool = retake && !defense
+        ? [...pool, ...(row.cur || []).filter(stat => stat != null && !canRoll(stat))] : pool;
+      const makeConfigs = pts => genConfigs({...row,pts}, rowPool, isGuest, active, metric, defense ? GUARD_DIMENSIONS : null,
         defense ? null : [reqCooldownGear, reqMeter, reqAccuracy, reqTagCooldownGear], upperLimits);
       const domain = pointDomains?.[i];
       const symmetric = row.pts.every(unknownPoint) && (retake
@@ -1125,7 +1156,7 @@ function createSolverEngine() {
         if (visited >= limit) return { ...emptyMinimum('unknown', visited), costMetric: metric };
         try {
           const r = minimumRetakes(rows, moves.length, { ...opt, strictRetakeWorkLimit: limit - visited },
-            dims, requirements.slice(0,dims.length), limits.slice(0,dims.length), makeWitness, wantSteps);
+            dims, requirements.slice(0,dims.length), limits.slice(0,dims.length), makeWitness, canRoll, wantSteps);
           visited += r.states;
           const cost = r.minimumPlan?.cost ?? null;
           return { ...r, ...scope, minimumCost: cost, minimumSteps: wantSteps ? cost : null,
@@ -1168,7 +1199,7 @@ function createSolverEngine() {
       return minimumRetakes(rows, moves.length, opt, dims, low, high, (arrs, totals, cost, feasible) => {
         const configs = order.map(({ index }) => ({ arr: arrs[index] }));
         return { ...buildPlan({ configs, totals, cost, value: valueOf(...totals) }), feasible };
-      });
+      }, canRoll);
     }
     const zeroBound = {
       min: Array(MODELED_STATS).fill(0), max: Array(MODELED_STATS).fill(0),
@@ -2034,20 +2065,11 @@ function createSolverEngine() {
           effectiveDef: effectiveDefense(def, guard), effectiveCR: Math.max(0, guard.enemyCR - critRes),
         };
       }
-      const [atkPct, piercePct, cd, cr, eb, cooldownPct, meterPct, accuracyPct, tagCooldownPct] = totals;
-      const atkMult = 1 + (atkPct + ctx.combatAtk) / 100;
-      const enrageMult = 1 + .2 * (opt.enrage || 0);
+      const [, , , , , cooldownPct, meterPct, accuracyPct, tagCooldownPct] = totals;
       return {
-        damage: opt.baseAtk * enrageMult * result.value / 1e6,
-        atkPct, piercePct, cdPct: baseCD + cd, crPct: baseCR + cr,
-        effectiveCR: Math.min(ctx.critCap, ctx.baseCR + cr),
-        effectivePierce: Math.min(PIERCE_CAP, ctx.pierceCap, piercePct),
-        effectiveDef: ctx.enemyDef * (1 - Math.min(PIERCE_CAP, ctx.pierceCap, piercePct) / 100),
-        ebPct: opt.useEB ? elementTotal(ctx.baseEB, eb) : 0,
-        ebRawPct: opt.useEB ? ctx.baseEB + eb : 0,
+        ...kit, ...evaluateAttack(totals, opt, ctx),
         cooldownPct: cooldownPct + cooldownFromTree, meterPct, accuracyPct,
         tagCooldownPct: tagCooldownPct + tagCooldownFromTree,
-        ...kit, finalAtk: opt.baseAtk * atkMult,
       };
     }
 
@@ -2236,7 +2258,7 @@ function createSolverEngine() {
     };
   }
 
-  return { solve, genConfigs, linePercent, critBase, cooldownBase, tagCooldownBase, retakeChanges, GUARD, STAT_IDS };
+  return { solve, genConfigs, linePercent, critBase, cooldownBase, tagCooldownBase, retakeChanges, evaluateAttack, GUARD, STAT_IDS };
 }
 
 if (typeof module !== 'undefined') module.exports = createSolverEngine();

@@ -66,6 +66,8 @@ function value(ids, rows, regularCount, opt) {
   const v=Array(14).fill(0);
   for (let i=0;i<rows.length;i++) for (let k=0;k<3;k++) {
     const s=ids[i][k], pts=rows[i].pts[k];
+    if (opt.objective==='attack' && !rows[i].cur.includes(s) &&
+        (s===1 && !opt.pierceTarget || (s===2 || s===3) && !opt.crTarget)) return {ok:false};
     v[s]+=i===regularCount ? 2*(1+pts) : 3*(1+pts)+([0,9,11].includes(s)?3:0);
   }
   if (opt.objective==='defense') {
@@ -84,8 +86,8 @@ function value(ids, rows, regularCount, opt) {
     (!opt.crTarget || crit<=opt.crTarget+opt.maxOverflow) && (!opt.useEB || eb<=50+opt.maxOverflow) &&
     v[5]+treeCooldown>=(opt.reqCooldown||0) && v[6]>=(opt.reqMeter||0) &&
     v[7]>=(opt.reqAccuracy||0) && v[13]+treeCooldown>=(opt.reqTagCooldown||0),
-    score: opt.baseAtk*(1+v[0]/100)*(1-opt.enemyDef*(1-Math.min(p,opt.pierceTarget,50)/100)/100)*
-      (1+Math.min(crit,opt.crTarget,100)*critDmg/10000)*(1+Math.min(50,eb)/100)};
+    score: opt.baseAtk*(1+v[0]/100)*(1-opt.enemyDef*(1-Math.min(p,50)/100)/100)*
+      (1+Math.min(crit,100)*critDmg/10000)*(1+Math.min(50,eb)/100)};
 }
 
 function check(f) {

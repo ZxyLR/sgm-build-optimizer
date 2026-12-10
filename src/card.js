@@ -3166,6 +3166,7 @@
 
     const canvas = document.createElement('canvas');
     const scale = preset.scale;
+    canvas.missingArtwork = !portrait.image || moves.some(move => move && !move.icon);
     canvas.width = Math.round(CARD_W * scale);
     canvas.height = Math.round(CARD_H * scale);
     const ctx = canvas.getContext('2d', { alpha: false });

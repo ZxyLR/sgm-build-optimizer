@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'sgm-optimizer-';
-const CACHE_NAME = CACHE_PREFIX + 'v106';
+const CACHE_NAME = CACHE_PREFIX + 'v107';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -25,6 +25,7 @@ const CORE_ASSETS = [
   './src/skill-badge.js',
   './src/result-view.js',
   './src/card-encode.js',
+  './src/card.js',
   './src/mobile-point-copy.js',
   './src/mobile-skill-picker.js',
   './src/mobile-affix-picker.js',
@@ -38,6 +39,22 @@ const CORE_ASSETS = [
   './data/moves.json',
   './data/modifiers.json',
   './data/raid-bosses.json',
+  './data/variant-easter-eggs.json',
+  './data/variant-imprints.json',
+  './data/art/card/BB1.webp',
+  './data/art/card/BB2.webp',
+  './data/art/card/BB3.webp',
+  './data/art/card/SM.webp',
+  './data/art/card/Assist.webp',
+  './data/art/card/Power.webp',
+  './data/art/card/Health.webp',
+  './data/art/card/PortraitFrame.webp',
+  './data/art/official/ElementalIconWater.png',
+  './data/art/official/ElementalIconWind.png',
+  './data/art/official/ElementalIconFire.png',
+  './data/art/official/ElementalIconLight.png',
+  './data/art/official/ElementalIconDark.png',
+  './data/art/official/ElementalIconNeutral.png',
   './data/art/card/badge/BB1.webp',
   './data/art/card/badge/BB2.webp',
   './data/art/card/badge/BB3.webp',
@@ -67,7 +84,7 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
 
   const url = new URL(request.url);
-  const cacheFirst = /\/data\/(icons|art)\//.test(url.pathname);
+  const cacheFirst = /\/data\/(icons|icons-hd|art)\//.test(url.pathname);
   url.search = '';
   event.respondWith(loadAsset(request, CORE_URLS.has(url.href) ? url.href : null, cacheFirst));
 });

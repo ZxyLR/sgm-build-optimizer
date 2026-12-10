@@ -11,7 +11,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
   const { chromium } = require('playwright');
   const server = http.createServer(async (req, res) => {
     const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-    const file = path.resolve(ROOT, '.' + pathname);
+    const file = path.resolve(ROOT, pathname === '/' ? 'index.html' : '.' + pathname);
     if (!file.startsWith(ROOT + path.sep)) { res.writeHead(403).end(); return; }
     try {
       const type = { '.html':'text/html', '.css':'text/css', '.js':'text/javascript', '.json':'application/json', '.svg':'image/svg+xml', '.png':'image/png', '.webp':'image/webp' }[path.extname(file)];
@@ -33,6 +33,125 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.waitForSelector('#move-m1 .cur', { state: 'attached' });
     return page;
   }
+
+  await t.test('share links, saved builds and copied results use the equipped moves', async t => {
+    const page = await workspace(t, 1280, () => {
+      Object.defineProperty(navigator.clipboard, 'writeText', {
+        value: async text => { window.copiedBuild = text; },
+      });
+    });
+    const first = page.locator('#move-m1 .mv-pick');
+    const guest = page.locator('#move-g .mv-pick');
+    await first.locator('option[value="bd_burst"]').waitFor({ state:'attached' });
+    const defaultMove = await first.inputValue();
+    const guestId = await guest.evaluate(el => [...el.options].find(option => option.value && option.value !== el.value).value);
+    await page.locator('#calcBtn').click();
+    await page.locator('#copyPlan:enabled').waitFor();
+    await first.selectOption('bd_burst');
+    await page.locator('#move-g .mv-skill-trigger').click();
+    await page.locator('#mobileSkillSheet [data-ms-element="all"]').click();
+    await page.locator('#mobileSkillSheet .ms-option[data-skill-id="' + guestId + '"]').click();
+    await page.locator('#copyPlan').click();
+    assert.match(await page.evaluate(() => window.copiedBuild), /技能 1（爆发）/);
+    await page.locator('#copyLink').click();
+    const url = await page.evaluate(() => window.copiedBuild);
+    const recipient = await workspace(t);
+    await recipient.goto(url);
+    await recipient.waitForFunction(() => document.querySelector('#move-m1 .mv-pick').value === 'bd_burst');
+    assert.equal(await recipient.locator('#move-g .mv-pick').inputValue(), guestId);
+    page.once('dialog', dialog => dialog.accept('招式方案'));
+    await page.locator('#presetSave').click();
+    await first.selectOption(defaultMove);
+    await page.locator('#presetSel').selectOption('');
+    await page.locator('#presetSel').selectOption('0');
+    assert.equal(await first.inputValue(), 'bd_burst');
+  });
+
+  await t.test('320 by 568 fits all six moves with loadouts and mode settings reachable', async t => {
+    const page = await workspace(t, 320);
+    await page.setViewportSize({width:320,height:568});
+    await page.waitForFunction(() => document.querySelector('#presetsSheet #loadoutBar') &&
+      document.querySelector('#settingsSheet #modeSeg'));
+    const measure = () => page.evaluate(() => {
+      const panel = document.querySelector('#movesPanel').getBoundingClientRect();
+      const rows = [...document.querySelectorAll('#movesBox .mv')];
+      return {count:rows.length, fit:rows.every(row => row.getBoundingClientRect().bottom <= panel.bottom),
+        document:document.documentElement.scrollHeight, viewport:innerHeight};
+    });
+    const layout = await measure();
+    assert.equal(layout.count, 6);
+    assert.equal(layout.fit, true, JSON.stringify(layout));
+    assert.equal(layout.document, layout.viewport);
+    await page.locator('#mobileClearPointInputs').click();
+    assert.ok(await page.locator('#mobileClearPointInputs').isDisabled());
+    assert.ok(await page.locator('#movesBox .pt').evaluateAll(inputs => inputs.every(input => input.value === '')));
+    await page.locator('#openPresets').click();
+    await page.locator('#loadoutBar button').first().waitFor();
+    await page.locator('#presetsSheet form button').click();
+    await page.locator('#openSettings').click();
+    await page.locator('#conditionTabs [data-condition="mode"]').click();
+    await page.locator('#modeSeg button[data-v="custom"]').click();
+    await page.locator('#settingsSheet form button').click();
+    assert.equal(await page.locator('#mobileCustomExport').isVisible(), true);
+    await page.goto(new URL('?lang=ru', page.url()).href);
+    await page.waitForFunction(() => SGM_I18N.lang === 'ru' && guideStatus === 'loaded');
+    assert.equal((await measure()).fit, true, 'long labels keep all moves visible');
+  });
+
+  await t.test('first offline export renders and saves after the initial cache is ready', async t => {
+    const context = await browser.newContext({ serviceWorkers:'allow' });
+    t.after(() => context.close());
+    await context.addInitScript(() => localStorage.setItem('sgm_intro_seen_v1','1'));
+    const page = await context.newPage();
+    await page.goto('http://127.0.0.1:' + server.address().port + '/index.html');
+    await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated' && guideStatus === 'loaded');
+    const cached = await page.evaluate(async () => {
+      const group = captureLoadout();
+      if (!group) return false;
+      const art = [...group.slots, group.guest].filter(Boolean).map(id => './data/icons/' + guideMoves[id].icon);
+      const portrait = './data/art/portraits/' + curVariant.ch + '/' + curVariant.id + '.png';
+      const urls = ['./src/card.js', portrait, ...art].map(path => new URL(path, location.href).href);
+      const deadline = performance.now() + 10000;
+      while (performance.now() < deadline) {
+        if ((await Promise.all(urls.map(url => caches.match(url)))).every(Boolean)) return true;
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+      return false;
+    });
+    assert.equal(cached, true);
+    assert.equal(await page.evaluate(() => typeof window.renderBuildCard), 'undefined');
+    await context.setOffline(true);
+    await page.reload();
+    await page.locator('#modeSeg button[data-v="custom"]').click();
+    await page.locator('#customExportBtn').click();
+    await page.waitForFunction(() => document.querySelector('#exportPreviewNote').textContent !== '预览生成中…');
+    assert.equal(await page.locator('#exportPreviewNote').textContent(), '缩略预览');
+    const saved = page.waitForEvent('download');
+    await page.locator('#exportGo').click();
+    const download = await saved;
+    const bytes = await fs.readFile(await download.path());
+    assert.equal(bytes.subarray(1,4).toString('ascii'), 'PNG');
+  });
+
+  await t.test('older backup imports preserve newly saved plans and reject unrelated JSON', async t => {
+    const page = await workspace(t);
+    async function save(name) {
+      page.once('dialog', dialog => dialog.accept(name));
+      await page.locator('#presetSave').click();
+    }
+    await save('早期方案');
+    const backup = page.waitForEvent('download');
+    await page.locator('#presetExport').click();
+    const exported = await backup;
+    await save('新方案');
+    const input = page.locator('#presetFile');
+    await input.setInputFiles(await exported.path());
+    await page.locator('#presetStatus', {hasText:'备份中没有新增项目。'}).waitFor();
+    assert.equal(await page.locator('#presetSel option').count(), 3);
+    await input.setInputFiles({ name:'notes.json', mimeType:'application/json', buffer:Buffer.from('{"title":"Notes"}') });
+    await page.locator('#presetStatus', {hasText:'导入失败：请选择有效的 JSON 备份文件。'}).waitFor();
+    assert.equal(await page.locator('#presetSel option').count(), 3);
+  });
 
   await t.test('overflow switch describes a 3-point allowance and localizes it', async t => {
     const page = await workspace(t);

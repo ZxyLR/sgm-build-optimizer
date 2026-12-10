@@ -1408,10 +1408,13 @@ function render(r, c) {
     const label = row.label;
     const moveId = equippedMoveId(row.slotIndex, !!row.guest);
     const moveName = equippedMoveLabel(row.slotIndex, !!row.guest);
-    const shareLabel = moveName ? `${label}（${moveName}）` : label;
     const cycles = retake ? retakeChanges(row.cur, row.arr).cycles : 0;
     const note = cycles ? `含互换 · 需中转 +${cycles} 步` : '';
-    shareRows.push(`${shareLabel}　${chips.map(chip => chip.text).join(' / ')}${note ? `（${note}）` : ''}`);
+    const shareDetail = `${chips.map(chip => chip.text).join(' / ')}${note ? `（${note}）` : ''}`;
+    shareRows.push(() => {
+      const name = equippedMoveLabel(row.slotIndex, !!row.guest);
+      return `${name ? `${label}（${name}）` : label}　${shareDetail}`;
+    });
     const frameCanvas = document.createElement('canvas');
     frameCanvas.className = 'prow-frame';
     frameCanvas.width = 80;
@@ -1535,7 +1538,7 @@ function render(r, c) {
       : Math.abs(r.piercePct - r.effectivePierce) > .001 || (pieCapUsed > 0 && r.effectivePierce > pieCapUsed + .001)
         ? `有效穿透 ${fmt1(r.effectivePierce)}%（面板 ${fmt1(r.piercePct)}%）` : '',
     c.precision ? `精准 · 有效暴击率 ${fmt1(r.effectiveCR)}%`
-      : Math.abs(r.effectiveCR - (crCapUsed > 0 ? Math.min(r.crPct, crCapUsed) : r.crPct)) > .001
+      : Math.abs(r.effectiveCR - r.crPct) > .001 || (crCapUsed > 0 && r.effectiveCR > crCapUsed + .001)
         ? `有效暴击率 ${fmt1(r.effectiveCR)}%` : '',
     c.noCritTree && c.crTarget === 0 ? '无爆分支 · 暴击不作为目标，余点补功能词条' : '',
     c.deathMark ? '死亡标记 · 暴击伤害 ×1.5' : '',
@@ -1543,11 +1546,11 @@ function render(r, c) {
     c.enrage ? `激怒伤害 ×${fmt1(1 + c.enrage * .2)}` : '',
     c.allowOverflow === false ? '严格不溢出' : '最多溢出 3%（优先最佳攻防）',
   ].filter(Boolean).join(' · ');
-  lastPlan = [
-    `SGM 招式配装 · ${c.variant} · ${c.coverage === 'partial' ? SGM_I18N.translateText('推荐分配') : PLAN_NAMES[c.mode]}`,
+  lastPlan = () => [
+    `SGM 招式配装 · ${c.variant} · ${c.coverage === 'partial' || r.objectiveCertified === false ? SGM_I18N.translateText('推荐分配') : PLAN_NAMES[c.mode]}`,
     ...(retake ? [planCostLabel(c,r)] : []),
     c.tree ? (c.noCritTree ? '满技能树（无爆分支，含 -15% 特招/换人冷却）' : '满技能树（含 -15% 特招/换人冷却）') : '无技能树',
-    options.filter(Boolean).join(' · '), ...shareRows,
+    options.filter(Boolean).join(' · '), ...shareRows.map(row => row()),
     `局内 ATK ${fmt(r.finalAtk)} · 期望伤害 ${fmt(r.damage)} / 次`,
   ].join('\n');
 }
@@ -1590,12 +1593,12 @@ function renderDefense(r, c, rows) {
   renderResultWarnings(warns, tradeoff);
   $('#noteBox').textContent = `有效防御 ${fmt1(r.effectiveDef)}% · 对手有效暴击率 ${fmt1(r.effectiveCR)}% · 技能树防御 ${r.baseDef}% · ${c.allowOverflow === false ? '严格不溢出' : '最多溢出 3%（优先最佳攻防）'}${c.noCritRes ? ' · 不堆暴击抗性' : ''}`;
   const cost = c.mode === 'retake' ? planCostLabel(c,r) : '';
-  lastPlan = [
-    `SGM 防御配装 · ${c.variant} · ${c.coverage === 'partial' ? SGM_I18N.translateText('推荐分配') : PLAN_NAMES[c.mode]}`,
+  lastPlan = () => [
+    `SGM 防御配装 · ${c.variant} · ${c.coverage === 'partial' || r.objectiveCertified === false ? SGM_I18N.translateText('推荐分配') : PLAN_NAMES[c.mode]}`,
     ...(c.mode === 'retake' ? [cost] : []),
     `对手穿透 ${fmt1(c.enemyPierce)}% · 暴击率 ${fmt1(c.enemyCR)}% · 暴伤 ${fmt1(c.enemyCD)}%`,
     `最低 Debuff 抗性 ${fmt1(c.resTarget)}%${c.useAccuracy ? ` · 准度 ${fmt1(c.accTarget)}%` : ''}${c.noCritRes ? ' · 不要暴击抗性' : ''}`,
-    ...rows,
+    ...rows.map(row => row()),
     `最终生命 ${fmt(r.finalHp)} · EHP ${fmt(r.ehp)}`,
   ].join('\n');
 }
@@ -1621,7 +1624,7 @@ function configLink() {
     [null, null, null], statValues(el, '.cur'), hardLocks(el),
   ]);
   const url = new URL(location.href);
-  url.hash = new URLSearchParams({ cfg: JSON.stringify([2, curVariant.id, crMode, pieMode, settings, slots, planMode]) });
+  url.hash = new URLSearchParams({ cfg: JSON.stringify([3, curVariant.id, crMode, pieMode, settings, slots, planMode, captureLoadout()]) });
   return url.href;
 }
 
@@ -1629,8 +1632,8 @@ function restoreConfig(raw = new URLSearchParams(location.hash.slice(1)).get('cf
   if (!raw) return false;
   try {
     const cfg = JSON.parse(raw);
-    if (!Array.isArray(cfg) || ![1, 2].includes(cfg[0])) throw new Error();
-    const [version, id, cr, pie, settings, slots, mode] = cfg;
+    if (!Array.isArray(cfg) || ![1, 2, 3].includes(cfg[0])) throw new Error();
+    const [version, id, cr, pie, settings, slots, mode, loadout] = cfg;
     const variant = VARIANTS.find(v => v.id === id);
     const modes = ['full', 'none', 'custom'];
     const restoredMode = version === 1 || mode === 'free' ? 'fixed' : mode;
@@ -1661,7 +1664,7 @@ function restoreConfig(raw = new URLSearchParams(location.hash.slice(1)).get('cf
         else if (Number.isSafeInteger(value) && value >= 0 && (!input.max || value <= +input.max)) input.value = value;
       });
       el.querySelectorAll('.slot-input').forEach((group, j) => {
-        const value = version === 2 ? slot[2]?.[j] : null;
+        const value = version >= 2 ? slot[2]?.[j] : null;
         const current = group.querySelector('.cur');
         const lock = group.querySelector('.hard');
         current.value = STAT_IDS.includes(value) ? value : '';
@@ -1676,6 +1679,7 @@ function restoreConfig(raw = new URLSearchParams(location.hash.slice(1)).get('cf
     $(`#crSeg button[data-v="${cr}"]`).click();
     $(`#pieSeg button[data-v="${pie}"]`).click();
     updateBase();
+    restoreLoadout(loadout);
     if (planMode === 'custom') scheduleCustomLivePreview();
     return true;
   } catch {
@@ -2406,6 +2410,7 @@ function setupMobileWorkspace() {
   });
 
   // Keep one set of form controls as the viewport switches between columns and sheets.
+  const shortPortrait = matchMedia('(max-width:768px) and (max-height:650px) and (orientation:portrait)');
   const mounts = [
     ['#objectiveSeg', '#mobileObjective'],
     ['#fighterStats', '#mobileFighterStats'],
@@ -2416,31 +2421,37 @@ function setupMobileWorkspace() {
     ['#formulaNotes', '#modeSettings'],
     ['#out', '#resultsSheetContent'],
     ['#resultActions', '#resultsSheetActions'],
-  ].map(([selector, destination]) => {
+    ['#loadoutBar', '#presetsSheetContent', true],
+    ['#modeSeg', '#modeSettings', true],
+  ].map(([selector, destination, shortOnly]) => {
     const node = $(selector);
     const anchor = document.createComment(node.id);
     node.before(anchor);
-    return { node, anchor, slot: $(destination) };
+    return { node, anchor, slot: $(destination), shortOnly };
   });
   let lastMobile = null;
+  let lastShort = null;
   const adapt = () => {
     const mobile = mobileLayout.matches;
-    if (mobile === lastMobile) return;
+    const short = mobile && shortPortrait.matches;
+    if (mobile === lastMobile && short === lastShort) return;
     // 避免软键盘弹出引起高度瞬间变化时强行关闭正在输入的弹窗
     const activeTag = document.activeElement?.tagName;
     if (lastMobile !== null && (activeTag === 'INPUT' || activeTag === 'SELECT' || activeTag === 'TEXTAREA')
         && document.querySelector('.optimizer-sheet[open]')) return;
     lastMobile = mobile;
+    lastShort = short;
     if (!mobile) document.querySelectorAll('.optimizer-sheet[open]').forEach(sheet => sheet.close());
     document.body.classList.toggle('mobile-screen', mobile);
-    for (const { node, anchor, slot } of mounts) {
-      if (mobile) slot.append(node);
+    for (const { node, anchor, slot, shortOnly } of mounts) {
+      if (mobile && (!shortOnly || short)) slot.append(node);
       else anchor.after(node);
     }
     placeCharacterPicker();
     updateVariantLabels();
   };
   mobileLayout.addEventListener('change', adapt);
+  shortPortrait.addEventListener('change', adapt);
   adapt();
 
   document.querySelectorAll('#optimizerView button[aria-haspopup="dialog"]:not(.move-edit):not(.mv-quick-points):not(.mv-skill-trigger)').forEach(button => {
@@ -2591,6 +2602,8 @@ $('#testIcons').addEventListener('click', async () => {
 /* --- 技能搭配（5 技能位 + 支援嘉宾，可存多组） --- */
 const LOADOUT_KEY = 'sgm_loadouts_v1';
 let loadoutStore = readStoredJson(LOADOUT_KEY);
+let pendingLoadout = null;
+const requestedOfflineArt = new Set();
 const MOVE_ORDER = { SM: 0, BB1: 1, BB2: 2, BB3: 3, GUEST: 9 };
 function saveLoadouts() {
   writeStoredJson(LOADOUT_KEY, loadoutStore, '技能配装');
@@ -2601,6 +2614,73 @@ function characterMoves(ch) {
     .map(([id, move]) => ({ id, ...move }))
     .sort((a, b) => (MOVE_ORDER[a.type] ?? 8) - (MOVE_ORDER[b.type] ?? 8) || a.cn.localeCompare(b.cn, 'zh'));
 }
+function loadoutFields(group) {
+  const validId = id => id == null || typeof id === 'string' && id.length > 0;
+  if (!Array.isArray(group?.slots) || group.slots.length !== 5 ||
+      !group.slots.every(validId) || !validId(group.guest)) return null;
+  return { slots: [...group.slots], guest: group.guest ?? null };
+}
+
+function captureLoadout() {
+  const state = loadoutStore[curVariant.ch];
+  return loadoutFields(state?.groups?.[state.active ?? 0]);
+}
+
+function cacheActiveCardArt() {
+  if (!navigator.serviceWorker?.controller || !navigator.onLine || !curVariant || guideStatus !== 'loaded') return;
+  const loadout = captureLoadout();
+  if (!loadout) return;
+  const { ch, id } = curVariant;
+  const paths = [];
+  if (!MP_PORTRAIT_MISSING.has(`${ch}/${id}`)) paths.push(`./${MP_PORTRAIT_BASE}${ch}/${id}.png`);
+  if (MP_PORTRAIT_FALLBACK[ch]) paths.push(`./data/art/official/${MP_PORTRAIT_FALLBACK[ch]}_MasteryIcon.png`);
+  for (const move of [...loadout.slots, loadout.guest]) {
+    const icon = guideMoves[move]?.icon;
+    if (/^[a-z0-9_.-]+\.png$/i.test(icon || '')) paths.push(`./data/icons/${icon}`);
+  }
+  for (const path of paths) {
+    if (requestedOfflineArt.has(path)) continue;
+    requestedOfflineArt.add(path);
+    fetch(path, { priority: 'low' }).then(response => {
+      if (!response.ok) requestedOfflineArt.delete(path);
+      return response.body?.cancel();
+    }).catch(() => requestedOfflineArt.delete(path));
+  }
+}
+
+function restoreLoadout(saved) {
+  const fields = loadoutFields(saved);
+  pendingLoadout = fields ? { variantId: curVariant.id, fields } : null;
+  if (applyPendingLoadout()) {
+    renderMoveLoadouts();
+    syncPlanMoveLabels();
+  }
+}
+
+function applyPendingLoadout() {
+  if (!pendingLoadout || guideStatus !== 'loaded') return false;
+  const { variantId, fields } = pendingLoadout;
+  pendingLoadout = null;
+  if (variantId !== curVariant?.id) return false;
+  const { ch } = curVariant;
+  const group = {
+    slots: fields.slots.map(id => guideMoves[id]?.ch === ch && guideMoves[id].type !== 'GUEST' ? id : null),
+    guest: guideMoves[fields.guest]?.type === 'GUEST' ? fields.guest : null,
+  };
+  sanitizeLoadoutGroup(group);
+  const state = ensureLoadout(curVariant);
+  let active = state.groups.findIndex(item =>
+    (item.guest ?? null) === group.guest && group.slots.every((id, i) => id === (item.slots[i] ?? null)));
+  if (active < 0) {
+    active = state.groups.length;
+    state.groups.push({ name: `搭配 ${active + 1}`, ...group });
+  }
+  if (active === state.active) return false;
+  state.active = active;
+  saveLoadouts();
+  return true;
+}
+
 // Mirror gss.json affinity codes. Presentation order is intentionally not numeric.
 const GUEST_AFFINITIES = [
   {id:1, key:'fire', label:'火'}, {id:2, key:'water', label:'水'},
@@ -2666,6 +2746,15 @@ function blankDefaultGroup(group) {
 function ensureLoadout(variant) {
   let state = loadoutStore[variant.ch];
   let dirty = false;
+  if (Array.isArray(state?.groups)) {
+    const selected = state.groups[state.active ?? 0];
+    const valid = state.groups.filter(group => loadoutFields(group));
+    if (valid.length !== state.groups.length) {
+      state.groups = valid;
+      state.active = Math.max(0, valid.indexOf(selected));
+      dirty = true;
+    }
+  }
   if (!state || !Array.isArray(state.groups) || !state.groups.length) {
     state = { active: 0, version: 2, groups: [{ name: '搭配 1', ...defaultLoadoutForVariant(variant) }] };
     loadoutStore[variant.ch] = state;
@@ -2850,6 +2939,7 @@ function renderMoveLoadouts() {
     const guestTitle = $('#edit-title-g');
     if (guestTitle) guestTitle.textContent = guestMove ? `支援嘉宾 · ${guestDisplayName(group.guest)}` : '支援嘉宾';
   }
+  cacheActiveCardArt();
 }
 
 /* --- Read-only move catalog. Browsing never changes the optimizer's active build. --- */
@@ -2950,7 +3040,9 @@ async function fetchGuides() {
   } catch {
     guideStatus = 'sample';
   }
+  applyPendingLoadout();
   renderMoveLoadouts();
+  syncPlanMoveLabels();
   renderGuide();
 }
 
@@ -2994,7 +3086,7 @@ $('#copyLink').addEventListener('click', () => {
   }
 });
 $('#copyPlan').addEventListener('click', () => {
-  if (lastPlan && !$('#out').classList.contains('stale')) copy(lastPlan, '配装文本', $('#planStatus'));
+  if (lastPlan && !$('#out').classList.contains('stale')) copy(lastPlan(), '配装文本', $('#planStatus'));
 });
 
 /* --- 导出 PNG 卡片 --- */
@@ -3090,7 +3182,6 @@ function buildCustomChart() {
   if (guest) {
     for (const [stat, pts] of guest.arr) gear[stat] += solverEngine.linePercent(stat, pts, true);
   }
-  const [baseCR, baseCD] = solverEngine.critBase(tree, noCritTree);
   const precision = $('#precision').checked;
   const deadeye = $('#deadeye').checked;
   const deathMark = $('#deathMark').checked;
@@ -3106,21 +3197,6 @@ function buildCustomChart() {
   const accTarget = +$('#accTarget').value || 50;
   const crTarget = crMode === 'full' ? 100 : crMode === 'none' ? 0 : (+$('#crCust').value || 0);
   const pierceTarget = pieMode === 'full' ? 50 : pieMode === 'none' ? 0 : (+$('#pieCust').value || 0);
-
-  const atkPct = gear[0];
-  const piercePct = gear[1];
-  const cdPct = baseCD + gear[2];
-  const crPct = baseCR + gear[3];
-  const ebRawPct = useEB ? 20 + gear[4] : 0;
-  const ebPct = useEB ? Math.min(50, ebRawPct) : 0;
-  const effectiveCR = precision ? 100 : Math.min(100, crPct);
-  const effectivePierce = deadeye ? 0 : Math.min(50, piercePct);
-  const effectiveDefAtk = deadeye ? 0 : enemyDef * (1 - effectivePierce / 100);
-  const atkMult = 1 + (atkPct + combatAtk) / 100;
-  const critHit = (1 + cdPct / 100) * (deathMark ? 1.5 : 1);
-  const enrageMult = 1 + 0.2 * enrage;
-  const damage = baseAtk * atkMult * enrageMult * (1 - effectiveDefAtk / 100)
-    * ((1 - effectiveCR / 100) + (effectiveCR / 100) * critHit) * (useEB ? (1 + ebPct / 100) : 1);
 
   const baseDef = tree ? 15 : 0;
   const defRaw = baseDef + gear[GUARD.DEF];
@@ -3139,8 +3215,8 @@ function buildCustomChart() {
   const movesMeta = MOVE_DEFS.filter(d => !d.guest || $('#guestOn').checked).map(d => ({ label: d.label, guest: !!d.guest }));
   const r = objective === 'defense'
     ? { plan, guest, feasible: true, baseDef, finalHp, ehp, defRaw, defPct, hpPct, critResPct, resRaw, resPct, accRaw, accPct, effectiveDef, effectiveCR: effectiveCRDef }
-    : { plan, guest, feasible: true, damage, atkPct, piercePct, cdPct, crPct, effectiveCR, effectivePierce,
-        effectiveDef: effectiveDefAtk, ebPct, ebRawPct, finalAtk: baseAtk * atkMult,
+    : { plan, guest, feasible: true,
+        ...solverEngine.evaluateAttack(gear, { tree, noCritTree, baseAtk, precision, deadeye, deathMark, enemyDef, useEB, combatAtk, enrage }),
         cooldownPct: solverEngine.cooldownBase(tree) + gear[5],
         tagCooldownPct: solverEngine.tagCooldownBase(tree) + gear[13],
         meterPct: gear[6], accuracyPct: gear[7] };
@@ -3583,8 +3659,10 @@ async function renderExportPreview(seq) {
   const frameStyle = selectedExportFrame(chart.variant);
   $('#exportPreviewWrap')?.classList.add('is-loading');
   if (note) note.textContent = '预览生成中…';
+  let rendererReady = false;
   try {
     await loadCardModule();
+    rendererReady = true;
     const src = await renderBuildCard({
       variant: chart.variant,
       panel: cardModel.panelStats(chart.r, chart.c),
@@ -3600,10 +3678,15 @@ async function renderExportPreview(seq) {
     target.height = src.height;
     target.getContext('2d').drawImage(src, 0, 0);
     $('#exportPreviewWrap')?.classList.remove('is-loading');
-    if (note) note.textContent = '缩略预览';
+    if (note) note.textContent = src.missingArtwork
+      ? SGM_I18N.t('部分素材未加载，可导出当前预览。', 'Some artwork is unavailable. You can export this preview.')
+      : '缩略预览';
   } catch {
+    if (seq !== previewSeq || selection !== exportSelection || !$('#exportDialog').open) return;
     $('#exportPreviewWrap')?.classList.remove('is-loading');
-    if (seq === previewSeq && note) note.textContent = '预览暂不可用，仍可保存图片。';
+    if (note) note.textContent = rendererReady
+      ? SGM_I18N.t('预览生成失败，可重试导出。', 'Preview failed. You can retry exporting.')
+      : SGM_I18N.t('导出组件加载失败，请联网后重试。', 'The export component is unavailable. Retry when online.');
   }
 }
 
@@ -3711,7 +3794,7 @@ function snapshotCurrentBuild(name) {
     return [id, el.type === 'checkbox' ? el.checked : el.tagName === 'SELECT' ? el.value : +el.value];
   }));
   return {
-    version: 2,
+    version: 3,
     name,
     savedAt: Date.now(),
     objective,
@@ -3719,6 +3802,7 @@ function snapshotCurrentBuild(name) {
     crMode,
     pieMode,
     ...settings,
+    loadout: captureLoadout(),
     moves: [...document.querySelectorAll('.mv')].map(el => ({
       pts: [...el.querySelectorAll('.pt')].map(i => i.value === '' ? null : +i.value),
       locks: [null, null, null],
@@ -3777,6 +3861,7 @@ function applyBuildSnapshot(snap) {
   updateBase();
   syncAccuracy();
   syncAttackEffects();
+  restoreLoadout(snap.loadout);
   planMode === 'custom' ? scheduleCustomLivePreview() : invalidateResult();
 }
 
@@ -3843,44 +3928,128 @@ $('#presetExport')?.addEventListener('click', () => {
   $('#presetStatus').textContent = '已导出本地配装 JSON 备份。';
 });
 
+function mergeNamedEntries(current, incoming) {
+  const items = [...current];
+  const content = ({ name, savedAt, ...fields }) => JSON.stringify(fields);
+  for (const item of incoming) {
+    let name = item.name;
+    let duplicate = false;
+    for (let n = 2; ; n++) {
+      const existing = items.find(entry => entry.name === name);
+      if (!existing) break;
+      if (content(existing) === content(item)) { duplicate = true; break; }
+      name = `${item.name} (${n})`;
+    }
+    if (!duplicate) items.push({ ...item, name });
+  }
+  return items;
+}
+
+function mergeBackup(data, builds, drafts, loadouts) {
+  const record = value => !!value && typeof value === 'object' && !Array.isArray(value);
+  const stores = ['savedBuilds', 'customAutoStore', 'loadoutStore'];
+  const validName = value => record(value) && typeof value.name === 'string' && value.name.trim().length > 0;
+  const validRow = row => record(row) && Array.isArray(row.pts) && row.pts.length === 3 &&
+    row.pts.every(pt => pt === null || pt === '' || Number.isSafeInteger(pt) && pt >= 0) &&
+    (row.cur == null || Array.isArray(row.cur)) && (row.hard == null || Array.isArray(row.hard));
+  const validRows = rows => Array.isArray(rows) && rows.length <= 6 && rows.every(validRow);
+  if (!record(data) || data.version !== 1 || !stores.some(key => Object.hasOwn(data, key)) ||
+      stores.some(key => Object.hasOwn(data, key) && !record(data[key]))) throw new Error('Invalid backup');
+  const entries = key => Object.entries(data[key] || {})
+    .filter(([id]) => !['__proto__', 'constructor', 'prototype'].includes(id));
+  const result = { builds: { ...builds }, drafts: { ...drafts }, loadouts: { ...loadouts }, added: 0, keptDrafts: 0 };
+  for (const [id, incoming] of entries('savedBuilds')) {
+    if (!Array.isArray(incoming) || !incoming.every(item => validName(item) &&
+        (item.moves == null || validRows(item.moves)) && (item.loadout == null || loadoutFields(item.loadout)))) {
+      throw new Error('Invalid saved builds');
+    }
+    const current = builds[id] || [];
+    const merged = mergeNamedEntries(current, incoming);
+    result.builds[id] = merged;
+    result.added += merged.length - current.length;
+  }
+  for (const [id, incoming] of entries('customAutoStore')) {
+    if (!record(incoming) || typeof incoming.guestOn !== 'boolean' || !validRows(incoming.rows)) {
+      throw new Error('Invalid draft');
+    }
+    if (!Object.hasOwn(drafts, id)) {
+      result.drafts[id] = incoming;
+      result.added++;
+    } else if (JSON.stringify(drafts[id]) !== JSON.stringify(incoming)) result.keptDrafts++;
+  }
+  for (const [id, incoming] of entries('loadoutStore')) {
+    if (!record(incoming) || !Array.isArray(incoming.groups) ||
+        !incoming.groups.every(group => validName(group) && loadoutFields(group))) {
+      throw new Error('Invalid loadouts');
+    }
+    if (!incoming.groups.length) continue;
+    const current = loadouts[id];
+    const existing = Array.isArray(current?.groups) ? current.groups.filter(loadoutFields) : [];
+    const groups = mergeNamedEntries(existing, incoming.groups);
+    const state = existing.length ? current : incoming;
+    const selected = state.groups[state.active ?? 0];
+    const active = Math.max(0, groups.findIndex(item => item.name === selected?.name));
+    result.loadouts[id] = { ...state, active, groups };
+    result.added += groups.length - existing.length;
+  }
+  return result;
+}
+
+function persistBackup({ builds, drafts, loadouts }) {
+  const entries = [
+    [SAVED_BUILDS_KEY, builds, '配装方案库'],
+    [CUSTOM_AUTOSAVE_KEY, drafts, '自定义模式自动保存'],
+    [LOADOUT_KEY, loadouts, '技能配装'],
+  ];
+  const written = [];
+  try {
+    const previous = entries.map(([key]) => localStorage.getItem(key));
+    for (const [i, [key, value, label]] of entries.entries()) {
+      if (!writeStoredJson(key, value, label)) throw new Error('Storage unavailable');
+      written.push([key, previous[i]]);
+    }
+    return true;
+  } catch {
+    for (const [key, value] of written.reverse()) {
+      try {
+        if (value === null) localStorage.removeItem(key);
+        else localStorage.setItem(key, value);
+      } catch {}
+    }
+    return false;
+  }
+}
+
 $('#presetImport')?.addEventListener('click', () => $('#presetFile')?.click());
 $('#presetFile')?.addEventListener('change', async event => {
   const file = event.target.files?.[0];
   event.target.value = '';
   if (!file) return;
+  let merged;
   try {
-    const data = JSON.parse(await file.text());
-    const isPlainObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
-    const safeEntries = source => isPlainObject(source)
-      ? Object.entries(source).filter(([key]) => !['__proto__', 'constructor', 'prototype'].includes(key))
-      : [];
-    if (isPlainObject(data.savedBuilds)) {
-      for (const [key, list] of safeEntries(data.savedBuilds)) {
-        if (!Array.isArray(list)) continue;
-        savedBuilds[key] = list.filter(item => isPlainObject(item) && typeof item.name === 'string');
-      }
-      persistSavedBuilds();
-    }
-    if (isPlainObject(data.customAutoStore)) {
-      for (const [key, value] of safeEntries(data.customAutoStore)) {
-        if (isPlainObject(value)) customAutoStore[key] = value;
-      }
-      writeStoredJson(CUSTOM_AUTOSAVE_KEY, customAutoStore, '自定义模式自动保存');
-    }
-    if (isPlainObject(data.loadoutStore)) {
-      for (const [key, value] of safeEntries(data.loadoutStore)) {
-        if (isPlainObject(value)) loadoutStore[key] = value;
-      }
-      saveLoadouts();
-      renderMoveLoadouts();
-      syncPlanMoveLabels();
-    }
-    refreshPresetDropdown();
-    if (planMode === 'custom') { restoreCustomAutoForVariant(); scheduleCustomLivePreview(); }
-    $('#presetStatus').textContent = '已成功导入配装备份。';
+    merged = mergeBackup(JSON.parse(await file.text()), savedBuilds, customAutoStore, loadoutStore);
   } catch {
     $('#presetStatus').textContent = '导入失败：请选择有效的 JSON 备份文件。';
+    return;
   }
+  if (merged.added && !persistBackup(merged)) {
+    $('#presetStatus').textContent = SGM_I18N.t('导入失败：浏览器无法保存备份。', 'Import failed because browser storage is unavailable.');
+    return;
+  }
+  if (merged.added) {
+    ({ builds: savedBuilds, drafts: customAutoStore, loadouts: loadoutStore } = merged);
+    refreshPresetDropdown();
+    renderMoveLoadouts();
+    syncPlanMoveLabels();
+    if (planMode === 'custom') { restoreCustomAutoForVariant(); scheduleCustomLivePreview(); }
+  }
+  const summary = merged.added
+    ? SGM_I18N.t(`已合并导入 ${merged.added} 项。`, `Imported ${merged.added} items.`)
+    : SGM_I18N.t('备份中没有新增项目。', 'This backup has no new items.');
+  const kept = merged.keptDrafts
+    ? SGM_I18N.t(`已保留 ${merged.keptDrafts} 项现有草稿。`, `Kept ${merged.keptDrafts} existing drafts.`)
+    : '';
+  $('#presetStatus').textContent = [summary, kept].filter(Boolean).join(' ');
 });
 
 refreshPresetDropdown();
@@ -3913,6 +4082,14 @@ window.addEventListener('sgm:langchange', () => {
 
 /* --- PWA 离线缓存注册 --- */
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    requestedOfflineArt.clear();
+    cacheActiveCardArt();
+  });
+  window.addEventListener('online', () => {
+    cacheActiveCardArt();
+    if ($('#exportDialog').open) scheduleExportPreview(0);
+  });
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   });

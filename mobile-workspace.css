@@ -592,6 +592,7 @@
   #movesPanel .points-heading h2{color:var(--n-ink);font-weight:650;font-size:13px}
   #movesPanel :is(#openResults,#mobileClearPointInputs){min-height:36px}
   #movesPanel #mobileClearPointInputs{flex:none;color:var(--n-ink-2)}
+  #movesPanel #mobileClearPointInputs .ui-glyph{display:none}
   .home-page .mobile-tabs button,.home-page .sheet-head .action{min-height:40px}
   .home-page .site-nav a{line-height:1.2}
   .home-page .site-nav a > svg{width:19px;height:19px;flex-shrink:0}
@@ -769,6 +770,33 @@
   }
   #workflowActions :is(#calcBtn,#mobileCustomExport){padding-inline:4px}
   #mobileObjective .seg button{font-size:11px;padding-inline:2px}
+}
+
+@media (max-width:768px) and (max-height:650px) and (orientation:portrait) {
+  .home-page #movesPanel{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;gap:4px;
+    padding:5px 6px;
+  }
+  #movesPanel .mobile-build-header{
+    grid-area:1 / 1;grid-template-columns:minmax(0,1fr) minmax(92px,.62fr);gap:4px;
+  }
+  #movesPanel .profile-trigger{padding:3px 6px;min-height:44px}
+  #movesPanel .profile-name strong{
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+  }
+  #movesPanel .profile-name small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #mobileObjective .seg button{text-wrap:balance}
+  #movesPanel .points-heading{grid-area:1 / 2;margin:0;gap:3px}
+  #movesPanel .points-heading :is(h2, .action span){display:none}
+  #movesPanel :is(#openResults,#mobileClearPointInputs){width:44px;min-height:44px;padding:3px}
+  #movesPanel #mobileClearPointInputs .ui-glyph{display:block}
+  #movesPanel #movesBox{grid-column:1 / -1;gap:2px}
+  #movesPanel #movesBox .mv{min-height:48px;padding-block:2px}
+  #movesPanel #movesBox .mv-skill-trigger{
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+    font-size:13px;line-height:1.18;text-wrap:pretty;
+  }
+  #movesPanel #movesBox .mv-affix-summary[data-entered="0"]{display:none}
 }
 
 /* Picker-only art direction. The supplied 192×300 PNGs contain a medallion at

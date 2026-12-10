@@ -11,10 +11,10 @@ test('blank ordinary move uses all 14 points and tops the independently enumerab
   assert.equal(r.objectiveCertified,true);
   const slots=r.plan[0], points=Object.fromEntries(slots);
   // 30 Accuracy requires 9 points (3% per point and 3% initial).
-  // That leaves 5 for ATK (+6% base and 3% per point), the only score multiplier.
+  // That leaves 5 for ATK. The 5% natural crit rate still contributes.
   assert.equal(points[7],9);
   assert.equal(points[0],5);
-  assert.equal(r.damage,12100);
+  assert.equal(r.damage,12100*1.01);
   assert.equal(slots.reduce((n,[,p])=>n+p,0),14);
   assert.notDeepEqual(slots.map(([,p])=>p).sort((a,b)=>a-b),[4,5,5]);
 });
@@ -42,7 +42,7 @@ test('blank point retake preserves minimum known costs and maximizes within that
   assert.equal(p.feasible,true);
   assert.equal(p.objectiveCertified,true);
   assert.deepEqual(p.plan[0][0],[0,5]);
-  assert.equal(p.damage,12100);
+  assert.equal(p.damage,12100*1.01);
   assert.ok(p.accuracyPct>=30);
 });
 
@@ -61,7 +61,7 @@ test('mixed points and affixes optimize all unknown counts within the certified 
   assert.equal(p.plan[0][1][0],0);
   assert.deepEqual(p.plan.map(arr=>arr.reduce((n,[,v])=>n+v,0)),[14,14,14]);
   assert.ok(p.accuracyPct>=9&&p.crPct>=100&&p.piercePct>=20);
-  // v103 stopped after scoring one feasible allocation (9,576). The other
-  // blank distributions must still compete at the same exact reroll cost.
-  assert.ok(Math.abs(p.damage-9792)<1e-6);
+  // The best zero-cost split has 36% ATK, 21% piercing and capped crit.
+  const expected=10000*1.36*(1-0.5*(1-0.21))*1.2;
+  assert.ok(Math.abs(p.damage-expected)<1e-6);
 });

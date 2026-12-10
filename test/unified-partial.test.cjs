@@ -234,10 +234,10 @@ test('unified partial: completed point splits tie on entered cost, so the scored
   const f={moves:[row([1,null,null],[5,0,9])]};
   const o={...defaults,retakePhase:undefined};
   const r=solve(f.moves,null,o);
-  // Piercing is not an active damage target. At zero known changes, Attack
-  // on the 9-roll slot gives +33%, not the +6% of the zero-roll slot.
+  // The existing 18% piercing still applies. Attack on the 9-roll slot
+  // gives +33% at zero known changes.
   const p=r.tiers.find(t=>t?.cost===0);
   assert.equal(replay(f,o,p,false),0);
   assert.equal(p.plan[0][2][0],0);
-  assert.equal(p.damage,6650);
+  assert.ok(Math.abs(p.damage-10000*1.33*(1-0.5*(1-0.18))*1.01)<1e-6);
 });

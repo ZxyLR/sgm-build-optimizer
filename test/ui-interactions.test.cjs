@@ -577,13 +577,13 @@ const hardLocks = (() => {
 const snapshotCurrentBuild = (() => {
   const { body } = extractFunction(appSrc, 'snapshotCurrentBuild');
   return new Function('$', 'document', 'SHARE_FIELDS', 'objective', 'planMode', 'crMode', 'pieMode',
-    'statValues', 'hardLocks', `return function snapshotCurrentBuild(name) {${body}};`);
+    'statValues', 'hardLocks', 'captureLoadout', `return function snapshotCurrentBuild(name) {${body}};`);
 })();
 const applyBuildSnapshot = (() => {
   const { body } = extractFunction(appSrc, 'applyBuildSnapshot');
   return new Function('$', 'document', 'SHARE_FIELDS', 'PLAN_MODES', 'STAT_IDS', 'planMode', 'planSource',
     'setHardLock', 'syncMoveRowState', 'updateBase', 'syncAccuracy', 'syncAttackEffects',
-    'scheduleCustomLivePreview', 'invalidateResult',
+    'scheduleCustomLivePreview', 'invalidateResult', 'restoreLoadout = () => {}',
     `return function applyBuildSnapshot(snap) {${body}};`);
 })();
 
@@ -598,8 +598,10 @@ test('snapshotCurrentBuild and applyBuildSnapshot keep mode, objective and every
   h.$('#costMetric').value = 'slots';
   h.$('#accTarget').value = '40';
 
-  const snap = snapshotCurrentBuild(h.$, h.document, SHARE_FIELDS, 'defense', 'retake', 'custom', 'none', statValues, hardLocks)('Sniper');
-  assert.equal(snap.version, 2);
+  const loadout = { slots: ['skill', null, null, null, null], guest: null };
+  const snap = snapshotCurrentBuild(h.$, h.document, SHARE_FIELDS, 'defense', 'retake', 'custom', 'none', statValues, hardLocks, () => loadout)('Sniper');
+  assert.equal(snap.version, 3);
+  assert.deepEqual(snap.loadout, loadout);
   assert.equal(snap.name, 'Sniper');
   assert.equal(snap.objective, 'defense');
   assert.equal(snap.mode, 'retake');
@@ -616,15 +618,17 @@ test('snapshotCurrentBuild and applyBuildSnapshot keep mode, objective and every
   assert.deepEqual(snap.moves[0].hard, [true, false, false]);
   assert.deepEqual(snap.moves[1].pts, [7, 0, null]);
 
-  // Restoring a v2 snapshot puts every field back and refreshes the segment state.
+  // Restoring the snapshot puts every field and loadout back.
   h.nodes.get('tree').checked = false;
   h.nodes.get('enemyDef').value = '0';
   h.nodes.get('costMetric').value = 'steps';
   h.rows[1].querySelectorAll('.pt')[2].value = '3';
   h.segmentClicks.length = 0;
+  let restoredLoadout;
   applyBuildSnapshot(h.$, h.document, SHARE_FIELDS, h.PLAN_MODES, h.STAT_IDS, 'retake', h.state.planSource,
     setHardLock, syncMoveRowState, h.updateBase, h.syncAccuracy, h.syncAttackEffects,
-    h.scheduleCustomLivePreview, h.invalidateResult)(snap);
+    h.scheduleCustomLivePreview, h.invalidateResult, value => { restoredLoadout = value; })(snap);
+  assert.deepEqual(restoredLoadout, loadout);
   assert.equal(h.nodes.get('tree').checked, true);
   assert.equal(String(h.nodes.get('enemyDef').value), '35');
   assert.equal(h.nodes.get('costMetric').value, 'slots');
@@ -677,46 +681,29 @@ test('applyBuildSnapshot stays backward compatible with v1 snapshots', () => {
   assert.deepEqual(h.rows[0].querySelectorAll('.cur').map(cur => String(cur.value)), ['4', '5', '6']);
 });
 
-test('backup import rejects non-array savedBuilds and prototype-polluting keys', async () => {
-  const h = makeAppHarness();
-  const savedBuilds = {};
-  const customAutoStore = {};
-  const loadoutStore = {};
-  const body = blockAfter(appSrc, "$('#presetFile')?.addEventListener('change', async event => {");
-  const runImport = new Function(
-    'event', '$', 'savedBuilds', 'customAutoStore', 'loadoutStore', 'CUSTOM_AUTOSAVE_KEY', 'localStorage',
-    'writeStoredJson', 'persistSavedBuilds', 'saveLoadouts', 'renderMoveLoadouts', 'syncPlanMoveLabels', 'refreshPresetDropdown',
-    'planMode', 'restoreCustomAutoForVariant', 'scheduleCustomLivePreview',
-    `return (async () => {${body}})();`
-  );
-  const payload = `{
-    "savedBuilds": {
-      "sq": "not-an-array",
-      "an": [null, {"name": "Keep"}, {"nope": 1}, ["array"]],
-      "__proto__": [{"name": "Evil"}]
-    },
-    "customAutoStore": {"sq": {"guestOn": true, "rows": []}, "__proto__": {"hacked": true}},
-    "loadoutStore": {"sq": {"active": 0, "groups": []}, "constructor": {"hacked": true}},
-    "__proto__": {"polluted": true}
-  }`;
-  const event = { target: { files: [{ text: async () => payload }], value: 'x' } };
+const mergeBackup = (() => {
+  const fields = extractFunction(appSrc, 'loadoutFields').body;
+  const merge = extractFunction(appSrc, 'mergeNamedEntries').body;
+  const backup = extractFunction(appSrc, 'mergeBackup').body;
+  return new Function(`
+    function loadoutFields(group) {${fields}}
+    function mergeNamedEntries(current, incoming) {${merge}}
+    return function mergeBackup(data, builds, drafts, loadouts) {${backup}};
+  `)();
+})();
 
-  await runImport(event, h.$, savedBuilds, customAutoStore, loadoutStore, 'sgm_custom_autosave_v1', h.localStorage,
-    () => true, h.persistSavedBuilds, h.saveLoadouts, h.renderMoveLoadouts, h.syncPlanMoveLabels, h.refreshPresetDropdown,
-    'fixed', h.restoreCustomAutoForVariant, h.scheduleCustomLivePreview);
-
-  assert.equal(savedBuilds.sq, undefined, 'non-array savedBuilds entries must be rejected');
-  assert.deepEqual(savedBuilds.an, [{ name: 'Keep' }]);
-  assert.equal(Object.prototype.hasOwnProperty.call(savedBuilds, '__proto__'), false);
-  assert.equal(Object.getPrototypeOf(savedBuilds), Object.prototype);
-  assert.deepEqual(customAutoStore.sq, { guestOn: true, rows: [] });
-  assert.equal(Object.prototype.hasOwnProperty.call(customAutoStore, '__proto__'), false);
-  assert.deepEqual(loadoutStore.sq, { active: 0, groups: [] });
-  assert.equal(Object.prototype.hasOwnProperty.call(loadoutStore, 'constructor'), false);
-  assert.equal({}.polluted, undefined);
-  assert.equal({}.hacked, undefined);
-  assert.ok(h.calls.includes('persistSavedBuilds'));
-  assert.ok(h.calls.includes('saveLoadouts'));
+test('backup import validates before merging and filters reserved keys', () => {
+  const data = JSON.parse('{"version":1,"savedBuilds":{"bd":[{"name":"Old"}],"__proto__":[]},"loadoutStore":{"constructor":{}}}');
+  const old = { bd: [{name: 'Old', tree: true}, {name: 'New'}] };
+  const result = mergeBackup(data, old, {}, {});
+  assert.deepEqual(result.builds.bd.map(item => item.name), ['Old', 'New', 'Old (2)']);
+  assert.equal(Object.hasOwn(result.builds, '__proto__'), false);
+  assert.equal(Object.hasOwn(result.loadouts, 'constructor'), false);
+  assert.equal(mergeBackup(data, result.builds, {}, {}).added, 0);
+  assert.throws(() => mergeBackup({version:1,savedBuilds:{bd:[null]}}, old, {}, {}), /Invalid saved builds/);
+  assert.throws(() => mergeBackup({version:1,loadoutStore:{bd:{groups:[{}]}}}, old, {}, {}), /Invalid loadouts/);
+  assert.throws(() => mergeBackup({name:'Unrelated JSON'}, old, {}, {}), /Invalid backup/);
+  assert.equal(old.bd.length, 2);
 });
 
 test('retake tolerance reranks results locally; custom-mode target edits stay live', () => {

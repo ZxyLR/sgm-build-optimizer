@@ -8,8 +8,8 @@ const attack = {
 };
 
 function damage([atk, pierce, critDamage, critRate, eb], options) {
-  const rate = options.precision ? 1 : Math.min(100, options.crTarget, 20 + critRate) / 100;
-  const defense = options.deadeye ? 0 : options.enemyDef * (1 - Math.min(options.pierceTarget, pierce) / 100);
+  const rate = options.precision ? 1 : Math.min(100, 20 + critRate) / 100;
+  const defense = options.deadeye ? 0 : options.enemyDef * (1 - Math.min(50, pierce) / 100);
   const critHit = (1 + (35 + critDamage) / 100) * (options.deathMark ? 1.5 : 1);
   const element = options.useEB ? Math.min(1.5, 1.2 + eb / 100) : 1;
   return options.baseAtk * (1 + atk / 100) * (1 - defense / 100) * ((1 - rate) + rate * critHit) * element;
@@ -271,6 +271,22 @@ test('attack search matches exhaustive score with each effect and their combinat
       }
     }
   }
+});
+
+test('a locked build within custom target overflow uses actual crit and piercing for scoring', () => {
+  const options = {
+    ...attack, mode: 'retake', retakeFullTargets: true, unifiedPlanning: true,
+    crTarget: 40, pierceTarget: 40, maxOverflow: 3,
+  };
+  const moves = [
+    { cur: [3, 2, 0], pts: [6, 4, 4], locks: [true, true, true] },
+    { cur: [1, 0, 2], pts: [13, 1, 0], locks: [true, true, true] },
+  ];
+  const plan = solve(moves, null, options).tiers[0];
+  assert.equal(plan.cost, 0);
+  assert.equal(plan.effectiveCR, 41);
+  assert.equal(plan.effectivePierce, 42);
+  equalDamage(plan.damage, damage([27, 42, 18, 21, 0], options));
 });
 
 test('allowOverflow: true prioritizes full 100% CR and 50% piercing; allowOverflow: false strictly prevents overflow', () => {
