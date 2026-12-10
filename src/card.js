@@ -2933,6 +2933,20 @@
     const alias = Object.hasOwn(EDITION_ALIASES,key) ? EDITION_ALIASES[key] : key;
     return Object.hasOwn(EDITION_MARKS,alias) ? alias : null;
   }
+  // A small-text quote/name/motif source is not evidence for a palette.
+  // Keep the source title itself clean and localize the scope separately.
+  const EDITION_CREDIT_SCOPES = Object.freeze({
+    zh: ['名称梗：','题词：','主题：'],
+    en: ['Name reference: ','Quote: ','Motif: '],
+    es: ['Alusión del nombre: ','Cita: ','Motivo: '],
+    ja: ['名前ネタ：','台詞：','モチーフ：'],
+    ko: ['이름 모티브: ','대사: ','모티브: '],
+    fr: ['Allusion du nom : ','Citation : ','Motif : '],
+    de: ['Namensanspielung: ','Zitat: ','Motiv: '],
+    ru: ['Отсылка в названии: ','Цитата: ','Мотив: '],
+    'pt-br': ['Referência no nome: ','Citação: ','Motivo: '],
+  });
+  const EDITION_SCOPE_KEYS = ['name','quote','theme'];
   function editionFor(variant, catalog, lang, imprints) {
     const id = variant?.id || '?';
     const row = catalog && Object.hasOwn(catalog,id) ? catalog[id] : null;
@@ -2965,10 +2979,13 @@
       || cleanText(get(labels, 'en'), max);
     const work = get(imprints?.works, id);
     const workTitle = localizedCredit(work, 88);
-    const credit = clean && direct ? [
+    const creditBody = clean && direct ? [
       workTitle ? `《${workTitle}》` : '',
       localizedCredit(row.characterCredit, 90),
     ].filter(Boolean).join(' · ') : '';
+    const scope = EDITION_SCOPE_KEYS.indexOf(row?.creditScope);
+    const scopeLabels = Object.hasOwn(EDITION_CREDIT_SCOPES,creditKey) ? EDITION_CREDIT_SCOPES[creditKey] : EDITION_CREDIT_SCOPES.en;
+    const credit = creditBody && scope >= 0 ? scopeLabels[scope] + creditBody : creditBody;
     // Artwork for unsure origins must remain neutral; neither an unverified
     // moniker nor third-party asset URL is ever passed to the canvas renderer.
     const layers = direct ? editionLayers(get(imprints?.icons, id)) : null;

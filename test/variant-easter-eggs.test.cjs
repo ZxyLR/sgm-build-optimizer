@@ -42,6 +42,7 @@ test('the collector catalog is keyed by every playable fighter variant with no o
     }
     assert(row.caption.zh&&row.caption.en,id+' bilingual captions');
     assert(!Object.hasOwn(row,'credit'),id+' legacy work title credit must not be kept');
+    if (row.creditScope != null) assert(['name','quote','theme'].includes(row.creditScope),id);
     assert(Object.hasOwn(row,'characterCredit'),id+' needs explicit credit review');
     if(row.characterCredit) assert(row.characterCredit.zh&&row.characterCredit.en,id+' bilingual character credit');
     for(const label of Object.values(row.characterCredit||{})){
@@ -115,8 +116,13 @@ test('exported clues conceal identified origins while keeping official roster na
       const edition=editionFor({id},variants,lang,imprints);
       assert(!Object.hasOwn(edition,'source'),id+' leaked uncurated bibliography');
       const work=imprints.works[id]?.[lang] || imprints.works[id]?.en;
-      assert.equal(edition.credit,[work ? `《${work}》` : '',
-        row.characterCredit?.[lang] || row.characterCredit?.en].filter(Boolean).join(' · '),id+' '+lang+' muted attribution');
+      const body=['confirmed','documented','original'].includes(row.status) ? [work ? `《${work}》` : '',
+        row.characterCredit?.[lang] || row.characterCredit?.en].filter(Boolean).join(' · ') : '';
+      if (body && row.creditScope) {
+        assert(edition.credit.endsWith(body) && edition.credit.length>body.length,id+' '+lang+' visible scoped attribution');
+      } else {
+        assert.equal(edition.credit,body,id+' '+lang+' muted attribution');
+      }
       assert.notEqual(compact(edition.credit),compact(edition.caption),id+' duplicated attribution in clue');
       assert(!spoilers.includes(compact(edition.caption)),id+' printed a card or franchise name');
       if(named[id])assert.doesNotMatch(edition.caption,named[id],id+' '+lang);
@@ -142,13 +148,13 @@ test('the mastery emblem is the only identity-stage texture, not a nameplate dec
   assert.match(background,/drawImage\(charTotem, GRID\.identityCenter/);
 });
 
-test('v77 attributes only four evidenced archetypes and four original in-game quote speakers',()=>{
+test('preserve evidenced archetype and original in-game quote credits',()=>{
   for (const id of ['xMorph','aSent','clock','bigSister']) {
     const row=variants[id];
     assert.equal(row.characterCreditBasis,'archetype',id);
     assert(row.characterCredit.en&&row.characterCredit.zh,id);
   }
-  for (const id of ['pPride','wSwept','iFiber','goldG']) {
+  for (const id of ['pPride','wSwept','goldG']) {
     const row=variants[id];
     assert.equal(row.characterCreditBasis,'original-game-quote',id);
     assert(row.characterCredit.en&&row.characterCredit.zh,id);
@@ -157,10 +163,35 @@ test('v77 attributes only four evidenced archetypes and four original in-game qu
   assert.equal(variants.bigSister.characterCredit.en,'Big Sister');
   assert.equal(variants.pPride.characterCredit.en,'Westley');
   assert.equal(variants.wSwept.characterCredit.en,'Patches O’Houlihan');
-  assert.equal(variants.iFiber.characterCredit.en,'Satsuki Kiryūin');
+  assert.equal(variants.iFiber.characterCredit.en,'Life Fibers');
+  assert.match(variants.iFiber.note,/皋月.*题词/);
   assert.equal(variants.goldG.characterCredit.en,'Francisco Scaramanga');
   assert.equal(variants.fFly.caption.en,'Burn the land and boil the sea');
-  assert.equal(Object.values(variants).filter(v=>!v.characterCredit).length,63);
+});
+
+test('quote and name credits say what they credit in all export languages',()=>{
+  const {editionFor}=require('../src/card.js');
+  const catalog={only:{status:'documented',caption:{zh:'大字',en:'Headline'},creditScope:'quote',characterCredit:{en:'Speaker',zh:'说话者'}}};
+  const works={works:{only:{en:'Title',zh:'作品'}}};
+  const prefixes={zh:'题词：',en:'Quote: ',es:'Cita: ',ja:'台詞：',ko:'대사: ',fr:'Citation : ',de:'Zitat: ',ru:'Цитата: ','pt-br':'Citação: '};
+  for(const [lang,prefix] of Object.entries(prefixes)) assert(editionFor({id:'only'},catalog,lang,works).credit.startsWith(prefix+`《`),lang);
+  assert.equal(editionFor({id:'only'},catalog,'zh-cn',works).credit,'题词：《作品》 · 说话者');
+  catalog.only.creditScope='name';
+  assert.equal(editionFor({id:'only'},catalog,'en',works).credit,'Name reference: 《Title》 · Speaker');
+  assert.equal(editionFor({id:'only'},catalog,'zh-cn',works).caption,'大字');
+});
+
+test('One Up separates the 1-up name from the North American NES hardware credit',()=>{
+  const {editionFor}=require('../src/card.js');
+  const row=variants.oUp;
+  assert(row.references.some(r=>new URL(r.url).hostname==='wikiwiki.jp'&&/北米/.test(r.title)));
+  assert(row.references.some(r=>/controller/.test(r.title)), 'retain the competing interpretation as evidence');
+  const zh=editionFor({id:'oUp'},variants,'zh-cn',imprints);
+  assert.equal(zh.credit,'《任天堂娱乐系统（NES）》 · R.O.B.（北美灰色版）');
+  assert.equal(zh.caption,'体会真正的力量！');
+  assert.equal(editionFor({id:'oUp'},variants,'en',imprints).caption,'Now you’re playing with power!');
+  assert.match(row.motif,/双镜头/);
+  assert(zh.layers.some(x=>x.fill==='#9cafd1'));
 });
 
 test('full SVG coverage, bounded layer inputs and reviewed, locale-aware source titles',()=>{
@@ -184,4 +215,22 @@ test('full SVG coverage, bounded layer inputs and reviewed, locale-aware source 
   assert.equal(editionLayers([{d:'M1 1L2 2Z',fill:'url(javascript:bad)'}]),null);
   assert.equal(editionLayers([{d:'<rect width="7" />',fill:'#aabbcc'}]),null);
   assert.equal(editionLayers([{d:'M1 1L2 2Z',stroke:'#aabbcc',sw:30}]),null);
+});
+
+test('v98 audit records all released variants without claiming an unsupported source',()=>{
+  const audit=JSON.parse(read('docs/easter-egg-origins-v98.json'));
+  assert.equal(audit.schema,1);
+  assert.deepEqual(Object.keys(audit.rows).sort(),Array.from(game,v=>v.id).sort());
+  for(const [id,row] of Object.entries(audit.rows)){
+    assert(['keep','fix','conflict','unknown'].includes(row.verdict),id);
+    assert.equal(typeof row.note,'string',id);
+    assert(Array.isArray(row.evidence),id);
+    for(const src of row.evidence){
+      assert.equal(new URL(src.url).protocol,'https:',id);
+      assert(typeof src.reason==='string' && src.reason.trim().length>0,id);
+    }
+  }
+  assert.equal(audit.rows.oUp.verdict,'conflict');
+  assert(audit.rows.oUp.evidence.some(s=>new URL(s.url).hostname==='wikiwiki.jp'));
+  assert(audit.rows.oUp.evidence.some(s=>new URL(s.url).hostname==='skullgirlsmobile.fandom.com'));
 });

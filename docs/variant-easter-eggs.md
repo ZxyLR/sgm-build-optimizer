@@ -205,7 +205,7 @@
 | 黑马王者 · Dark Horse | 有出处的考据 | My Little Pony: Friendship Is Magic：配色对应月亮公主；设计仅保留夜空与月牙，不复刻角色纹章。 | 彩色 SVG | 黑夜将永远延续！ / The night will last forever! | 小马宝莉系列 · 露娜公主 | [社区](<https://skullgirlsmobile.fandom.com/wiki/Dark_Horse>) · [原文](<https://mlp.fandom.com/wiki/Transcripts/Friendship_is_Magic%2C_part_2>) |
 | 彗星守护者 · Comet Custodian | 有出处的考据 | Super Mario Galaxy：玛丽对应罗莎塔，伙伴色彩对应星星们；以彗星轨迹连接大小星点。 | 彩色 SVG | 彗星天文台 / ほうき星の天文台 | 超级马力欧系列 · 罗莎塔与奇可 | [社区](<https://skullgirlsmobile.fandom.com/wiki/Comet_Custodian>) · [原文](<https://www.nintendo.co.jp/kids/character/rosetta/index.html>) |
 | 无情之人 · Heartless | 有出处的考据 | Kingdom Hearts：配色对应寻找黑暗者安瑟姆；变体名另指无心者，而非以索拉为配色原型。 | 彩色 SVG | 每颗心终将归于黑暗。 / Every heart returns to the darkness. | 王国之心系列 · 安瑟姆 | [社区](<https://skullgirlsmobile.fandom.com/wiki/Heartless>) · [标志特征](<https://skullgirlsmobile.fandom.com/wiki/Heartless>) |
-| 无限狂妄 · Megalomaniac | 有出处的考据 | Undertale：配色对应衫斯；方框与单侧亮眼是原创极简组合。 | 彩色 SVG | MEGALOVANIA / MEGALOVANIA | 传说之下 · 衫斯 | [社区](<https://skullgirlsmobile.fandom.com/wiki/Megalomaniac>) · [标志特征](<https://www.materiacollective.com/music/undertale-soundtrack/track/AAPFXMJ5L6WE4NMNX35I>) |
+| 无限狂妄 · Megalomaniac | 有出处的考据 | Undertale：配色对应 sans；方框与单侧亮眼是原创极简组合。 | 彩色 SVG | MEGALOVANIA / MEGALOVANIA | 传说之下 · sans | [社区](<https://skullgirlsmobile.fandom.com/wiki/Megalomaniac>) · [标志特征](<https://www.materiacollective.com/music/undertale-soundtrack/track/AAPFXMJ5L6WE4NMNX35I>) |
 | 茶言愠色 · Mad Malice | 有出处的考据 | Alice’s Adventures in Wonderland：玛丽配色对应爱丽丝，吸尘器对应柴郡猫；不指认某部特定改编作品。 | 彩色 SVG | 我们这儿全是疯子。 / We’re all mad here. | 爱丽丝梦游仙境 · 爱丽丝与柴郡猫 | [社区](<https://skullgirlsmobile.fandom.com/wiki/Mad_Malice>) · [标志特征](<https://www.gutenberg.org/files/11/11-h/11-h.htm#chap06>) |
 
 ## 瓦仑婷（18）

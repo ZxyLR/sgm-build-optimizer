@@ -432,7 +432,10 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
   const sourceLine = (id, lang = 'zh') => {
     const work = collectorImprints.works[id], name = collectorCatalog[id].characterCredit;
     const workTitle = work?.[lang] || work?.en;
-    return [workTitle ? `《${workTitle}》` : '', name?.[lang] || name?.en].filter(Boolean).join(' · ');
+    const body = [workTitle ? `《${workTitle}》` : '', name?.[lang] || name?.en].filter(Boolean).join(' · ');
+    const scope = collectorCatalog[id].creditScope;
+    const prefix = lang==='zh' ? {name:'名称梗：',quote:'题词：',theme:'主题：'} : {name:'Name reference: ',quote:'Quote: ',theme:'Motif: '};
+    return body && scope ? prefix[scope]+body : body;
   };
 
   function recordCollectorInk(){
@@ -652,8 +655,9 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       await page.locator('#exportPng').click();
       // The source belongs on its own line above the divider; do not pin a specific baseline.
       await page.waitForFunction(([name,credit])=>window.auditedInk.some(i=>i.value===name&&i.y<800)
-        && window.auditedInk.some(i=>i.value===credit&&i.y>=880&&i.y<=905),[row.name.zh,sourceLine(id)],{timeout:15000});
-      assert.deepEqual(await page.evaluate(()=>[...new Set(window.auditedInk.filter(x=>x.y>=880&&x.y<=905).map(x=>x.value))]),[sourceLine(id)]);
+        && (credit ? window.auditedInk.some(i=>i.value===credit&&i.y>=880&&i.y<=905)
+          : !window.auditedInk.some(i=>i.y>=880&&i.y<=905)),[row.name.zh,sourceLine(id)],{timeout:15000});
+      assert.deepEqual(await page.evaluate(()=>[...new Set(window.auditedInk.filter(x=>x.y>=880&&x.y<=905).map(x=>x.value))]),sourceLine(id)?[sourceLine(id)]:[]);
       if(process.env.SGM_AUDITED_CARD_DIR){
         await page.waitForFunction(()=>document.querySelector('#exportPreviewNote').textContent==='缩略预览');
         const img=await page.locator('#exportPreviewCanvas').evaluate(c=>c.toDataURL('image/png').split(',')[1]);

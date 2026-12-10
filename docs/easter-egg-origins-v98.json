@@ -1,0 +1,4968 @@
+{
+  "schema": 1,
+  "scope": "311 released variants, palette/wording/icon reviewed independently",
+  "rows": {
+    "sStiff": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Scared_Stiff",
+          "reason": "手游英文社区条目：本人生前的服装，不是另一位角色。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "社区配色总表区分默认、原创或指定色源；此条不是开发者公告。"
+        }
+      ],
+      "note": "本人生前的服装，不是另一位角色；英文题词另取儿童聚会游戏。"
+    },
+    "sFright": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "社区配色总表区分默认、原创或指定色源；此条不是开发者公告。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Stage_Fright",
+          "reason": "题词可追到《恶魔城 II》的夜间提示。"
+        }
+      ],
+      "note": "默认配色；夜晚降临的提示句才来自《恶魔城 II》。"
+    },
+    "nDepart": {
+      "verdict": "conflict",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Nearly_Departed",
+          "reason": "手游 Wiki 将 Lady Zozo 进一步指定为 Milk 的原身体。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "社区配色总表区分默认、原创或指定色源；此条不是开发者公告。"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/ZxyLR/sgm-build-optimizer/main/data/art/portraits/sq/nDepart.png",
+          "reason": "现有游戏立绘可独立观察到青蓝肤色、粉发、黄瞳。"
+        },
+        {
+          "url": "https://codeofprincess.fandom.com/wiki/Milk_Macchiato",
+          "reason": "原作资料明确区分青蓝色拼接身体与苍白、绿瞳原身体。"
+        },
+        {
+          "url": "https://blog.nicalis.com/blog/Code-of-princess-ex-Warriors-and-Legends",
+          "reason": "发行商介绍 Zozo 的拼接身体为蓝色；并未替 Skullgirls 判定其色源。"
+        }
+      ],
+      "note": "均指 Lady Zozo；英文手游 Wiki 指原身体，但立绘蓝皮肤、粉发、黄瞳与原作拼接身体一致，原身体肤色苍白、绿瞳。只署可证的人物，不把具体形态写成共识。"
+    },
+    "necroB": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Necrobreaker",
+          "reason": "手游英文社区条目：原创配色。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%B9%E3%82%AF%E3%82%A3%E3%82%B0%E3%83%AA%E3%83%BC_%E3%83%8D%E3%82%AF%E3%83%AD%E3%83%96%E3%83%AC%E3%82%A4%E3%82%AB%E3%83%BC",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        }
+      ],
+      "note": "原创配色；比赛解说梗、早期 Combo Breaker 赛事发放并不是配色原型。"
+    },
+    "dHeat": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Dead_Heat",
+          "reason": "手游 Wiki 指向《Au Sable》未具名的红发女孩，另将题词归于歌曲。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "社区配色总表区分默认、原创或指定色源；此条不是开发者公告。"
+        }
+      ],
+      "note": "配色是《Au Sable》红发女主；名字有分歧，不写 Sable 或 Athena。《Ring of Fire》属题词。"
+    },
+    "gangG": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Gang_Green",
+          "reason": "手游英文社区条目：配色为《街头涂鸦》Gum。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "社区配色清单将此变体归于Gum。"
+        }
+      ],
+      "note": "配色为《街头涂鸦》Gum；GG 是团体名，不是一个新原型。"
+    },
+    "dOWint": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Dead_of_Winter",
+          "reason": "手游英文社区条目：手游原创冬季配色。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%B9%E3%82%AF%E3%82%A3%E3%82%B0%E3%83%AA%E3%83%BC_%E7%9C%9F%E5%86%AC%E3%81%AE%E5%B9%BD%E9%9C%8A",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "社区配色总表区分默认、原创或指定色源；此条不是开发者公告。"
+        }
+      ],
+      "note": "手游原创冬季配色。复生技能易联想到异鬼，但不是配色证据。"
+    },
+    "tKnight": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Nail_Biter",
+          "reason": "手游英文社区条目：配色是玩家控制的小骑士，不是同名首领。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%B9%E3%82%AF%E3%82%A3%E3%82%B0%E3%83%AA%E3%83%BC_%E3%83%8D%E3%82%A4%E3%83%AB%E3%83%90%E3%82%A4%E3%82%BF%E3%83%BC",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        }
+      ],
+      "note": "配色是玩家控制的小骑士，不是同名首领；题词由 Myla 说出。"
+    },
+    "dArtist": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Demon_Artist",
+          "reason": "手游英文社区条目：配色为祢豆子，血鬼术解释名字和粉红色血焰。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%B9%E3%82%AF%E3%82%A3%E3%82%B0%E3%83%AA%E3%83%BC_%E7%88%86%E8%A1%80%E3%82%A2%E3%83%BC%E3%83%86%E3%82%A3%E3%82%B9%E3%83%88",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        }
+      ],
+      "note": "配色为祢豆子，血鬼术解释名字和粉红色血焰。"
+    },
+    "shriek": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Thrill_Shrieker",
+          "reason": "手游英文社区条目：配色为《Thriller》音乐录像的迈克尔·杰克逊。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%B9%E3%82%AF%E3%82%A3%E3%82%B0%E3%83%AA%E3%83%BC_%E3%82%B9%E3%83%AA%E3%83%AB%E6%BA%80%E7%82%B9",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        }
+      ],
+      "note": "配色为《Thriller》音乐录像的迈克尔·杰克逊；英文名、音乐录影与歌手均可对上，保留红色 V 形夹克，修正中文作品名。"
+    },
+    "bExor": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Bio-Exorcist",
+          "reason": "手游英文社区条目：配色细分为 1989 年动画版：金发和条纹服装。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%B9%E3%82%AF%E3%82%A3%E3%82%B0%E3%83%AA%E3%83%BC_%E3%83%90%E3%82%A4%E3%82%AA%E3%83%BB%E3%82%A8%E3%82%AF%E3%82%BD%E3%82%B7%E3%82%B9%E3%83%88",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        }
+      ],
+      "note": "配色细分为 1989 年动画版：金发和条纹服装。不能直接当真人电影造型。"
+    },
+    "polter": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Poltergust",
+          "reason": "手游英文社区条目：配色为 Dead Master。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "社区配色清单将此变体归于Dead Master。"
+        }
+      ],
+      "note": "配色为 Dead Master；不能从 Poltergust 这个名字推出 Luigi；镰刀与配色角色相符。"
+    },
+    "yOne": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Yellow_One",
+          "reason": "手游英文社区条目：配色指亚北音留，是由初音衍生的同人角色。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%B9%E3%82%AF%E3%82%A3%E3%82%B0%E3%83%AA%E3%83%BC_%E9%BB%84%E8%89%B2%E3%81%84%E5%AD%90",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        }
+      ],
+      "note": "配色指亚北音留，是由初音衍生的同人角色；并非另一款官方独立声库。"
+    },
+    "fRemains": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Glacial_Ghoul",
+          "reason": "手游英文社区条目：艾莎是配色原型。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%B9%E3%82%AF%E3%82%A3%E3%82%B0%E3%83%AA%E3%83%BC_%E6%B0%B7%E3%81%AE%E5%96%B0%E7%A8%AE",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        }
+      ],
+      "note": "艾莎是配色原型；电影歌曲对应题词；冰雪王冠可保留。"
+    },
+    "pTwist": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Plot_Twisted",
+          "reason": "英文条目区分游戏版 Alice 配色、原著柴郡猫题词；利维坦的配色另见论坛。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%B9%E3%82%AF%E3%82%A3%E3%82%B0%E3%83%AA%E3%83%BC_%E6%AD%AA%E3%82%93%E3%81%A0%E7%AD%8B%E6%9B%B8%E3%81%8D",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "社区配色总表区分默认、原创或指定色源；此条不是开发者公告。"
+        }
+      ],
+      "note": "丝魁莉和利维坦分别对应游戏版爱丽丝与柴郡猫；题词可追到卡罗尔原著，但不将原色改署小说或迪士尼。"
+    },
+    "mFlow": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Mana_Flow",
+          "reason": "手游英文社区条目：配色为菲伦，不是作品标题中的芙莉莲。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%B9%E3%82%AF%E3%82%A3%E3%82%B0%E3%83%AA%E3%83%BC_%E3%83%9E%E3%83%8A%E3%83%95%E3%83%AD%E3%83%BC",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        }
+      ],
+      "note": "配色为菲伦，不是作品标题中的芙莉莲。"
+    },
+    "loveCraft": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Love_Crafted",
+          "reason": "手游 Wiki 将配色归于 ZONE-tan。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%B9%E3%82%AF%E3%82%A3%E3%82%B0%E3%83%AA%E3%83%BC_%E3%83%A9%E3%83%96%E3%82%AF%E3%83%A9%E3%83%95%E3%83%86%E3%82%A3",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        },
+        {
+          "url": "https://mywaifulist.moe/waifu/zone-tan",
+          "reason": "角色资料描述侧分紫发、单侧螺旋马尾与天蓝发扣；用于选图，不是 SGM 色源证明。"
+        }
+      ],
+      "note": "配色来自 ZONE-tan；克苏鲁神话只解释命名、题词。以不对称紫色卷马尾和蓝色发扣取代主要表现克苏鲁的书。"
+    },
+    "gDanger": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Grave_Danger",
+          "reason": "手游英文社区条目：僵尸、末影龙分别解释角色与利维坦。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%B9%E3%82%AF%E3%82%A3%E3%82%B0%E3%83%AA%E3%83%BC_%E3%82%BE%E3%83%B3%E3%83%89%E3%83%A9",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        }
+      ],
+      "note": "僵尸、末影龙分别解释角色与利维坦。保留用户指定的草方块作为作品级识别物，不把草方块称为配色角色。"
+    },
+    "dCrypt": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "社区配色总表区分默认、原创或指定色源；此条不是开发者公告。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Eliza",
+          "reason": "本作角色页另列该配色及变体；对照原版色号。"
+        }
+      ],
+      "note": "配色表归为原创；英文资料未列特定外来人物。不从墓穴双关反推木乃伊电影。"
+    },
+    "inDeni": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "社区配色总表区分默认、原创或指定色源；此条不是开发者公告。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/In_Denile",
+          "reason": "名称双关 Nile；题词的其他作品联想不属于配色。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Eliza",
+          "reason": "本作角色页另列该配色及变体；对照原版色号。"
+        }
+      ],
+      "note": "默认配色；名称双关尼罗河，题词借龙珠相关梗，均非配色来源。"
+    },
+    "nShade": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Nightshade",
+          "reason": "手游英文社区条目：死之国女王奥黛特来自《奥丁领域》，是颜色出处。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%A4%E3%83%A9%E3%82%A4%E3%82%B6_%E3%83%8A%E3%82%A4%E3%83%88%E3%82%B7%E3%82%A7%E3%83%BC%E3%83%89",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        }
+      ],
+      "note": "死之国女王奥黛特来自《奥丁领域》，是颜色出处。"
+    },
+    "gloom": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Tomb_%26_Gloom",
+          "reason": "英文手游 Wiki 列渡鸦、两随从的野兽小子配色与咒语；赛克迈特细分另见日文页。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%A4%E3%83%A9%E3%82%A4%E3%82%B6_%E3%83%88%E3%82%A5%E3%83%BC%E3%83%A0%E3%83%BB%E3%82%A2%E3%83%B3%E3%83%89%E3%83%BB%E3%82%B0%E3%83%AB%E3%83%BC%E3%83%A0",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "社区配色总表区分默认、原创或指定色源；此条不是开发者公告。"
+        }
+      ],
+      "note": "主体渡鸦、赛克迈特为三宫魔、两位随从为野兽小子；图标以主体红额宝石和兜帽为焦点。"
+    },
+    "bValen": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Bloody_Valentine",
+          "reason": "英文手游 Wiki 将主色源列为 Faye Valentine；不单凭技能名推其他色源。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "社区配色总表区分默认、原创或指定色源；此条不是开发者公告。"
+        }
+      ],
+      "note": "主体为《星际牛仔》菲·瓦伦丁；其随从分别对应同作斯派克、杰特。"
+    },
+    "sViper": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Scarlet_Viper",
+          "reason": "英文手游 Wiki 明列主角为 Crimson Viper；随从对应见论坛配色总表。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "社区配色总表区分默认、原创或指定色源；此条不是开发者公告。"
+        }
+      ],
+      "note": "伊莉莎为 C. Viper；同行角色分别参照 Rufus 与悟空。悟空只属于随从，不能把主出处改成龙珠。"
+    },
+    "iPiece": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Inner_Pieces",
+          "reason": "手游英文社区条目：配色为《Indivisible》阿珍。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%A4%E3%83%A9%E3%82%A4%E3%82%B6_%E5%B7%B1%E3%82%92%E8%A6%8B%E3%81%A4%E3%82%81%E3%83%A8%E3%83%BC%E3%82%AC",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        }
+      ],
+      "note": "配色为《Indivisible》阿珍；异空间容纳伙伴是角色能力，而非另一个配色出处。"
+    },
+    "lLux": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Lapis_Luxury",
+          "reason": "手游英文社区条目：《宇宙小子》青金石，水翼是角色能力。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%A4%E3%83%A9%E3%82%A4%E3%82%B6_%E3%83%A9%E3%83%94%E3%82%B9%E3%83%A9%E3%82%B0%E3%82%B8%E3%83%A5%E3%82%A2%E3%83%AA%E3%83%BC",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        }
+      ],
+      "note": "《宇宙小子》青金石，水翼是角色能力。"
+    },
+    "dInterv": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Diva_Intervention",
+          "reason": "手游英文社区条目：配色为《街头霸王》尤里安，反射镜是招式。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "社区配色清单将此变体归于Urien。"
+        }
+      ],
+      "note": "配色为《街头霸王》尤里安，反射镜是招式。"
+    },
+    "bBath": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Bloodbath",
+          "reason": "手游英文社区条目：伊莉莎在本作故事中的浴血形态。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "社区配色清单将此变体归于浴血的伊莉莎。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Eliza",
+          "reason": "本作角色页另列该配色及变体；对照原版色号。"
+        }
+      ],
+      "note": "伊莉莎在本作故事中的浴血形态。无须补一个外部作品。"
+    },
+    "rVelvet": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Red_Velvet",
+          "reason": "手游英文社区条目：配色为《奥丁领域》薇尔维特。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%A4%E3%83%A9%E3%82%A4%E3%82%B6_%E3%83%AC%E3%83%83%E3%83%89%E3%83%99%E3%83%AB%E3%83%99%E3%83%83%E3%83%88",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        }
+      ],
+      "note": "配色为《奥丁领域》薇尔维特；官方游戏内题词借《麦克白》女巫，不将莎剧署作配色。"
+    },
+    "dNaire": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Noble_Mogul",
+          "reason": "手游英文社区条目：配色为《原神》凝光，玉璋为角色能力意象。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%A4%E3%83%A9%E3%82%A4%E3%82%B6_%E9%AB%98%E8%B2%B4%E3%81%AA%E6%A8%A9%E5%8A%9B%E8%80%85",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        }
+      ],
+      "note": "配色为《原神》凝光，玉璋为角色能力意象。"
+    },
+    "sOut": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Stand_Out",
+          "reason": "手游英文社区条目：DIO 与替身 The World。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%A4%E3%83%A9%E3%82%A4%E3%82%B6_%E3%82%B9%E3%82%BF%E3%83%B3%E3%83%89",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        }
+      ],
+      "note": "DIO 与替身 The World；沿用既定中文音译及非中文日语原句。"
+    },
+    "Draccy": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Dark_Lord",
+          "reason": "手游 Wiki 将配色和题词归于《恶魔城》的德古拉。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%A4%E3%83%A9%E3%82%A4%E3%82%B6_%E3%83%80%E3%83%BC%E3%82%AF%E3%83%AD%E3%83%BC%E3%83%89",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        },
+        {
+          "url": "https://castlevania.fandom.com/wiki/Final_Stage%3A_Bloodlines",
+          "reason": "《月下夜想曲》序章有德古拉掷酒杯的动作，与卡面台词同场。"
+        }
+      ],
+      "note": "《恶魔城》德古拉；《月下夜想曲》开场抛酒杯的动作与大字同出一场。城堡不能区分一般吸血鬼，改为酒杯掷出、酒液飞溅。"
+    },
+    "mDear": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Mummy_Dearest",
+          "reason": "手游英文社区条目：配色为鬼龙院罗晓，题词由针目缝回应罗晓。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%A4%E3%83%A9%E3%82%A4%E3%82%B6_%E6%84%9B%E3%81%97%E3%81%AE%E3%83%9F%E3%82%A4%E3%83%A9",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        }
+      ],
+      "note": "配色为鬼龙院罗晓，题词由针目缝回应罗晓。并非皋月。"
+    },
+    "kTime": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%A4%E3%83%A9%E3%82%A4%E3%82%B6_%E3%82%AD%E3%83%AA%E3%83%B3%E3%82%B0%E3%82%BF%E3%82%A4%E3%83%A0",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        },
+        {
+          "url": "https://www.supergiantgames.com/blog/",
+          "reason": "原作开发商资料称 Melinoë 为 Hades II 的冥界公主；并不替手游声明致敬。"
+        }
+      ],
+      "note": "配色是《Hades II》墨利诺厄，不是前作的扎格列欧斯；系列级出处可保留。"
+    },
+    "pIcon": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Don_Passione",
+          "reason": "手游英文社区条目：主体布鲁诺·布加拉提、赛克迈特指向替身钢链手指。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%A4%E3%83%A9%E3%82%A4%E3%82%B6_%E3%83%89%E3%83%B3%E3%83%BB%E3%83%91%E3%83%83%E3%82%B7%E3%83%A7%E3%83%BC%E3%83%8D",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        }
+      ],
+      "note": "主体布鲁诺·布加拉提、赛克迈特指向替身钢链手指；组织 Passione 只解释变体名。"
+    },
+    "nSense": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "社区配色总表区分默认、原创或指定色源；此条不是开发者公告。"
+        },
+        {
+          "url": "https://skullgirls.com/guides/Skullgirls_CharacterGuide_EN_ARCADE.pdf#page=9",
+          "reason": "开发方角色手册说明修女外观是 Double 本身常用形态，不鉴定其他变体色源。"
+        }
+      ],
+      "note": "默认修女形态配色；英文名称双关 nun/nonsense 而非其他作品。"
+    },
+    "sSchool": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Sundae_School",
+          "reason": "手游英文社区条目：配色是草莓、香草、巧克力三色冰淇淋。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "社区配色清单将此变体归于三色冰淇淋。"
+        }
+      ],
+      "note": "配色是草莓、香草、巧克力三色冰淇淋；《The Stuff》只解释题词，不应显示成配色出处。"
+    },
+    "sSin": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Serpent_Sin",
+          "reason": "手游英文社区条目：《钢之炼金术师》恩维，有人形与绿兽形态。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%80%E3%83%96%E3%83%AB_%E3%82%B5%E3%83%BC%E3%83%9A%E3%83%B3%E3%83%88%E3%82%B7%E3%83%B3",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        }
+      ],
+      "note": "《钢之炼金术师》恩维，有人形与绿兽形态；环蛇是象征物。"
+    },
+    "dLicious": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Doublicious",
+          "reason": "手游 Wiki 区分 Bubblicious 口香糖配色及 Doublemint 广告题词。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%80%E3%83%96%E3%83%AB_%E3%83%80%E3%83%96%E3%83%AA%E3%82%B7%E3%83%A3%E3%82%B9",
+          "reason": "日文独立变体条目明确点名 Bubblicious 泡泡糖。"
+        },
+        {
+          "url": "https://perfettivanmelleus.com/perfetti-van-melle-relaunches-popular-bubblicious-bubblegum-original-and-watermelon-flavors-available-in-nov-2025/",
+          "reason": "品牌方记录 Bubblicious Original 与吹泡泡口香糖；只用于图形参考。"
+        }
+      ],
+      "note": "配色参照 Bubblicious 泡泡糖，Doublemint 广告是题词。绿薄荷纸包容易导向错误品牌，改粉泡泡与明黄糖纸。"
+    },
+    "mMatch": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Myst-Match",
+          "reason": "手游英文社区条目：配色是 X 战警魔形女，不是抽象蓝脸或系列标牌。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%80%E3%83%96%E3%83%AB_%E3%83%9F%E3%82%B9%E3%83%88%E3%83%9E%E3%83%83%E3%83%81",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        }
+      ],
+      "note": "配色是 X 战警魔形女，不是抽象蓝脸或系列标牌。"
+    },
+    "tTyrant": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Temple_Tyrant",
+          "reason": "手游英文社区条目：《时之笛》水之神殿首领 Morpha。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%80%E3%83%96%E3%83%AB_%E5%AF%BA%E9%99%A2%E3%81%AE%E7%95%AA%E4%BA%BA",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        }
+      ],
+      "note": "《时之笛》水之神殿首领 Morpha；长钩来自题词、也是弱点，不另列为配色角色。"
+    },
+    "xMorph": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Xenomorph",
+          "reason": "手游英文社区条目：《异形》系列的异形生物。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "社区配色清单将此变体归于异形。"
+        }
+      ],
+      "note": "《异形》系列的异形生物；无证据细分到单一个体。电影宣传词不是生物对白。"
+    },
+    "rBlight": {
+      "verdict": "conflict",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%80%E3%83%96%E3%83%AB_%E3%83%AC%E3%82%A4%E3%83%B3%E3%83%9C%E3%82%A6%E3%83%96%E3%83%A9%E3%82%A4%E3%83%88",
+          "reason": "日文页以七色闪光的全息收藏贴纸解释皮肤视觉。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "这份社区配色表括注 Rainbow Brite；并非一手委托记录，不能单凭括注认定角色参照。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Rainbow_Blight",
+          "reason": "Rainbow Brite 仅为可能的命名双关；Skittles 对应题词。"
+        },
+        {
+          "url": "https://skullheart.com/threads/the-palettes-of-skullgirls.478/page-11",
+          "reason": "同期记录将 Double #19 归为 double rainbow 众筹委托，区分色源和视觉类比。"
+        }
+      ],
+      "note": "众筹委托的“双彩虹”有同期记录；日站用全息贴纸解释视觉，扮演 Rainbow Brite 无共识，Skittles 明确只属题词。保留双彩虹，不印具体品牌人物。"
+    },
+    "sWitch": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Sea_Witch",
+          "reason": "手游英文社区条目：乌苏拉是配色对象。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%80%E3%83%96%E3%83%AB_%E6%B5%B7%E3%81%AE%E9%AD%94%E5%A5%B3",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        }
+      ],
+      "note": "乌苏拉是配色对象；贝壳吊坠是夺走声音的道具。"
+    },
+    "cTheory": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Chaos_Theory",
+          "reason": "手游英文社区条目：初代《Hades》的卡俄斯，不是同名索尼克角色。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%80%E3%83%96%E3%83%AB_%E3%82%AB%E3%82%AA%E3%82%B9%E7%90%86%E8%AB%96",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        }
+      ],
+      "note": "初代《Hades》的卡俄斯，不是同名索尼克角色。保持系列名，审计中明确版本。"
+    },
+    "eEvil": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Evergreen_Evil",
+          "reason": "手游英文社区条目：节庆圣诞树是配色，Jingle Bells 是题词。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "社区配色清单将此变体归于圣诞树。"
+        }
+      ],
+      "note": "节庆圣诞树是配色，Jingle Bells 是题词；不将歌曲写成色源。"
+    },
+    "iFiber": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Immoral_Fiber",
+          "reason": "手游英文社区条目：《斩服少女》的生命战维是配色。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "社区配色清单将此变体归于生命战维。"
+        }
+      ],
+      "note": "《斩服少女》的生命战维是配色；鬼龙院皋月是题词说话者。保留台词并分开标记图案对象。"
+    },
+    "cHabit": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Creature_of_Habit",
+          "reason": "手游英文社区条目：配色和题词都指 Monster Energy。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%80%E3%83%96%E3%83%AB_%E7%BF%92%E6%85%A3%E3%81%AE%E7%94%9F%E3%81%8D%E7%89%A9",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        }
+      ],
+      "note": "配色和题词都指 Monster Energy；点明饮料品牌而不虚构角色，保留易辨识的罐形。"
+    },
+    "aEgo": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Altar_Ego",
+          "reason": "手游英文社区条目：配色对应《小孩大联盟》的 Father，而不是所有火焰人。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%80%E3%83%96%E3%83%AB_%E3%82%82%E3%81%86%E4%B8%80%E4%BA%BA%E3%81%AE%E8%87%AA%E5%88%86",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        }
+      ],
+      "note": "配色对应《小孩大联盟》的 Father，而不是所有火焰人；名字来自 alter ego 双关。"
+    },
+    "jBreaker": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Jawbreaker",
+          "reason": "手游英文社区条目：配色对应动画《空中秋千》的伊良部一郎。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%80%E3%83%96%E3%83%AB_%E3%82%B8%E3%83%A7%E3%83%BC%E3%83%96%E3%83%AC%E3%82%A4%E3%82%AB%E3%83%BC",
+          "reason": "日文变体页分列配色或原型；对应同一英文变体名。"
+        }
+      ],
+      "note": "配色对应动画《空中秋千》的伊良部一郎；硬糖命名不另立为配色出处。"
+    },
+    "NBrakes": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Grand_Mother",
+          "reason": "手游英文社区条目：《胆大党》高速婆婆妖怪本体，区分另一个变体的招财猫容器。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Double",
+          "reason": "本作配色总表明确区分高速婆婆妖怪形态。"
+        }
+      ],
+      "note": "《胆大党》高速婆婆妖怪本体，区分另一个变体的招财猫容器。"
+    },
+    "hDarkn": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Heart_of_Darkness",
+          "reason": "手游英文社区条目：配色来自本作神器骷髅之心，英文变体名另涉康拉德小说。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "社区配色总表区分默认、原创或指定色源；此条不是开发者公告。"
+        }
+      ],
+      "note": "配色来自本作神器骷髅之心，英文变体名另涉康拉德小说；不写作文学改编。"
+    },
+    "bLine": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ビッグバンド_ベースライン",
+          "reason": "日文社区变体页：核对页面中的变体；未找到直接点名配色原型的说明。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "英文社区整理表按变体及具体角色区分配色，包括默认／原创。"
+        }
+      ],
+      "note": "大乐队本色；低音谱号是本角色的音乐主题，不给外部角色署名。"
+    },
+    "bBox": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ビッグバンド_ビートボックス",
+          "reason": "日文社区变体页：核对页面中的变体；未找到直接点名配色原型的说明。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "英文社区整理表按变体及具体角色区分配色，包括默认／原创。"
+        }
+      ],
+      "note": "原创替换色；Beat Box 为口技等音乐用语，不指名音乐人。画的是名称的音乐梗。"
+    },
+    "vVirt": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ビッグバンド_熟年演奏家",
+          "reason": "日文社区变体页：条目直接说明相应配色／造型；没有把社区辨认当作发行方确认。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Vintage_Virtuoso",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        }
+      ],
+      "note": "是日本红白 Family Computer 硬件，顶插卡与红白外壳匹配；不是北美 NES，更不是 oUp 的 R.O.B.。"
+    },
+    "rEvil": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ビッグバンド_レゾナント・イービル",
+          "reason": "日文社区变体页：核对页面中的变体；未找到直接点名配色原型的说明。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Resonant_Evil",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        }
+      ],
+      "note": "斯图尔姆是《高级战争》的配色原型；名称 Resonant Evil 另谐仿 Resident Evil，不可将生化危机作为配色出处。"
+    },
+    "tMake": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ビッグバンド_トレブルメーカー",
+          "reason": "日文社区变体页：核对页面中的变体；未找到直接点名配色原型的说明。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Treble_Maker",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        }
+      ],
+      "note": "褐色老电影是视觉手法，技能名称又指向《罪与罚》。卷盘适合作图标，不能证实来自单一电影。"
+    },
+    "rCopy": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ビッグバンド_ロボコッピー",
+          "reason": "日文社区变体页：条目直接说明相应配色／造型；没有把社区辨认当作发行方确认。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Robocopy",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        }
+      ],
+      "note": "《机械战警》的 RoboCop，单缝黑视窗和外露下半面比“机器人”更准确。"
+    },
+    "mSonic": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ビッグバンド_メガソニック",
+          "reason": "日文社区变体页：条目直接说明相应配色／造型；没有把社区辨认当作发行方确认。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Megasonic",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        }
+      ],
+      "note": "黑色世嘉 Mega Drive／Genesis 主机，而不是索尼克本人；机身形状比世嘉角色像更合适。"
+    },
+    "pDick": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ビッグバンド_ディック刑事",
+          "reason": "日文社区变体页：核对页面中的变体；未找到直接点名配色原型的说明。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Private_Dick",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        }
+      ],
+      "note": "同名漫画 Dick Tracy 主人公；腕式双向无线电是辨识用道具，不是另一作品。"
+    },
+    "eSax": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ビッグバンド_エピック・サックス",
+          "reason": "日文社区变体页：核对页面中的变体；未找到直接点名配色原型的说明。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Epic_Sax",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        }
+      ],
+      "note": "配色来自 Carl Kolchak；名称的 Epic Sax Guy 是独立的网络/音乐梗。将抽象录音机补成记者标志性的草帽和便携录音机。"
+    },
+    "bBaddy": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ビッグバンド_ビッグバディ",
+          "reason": "日文社区变体页：核对页面中的变体；未找到直接点名配色原型的说明。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Big_Baddy",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        }
+      ],
+      "note": "《生化奇兵》Big Daddy 的潜水头盔和钻头；角色卡台词指向同作 Andrew Ryan，不把说话者当配色人物。"
+    },
+    "rhythm": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ビッグバンド_リズム・ライダー",
+          "reason": "日文社区变体页：确认守望先锋的卢西奥，同时区分日文技能名的另一个梗。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Rhythm_Rider",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        },
+        {
+          "url": "https://overwatch.blizzard.com/en-us/heroes/lucio/",
+          "reason": "暴雪官方英雄形象及音速扩音器、切歌、音障等机制。"
+        }
+      ],
+      "note": "配色是卢西奥，游戏内加速／治疗对应切歌；用黄绿色护目镜、耳罩和高束脏辫替换难辨认的泛用音波枪。"
+    },
+    "unbearable": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ビッグバンド_クマったもんだ",
+          "reason": "日文社区变体页：条目直接说明相应配色／造型；没有把社区辨认当作发行方确认。"
+        }
+      ],
+      "note": "《女神异闻录4》的小熊／Teddie；熊套的双耳与拉链嘴是本人而非普通玩具熊。"
+    },
+    "gJazz": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ビッグバンド_G.I.ジャズ",
+          "reason": "日文社区变体页：核对页面中的变体；未找到直接点名配色原型的说明。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "英文社区整理表按变体及具体角色区分配色，包括默认／原创。"
+        }
+      ],
+      "note": "机动装甲 MA-08 大扎姆，非高达主角机；圆盘躯干、绿甲、独眼、两只巨脚是识别组合。"
+    },
+    "oUp": {
+      "verdict": "conflict",
+      "evidence": [
+        {
+          "url": "https://hub.skullgirlsmobile.com/ja/news/game-update-82-patch-notes-in-with-the-old-retro-reload-rumble",
+          "reason": "发行方确认变体及怀旧卡带主题，未公布具体配色原型。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/One_Up",
+          "reason": "英文社区页把配色指向 NES 控制器；把名称/肖像与马力欧联系是另一层。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%93%E3%83%83%E3%82%B0%E3%83%90%E3%83%B3%E3%83%89_1UP",
+          "reason": "日文社区单独变体页的小ネタ明确写北美灰色版ファミコンロボット，与日版红褐色不同。"
+        },
+        {
+          "url": "https://csassets.nintendo.com/noaext/image/private/t_KA_PDF/manual-start-up-instructions-nes-classic-edition?_a=DATAg1AAZAA0#page=2",
+          "reason": "任天堂历史照片确认北美灰色 R.O.B. 的硬件和外形；不证明 SGM 配色取材。"
+        }
+      ],
+      "note": "小字和图标采用日文社区的北美灰色 R.O.B. 说；英文社区另有 NES 手柄说，发行方未裁定。保留任天堂广告口号，不把名称梗当配色出处。"
+    },
+    "dBand": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ビッグバンド_ドリームバンド",
+          "reason": "日文社区变体页：核对页面中的变体；未找到直接点名配色原型的说明。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Dream_Band",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        }
+      ],
+      "note": "配色是帝帝帝大王，用星纹巨槌；游戏引句另借说唱歌手 MC Hammer，不将歌词来源写入配色。"
+    },
+    "hMetal": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ビッグバンド_ヘビーメタル",
+          "reason": "日文社区变体页：条目直接说明相应配色／造型；没有把社区辨认当作发行方确认。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Heavy_Metal",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        }
+      ],
+      "note": "承太郎本体色与部件上的白金之星色应拆开；日文社区进一步细指单行本第12卷封面，没有官方确认此版本。"
+    },
+    "bBandit": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ビッグバンド_ブラスバンディット",
+          "reason": "日文社区变体页：条目直接说明相应配色／造型；没有把社区辨认当作发行方确认。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Brass_Bandit",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Big_Band",
+          "reason": "英文角色图鉴具体把冲刺特效对应到 Wario Land 4。"
+        }
+      ],
+      "note": "瓦力欧本身来自马力欧系列，冲刺彩虹残影才具体呼应《瓦力欧大陆4》；原小字只列瓦力欧大陆系列，混淆了配色与特效。"
+    },
+    "rerun": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ピーコック_再放送",
+          "reason": "日文社区变体页：核对页面中的变体；未找到直接点名配色原型的说明。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Rerun",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "英文社区整理表按变体及具体角色区分配色，包括默认／原创。"
+        }
+      ],
+      "note": "孔雀默认色；重播胶卷代表本角色老动画主题，不另找同色动画角色。"
+    },
+    "sketch": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ピーコック_うすぼんやり",
+          "reason": "日文社区变体页：核对页面中的变体；未找到直接点名配色原型的说明。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Sketchy",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "英文社区整理表按变体及具体角色区分配色，包括默认／原创。"
+        }
+      ],
+      "note": "孔雀原创替换色；铅笔是 Sketchy 的字面梗，并非某动画制作者的配色。"
+    },
+    "pPlum": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ピーコック_プリズムの羽",
+          "reason": "日文社区变体页：条目直接说明相应配色／造型；没有把社区辨认当作发行方确认。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Prism_Plumage",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        }
+      ],
+      "note": "现实中的印度孔雀，眼斑为雄鸟羽屏；不是虚构角色、品牌或作品，不增硬凑的出处。"
+    },
+    "wCard": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ピーコック_ワイルドカード",
+          "reason": "日文社区变体页：条目直接说明相应配色／造型；没有把社区辨认当作发行方确认。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Wildcard",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        }
+      ],
+      "note": "蝙蝠侠作品的小丑；英文社区另将原卡台词具体对应1989年电影，不把电影当配色唯一依据。"
+    },
+    "ink": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ピーコック_極黒の衣",
+          "reason": "日文社区变体页：核对页面中的变体；未找到直接点名配色原型的说明。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Inkling",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "英文社区整理表按变体及具体角色区分配色，包括默认／原创。"
+        }
+      ],
+      "note": "孔雀原创替换色；墨瓶呼应名字 Inkling，不等于《斯普拉遁》的 Inkling 或小姬。"
+    },
+    "pShoot": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ピーコック_ピー・シューター",
+          "reason": "日文社区变体页：条目直接说明相应配色／造型；没有把社区辨认当作发行方确认。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Pea_Shooter",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        }
+      ],
+      "note": "Lucky Charms 的小精灵 Lucky；原游戏卡的引句却出自电影《疤面煞星》，不改变配色归属。"
+    },
+    "mOne": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ピーコック_愚連チ",
+          "reason": "日文社区变体页：条目直接说明相应配色／造型；没有把社区辨认当作发行方确认。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Mean_One",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        }
+      ],
+      "note": "配色为格林奇，卡面现画绿色长指捏圣诞球；将仍写“小心脏／松枝”的旧说明与实图对应。"
+    },
+    "tAFolks": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ピーコック_これでおしまい",
+          "reason": "日文社区变体页：明确区分黑白动画配色与《乐一通》片尾名称。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "英文社区整理表按变体及具体角色区分配色，包括默认／原创。"
+        }
+      ],
+      "note": "配色是早期黑白动画的共通风格；片尾台词与收圈才是《乐一通》的梗，小字明确只署题词。"
+    },
+    "uViolent": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ピーコック_そのムスメ凶暴につき",
+          "reason": "日文社区变体页：条目直接说明相应配色／造型；没有把社区辨认当作发行方确认。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Ultraviolent",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        }
+      ],
+      "note": "《Superjail!》典狱长，礼帽圆镜；英文社区另将游戏引句归于 Harold & Kumar，不把两部作品混为同一色源。"
+    },
+    "iono": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ピーコック_ナンジャ・アイコン",
+          "reason": "日文社区变体页：奇树是孔雀的配色参照，乔治是电肚蛙。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Ionic_Icon",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        },
+        {
+          "url": "https://bulbapedia.bulbagarden.net/wiki/Iono",
+          "reason": "宝可梦社区图鉴记述两枚小磁怪形状的发夹；不代表骷髅女孩官方注释。"
+        }
+      ],
+      "note": "孔雀对应奇树，炸弹乔治对应电肚蛙；一蓝一粉的小磁怪造型双发饰比单只无色磁铁更能认出奇树。"
+    },
+    "pProdigy": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ピーコック_原始の神童",
+          "reason": "日文社区变体页：条目直接说明相应配色／造型；没有把社区辨认当作发行方确认。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Primal_Prodigy",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        }
+      ],
+      "note": "配色与角色口头禅来自魔人啾啾；护耳与紫条脑帽保留。"
+    },
+    "sGold": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ピーコック_純金",
+          "reason": "日文社区变体页：条目称并非致敬色，没有特定作品原型。"
+        }
+      ],
+      "note": "日本社区明说没有特别的致敬配色；金锭作字面彩蛋，不补金色角色。"
+    },
+    "uTouch": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ピーコック_アンタッチャブル",
+          "reason": "日文社区变体页：条目直接说明相应配色／造型；没有把社区辨认当作发行方确认。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Untouchable",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        }
+      ],
+      "note": "配色为《Hellsing》的阿卡多；原游戏台词借《教父》，宽檐帽和圆镜比教父道具更适合配色卡。"
+    },
+    "dBreaker": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ピーコック_ディールブレーカー",
+          "reason": "日文社区变体页：条目直接说明相应配色／造型；没有把社区辨认当作发行方确认。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Deal_Breaker",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        }
+      ],
+      "note": "配色、杯身和弯折条纹吸管都指 Cuphead，不把橡皮管动画风格等同早期迪士尼角色。"
+    },
+    "fFrame": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ピーコック_フリーズフレーム",
+          "reason": "日文社区变体页：条目直接说明相应配色／造型；没有把社区辨认当作发行方确认。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Freeze_Frame",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        }
+      ],
+      "note": "琪露诺是配色，圈⑨是《东方》说明书的角色梗；不拿其他冰系角色补出处。"
+    },
+    "iFluencer": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ピーコック_インクフルエンサー",
+          "reason": "日文社区变体页：将配色点名《斯普拉遁2》的小姬。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Inkfluencer",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        },
+        {
+          "url": "https://splatoon.nintendo.com/en/expansion-pass/",
+          "reason": "任天堂《秩序篇》介绍无人机外形，仅证明图标的角色形态。"
+        }
+      ],
+      "note": "原游戏配色是《斯普拉遁2》小姬；原卡口号对应《章鱼扩展包》。导出图标选同角色在《斯普拉遁3：秩序篇》的无人机形态，不把DLC当作配色来源，不改已定稿图。"
+    },
+    "dCatch": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/ピーコック_ドリームキャッチャー",
+          "reason": "日文社区变体页：条目直接说明相应配色／造型；没有把社区辨认当作发行方确认。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Dream_Catcher",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        }
+      ],
+      "note": "孔雀在原作剧情开场的睡衣是真正配色，原游戏引句则来自电影 Animal Crackers；同一个场景不是两者出处。"
+    },
+    "solar": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/アニー_ソル・フレア",
+          "reason": "日文社区变体页：条目直接说明相应配色／造型；没有把社区辨认当作发行方确认。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Solar_Flair",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "英文社区整理表按变体及具体角色区分配色，包括默认／原创。"
+        },
+        {
+          "url": "https://wiki.biligame.com/skullgirls/%E5%AE%89%E5%A6%AE",
+          "reason": "中文社区角色配色表分别列出安妮与萨根，不能当作发行方说明。"
+        }
+      ],
+      "note": "安妮对应索尔，萨根对应凯；名字和原游戏引句另有双关，不把 Billie Eilish 列作配色。"
+    },
+    "starC": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/アニー_子役スター",
+          "reason": "日文社区变体页：核对页面中的变体；未找到直接点名配色原型的说明。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Star_Child",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        }
+      ],
+      "note": "安妮／萨根的默认造型；电视梗指安妮自己的节目，不对应另一部魔法少女动画。"
+    },
+    "triple": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/アニー_トリプルプラチナ",
+          "reason": "日文社区变体页：条目直接说明相应配色／造型；没有把社区辨认当作发行方确认。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Triple_Threat",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        }
+      ],
+      "note": "Platinum the Trinity 为配色；英文社区另列 The Commodores 歌曲为原卡文案出处。"
+    },
+    "ninja": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/アニー_忍者スター",
+          "reason": "日文社区变体页：点名初代学生装时期、白色爆炸头的忍·雅可布斯。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Ninja_Star",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        },
+        {
+          "url": "https://www.nmh3.com/character/shinobu/",
+          "reason": "作品官方确认角色身份；初代学生装外观以日文变体条目为准。"
+        }
+      ],
+      "note": "《英雄不再》初代学生装的忍·雅可布斯；比起一把通用的弯刀，用银白爆炸头、深肤色、领结与出鞘刀组成她的剪影。"
+    },
+    "mMercury": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/アニー_ミス・マーキュリー",
+          "reason": "日文社区变体页：条目直接说明相应配色／造型；没有把社区辨认当作发行方确认。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Miss_Mercury",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        },
+        {
+          "url": "https://wiki.biligame.com/skullgirls/%E5%AE%89%E5%A6%AE",
+          "reason": "中文社区角色配色表分别列出安妮与萨根，不能当作发行方说明。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/29-annie-palettes.17328/",
+          "reason": "英文社区分别标注星期三和伊特；Thing只是作品微章。"
+        }
+      ],
+      "note": "安妮为星期三，萨根对应伊特表哥（社区配色表）；卡上画 Thing 的手是同系列道具彩蛋，不是把配色原型改成 Thing。"
+    },
+    "galaxy": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/アニー_ギャラクティックグラマー",
+          "reason": "日文社区变体页：条目直接说明相应配色／造型；没有把社区辨认当作发行方确认。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Galactic_Glamour",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "英文社区整理表按变体及具体角色区分配色，包括默认／原创。"
+        },
+        {
+          "url": "https://wiki.biligame.com/skullgirls/%E5%AE%89%E5%A6%AE",
+          "reason": "中文社区角色配色表分别列出安妮与萨根，不能当作发行方说明。"
+        }
+      ],
+      "note": "安妮为卡魔拉、萨根为格鲁特；角色配色、电影引句及树枝/刀的作品梗各有归属。"
+    },
+    "aWond": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/アニー_ワンダーアマゾネス",
+          "reason": "日文社区变体页：条目直接说明相应配色／造型；没有把社区辨认当作发行方确认。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Ageless_Wonder",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        }
+      ],
+      "note": "神奇女侠，对应道具为真言套索；不是另一位使用鞭绳的DC角色。"
+    },
+    "rForce": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/アニー_宇宙の反逆者",
+          "reason": "日文社区变体页：明指阿索卡；未点名萨根。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Cosmic_Rebel",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        },
+        {
+          "url": "https://wiki.biligame.com/skullgirls/%E5%AE%89%E5%A6%AE",
+          "reason": "中文社区角色配色表分别列出安妮与萨根，不能当作发行方说明。"
+        },
+        {
+          "url": "https://www.starwars.com/databank/ahsoka-tano",
+          "reason": "卢卡斯影业角色图鉴：阿索卡的头部外形。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/29-annie-palettes.17328/",
+          "reason": "社区作者后续将萨根写作 Morai，此为社区辨认。"
+        }
+      ],
+      "note": "阿索卡的主配色一致；莫莱为配色表中对萨根的解读。头冠双角与蓝白条纹头尾比无主人特征的交叉光剑更明确。"
+    },
+    "hero": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/アニー_時を超えたヒーロー",
+          "reason": "日文社区变体页：条目直接说明相应配色／造型；没有把社区辨认当作发行方确认。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Timeless_Hero",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        },
+        {
+          "url": "https://wiki.biligame.com/skullgirls/%E5%AE%89%E5%A6%AE",
+          "reason": "中文社区角色配色表分别列出安妮与萨根，不能当作发行方说明。"
+        }
+      ],
+      "note": "《时之笛》的林克和娜薇是配色；原卡文字另引用初代名句。保留有孔陶笛／有翼小光球。"
+    },
+    "moon": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/アニー_ムーンプリンセス",
+          "reason": "日文社区变体页：条目直接说明相应配色／造型；没有把社区辨认当作发行方确认。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Moonstruck",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "英文社区整理表按变体及具体角色区分配色，包括默认／原创。"
+        },
+        {
+          "url": "https://wiki.biligame.com/skullgirls/%E5%AE%89%E5%A6%AE",
+          "reason": "中文社区角色配色表分别列出安妮与萨根，不能当作发行方说明。"
+        }
+      ],
+      "note": "安妮和萨根分别对应月野兔、露娜，月牙棒是作品道具，不额外指定动画重制版本。"
+    },
+    "aTeen": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/アニー_波の戦士",
+          "reason": "日文社区变体页：明确分别指认卡塔拉与飞天狐猴 Momo。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Wave_Warrior",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        }
+      ],
+      "note": "英文变体页确认卡塔拉；日文页另点名萨根是飞天狐猴 Momo。补上角色小字，把次要来源明确标成社区资料。"
+    },
+    "mGirl": {
+      "verdict": "conflict",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/アニー_マテリア少女",
+          "reason": "日文社区变体页：安妮为克劳德；另指萨根配色为爱丽丝。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Materia_Girl",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        },
+        {
+          "url": "https://wiki.biligame.com/skullgirls/%E5%AE%89%E5%A6%AE",
+          "reason": "中文社区角色配色表分别列出安妮与萨根，不能当作发行方说明。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/29-annie-palettes.17328/",
+          "reason": "英文玩家配色讨论把爱丽丝、莫古力列作待辨的两个假说。"
+        }
+      ],
+      "note": "安妮是克劳德，无争议；日文 Wiki 写萨根为爱丽丝，中文 Wiki 写莫古力，英文社区亦有分歧。导出只署克劳德，保留破坏剑，不冒认同伴。"
+    },
+    "dDefier": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/アニー_デス・ディファイアー",
+          "reason": "日文社区变体页：条目直接说明相应配色／造型；没有把社区辨认当作发行方确认。"
+        },
+        {
+          "url": "https://hub.skullgirlsmobile.com/news/updates/game-update-88-patch-notes-razing-hell",
+          "reason": "发行方更新证实实装和玩法，不是跨作原型认证。"
+        }
+      ],
+      "note": "日文社区确认扎格列欧斯，官方更新只确认变体与濒死机制。对萨根身份只有玩家推测，不增列。"
+    },
+    "sRose": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/アニー_スターライト・ローズ",
+          "reason": "日文社区变体页：描述通常与开启星力两种配色。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Starlight_Rose",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        }
+      ],
+      "note": "通常色为玫瑰石英，开启星力才变作粉钻。二者是不同状态，不是把粉钻配给萨根。"
+    },
+    "sShine": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/アニー_スター★シャイン",
+          "reason": "日文社区变体页：条目直接说明相应配色／造型；没有把社区辨认当作发行方确认。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Star_Shine",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "英文社区整理表按变体及具体角色区分配色，包括默认／原创。"
+        },
+        {
+          "url": "https://wiki.biligame.com/skullgirls/%E5%AE%89%E5%A6%AE",
+          "reason": "中文社区角色配色表分别列出安妮与萨根，不能当作发行方说明。"
+        }
+      ],
+      "note": "星蝶对应安妮、小马头对应萨根；保留双翼星杖，配色不泛称“迪士尼公主”。"
+    },
+    "model": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/アニー_モデルリーダー",
+          "reason": "日文社区变体页：条目直接说明相应配色／造型；没有把社区辨认当作发行方确认。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Model_Leader",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "英文社区整理表按变体及具体角色区分配色，包括默认／原创。"
+        },
+        {
+          "url": "https://wiki.biligame.com/skullgirls/%E5%AE%89%E5%A6%AE",
+          "reason": "中文社区角色配色表分别列出安妮与萨根，不能当作发行方说明。"
+        }
+      ],
+      "note": "《宝可梦 剑／盾》的露璃娜，社区配色表另记萨根对应美纳斯，扇形尾鳍符合该解读。"
+    },
+    "sBound": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/アニー_ソウルバウンド",
+          "reason": "日文社区变体页：条目直接说明相应配色／造型；没有把社区辨认当作发行方确认。"
+        }
+      ],
+      "note": "暗世界克里斯；日文条目把卡面手势指向 ACT。心与笼来自这个人物的情节，不武断认领萨根。"
+    },
+    "heat": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/アニー_炎上",
+          "reason": "日文社区变体页：区分当前贝雷丝配色与已替换的旧版 Heat Synced。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Fire_Branded",
+          "reason": "英文社区变体条目对照；卡面、配色、招式名称或引句的范围按本行说明区分。"
+        },
+        {
+          "url": "https://wiki.biligame.com/skullgirls/%E5%AE%89%E5%A6%AE",
+          "reason": "中文社区角色配色表分别列出安妮与萨根，不能当作发行方说明。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/4-5-3-update-notes-now-available.17043/",
+          "reason": "发行方说明旧色被替换，不证明现版萨根身份。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/29-annie-palettes.17328/",
+          "reason": "英文社区讨论对萨根对应苏谛斯明确带问号。"
+        }
+      ],
+      "note": "当前主配色为贝雷丝，中文配色表另指萨根为苏谛斯但英文讨论只作猜测；公开卡面优先显示贝雷丝，备注保留社区说法。官方4.5.3只确认旧 Heat Synced 被替换。"
+    },
+    "jKit": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "该玩家维护的配色总表在相应斗士条目下列出本变体；不等同于官方认定。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Ms._Fortune",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "社区配色总表记为幸运小姐的默认配色；生命宝石是角色世界观符号，不是外部作品。"
+    },
+    "hCat": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "该玩家维护的配色总表在相应斗士条目下列出本变体；不等同于官方认定。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Ms._Fortune",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "参考幸运小姐早期设计稿，不是名为 Hellcat 的其他漫画人物。"
+    },
+    "pDark": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%9F%E3%82%B9%E3%83%BB%E3%83%95%E3%82%A9%E3%83%BC%E3%83%81%E3%83%A5%E3%83%B3_%E3%83%8D%E3%82%B3%E3%82%8D%E3%82%93%E3%81%A0%E3%82%89%E3%81%82%E3%81%8B%E3%82%93%EF%BC%81",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "该玩家维护的配色总表在相应斗士条目下列出本变体；不等同于官方认定。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Purrfect_Dark",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Ms._Fortune",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "配色是维埃拉弓手芙兰；英文名另有 Perfect Dark 谐音，不能据名字归给该游戏主角。"
+    },
+    "mTrial": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%9F%E3%82%B9%E3%83%BB%E3%83%95%E3%82%A9%E3%83%BC%E3%83%81%E3%83%A5%E3%83%B3_%E7%84%A1%E5%8A%B9%E5%AF%A9%E7%90%86",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "该玩家维护的配色总表在相应斗士条目下列出本变体；不等同于官方认定。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Ms._Fortune",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "配色指女浩克；Ms. Trial 又与 mistrial（无效审判）同音，呼应她的律师身份。"
+    },
+    "pUp": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Patched_Up",
+          "reason": "英文 Wiki 指向弗兰肯斯坦的造物。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Ms._Fortune",
+          "reason": "主机版角色的移动版专属配色清单亦列 Frankenstein’s Monster。"
+        }
+      ],
+      "note": "英文 Wiki 指 Frankenstein 的造物而非博士，未指定影视演员；颈钉属于流行银幕形象，不冒充小说的服装细节。"
+    },
+    "lucky": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "该玩家维护的配色总表在相应斗士条目下列出本变体；不等同于官方认定。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Feline_Lucky",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Ms._Fortune",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "社区总表记为原创；777 转轮仅表现游戏内 Jackpot 能力。"
+    },
+    "meow": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "该玩家维护的配色总表在相应斗士条目下列出本变体；不等同于官方认定。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Ms._Fortune",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "配色总表具体对应《街头霸王III》的艾莲娜；赤足与脚环是角色线索，变体名不是出处。"
+    },
+    "rogue": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "该玩家维护的配色总表在相应斗士条目下列出本变体；不等同于官方认定。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Rogue_Agent",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Ms._Fortune",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "原型是街机游戏可选职业盗贼；不是泛指桌游里的所有盗贼。"
+    },
+    "splash": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "该玩家维护的配色总表在相应斗士条目下列出本变体；不等同于官方认定。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Hack_n%27_Splash",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Ms._Fortune",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "社群配色总表列 PlayStation 3；英文出处小字补齐主机代际。"
+    },
+    "tThief": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "该玩家维护的配色总表在相应斗士条目下列出本变体；不等同于官方认定。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Ms._Fortune",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "配色对应猎空；错开的倒带弧线取自她的闪现与时间回溯。"
+    },
+    "fur": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Furmidable",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Ms._Fortune",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "兔子英雄米尔科的配色。用兔耳与月牙踢痕，而非复刻战斗服。"
+    },
+    "claw": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "该玩家维护的配色总表在相应斗士条目下列出本变体；不等同于官方认定。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Ms._Fortune",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "配色为初版 Xbox 360，而非第一代 Xbox；英文出处小字补齐主机代际。"
+    },
+    "fCookie": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Fortune_Cookie",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Ms._Fortune",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "配色为《迷宫饭》的莞苞（Izutsumi）；菌菇梗来自她对食材的挑剔。"
+    },
+    "fFury": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "该玩家维护的配色总表在相应斗士条目下列出本变体；不等同于官方认定。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Ms._Fortune",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "配色对应松鼠亚人七夜诚；标题的 Fury 不等于《饿狼传说》配色。"
+    },
+    "fFray": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Fatal_Fray",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Ms._Fortune",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "幸运小姐对应妹妹天仓澪；切勿与机械幸运小姐 Double Exposure 的姐姐天仓茧调换。镜头与红蝶为共有作品线索。"
+    },
+    "wStalk": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "该玩家维护的配色总表在相应斗士条目下列出本变体；不等同于官方认定。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Wind_Stalker",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Ms._Fortune",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "原型是莫莉卡；两对蝙蝠翼对应头部和背部，不复刻人物立绘。"
+    },
+    "fSoldier": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Foot_Soldier",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Ms._Fortune",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "是《街头霸王 6》版韩蛛俐；旋踢配上风水引擎的眼部意象。"
+    },
+    "pType": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "该玩家维护的配色总表在相应斗士条目下列出本变体；不等同于官方认定。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Prototype",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Robo-Fortune",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "社区配色总表记为机械幸运小姐的默认配色；保留机械猫头，不添外部原型。"
+    },
+    "m3ow": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "该玩家维护的配色总表在相应斗士条目下列出本变体；不等同于官方认定。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/M-3OW",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        }
+      ],
+      "note": "配色与机型式名字共同呼应礼仪机器人 C-3PO。"
+    },
+    "vect": {
+      "verdict": "conflict",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%AD%E3%83%9C%E3%83%BB%E3%83%95%E3%82%A9%E3%83%BC%E3%83%81%E3%83%A5%E3%83%B3_%E3%83%99%E3%82%AF%E3%82%BF%E3%83%BC%E3%83%97%E3%83%AD%E3%83%86%E3%82%AF%E3%82%BF%E3%83%BC",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Vector_Protector",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        }
+      ],
+      "note": "英文 Wiki 以 Vectorman 为配色、擎天柱为卡面题词；日文 Wiki 将 Vectorman 与建造派同时列为皮肤元梗。仅把共同指向的 Vectorman 作为显示的小字，不把擎天柱说成配色。"
+    },
+    "nyan": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "该玩家维护的配色总表在相应斗士条目下列出本变体；不等同于官方认定。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Nyanotech",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        }
+      ],
+      "note": "红金装甲指向钢铁侠，选择掌心光束，不临摹胸口反应堆图形。"
+    },
+    "purr": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%AD%E3%83%9C%E3%83%BB%E3%83%95%E3%82%A9%E3%83%BC%E3%83%81%E3%83%A5%E3%83%B3_%E3%83%8D%E3%82%B3%E3%83%9F%E3%83%8D%E3%83%BC%E3%82%BF%E3%83%BC",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "该玩家维护的配色总表在相应斗士条目下列出本变体；不等同于官方认定。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Purrminator",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        }
+      ],
+      "note": "致敬终结者的机械骨架，英文名也把 purr 与 Terminator 合在一起。"
+    },
+    "bBomb": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%A1%E3%82%AC%E3%83%AD%E3%83%83%E3%82%AF",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "该玩家维护的配色总表在相应斗士条目下列出本变体；不等同于官方认定。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Blue_Bomber",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Robo-Fortune",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "蓝色装甲指向经典洛克人；点状弹轨不复刻角色剪影。"
+    },
+    "pAssist": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%AD%E3%83%9C%E3%83%BB%E3%83%95%E3%82%A9%E3%83%BC%E3%83%81%E3%83%A5%E3%83%B3_%E3%83%9A%E3%83%AB%E3%82%BD%E3%83%8A%E3%82%A2%E3%82%B7%E3%82%B9%E3%82%BF%E3%83%B3%E3%83%88",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "该玩家维护的配色总表在相应斗士条目下列出本变体；不等同于官方认定。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Persona_Assistant",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        }
+      ],
+      "note": "配色为《女神异闻录3》的埃癸斯；红领结与配有圆形听觉组件的头环同时出现，识别不再依赖通用蝴蝶结。"
+    },
+    "dExposure": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%AD%E3%83%9C%E3%83%BB%E3%83%95%E3%82%A9%E3%83%BC%E3%83%81%E3%83%A5%E3%83%B3_%E4%BA%8C%E9%87%8D%E9%9C%B2%E5%85%89",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Double_Exposure",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Robo-Fortune",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "日文 Wiki 记录机械幸运小姐对应姐姐天仓茧，游戏内衣装参考重制版、更新宣传图参考原版。射影机/红蝶为作品道具/意象，不是第二配色角色。"
+    },
+    "metro": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%AD%E3%83%9C%E3%83%BB%E3%83%95%E3%82%A9%E3%83%BC%E3%83%81%E3%83%A5%E3%83%B3_%E3%83%98%E3%83%83%E3%83%89%E3%83%8F%E3%83%B3%E3%82%BF%E3%83%BC",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "该玩家维护的配色总表在相应斗士条目下列出本变体；不等同于官方认定。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Head_Hunter",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Robo-Fortune",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "配色对应萨姆斯的 Varia Suit；使用扫描面甲而不描摹头盔外形。"
+    },
+    "tByte": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "该玩家维护的配色总表在相应斗士条目下列出本变体；不等同于官方认定。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Terror_Byte",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Robo-Fortune",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "配色原型是 Kireek；以他的镰形武器为几何线索。"
+    },
+    "aSent": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%AD%E3%83%9C%E3%83%BB%E3%83%95%E3%82%A9%E3%83%BC%E3%83%81%E3%83%A5%E3%83%B3_%E3%82%AC%E3%83%81%E3%83%A3%E3%83%BB%E3%82%BE%E3%83%BC%E3%83%B3",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Buffer_Zone",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Robo-Fortune",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "配色为《王国之泪》左纳乌魔像；日文 Wiki 指英文游戏卡面题词来自管家魔像，但不据此把身体配色也限定到该亚型。"
+    },
+    "blueS": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%AD%E3%83%9C%E3%83%BB%E3%83%95%E3%82%A9%E3%83%BC%E3%83%81%E3%83%A5%E3%83%B3_%E3%83%96%E3%83%AB%E3%83%BC%E3%82%B9%E3%82%AF%E3%83%AA%E3%83%BC%E3%83%B3",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "该玩家维护的配色总表在相应斗士条目下列出本变体；不等同于官方认定。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Blue_Screen",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Robo-Fortune",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "配色来自同人动画中的 R-Dash 5000；名称另玩系统蓝屏梗，非单纯的 Windows 配色。"
+    },
+    "nCrunch": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%AD%E3%83%9C%E3%83%BB%E3%83%95%E3%82%A9%E3%83%BC%E3%83%81%E3%83%A5%E3%83%B3_%E3%81%8A%E3%81%A4%E3%82%80%E3%82%B3%E3%83%B3%E3%83%94%E3%83%A5%E3%83%BC%E3%82%BF%E3%83%BC",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Number_Cruncher",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=ChYmaHfnyLc",
+          "reason": "手游官方角色宣传片：五周年活动的新增变体。"
+        },
+        {
+          "url": "https://hub.skullgirlsmobile.com/de/news/updates/game-update-811-patch-notes-hush-hush-restless-nightmare",
+          "reason": "官方更新说明：机制以每五次连击为节点。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Robo-Fortune",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "日文社区 Wiki 明指前开发商 Hidden Variable Studios 的黑、橙、淡黄色标志；发行方实证为五周年推出、每五连击触发技能。数字 5 取自实装，不冒充商标。"
+    },
+    "xBot": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "该玩家维护的配色总表在相应斗士条目下列出本变体；不等同于官方认定。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/X-Bot",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Robo-Fortune",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "配色对应士官长，用金色面罩和环形天际线提示作品。"
+    },
+    "rei": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Reimaged",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Robo-Fortune",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "配色是绫波丽；标志是她驾驶的零号机（不是初号机、不是配色原型本身）。实际 SVG 已是零号机独眼头部，仅纠正旧的设计说明。"
+    },
+    "zeraora": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%AD%E3%83%9C%E3%83%BB%E3%83%95%E3%82%A9%E3%83%BC%E3%83%81%E3%83%A5%E3%83%B3_%E3%83%97%E3%83%AD%E3%83%88%E3%83%B3%E3%83%BB%E3%83%91%E3%83%AB%E3%82%B9",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Proton_Pulse",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Robo-Fortune",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "日文 Wiki 将配色与宣传句分别比对至捷拉奥拉与其图鉴条目；招牌招式和电爪属于角色的形象语言。"
+    },
+    "clock": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%AD%E3%83%9C%E3%83%BB%E3%83%95%E3%82%A9%E3%83%BC%E3%83%81%E3%83%A5%E3%83%B3_%E3%82%AA%E3%83%BC%E3%83%90%E3%83%BC%E3%82%AF%E3%83%AD%E3%83%83%E3%82%AF",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "该玩家维护的配色总表在相应斗士条目下列出本变体；不等同于官方认定。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Overclocked",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://www.kotobukiya.co.jp/en/product/detail/p4934054073641/",
+          "reason": "授权模型展示该职业的机械女仆裙装；特定具名角色模型不用于反推手游人物。"
+        }
+      ],
+      "note": "日文 Wiki 指 RAcaseal 默认配色，非特定具名人物。以桃粉/白机械裙甲、裙下的节段髋甲和胸口身份灯替代许多职业都能使用的陷阱。"
+    },
+    "tMystic": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%9E%E3%83%AA%E3%83%BC_%E3%81%8D%E3%81%BE%E3%81%90%E3%82%8C%E9%AD%94%E5%A5%B3",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Moody_Magus",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Marie",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "配色指向《瓦力欧制造》的阿什莉；星尖法杖是本卡的原创简化。"
+    },
+    "mmaid": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%9E%E3%83%AA%E3%83%BC_%E9%AA%A8%E7%B5%84%E3%81%BF",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Marie",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "玛丽本人的默认配色，不指向外部角色。"
+    },
+    "jSpecter": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%9E%E3%83%AA%E3%83%BC_%E3%82%B8%E3%83%A3%E3%83%83%E3%82%AF%E3%83%BB%E3%82%AA%E3%83%BB%E3%82%B9%E3%83%9A%E3%82%AF%E3%82%BF%E3%83%BC",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Jack-O-Specter",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Marie",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "日文 Wiki 解为普通南瓜/万圣节南瓜灯意象；不从英文名推定具体影视角色。"
+    },
+    "boneBelle": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%9E%E3%83%AA%E3%83%BC_%E3%83%95%E3%82%A1%E3%83%B3%E3%83%88%E3%83%A0%E7%89%A7%E5%A0%B4%E4%B8%BB",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Phantom_Wrangler",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Marie",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "配色来自牧场主碧翠丝，以吸入软泥的动线暗示她的工具。"
+    },
+    "sCharmer": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%9E%E3%83%AA%E3%83%BC_%E3%82%B9%E3%83%8D%E3%83%BC%E3%82%AF%E3%83%98%E3%82%A2",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Snake_Charmer",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Marie",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "配色来自地府管家杜莎；卷线呼应蛇发，尘点呼应她的工作。"
+    },
+    "mOfHonor": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%9E%E3%83%AA%E3%83%BC_%E3%83%A1%E3%82%A4%E3%83%89%E9%A8%8E%E5%A3%AB",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Maid_of_Honor",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Marie",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "配色来自诺艾尔；玫瑰、护盾和女仆身份组成卡面暗号。"
+    },
+    "mCorpse": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%9E%E3%83%AA%E3%83%BC_%E3%82%A4%E3%82%BF%E3%82%B3%E3%81%95%E3%82%93",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Octoplasm",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Marie",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "玛丽本人配色＝《斯普拉遁2》的饭田；日文 Wiki 另列吸尘器＝斯普拉射击枪、希尔加德＝小姬。不得把小姬或无人机写成玛丽的配色。现有耳机和触腕属于饭田，保留。"
+    },
+    "gReaper": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%9E%E3%83%AA%E3%83%BC_%E3%83%8B%E3%83%A4%E3%83%AA%E3%83%BC%E3%83%91%E3%83%BC",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Grin_Reaper",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Marie",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "配色来自墨西哥情景喜剧里的拉·奇林德莉娜；圆眼镜与不对称辫子是抓手。"
+    },
+    "wCrimes": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%9E%E3%83%AA%E3%83%BC_%E6%88%A6%E4%BA%89%E7%8A%AF%E7%BD%AA",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://shonenjumpplus.com/episode/3270375685341574016",
+          "reason": "原作第98话：夜的登场和田中脊髓剑。"
+        },
+        {
+          "url": "https://chainsaw-man.fandom.com/wiki/Chapter_108",
+          "reason": "第108话是朝将制服变成剑，而非夜。"
+        }
+      ],
+      "note": "配色是夜；旧的制服强强剑由宿主三鹰朝创造。改用夜登场的田中脊髓剑台词，并以夜的环瞳与跨脸伤痕绘标，区别共用身体的两人。"
+    },
+    "gDigger": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%9E%E3%83%AA%E3%83%BC_%E5%A2%93%E6%8E%98%E3%82%8A%E5%B8%AB",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Gravedigger",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Marie",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "日文 Wiki 对应拓芙；图标已是带卷裤脚的裸足和扩散的地震波，无需改成靴子。"
+    },
+    "pWrangler": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%9E%E3%83%AA%E3%83%BC_%E9%A1%9E%E4%BC%BC%E3%81%AE%E5%B9%BD%E9%9C%8A%E9%80%80%E6%B2%BB%E5%B1%8B",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Gust_Buster",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Marie",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "玛丽的配色对应路易吉，设备对应吸鬼机；不是《捉鬼敢死队》的角色配色。"
+    },
+    "fRein": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%9E%E3%83%AA%E3%83%BC_1000%E5%B9%B4%E9%AD%94%E6%B3%95%E4%BD%BF%E3%81%84",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Spell-Bent",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Marie",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "对应芙莉莲，小花与魔导书是对漫长旅途中收集魔法的原创提示。"
+    },
+    "lRegent": {
+      "verdict": "conflict",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%9E%E3%83%AA%E3%83%BC_%E3%83%80%E3%83%BC%E3%82%AF%E3%83%9B%E3%83%BC%E3%82%B9",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Dark_Horse",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Marie",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "英文 Wiki 列露娜公主；日文 Wiki 写梦魇之月（或露娜公主）。这是同一角色的两个形态，不把某一形态当无争议定论；大字引的是梦魇之月的台词。"
+    },
+    "cCustodian": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%9E%E3%83%AA%E3%83%BC_%E5%BD%97%E6%98%9F%E3%81%AE%E5%AE%88%E8%AD%B7%E8%80%85",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Comet_Custodian",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Marie",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "玛丽本人对应罗莎塔；希尔加德及小兔对应奇可。图案中组合星杖和奇可，避免只剩与其他星形图标通用的五角星。"
+    },
+    "sSeeker": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%9E%E3%83%AA%E3%83%BC_%E9%97%87%E3%81%AE%E6%8E%A2%E7%A9%B6%E8%80%85",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Heartless",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Marie",
+          "reason": "系列综合 Wiki 的角色配色表亦逐名列出本变体；属于另一社区条目而非官方认证。"
+        }
+      ],
+      "note": "颜色对应寻找黑暗者安瑟姆，变体名 Heartless 指无心者。卡面不单凭名称指定索拉或某个具体无心者。"
+    },
+    "sSeraph": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%9E%E3%83%AA%E3%83%BC_%E3%82%B5%E3%83%B3%E3%82%BA%E3%82%BB%E3%83%A9%E3%83%95%E4%BD%93",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Megalomaniac",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        }
+      ],
+      "note": "配色对应 sans；方框与单侧亮眼是原创极简组合。"
+    },
+    "mMalice": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%9E%E3%83%AA%E3%83%BC_%E3%83%9E%E3%83%83%E3%83%89%E3%83%BB%E3%83%9E%E3%83%AA%E3%82%B9",
+          "reason": "日文社区 Wiki 的配色/小知识条目；本行的出处结论与范围见备注。"
+        },
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Mad_Malice",
+          "reason": "英文资料的变体/线索对照条目；非发行方确认。"
+        }
+      ],
+      "note": "玛丽为爱丽丝、吸尘器为柴郡猫（英文 Wiki 拆分部件）；日文 Wiki 确认爱丽丝。仅从这些证据不能指定某部电影改编。"
+    },
+    "iHot": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Icy_Hot",
+          "reason": "英文社区逐变体条目；镇痛用品是名称的出处。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Original colors。"
+        }
+      ],
+      "note": "社区配色表列原创；英文变体页面只把 Icy Hot 联系到名称所指的外用镇痛用品。"
+    },
+    "scrub": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Default colors。"
+        }
+      ],
+      "note": "瓦仑婷的默认色，没有外部护士原型。"
+    },
+    "hFiend": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Hallow_Fiend",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%B4%E3%82%A1%E3%83%AC%E3%83%B3%E3%82%BF%E3%82%A4%E3%83%B3_%E3%83%8F%E3%83%AD%E3%82%A6%E3%83%87%E3%83%93%E3%83%AB",
+          "reason": "日文玩家 Wiki 的原型段落点名该角色或形态。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Nurse Hallow。"
+        }
+      ],
+      "note": "Last Hope 小队成员 Hallow，同作人物，不是万圣节主题的外部护士。"
+    },
+    "oMai": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Oh_Mai",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Mai Shiranui (Fatal Fury, King of Fighters series)。"
+        }
+      ],
+      "note": "配色指向不知火舞；原始英文卡面文案另借流行歌曲，不是配色源。"
+    },
+    "gShift": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Graveyard_Shift",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Valentine as the Skullgirl。"
+        }
+      ],
+      "note": "瓦仑婷在其个人结局中成为骷髅女孩，不是通常形态。"
+    },
+    "kJoy": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%B4%E3%82%A1%E3%83%AC%E3%83%B3%E3%82%BF%E3%82%A4%E3%83%B3_%E3%82%AD%E3%83%AB%E3%83%BB%E3%82%B8%E3%83%A7%E3%83%BC%E3%82%A4",
+          "reason": "日文玩家 Wiki 的原型段落点名该角色或形态。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Nurse Joy (Pokémon)。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/official-3-3-1-update-notes-live.5973/",
+          "reason": "官方称配色致敬另一位著名护士，未直接点名，角色名由社区来源补充。"
+        }
+      ],
+      "note": "乔伊小姐的护士形象；官方暗示而未点名，明确姓名来自社区。"
+    },
+    "sGeneral": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Original colors - Indiegogo backer color。"
+        }
+      ],
+      "note": "众筹支持者原创色。不能从名字或过滤不严的搜索结果归给其他游戏的医生。"
+    },
+    "sKill": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Silent_Kill",
+          "reason": "英文社区逐变体条目；范围仅到系列护士怪。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%B4%E3%82%A1%E3%83%AC%E3%83%B3%E3%82%BF%E3%82%A4%E3%83%B3_%E3%82%B5%E3%82%A4%E3%83%AC%E3%83%B3%E3%83%88%E3%83%BB%E3%82%AD%E3%83%AB",
+          "reason": "日文变体条目直接写 バブルヘッドナース（Bubble Head Nurse）。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Nurse (Silent Hill series)。"
+        },
+        {
+          "url": "https://numskull.com/collections/statues/products/silent-hill-bubble-head-nurse-statue",
+          "reason": "Konami 授权造型给出护士制服、覆面的液体薄膜与扭曲姿态，只用来校对图形。"
+        }
+      ],
+      "note": "英文资料只到寂静岭护士怪；日文条目明确点名气泡头护士。后者是社区细分，不是手游官方确认。"
+    },
+    "lHope": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Last_Hope",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Christmas。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/The_Last_Hope",
+          "reason": "本作角色资料将队长 Christmas 的专属武器列为手术刀形长剑和投掷用的短手术刀，不是瓦仑婷的骨锯。"
+        }
+      ],
+      "note": "本作小队队长 Christmas（Christine）；人物代号不是节日主题的配色依据。"
+    },
+    "pTech": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Pyro-Technique",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Taki (Soul Calibur series) - Indiegogo backer color。"
+        }
+      ],
+      "note": "配色来自多喜；英文原卡文案是系列旁白，不能记成多喜亲口所说。"
+    },
+    "lSick": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%B4%E3%82%A1%E3%83%AC%E3%83%B3%E3%82%BF%E3%82%A4%E3%83%B3_%E6%81%8B%E7%85%A9%E3%81%84",
+          "reason": "日文玩家 Wiki 的原型段落点名该角色或形态。"
+        },
+        {
+          "url": "https://hub.skullgirlsmobile.com/news/updates/game-update-812-patch-notes-cutest-obsession-grim-outlook",
+          "reason": "SGM 官方确认变体与技能，不确证薇拉身份。"
+        },
+        {
+          "url": "https://rising.granbluefantasy.jp/en/characters/detail?char=vira",
+          "reason": "原作开发商描述薇拉为能够变身的剑士并提供绯红开花的语音；图案不是官方武器的复刻。"
+        }
+      ],
+      "note": "日文变体条目点名薇拉；SGM 更新只确认角色和技能，GBVSR 官网支持剑士、绯红和对卡塔莉娜的执念。"
+    },
+    "fFang": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Final_Fang",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%B4%E3%82%A1%E3%83%AC%E3%83%B3%E3%82%BF%E3%82%A4%E3%83%B3_%E6%9C%80%E5%BE%8C%E3%81%AE%E7%89%99",
+          "reason": "日文玩家 Wiki 的原型段落点名该角色或形态。"
+        }
+      ],
+      "note": "变体取色旗木卡卡西；雷切与遮眼护额对应原型。"
+    },
+    "aTach": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Superluminal",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%B4%E3%82%A1%E3%83%AC%E3%83%B3%E3%82%BF%E3%82%A4%E3%83%B3_%E3%82%B9%E3%83%BC%E3%83%91%E3%83%BC%E3%83%AB%E3%83%9F%E3%83%8A%E3%83%AB",
+          "reason": "日文玩家 Wiki 的原型段落点名该角色或形态。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Agnes Tachyon (Umamusume: Pretty Derby)。"
+        },
+        {
+          "url": "https://umamusume.jp/character/agnestachyon/",
+          "reason": "Cygames 爱丽速子角色设定图，用于复核决胜服、马耳及腰侧试管。"
+        }
+      ],
+      "note": "特指爱丽速子的决胜服，不只是科学家；服饰及试管可从原作校对。"
+    },
+    "sSold": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Seraph_Soldier",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%B4%E3%82%A1%E3%83%AC%E3%83%B3%E3%82%BF%E3%82%A4%E3%83%B3_%E6%85%88%E6%82%B2%E3%81%AE%E6%88%A6%E5%A3%AB",
+          "reason": "日文玩家 Wiki 的原型段落点名该角色或形态。"
+        }
+      ],
+      "note": "原型为 Mercy；头饰与救援翅翼是有角色区分度的线索。"
+    },
+    "wWork": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Wetwork",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%B4%E3%82%A1%E3%83%AC%E3%83%B3%E3%82%BF%E3%82%A4%E3%83%B3_%E3%82%A6%E3%82%A7%E3%83%83%E3%83%88%E3%83%AF%E3%83%BC%E3%82%AF",
+          "reason": "日文玩家 Wiki 的原型段落点名该角色或形态。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Hiryu from Strider。"
+        }
+      ],
+      "note": "配色指向飞龙；固有能力名另借客串作品机制，不并入配色出处。"
+    },
+    "aGreed": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Assassin%27s_Greed",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Trish (Persona 2 Duology)。"
+        }
+      ],
+      "note": "原型是女神异闻录2的收费治疗妖精 Trish；Assassin’s Greed 标题的谐音不代表刺客信条配色。"
+    },
+    "nDeath": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Near_Death",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%B4%E3%82%A1%E3%83%AC%E3%83%B3%E3%82%BF%E3%82%A4%E3%83%B3_%E3%83%8B%E3%83%BC%E3%82%A2%E3%83%9F%E3%82%B9",
+          "reason": "日文玩家 Wiki 的原型段落点名该角色或形态。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：YoRHa No. 2 Type B (NieR:Automata)。"
+        }
+      ],
+      "note": "2B 的配色；原卡英文文案借《哈姆雷特》双关，并非莎剧角色配色。"
+    },
+    "tChic": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Tr%C3%A8s_Chic",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%B4%E3%82%A1%E3%83%AC%E3%83%B3%E3%82%BF%E3%82%A4%E3%83%B3_%E3%81%8A%E5%BF%8D%E3%81%B3",
+          "reason": "日文玩家 Wiki 的原型段落点名该角色或形态。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Sheik (The Legend of Zelda: Ocarina of Time)。"
+        }
+      ],
+      "note": "配色是时之笛的希克，英文游戏卡文案来自《麦克白》，两类出处不互换。"
+    },
+    "salty": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Default colors。"
+        }
+      ],
+      "note": "紫伞默认色；基本角色设计借用的意象不等于新增配色角色。"
+    },
+    "freshHeir": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Original colors。"
+        }
+      ],
+      "note": "社区图鉴列原创；继承人／空气的发音梗仅在名称层。"
+    },
+    "puddlePirate": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Puddle_Pirate",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%A2%E3%83%B3%E3%83%96%E3%83%AC%E3%83%A9_%E6%B0%B4%E3%81%9F%E3%81%BE%E3%82%8A%E3%81%AE%E6%B5%B7%E8%B3%8A",
+          "reason": "日文玩家 Wiki 的原型段落点名该角色或形态。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "社区配色表分别列出梅伊和海豚先生。"
+        }
+      ],
+      "note": "人是梅伊，活伞是海豚先生，日英两边的分工相同。"
+    },
+    "roseTinted": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Rose-Tinted",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%A2%E3%83%B3%E3%83%96%E3%83%AC%E3%83%A9_%E3%83%94%E3%83%B3%E3%82%AF%E3%83%80%E3%83%BC%E3%82%AF%E3%81%AE%E8%96%94%E8%96%87",
+          "reason": "日文玩家 Wiki 的原型段落点名该角色或形态。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Amy Rose / Piko Piko Hammer (Sonic the Hedgehog series)。"
+        }
+      ],
+      "note": "紫伞取色艾咪，饥饿伞取色皮可皮可锤，图标为武器不是额外角色。"
+    },
+    "candyCrusher": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Original colors。"
+        }
+      ],
+      "note": "社区图鉴列原创；糖果意象或名字近似游戏名不足以归给某一游戏。"
+    },
+    "wildChild": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Wild_Child",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Beowulf / Grendel。"
+        }
+      ],
+      "note": "分别取自本作贝武夫和格伦德尔，无第三方作品。"
+    },
+    "spaceCase": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Space_Case",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Gaz Membrane / GIR in disguise (Invader Zim)。"
+        },
+        {
+          "url": "https://zim.fandom.com/wiki/GIR",
+          "reason": "原作社区资料指 GIR 在地球的伪装是带拉链的绿狗装；此条仅校验画法。"
+        }
+      ],
+      "note": "紫伞是 Gaz，饥饿伞是穿绿色狗装的 GIR；Space Ace 只涉及英文名。"
+    },
+    "wunderKind": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Wunderkind",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%A2%E3%83%B3%E3%83%96%E3%83%AC%E3%83%A9_%E5%A4%A9%E6%89%8D%E7%99%BA%E6%98%8E%E5%AE%B6",
+          "reason": "日文玩家 Wiki 的原型段落点名该角色或形态。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Lucca / Robo (Chrono series)。"
+        }
+      ],
+      "note": "露卡与罗伯分别对应紫伞和饥饿伞，不只标单个人。"
+    },
+    "LLure": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Lucky_Lure",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%A2%E3%83%B3%E3%83%96%E3%83%AC%E3%83%A9_%E6%8B%9B%E3%81%8D%E7%8C%AB%E3%81%AE%E8%AA%98%E6%83%91",
+          "reason": "日文玩家 Wiki 的原型段落点名该角色或形态。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Turbo Granny (Doll form) (Dandadan)。"
+        }
+      ],
+      "note": "选用高速婆婆寄居招财猫的形态；区分本体与人偶。"
+    },
+    "pPlunder": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Palace_Plunderer",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%A2%E3%83%B3%E3%83%96%E3%83%AC%E3%83%A9_%E3%82%AA%E3%82%BF%E3%82%AB%E3%83%A9%E7%95%A5%E5%A5%AA%E8%80%85",
+          "reason": "日文玩家 Wiki 的原型段落点名该角色或形态。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Morgana (Persona 5)。"
+        }
+      ],
+      "note": "对应女神异闻录5的摩尔加纳，黑猫面具、黄领巾可识别。"
+    },
+    "fullSail": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Tidal_Traveler",
+          "reason": "英文社区逐变体条目；确认莫阿娜及原卡歌词。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Moana / Heihei (Moana)。"
+        },
+        {
+          "url": "https://impact.disney.com/app/uploads/2022/01/Moana-Educators-Guide.pdf#page=6",
+          "reason": "迪士尼官方美术展示公鸡：红鸡冠、金橙色颈羽、青绿尾羽；颜色参照，不是 SGM 归因资料。"
+        }
+      ],
+      "note": "紫伞是莫阿娜，饥饿伞是随船公鸡 Heihei。英文卡文案另取歌中短句。"
+    },
+    "pKid": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Psykid",
+          "reason": "英文社区逐变体条目；列出人形和伞的两位原型。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%A2%E3%83%B3%E3%83%96%E3%83%AC%E3%83%A9_%E3%82%B5%E3%82%A4%E3%82%AD%E3%83%83%E3%83%89",
+          "reason": "日文条目仅点名阿尼亚。"
+        }
+      ],
+      "note": "紫伞为阿尼亚；英文逐变体条目也指明饥饿伞为邦德。"
+    },
+    "wishfulEater": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Death_Wish",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://hub.skullgirlsmobile.com/updates/5.1.3.0",
+          "reason": "SGM 官方直接解释了这张卡采用的平行时间线设定。"
+        }
+      ],
+      "note": "官方 5.1.3 明确为另一时间线的紫伞，并非 Neo；没有把论坛的 “possibly Marie” 当成事实。"
+    },
+    "littleSister": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Angel_Maker",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%A2%E3%83%B3%E3%83%96%E3%83%AC%E3%83%A9_%E3%82%A8%E3%83%B3%E3%82%B8%E3%82%A7%E3%83%AB%E3%83%A1%E3%83%BC%E3%82%AB%E3%83%BC",
+          "reason": "日文玩家 Wiki 的原型段落点名该角色或形态。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Little Sister (Bioshock series)。"
+        }
+      ],
+      "note": "海底城的小妹妹，不是 Big Sister；以 ADAM 采集器为线索。"
+    },
+    "gGremlin": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%A2%E3%83%B3%E3%83%96%E3%83%AC%E3%83%A9_%E3%82%AE%E3%83%A9%E3%82%AE%E3%83%A9%E3%82%B0%E3%83%AC%E3%83%A0%E3%83%AA%E3%83%B3",
+          "reason": "日文玩家 Wiki 的原型段落点名该角色或形态。"
+        },
+        {
+          "url": "https://hub.skullgirlsmobile.com/news/updates/game-update-812-patch-notes-cutest-obsession-grim-outlook",
+          "reason": "SGM 官方确认变体及气泡机制，不把此资料当作联动证明。"
+        }
+      ],
+      "note": "日本变体条目指向炼金术师卡莉奥斯特萝，手游官方仅说明气泡技能，并未确认跨作原型。"
+    },
+    "reigningChamp": {
+      "verdict": "conflict",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Raining_Champ",
+          "reason": "英文社区逐变体条目；确认人物组合，但对具体版本另有说法。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%A2%E3%83%B3%E3%83%96%E3%83%AC%E3%83%A9_%E3%82%A2%E3%83%A1%E4%BD%BF%E3%81%84%E3%81%AE%E3%83%81%E3%83%A3%E3%83%B3%E3%83%94%E3%82%AA%E3%83%B3",
+          "reason": "日文条目列艾莉丝和牙牙，举白版与动画为例。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Iris (BW1) / Axew (Pokémon Black and White)。"
+        }
+      ],
+      "note": "一致结论为艾莉丝和牙牙。英文条目写 B2/W2 冠军，配色表写 BW1，日文另引《超级愿望》；不把某一版服装写成定论。"
+    },
+    "eagerDeceiver": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Eager_Deceiver",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%A2%E3%83%B3%E3%83%96%E3%83%AC%E3%83%A9_%E7%8F%BE%E5%AE%9F%E3%81%AE%E5%B9%BB%E8%A1%93%E5%A3%AB",
+          "reason": "日文玩家 Wiki 的原型段落点名该角色或形态。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Neopolitan / Hush (RWBY series)。"
+        }
+      ],
+      "note": "Neo 与藏刃伞 Hush；人物不能讲话是英文无声文案的背景，勿归给 Death Wish。"
+    },
+    "rCopy_": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Default colors。"
+        }
+      ],
+      "note": "福库娅默认配色；克隆主题并非另一部作品的角色配色。"
+    },
+    "iTwin": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Infernal_Twin",
+          "reason": "英文社区逐变体条目；只说明原卡文案，并未指出配色的外部角色。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Original colors。"
+        }
+      ],
+      "note": "社区配色表列原创；英文文案的网络梗不等于配色来自某个用户。"
+    },
+    "twist": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Chameleon_Twist",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%95%E3%82%AF%E3%82%A2_%E3%82%AB%E3%83%A1%E3%83%AC%E3%82%AA%E3%83%B3%E3%83%84%E3%82%A4%E3%82%B9%E3%83%88",
+          "reason": "日文玩家 Wiki 的原型段落点名该角色或形态。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Reptile (Mortal Kombat)。"
+        }
+      ],
+      "note": "配色是 Reptile；变体英文原卡标题下的文字另借美剧《办公室》，不是配色源。"
+    },
+    "eEcho": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Feared_Faux",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Bi-Han; Noob Saibot form (Mortal Kombat series)。"
+        }
+      ],
+      "note": "是避寒化为 Noob Saibot 后的形态，不能笼统写成绝对零度。"
+    },
+    "souls": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Souls_Sister",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%95%E3%82%AF%E3%82%A2_%E3%82%BF%E3%83%9E%E3%82%B7%E3%82%A3%E3%82%B9%E3%82%BF%E3%83%BC",
+          "reason": "日文玩家 Wiki 的原型段落点名该角色或形态。"
+        }
+      ],
+      "note": "配色对应由众魂聚合的 Ermac；不要仅因原卡台词与 Legion 相关就把后者写成配色角色。"
+    },
+    "rain": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Rain_Shadow",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%95%E3%82%AF%E3%82%A2_%E3%83%84%E3%82%A4%E3%83%B3%E3%83%AC%E3%82%A4%E3%83%B3",
+          "reason": "日文玩家评论也对应 Rain；这不是该站编辑或官方结论。"
+        },
+        {
+          "url": "https://blog.playstation.com/2011/07/22/ed-boon-talks-freddy-krueger-in-mortal-kombat-secret-origins-of-dlc-characters/comment-page-2/",
+          "reason": "共同创作者 Ed Boon 自述紫色忍者的产生与 Prince 的作品相关；这不是 SGM 官方说明。"
+        }
+      ],
+      "note": "对应真人快打的紫衣 Rain；Prince 影响了历史上的角色创作，也影响卡面文字，但不是卡片上所扮的人物。"
+    },
+    "hBelle": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Hell%27s_Belle",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%95%E3%82%AF%E3%82%A2_%E9%9A%A0%E4%B8%96%E3%81%AE%E7%BE%8E%E5%A5%B3",
+          "reason": "日文玩家 Wiki 的原型段落点名该角色或形态。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Vaggi (Hazbin Hotel)。"
+        }
+      ],
+      "note": "原型为 Vaggie；眼罩与单眼是识别线索。"
+    },
+    "pThread": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Phantom_Threads",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%95%E3%82%AF%E3%82%A2_%E3%83%95%E3%82%A1%E3%83%B3%E3%83%88%E3%83%A0%E3%82%B9%E3%83%AC%E3%83%83%E3%83%89",
+          "reason": "日文玩家 Wiki 的原型段落点名该角色或形态。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Ann Takamaki (Persona 5)。"
+        }
+      ],
+      "note": "对应高卷杏的 Panther 形态，不是日常校服。"
+    },
+    "nTerr": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Night_Terror",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Mind-controlled Ryūko Matoi (Kill la Kill)。"
+        }
+      ],
+      "note": "对应被洗脑、穿纯洁的缠流子，不是通常穿鲜血的流子。"
+    },
+    "feath": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Feathered_Edges",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Falco Lombardi (Star Fox)。"
+        },
+        {
+          "url": "https://www.nintendo.co.jp/clvs/manuals/common/pdf/CLV-P-SADGE.pdf#page=17",
+          "reason": "任天堂原作说明书用于核对鸟形飞行员的侧面轮廓和头部配色，不用作手游配色官方确认。"
+        }
+      ],
+      "note": "配色是 Star Fox 的法尔科；原卡文案另有《任天堂明星大乱斗DX》对战视频梗，不能改写成另一款游戏的配色。"
+    },
+    "fPower": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Flower_Power",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        }
+      ],
+      "note": "原型为黛西公主（非碧姬）；作品代表花形饰件可保留。"
+    },
+    "vaporW": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Original colors。"
+        }
+      ],
+      "note": "配色表列原创；蒸汽波是美学线索，没有证据指定某个角色。"
+    },
+    "sImage": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Splitting_Image",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Honoka (Dead or Alive 5 Last Round)。"
+        }
+      ],
+      "note": "配色为穗香；原游戏英文卡文案借《花木兰》的歌曲，并不表示配色来自迪士尼。"
+    },
+    "teto": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Idol_Echo",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%95%E3%82%AF%E3%82%A2_%E3%82%A2%E3%82%A4%E3%83%89%E3%83%AB%E3%82%A8%E3%82%B3%E3%83%BC",
+          "reason": "日文玩家 Wiki 的原型段落点名该角色或形态。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Kasane Teto (UTAU)。"
+        }
+      ],
+      "note": "对应重音 Teto，双钻发卷和法棍可辨。UTAU 是声音合成生态；不要把早期愚人节设定当成官方 VOCALOID 歌姬身份。"
+    },
+    "puppet": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Shadow_Puppet",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%95%E3%82%AF%E3%82%A2_%E3%82%B7%E3%83%A3%E3%83%89%E3%82%A6%E3%83%BB%E3%82%B6%E3%83%BB%E3%83%91%E3%83%9A%E3%83%83%E3%83%88",
+          "reason": "日文玩家 Wiki 的原型段落点名该角色或形态。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Shadow the Hedgehog (Sonic the Hedgehog)。"
+        }
+      ],
+      "note": "原型夏特及其混沌控制；并非蓝色索尼克。"
+    },
+    "dDemon": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Dream_Demon",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%95%E3%82%AF%E3%82%A2_%E6%82%AA%E5%A4%A2%E3%82%92%E6%A5%B5%E3%82%81%E3%81%97%E8%80%85",
+          "reason": "日文玩家 Wiki 的原型段落点名该角色或形态。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家逐变体配色对照表：Akuma from Street Fighter。"
+        }
+      ],
+      "note": "豪鬼配色；瞬狱杀与念珠形成同一原型的识别线索。"
+    },
+    "aComp": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Apex_Complex",
+          "reason": "英文社区逐变体条目；查对该变体的原型或原卡文字，并与配色以外的梗分开。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%95%E3%82%AF%E3%82%A2_%E4%B8%8D%E5%AE%89%E3%81%AE%E7%A8%AE",
+          "reason": "日文玩家 Wiki 的原型段落点名该角色或形态。"
+        }
+      ],
+      "note": "《蔚蓝》中 Madeline 的另一面 Badeline，不是普通 Madeline。"
+    },
+    "trueself": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%95%E3%82%AF%E3%82%A2_%E6%9C%AC%E5%BD%93%E3%81%AE%E8%87%AA%E5%88%86",
+          "reason": "日文变体条目按金瞳细分为影千枝。"
+        }
+      ],
+      "note": "日文条目明确写里中千枝的暗影并以金瞳解释；属于社区归因，不是官方实名确认。"
+    },
+    "tMett": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Painwheel",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/name-references.501/",
+          "reason": "社区名称专题支持这是英文名的双关，不证明外部配色。"
+        }
+      ],
+      "note": "社区配色图鉴明列原创；Twisted Metal 只对应英文名的谐音。轮胎是对名称的视觉化，不能推出特定车手。"
+    },
+    "rusty": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Painwheel",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "图鉴明确列为痛苦转轮默认配色，并非仅因没有认出外部角色而判原创。"
+    },
+    "fFriday": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Freaky_Friday",
+          "reason": "手游社区图鉴记录上述变体的视觉/角色对应；不是开发者确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Painwheel",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "冰球面具来自 Jason Voorhees；原卡题词另取 Rebecca Black 的歌曲 Friday，不是杰森的台词。"
+    },
+    "sApart": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Sawed_Apart",
+          "reason": "手游社区图鉴记录上述变体的视觉/角色对应；不是开发者确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Painwheel",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "配色与三轮车对应 Billy the Puppet，不是面具木偶在电影中亲自说了全部题词；该句由 John Kramer 说出。"
+    },
+    "bDrive": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Painwheel",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "配色图鉴列为原创；血袋是对名称和自损机制的设计演绎，不代表某个影视人物。"
+    },
+    "rAppr": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Rage_Appropriate",
+          "reason": "手游社区图鉴记录上述变体的视觉/角色对应；不是开发者确认。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Painwheel",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "配色原型是 Hulk；绿色拳头取自这一角色而不是把招式名当来源。"
+    },
+    "tRant": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Tyrannical",
+          "reason": "手游社区图鉴记录上述变体的视觉/角色对应；不是开发者确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Painwheel",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        },
+        {
+          "url": "https://store.steampowered.com/app/577940/Killer_Instinct/?l=schinese",
+          "reason": "简中商店显示的发行商标题仍为 Killer Instinct。"
+        }
+      ],
+      "note": "社区明确指认 Killer Instinct 的 Hisako。原中文“绝命杀阵”与发行商的游戏标题不符；采用发行商原文，不把民间译名写成官方译名。"
+    },
+    "bKill": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Buzzkill",
+          "reason": "题词说明明确关联 Mortal Kombat 终结提示。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Painwheel",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "原配色为原创；手游题词指《真人快打》的终结阶段，而非某名格斗家的造型。"
+    },
+    "bCold": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Biting_Cold",
+          "reason": "手游社区图鉴记录上述变体的视觉/角色对应；不是开发者确认。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Painwheel",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "配色指众筹者原创人物 Nemo，不是 Pixar 的小丑鱼。冰的意象是本工具对变体名称的演绎。"
+    },
+    "gFan": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Painwheel",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "配色图鉴指墨西哥亡灵节的妆饰；没有依据锁定 Grim Fandango 的 Manny。糖骷髅可保留。"
+    },
+    "fFly": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Firefly",
+          "reason": "解释变体名称及主题曲引用。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Painwheel",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "图鉴所指是 Serenity 飞船，手游题词来自电视剧主题歌，不是 Zoe/Mal 的对白；维持船形和无人名署名。"
+    },
+    "rNerv": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Painwheel",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "紫绿配色为 EVA 初号机，而非驾驶员或零号机；维持长角面甲。"
+    },
+    "wCrawler": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Web_Crawler",
+          "reason": "手游社区图鉴记录上述变体的视觉/角色对应；不是开发者确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Painwheel",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "本色 Spider-Man，手游特殊状态变黑白共生体衣；图标白蜘蛛是后一状态，不另署 Eddie Brock。"
+    },
+    "fTrap": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Painwheel",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "配色指向 Audrey II 这株植物而非店主；以张口盆栽作视觉线索。"
+    },
+    "nMance": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Neuromancer",
+          "reason": "手游社区图鉴记录上述变体的视觉/角色对应；不是开发者确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Painwheel",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "视觉原型是 Skullgirls 本作角色 Brain Drain；玻璃脑罐可读，不按标题指认为科幻小说角色。"
+    },
+    "rCord": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%9A%E3%82%A4%E3%83%B3%E3%83%9B%E3%82%A4%E3%83%BC%E3%83%AB_%E3%83%AA%E3%83%83%E3%83%97%E3%82%B3%E3%83%BC%E3%83%89",
+          "reason": "日本玩家图鉴在该人物条目注明元ネタ；不是官方公告。"
+        },
+        {
+          "url": "https://hub.skullgirlsmobile.com/news/updates/game-update-90-patch-notes-blood-war-total-meltdown",
+          "reason": "官方版本说明确认变体和能力，不将跨作品配色来源标作官方认证。"
+        },
+        {
+          "url": "https://chainsawman.dog/goods/goods147.html",
+          "reason": "原作动画官网证实胸前起动拉绳与变身后锯首。"
+        }
+      ],
+      "note": "日本社区把配色与状态转换指向电次；官方更新只证实手游变体与机制。原作资料确认拉绳与变身锯首。"
+    },
+    "mMen": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Masked_Menace",
+          "reason": "手游社区图鉴记录上述变体的视觉/角色对应；不是开发者确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Painwheel",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "配色是戴着魔吉拉面具的骷髅小子；游戏特效另指 Tael，不把妖精列为主配色。"
+    },
+    "fEnds": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Frayed_Ends",
+          "reason": "确认题词出自 Metallica 的歌曲。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Filia",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/quote-refrences-disscusion.5134/",
+          "reason": "玩家逐项对照原卡题词，作为台词证据。"
+        }
+      ],
+      "note": "配色图鉴标原创，卡面题词源自 Metallica 的歌曲，不对应乐手配色。"
+    },
+    "bHDay": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Filia",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "图鉴明确标为菲利娅默认配色，寄生头发的造型属本作。"
+    },
+    "cChaser": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Clue_Chaser",
+          "reason": "手游社区图鉴记录上述变体的视觉/角色对应；不是开发者确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Filia",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "Velma Dinkley 的配色与厚框眼镜相符，不把系列里的狗作主体。"
+    },
+    "rStar": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Rock_Star",
+          "reason": "手游社区图鉴记录上述变体的视觉/角色对应；不是开发者确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Filia",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "社区指认 Steven 本人，不因使用玫瑰盾把配色归给 Rose Quartz。"
+    },
+    "bMFrosty": {
+      "verdict": "conflict",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Bad_Ms_Frosty",
+          "reason": "确认电影台词由 Mr. Freeze 说出；不负责裁定配色争议。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Filia",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/quote-refrences-disscusion.5134/",
+          "reason": "玩家逐项对照原卡题词，作为台词证据。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%95%E3%82%A3%E3%83%AA%E3%82%A2_%E3%83%90%E3%83%83%E3%83%89%E3%83%BB%E3%83%9F%E3%82%BA%E3%83%BB%E3%83%95%E3%83%AD%E3%82%B9%E3%83%86%E3%82%A3",
+          "reason": "日文“小ネタ”把外观及台词归于急冻人，而名称另归 ClayFighter。"
+        }
+      ],
+      "note": "日文图鉴把外观及题词归于急冻人，英文论坛配色表标原创；另有 ClayFighter 的命名梗。无开发者定论，小字只署双方一致的电影题词。"
+    },
+    "hAppar": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Filia",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "原型是寄生前的菲利娅，是本作时间点差别，不是另一 IP。"
+    },
+    "sTipper": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Scale_Tipper",
+          "reason": "手游社区图鉴记录上述变体的视觉/角色对应；不是开发者确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Filia",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "对应《葬送的芙莉莲》的阿乌拉；天平是这位角色的道具，不是用主角替代。"
+    },
+    "iThreat": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Idol_Threat",
+          "reason": "手游社区图鉴记录上述变体的视觉/角色对应；不是开发者确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Filia",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "游戏图鉴指初音未来，双马尾和方形发饰与之对应。"
+    },
+    "cScout": {
+      "verdict": "conflict",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Curl_Scout",
+          "reason": "将菲利娅列为 Fionna，Samson 列为 Jake。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Filia",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/6-2-monthly-fighter-palette-discussion.21663/",
+          "reason": "讨论同时提出 Finn/Jake、Fionna/Cake 等解读；不要依据搭档推断配色。"
+        }
+      ],
+      "note": "手游 Wiki 指 Fionna；关于 Samson，有 Jake 与 Cake 两种社区解读。保持单人兔耳帽，不把伙伴写进已确定出处。"
+    },
+    "pWeave": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Filia",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/name-references.501/",
+          "reason": "社区名称专题支持这是英文名的双关，不证明外部配色。"
+        }
+      ],
+      "note": "原创配色。Parasite Eve 是英文名称的谐音，不足以把绫·布雷亚列为配色原型。"
+    },
+    "wSwept": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Windswept",
+          "reason": "题词出处为《疯狂躲避球》。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Filia",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/quote-refrences-disscusion.5134/",
+          "reason": "玩家逐项对照原卡题词，作为台词证据。"
+        }
+      ],
+      "note": "配色图鉴标为原创；电影 DodgeBall 的 Patches 是原卡题词说话者，不是配色原型。"
+    },
+    "dLocks": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Filia",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "社区比对到 Guilty Gear Xrd 版 Millia Rage；旋转发刃是人物招式，不是普通圆锯。"
+    },
+    "mCurl": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Magicurl",
+          "reason": "手游社区图鉴记录上述变体的视觉/角色对应；不是开发者确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Filia",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "游戏图鉴指鹿目圆；花苞弓能区别本系列其他魔法少女。"
+    },
+    "djFriz": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Filia",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "社区图鉴指 Shantae；金箍紫色马尾可以直接辨认。"
+    },
+    "sForce": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Shear_Force",
+          "reason": "手游社区图鉴记录上述变体的视觉/角色对应；不是开发者确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Filia",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "配色指绿谷出久，特殊状态及电流对应其能力而非独立人物。"
+    },
+    "cCutter": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Class_Cutter",
+          "reason": "手游社区图鉴记录上述变体的视觉/角色对应；不是开发者确认。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Filia",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "原型是缠流子；单侧剪刀刃与角色道具一致。"
+    },
+    "bStreak": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Blue_Streak",
+          "reason": "手游社区图鉴记录上述变体的视觉/角色对应；不是开发者确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Filia",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        },
+        {
+          "url": "https://sonic.sega.jp/SonicChannel/character/sonic.html",
+          "reason": "SEGA 的角色图可核对本体头刺、耳郭与肤色口鼻。"
+        }
+      ],
+      "note": "基础配色是 Sonic，技能触发的金色状态是 Super Sonic；新图标以蓝色本体头刺和金环区分于夏特。"
+    },
+    "cStones": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Cold_Stones",
+          "reason": "指出英文名称倒置 Stone Cold 的擂台名。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Beowulf",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/page-3",
+          "reason": "玩家讨论提供另一解读／证据层级；并非开发者说明。"
+        }
+      ],
+      "note": "配色图鉴标原创；英文名称反转 Stone Cold Steve Austin 的擂台名。粉丝对颜色有另一解读，不能将其标作官方配色来源。"
+    },
+    "uDog": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Beowulf",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "图鉴明确为贝奥武夫默认配色，没有另指定外部摔角手。"
+    },
+    "nOne": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Number_One",
+          "reason": "手游社区图鉴记录上述变体的视觉/角色对应；不是开发者确认。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Beowulf",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "配色和称呼都指向 William T. Riker；舰桥座椅跨坐动作是角色梗，并非配色自证。"
+    },
+    "wresX": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Beowulf",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "原型 Wolverine；三道爪刃为造型线索，不指其扮演者。"
+    },
+    "fFav": {
+      "verdict": "conflict",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Fan_Favorite",
+          "reason": "将配色列为 Hidden Variable 标志。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Beowulf",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "手游 Wiki 和角色图鉴将配色联系 Hidden Variable Studios 品牌；较早社区汇总标为未经证实，未找到开发者说明。不是一位叫 Fan Favorite 的角色。"
+    },
+    "hMan": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Beowulf",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "众筹配色指 Street Fighter 的 Alex；金发与红头巾对应人物。"
+    },
+    "cGuy": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Beowulf",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "社区范围为《壮志凌云》的 Tom “Iceman” Kazansky，不是网路梗或漫威冰人；实际 SVG 为飞行头盔，修正旧图标描述。"
+    },
+    "wWarr": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Beowulf",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "众筹配色指现实摔角手 The Ultimate Warrior；脸部彩绘与腕带对应。"
+    },
+    "wBane": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Wulfsbane",
+          "reason": "手游社区图鉴记录上述变体的视觉/角色对应；不是开发者确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Beowulf",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "原型是骷髅女孩本作的巨人 Grendel；不直接写为史诗版反派。"
+    },
+    "pTalk": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%99%E3%82%AA%E3%82%A6%E3%83%AB%E3%83%95_%E3%83%94%E3%83%AD%E3%83%BC%E3%83%88%E3%83%BC%E3%82%AF",
+          "reason": "日本玩家图鉴在该人物条目注明元ネタ；不是官方公告。"
+        },
+        {
+          "url": "https://www.konami.com/games/eu/en/products/silenthill2/",
+          "reason": "Konami 的原作故事证实 Mary 来信，而非另一位角色的信。"
+        }
+      ],
+      "note": "日文 Wiki 明列 Silent Hill 2 主角 James Sunderland；Konami 证实已故妻子的来信引导他前去雾镇。"
+    },
+    "pBall": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Pickle_Baller",
+          "reason": "手游社区图鉴记录上述变体的视觉/角色对应；不是开发者确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Beowulf",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "社区指认 Piccolo，而不是与其名字相近的食物；两指螺旋光束是其招式线索。"
+    },
+    "fFight": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Beowulf",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "配色为 Captain America，保留星盾。"
+    },
+    "dBrawl": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Dragon_Brawler",
+          "reason": "手游社区图鉴记录上述变体的视觉/角色对应；不是开发者确认。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Beowulf",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        },
+        {
+          "url": "https://en.dragon-ball-official.com/news/01_302.html",
+          "reason": "《龙珠》原作官网的雅木茶资料可核实招式；一星龙珠是系列梗而非他的私人物品。"
+        }
+      ],
+      "note": "配色原型雅木茶，狼牙风风拳是他本人招式；实际 SVG 是按用户选择的一星龙珠（系列物件），不是狼头。"
+    },
+    "bKing": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家整理的逐色图册；记录该变体的配色对照，与题词证据分开。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Beowulf",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "对应《时之笛》版本 Ganondorf；力量三角神力是人物相关道具，并不代表林克。"
+    },
+    "bYaga": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%99%E3%82%AA%E3%82%A6%E3%83%AB%E3%83%95_%E3%83%90%E3%83%BC%E3%83%90%E3%83%BB%E3%83%A4%E3%83%BC%E3%82%AC",
+          "reason": "日本玩家图鉴在该人物条目注明元ネタ；不是官方公告。"
+        }
+      ],
+      "note": "日文 Wiki 明指电影系列 John Wick，不是斯拉夫传说中的女性巫婆，铅笔与金币都是作品梗。"
+    },
+    "sBite": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Snake_Bite",
+          "reason": "手游社区图鉴记录上述变体的视觉/角色对应；不是开发者确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Beowulf",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        },
+        {
+          "url": "https://metalgear.konami.net/manual/mc1/mgs3/pc/ja/page22.html",
+          "reason": "Konami 的 MGS3 道具手册用于核对纸箱梗，而非据此判定原卡台词说话人。"
+        }
+      ],
+      "note": "本色是 Naked Snake/Big Boss；手游原卡题词则是 Solid Snake 的台词。纸箱是系列共享道具，不能凭纸箱换成人物 Solid Snake。"
+    },
+    "oGre": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Ogre_Achiever",
+          "reason": "手游社区图鉴记录上述变体的视觉/角色对应；不是开发者确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Beowulf",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "对应 Shrek；分层洋葱是角色比喻，不指普通食材。"
+    },
+    "dMight": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Dark_Might",
+          "reason": "手游社区图鉴记录上述变体的视觉/角色对应；不是开发者确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Beowulf",
+          "reason": "系列社区角色图鉴用来比对造型及原版／手游配色。"
+        }
+      ],
+      "note": "配色 Batman；手游题词取自 1989 电影。头罩仍是瞬时可读的选择。"
+    },
+    "uStudy": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Cerebella",
+          "reason": "总表记录本作默认配色。"
+        }
+      ],
+      "note": "本作默认色。图案用活体帽 Vice-Versa，不另认外部配色角色。"
+    },
+    "hStrong": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Headstrong",
+          "reason": "逐变体参照：Cerebella's bunny stage costume；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%BB%E3%83%AC%E3%83%99%E3%83%A9_%E9%A0%AD%E3%81%A7%E3%81%A3%E3%81%8B%E3%81%A1",
+          "reason": "日文变体条目的小ネタ交叉核对。本作街机结局中的兔女郎舞台服；兔耳是服装而非外部兔子角色。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        }
+      ],
+      "note": "本作街机结局中的兔女郎舞台服；兔耳是服装而非外部兔子角色。"
+    },
+    "toad": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Toad_Warrior",
+          "reason": "逐变体参照：Rash；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%BB%E3%83%AC%E3%83%99%E3%83%A9_%E3%83%88%E3%83%BC%E3%83%89%E3%82%A6%E3%82%A9%E3%83%BC%E3%83%AA%E3%82%A2%E3%83%BC",
+          "reason": "日文变体条目的小ネタ交叉核对。Rash 的 Battletoads 配色；夸张变形靴是招式线索，不凭英文名猜另一支蛙队。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        }
+      ],
+      "note": "Rash 的 Battletoads 配色；夸张变形靴是招式线索，不凭英文名猜另一支蛙队。"
+    },
+    "bTop": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Big_Top",
+          "reason": "逐变体参照：Hugo Andore；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%BB%E3%83%AC%E3%83%99%E3%83%A9_%E3%83%93%E3%83%83%E3%82%B0%E3%83%BB%E3%83%88%E3%83%83%E3%83%97",
+          "reason": "日文变体条目的小ネタ交叉核对。画的是跨《快打旋风》《街头霸王》的雨果。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        },
+        {
+          "url": "https://strategywiki.org/wiki/Street_Fighter_III%3A_3rd_Strike/Moves",
+          "reason": "Gigas Breaker 是《街头霸王III》雨果的招式，而非早期《快打旋风》的攻击名。"
+        }
+      ],
+      "note": "画的是跨《快打旋风》《街头霸王》的雨果。角色源于 Final Fight；大字 Gigas Breaker 是他在 Street Fighter III 的超必杀，不是前者中的招式。"
+    },
+    "goliath": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Stone_Sentinel",
+          "reason": "逐变体参照：Goliath；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%BB%E3%83%AC%E3%83%99%E3%83%A9_%E7%9F%B3%E3%81%AE%E8%A1%9B%E5%85%B5",
+          "reason": "日文变体条目的小ネタ交叉核对。配色为《夜行神龙》Goliath；紫肤、深色蝠翼及石化取自该角色，而非泛指所有石像鬼。"
+        }
+      ],
+      "note": "配色为《夜行神龙》Goliath；紫肤、深色蝠翼及石化取自该角色，而非泛指所有石像鬼。"
+    },
+    "gMatt": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Gray_Matter",
+          "reason": "逐变体参照：Homura Akemi；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        }
+      ],
+      "note": "配色指晓美焰；盾与时间能力相关，名称不能用来推断为 Ben 10。"
+    },
+    "sGiver": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Scare_Giver",
+          "reason": "逐变体参照：Mike Wazowski and James P. Sullivan；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%BB%E3%83%AC%E3%83%99%E3%83%A9_%E6%81%90%E6%80%96%E3%82%AE%E3%83%90%E3%83%BC",
+          "reason": "日文变体条目的小ネタ交叉核对。双人配色为麦克和苏利文。"
+        },
+        {
+          "url": "https://www.pixar.com/monsters-inc",
+          "reason": "皮克斯原作人物资料：麦克与苏利文是搭档；用于核定图形，不当手游出处声明。"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=1Yt1RSDJUwI",
+          "reason": "手游官方变体展示：核对两处颜色分布，不声称影片点名了致敬。"
+        }
+      ],
+      "note": "双人配色为麦克和苏利文。原版题词另提阿布；阿布不是第三个配色角色。补齐毛怪，不用一个独眼概括两人。"
+    },
+    "hQuin": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Cerebella",
+          "reason": "逐变体参照：Harley Quinn；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%BB%E3%83%AC%E3%83%99%E3%83%A9_%E3%83%8F%E3%83%BC%E3%83%AC%E3%83%BB%E3%82%AF%E3%82%A4%E3%83%B3",
+          "reason": "日文变体条目的小ネタ交叉核对。经典小丑装哈莉·奎茵；大槌为此人的道具。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        },
+        {
+          "url": "https://www.dc.com/blog/2020/06/29/harley-quinn-and-poison-ivy-is-a-raucous-road-trip-to-redemption",
+          "reason": "DC 官方介绍提到大槌，是原作道具旁证。"
+        }
+      ],
+      "note": "经典小丑装哈莉·奎茵；大槌为此人的道具。"
+    },
+    "aForce": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        }
+      ],
+      "note": "社区图表记为原创颜色。军事双关和臂章不足以指认外部作品。"
+    },
+    "cMind": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Criminal_Mind",
+          "reason": "逐变体参照：Maleficent；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%BB%E3%83%AC%E3%83%99%E3%83%A9_%E3%82%AF%E3%83%AA%E3%83%9F%E3%83%8A%E3%83%AB%E3%83%9E%E3%82%A4%E3%83%B3%E3%83%89",
+          "reason": "日文变体条目的小ネタ交叉核对。1959 动画《睡美人》玛琳菲森；角冠和荆棘为原型特征，不替换为真人电影造型。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        }
+      ],
+      "note": "1959 动画《睡美人》玛琳菲森；角冠和荆棘为原型特征，不替换为真人电影造型。"
+    },
+    "bFreeze": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%BB%E3%83%AC%E3%83%99%E3%83%A9_%E3%82%A2%E3%82%A4%E3%82%B9%E3%82%AF%E3%83%AA%E3%83%BC%E3%83%A0%E9%A0%AD%E7%97%9B",
+          "reason": "日文变体条目的小ネタ交叉核对。配色来自 Rainbow Mika，强力摔角手/双辫很明确；冰题词不等同配色来源。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        }
+      ],
+      "note": "配色来自 Rainbow Mika，强力摔角手/双辫很明确；冰题词不等同配色来源。"
+    },
+    "bRina": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://merkmal-for-someone.hatenablog.com/entry/2026/09/06/180000",
+          "reason": "逐变体参照：Eve Macarro；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%BB%E3%83%AC%E3%83%99%E3%83%A9_%E3%83%90%E3%83%AC%E3%83%AA%E3%83%BC%E3%83%8A",
+          "reason": "日文变体条目的小ネタ交叉核对。日文变体条目直接指认《疾速追杀：芭蕾杀姬》的 Eve Macarro，独立日文考据一致；官方 8.10 只谈舞者与敏捷，不点名。"
+        },
+        {
+          "url": "https://hub.skullgirlsmobile.com/zh/news/updates/game-update-810-patch-notes-cirque-du-slay",
+          "reason": "官方 8.10 开发说明未直呼角色姓名，只用于确认舞者主题。"
+        }
+      ],
+      "note": "日文变体条目直接指认《疾速追杀：芭蕾杀姬》的 Eve Macarro，独立日文考据一致；官方 8.10 只谈舞者与敏捷，不点名。"
+    },
+    "bGlam": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Blitz_%26_Glamour",
+          "reason": "逐变体参照：Twintelle；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        }
+      ],
+      "note": "《ARMS》的 Twintelle 以头发作双拳。原型和招式都不依赖英文卡名猜测。"
+    },
+    "sSpang": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Star-Spangled",
+          "reason": "逐变体参照：Stars and Stripes；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%BB%E3%83%AC%E3%83%99%E3%83%A9_%E6%98%9F%E6%9F%84",
+          "reason": "日文变体条目的小ネタ交叉核对。配色与图形来自美国国旗；游戏题词另外借用了 Katy Perry 的 Firework。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        }
+      ],
+      "note": "配色与图形来自美国国旗；游戏题词另外借用了 Katy Perry 的 Firework。两种来源都记录，小字标旗帜，不把歌名当画面原型。"
+    },
+    "mekaStar": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Mekastar",
+          "reason": "逐变体参照：D.Va；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%BB%E3%83%AC%E3%83%99%E3%83%A9_%E3%83%A1%E3%83%83%E3%82%AF%E3%82%B9%E3%82%BF%E3%83%BC",
+          "reason": "日文变体条目的小ネタ交叉核对。D.Va 和机甲。"
+        }
+      ],
+      "note": "D.Va 和机甲。日文条目另说明使用超必杀时帽子的配色变化；兔形图标保留。"
+    },
+    "cCyclone": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Crimson_Cyclone",
+          "reason": "逐变体参照：Zangief；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%82%BB%E3%83%AC%E3%83%99%E3%83%A9_%E3%82%AF%E3%83%AA%E3%83%A0%E3%82%BE%E3%83%B3%E3%82%B5%E3%82%A4%E3%82%AF%E3%83%AD%E3%83%B3",
+          "reason": "日文变体条目的小ネタ交叉核对。《街头霸王6》版桑吉尔夫；游戏题词出自他在《无敌破坏王》的对白，卡片使用的螺旋打桩摔属格斗游戏。"
+        }
+      ],
+      "note": "《街头霸王6》版桑吉尔夫；游戏题词出自他在《无敌破坏王》的对白，卡片使用的螺旋打桩摔属格斗游戏。"
+    },
+    "hHanded": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Heavy_Handed",
+          "reason": "逐变体参照：Heavy；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        }
+      ],
+      "note": "《Team Fortress 2》的 Heavy；三明治是他的专属道具梗。"
+    },
+    "hReign": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        }
+      ],
+      "note": "黑鹭部队的本作制服。英文名称并不证明与同名游戏相关。"
+    },
+    "shelt": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Parasoul",
+          "reason": "总表记录本作默认配色。"
+        }
+      ],
+      "note": "帕拉索默认色，图示本作活体伞 Krieg。"
+    },
+    "dProne": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Danger-Prone",
+          "reason": "逐变体参照：Daphne Blake；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%91%E3%83%A9%E3%82%BD%E3%83%BC%E3%83%AB_%E3%83%88%E3%83%A9%E3%83%96%E3%83%AB%E4%BD%93%E8%B3%AA",
+          "reason": "日文变体条目的小ネタ交叉核对。配色是达芙妮。"
+        },
+        {
+          "url": "https://scoobydoo.fandom.com/wiki/Daphne_Blake",
+          "reason": "角色资料：红发、紫色发箍、绿色丝巾的组合。"
+        }
+      ],
+      "note": "配色是达芙妮。英语口头禅 Jeepers 和脖间丝巾均符合；原单独围巾改为发箍、卷发、丝巾联合剪影。"
+    },
+    "iLeague": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "逐变体参照：Poison Ivy；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://www.dc.com/characters/poison-ivy",
+          "reason": "DC 官方角色页证实植物能力，而不是变体出处的官方声明。"
+        }
+      ],
+      "note": "配色指 Poison Ivy，不是 Ivy League 学校。常春藤植物与角色能力一致。"
+    },
+    "sOps": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Shadow_Ops",
+          "reason": "逐变体参照：Alruna；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        }
+      ],
+      "note": "配色是 Gaia Online 的 Alruna；手游题词另借 Simon & Garfunkel 的 The Sound of Silence，不当成画面出处。"
+    },
+    "nEgrets": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        }
+      ],
+      "note": "原创配色；no regrets / Egrets 利用本作黑鹭部队一词，无需另造角色。"
+    },
+    "pPride": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Princess_Pride",
+          "reason": "逐变体参照：The Princess Bride (name and caption)；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "Parasoul (original palette)；用于区分题词与配色。"
+        },
+        {
+          "url": "https://imsdb.com/scripts/Princess-Bride%2C-The.html",
+          "reason": "拍摄剧本：韦斯利的决斗对白；用于区分题词与配色。"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=wUJccK4lV74",
+          "reason": "原片片段：决斗；用于区分题词与配色。"
+        }
+      ],
+      "note": "原创配色；Princess Pride 名称戏仿《公主新娘》，游戏对白出自韦斯利。书与细剑引用电影，不代表照韦斯利服色着色。"
+    },
+    "iDom": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Indomitable",
+          "reason": "逐变体参照：Makima；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%91%E3%83%A9%E3%82%BD%E3%83%BC%E3%83%AB_%E4%B8%8D%E5%B1%88%E3%81%AE%E9%97%98%E5%A3%AB",
+          "reason": "日文变体条目的小ネタ交叉核对。《电锯人》玛奇玛；同心瞳是主体。"
+        }
+      ],
+      "note": "《电锯人》玛奇玛；同心瞳是主体。日文条目另指 Krieg 的颜色取自波奇塔，不把伞的原型错套到人。"
+    },
+    "hRuler": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/High_Ruler",
+          "reason": "逐变体参照：Princess Zelda；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%91%E3%83%A9%E3%82%BD%E3%83%BC%E3%83%AB_%E3%83%8F%E3%82%A4%E3%83%A9%E3%83%AB%E3%83%BC%E3%83%A9%E3%83%BC",
+          "reason": "日文变体条目的小ネタ交叉核对。《旷野之息》版本的塞尔达；静谧公主是作品内线索。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        }
+      ],
+      "note": "《旷野之息》版本的塞尔达；静谧公主是作品内线索。"
+    },
+    "sCross": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Star-Crossed",
+          "reason": "逐变体参照：Annie；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%91%E3%83%A9%E3%82%BD%E3%83%BC%E3%83%AB_%E3%82%AF%E3%83%AD%E3%82%B9%E3%82%B9%E3%82%BF%E3%83%BC",
+          "reason": "日文变体条目的小ネタ交叉核对。取本作星之安妮默认颜色，帕拉索是她的影迷。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        }
+      ],
+      "note": "取本作星之安妮默认颜色，帕拉索是她的影迷。"
+    },
+    "rBlonde": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Regally_Blonde",
+          "reason": "逐变体参照：Olivier Mira Armstrong；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        }
+      ],
+      "note": "主配色为《钢之炼金术师》奥利维尔；手游题词另引《冰雪奇缘》歌曲，不是艾莎配色。"
+    },
+    "bigSister": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Iron_Matron",
+          "reason": "逐变体参照：Big Sister；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%91%E3%83%A9%E3%82%BD%E3%83%BC%E3%83%AB_%E9%89%84%E3%81%AE%E5%A5%B3%E5%B8%9D",
+          "reason": "日文变体条目的小ネタ交叉核对。《生化奇兵2》Big Sister 是守卫种类，不指某个特定人。"
+        }
+      ],
+      "note": "《生化奇兵2》Big Sister 是守卫种类，不指某个特定人。摇滚乐队名只有英文 Wiki 的可能性推断，不上卡。"
+    },
+    "prime": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "逐变体参照：Samus Aran (Justin Bailey palette)；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%91%E3%83%A9%E3%82%BD%E3%83%BC%E3%83%AB_%E3%83%97%E3%83%A9%E3%82%A4%E3%83%A0",
+          "reason": "日文变体条目的小ネタ交叉核对。来源是初代 NES《银河战士》密码状态的无甲萨姆斯（绿发、洋红色连体衣），不是通常穿橙甲的版本。"
+        },
+        {
+          "url": "https://metroid.fandom.com/wiki/Justin_Bailey",
+          "reason": "NES 密码状态，未穿甲且绿色头发，不能把所有版本的萨姆斯混为该造型。"
+        }
+      ],
+      "note": "来源是初代 NES《银河战士》密码状态的无甲萨姆斯（绿发、洋红色连体衣），不是通常穿橙甲的版本。"
+    },
+    "sSalt": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Summer_Salt",
+          "reason": "逐变体参照：Fluttershy；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        }
+      ],
+      "note": "帕拉索本人取柔柔配色；活体伞 Krieg 另取本作 Hungern 的颜色，游戏题词也不是柔柔的台词。"
+    },
+    "bShell": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Bombshell",
+          "reason": "逐变体参照：Barbie；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%91%E3%83%A9%E3%82%BD%E3%83%BC%E3%83%AB_%E3%83%8A%E3%82%A4%E3%82%B9%E3%83%9C%E3%83%BC%E3%83%87%E3%82%A3%E3%83%BC",
+          "reason": "日文变体条目的小ネタ交叉核对。变体与换装机制借芭比，衣服随效果变化。"
+        }
+      ],
+      "note": "变体与换装机制借芭比，衣服随效果变化。不因一条电影对白把它限定成某一名演员。"
+    },
+    "wBorne": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%91%E3%83%A9%E3%82%BD%E3%83%BC%E3%83%AB_%E3%83%89%E3%83%AA%E3%83%BC%E3%83%A0%E3%82%AC%E3%83%BC%E3%83%AB",
+          "reason": "逐变体参照：Maria；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%91%E3%83%A9%E3%82%BD%E3%83%BC%E3%83%AB_%E3%83%89%E3%83%AA%E3%83%BC%E3%83%A0%E3%82%AC%E3%83%BC%E3%83%AB",
+          "reason": "日文变体条目的小ネタ交叉核对。《寂静岭2》的玛丽亚，不是 Mary；蝴蝶为角色身上线索。"
+        }
+      ],
+      "note": "《寂静岭2》的玛丽亚，不是 Mary；蝴蝶为角色身上线索。"
+    },
+    "rGing": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Risky_Ginger",
+          "reason": "逐变体参照：Jessica Rabbit；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://d23.com/a-to-z/jessica-rabbit/",
+          "reason": "迪士尼 D23 资料核定人物和电影。"
+        }
+      ],
+      "note": "配色与题词都对应《谁陷害了兔子罗杰》的杰西卡·兔；用遮眼红发和紫色长手套取代可套用在任何歌手身上的麦克风。"
+    },
+    "bBelle": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Locked_In",
+          "reason": "逐变体参照：Tifa Lockhart；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%91%E3%83%A9%E3%82%BD%E3%83%BC%E3%83%AB_%E3%83%90%E3%83%BC%E3%83%BB%E3%83%99%E3%83%AB",
+          "reason": "日文变体条目的小ネタ交叉核对。配色为 FFVII 蒂法；英名另玩 Lockhart 的谐音。"
+        }
+      ],
+      "note": "配色为 FFVII 蒂法；英名另玩 Lockhart 的谐音。拳套符合原型。"
+    },
+    "trigger": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Black_Dahlia",
+          "reason": "总表记录本作默认配色。"
+        }
+      ],
+      "note": "黑色大丽花默认配色，并非外部同名角色。"
+    },
+    "goldG": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/official-5-2-update-notes-black-dahlias-debut.19263/page-3",
+          "reason": "逐变体参照：Francisco Scaramanga (dialogue)；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        },
+        {
+          "url": "https://www.youtube.com/watch?v=PlJTII6f35w",
+          "reason": "手游官方变体展示与题词；用于区分题词与配色。"
+        },
+        {
+          "url": "https://www.007.com/the-man-with-the-golden-gun-2/",
+          "reason": "007 官网：斯卡拉曼加与单发决斗；用于区分题词与配色。"
+        },
+        {
+          "url": "https://skullgirls.fandom.com/wiki/Black_Dahlia",
+          "reason": "角色配色总表将 Golden Gunner 列为原创，Trigger Happy 才是默认。"
+        }
+      ],
+      "note": "原创配色；手游展示的单发台词对应斯卡拉曼加。《金枪人》电影及 007 官方资料佐证单发决斗，不证明其服色是这款配色。"
+    },
+    "lethalW": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "逐变体参照：V1；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%96%E3%83%A9%E3%83%83%E3%82%AF%E3%83%BB%E3%83%80%E3%83%AA%E3%82%A2_%E3%83%AA%E3%83%BC%E3%82%B5%E3%83%AB%E3%82%A6%E3%82%A7%E3%83%9D%E3%83%B3",
+          "reason": "日文变体条目的小ネタ交叉核对。ULTRAKILL 的 V1，单镜头蓝色机器；不是所有摄像头机器人或系列中 V2。"
+        }
+      ],
+      "note": "ULTRAKILL 的 V1，单镜头蓝色机器；不是所有摄像头机器人或系列中 V2。"
+    },
+    "dame": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Dame_Slayer",
+          "reason": "逐变体参照：Doom Slayer；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%96%E3%83%A9%E3%83%83%E3%82%AF%E3%83%BB%E3%83%80%E3%83%AA%E3%82%A2_%E3%83%89%E3%82%A5%E3%83%BC%E3%83%A0%E3%82%B9%E3%83%AC%E3%83%B3%E3%83%80%E3%83%BC",
+          "reason": "日文变体条目的小ネタ交叉核对。《DOOM》现代版 Doom Slayer；名字和装甲相呼应。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        }
+      ],
+      "note": "《DOOM》现代版 Doom Slayer；名字和装甲相呼应。"
+    },
+    "bHazard": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Biohazard",
+          "reason": "逐变体参照：Jill Valentine；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%96%E3%83%A9%E3%83%83%E3%82%AF%E3%83%BB%E3%83%80%E3%83%AA%E3%82%A2_%E3%83%90%E3%82%A4%E3%82%AA%E3%83%8F%E3%82%B6%E3%83%BC%E3%83%89",
+          "reason": "日文变体条目的小ネタ交叉核对。吉尔的配色；三明治是巴瑞营救吉尔的对白，也是游戏技能梗，并非吉尔自己的台词。"
+        }
+      ],
+      "note": "吉尔的配色；三明治是巴瑞营救吉尔的对白，也是游戏技能梗，并非吉尔自己的台词。"
+    },
+    "soulC": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Soul_Crusher",
+          "reason": "逐变体参照：Ivy Valentine；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%96%E3%83%A9%E3%83%83%E3%82%AF%E3%83%BB%E3%83%80%E3%83%AA%E3%82%A2_%E3%82%BD%E3%82%A6%E3%83%AB%E3%82%AF%E3%83%A9%E3%83%83%E3%82%B7%E3%83%A3%E3%83%BC",
+          "reason": "日文变体条目的小ネタ交叉核对。配色确认为《Soulcalibur》的 Ivy。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        }
+      ],
+      "note": "配色确认为《Soulcalibur》的 Ivy。分段蛇腹剑符合原型。"
+    },
+    "sHuntress": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Stellar_Huntress",
+          "reason": "逐变体参照：Kafka；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%96%E3%83%A9%E3%83%83%E3%82%AF%E3%83%BB%E3%83%80%E3%83%AA%E3%82%A2_%E6%81%90%E6%80%96%E3%82%92%E8%BF%BD%E3%81%86%E7%8B%A9%E4%BA%BA",
+          "reason": "日文变体条目的小ネタ交叉核对。配色和游戏题词指《星穹铁道》卡芙卡；墨镜与丝线为原作角色线索。"
+        }
+      ],
+      "note": "配色和游戏题词指《星穹铁道》卡芙卡；墨镜与丝线为原作角色线索。"
+    },
+    "martialO": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Martial_Outlaw",
+          "reason": "逐变体参照：Barret Wallace；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%96%E3%83%A9%E3%83%83%E3%82%AF%E3%83%BB%E3%83%80%E3%83%AA%E3%82%A2_%E6%82%AA%E6%B3%95%E3%81%AE%E7%95%AA%E4%BA%BA",
+          "reason": "日文变体条目的小ネタ交叉核对。配色取 FFVII 巴雷特；枪臂帮辨认，不能因为形象类似改认《希特勒复活》的 Spencer。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        }
+      ],
+      "note": "配色取 FFVII 巴雷特；枪臂帮辨认，不能因为形象类似改认《希特勒复活》的 Spencer。"
+    },
+    "psyco": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Psycommander",
+          "reason": "逐变体参照：M. Bison；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%96%E3%83%A9%E3%83%83%E3%82%AF%E3%83%BB%E3%83%80%E3%83%AA%E3%82%A2_%E3%82%B5%E3%82%A4%E3%82%B3%E5%B0%86%E8%BB%8D",
+          "reason": "日文变体条目的小ネタ交叉核对。日版维加与英语版 M. Bison 是同一位独裁者，不与名为 Vega 的铁爪角色混同。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        }
+      ],
+      "note": "日版维加与英语版 M. Bison 是同一位独裁者，不与名为 Vega 的铁爪角色混同。"
+    },
+    "unfazed": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Unfazed",
+          "reason": "逐变体参照：Dark Samus；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%96%E3%83%A9%E3%83%83%E3%82%AF%E3%83%BB%E3%83%80%E3%83%AA%E3%82%A2_%E5%86%B7%E9%85%B7%E3%81%AA%E9%97%87%E4%BB%AE%E9%9D%A2",
+          "reason": "日文变体条目的小ネタ交叉核对。《银河战士Prime 2：回音》黑暗萨姆斯，不是同系列萨姆斯的蓝甲。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        }
+      ],
+      "note": "《银河战士Prime 2：回音》黑暗萨姆斯，不是同系列萨姆斯的蓝甲。"
+    },
+    "wildH": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Red_Rider",
+          "reason": "逐变体参照：Baby Bonnie Hood / Bulleta；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%96%E3%83%A9%E3%83%83%E3%82%AF%E3%83%BB%E3%83%80%E3%83%AA%E3%82%A2_%E8%B5%A4%E3%81%9A%E3%81%8D%E3%82%93",
+          "reason": "日文变体条目的小ネタ交叉核对。直接参照 Capcom 的 B.B. Hood / Bulleta；童话是这个游戏角色的再上一层来源。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        }
+      ],
+      "note": "直接参照 Capcom 的 B.B. Hood / Bulleta；童话是这个游戏角色的再上一层来源。"
+    },
+    "corrosive": {
+      "verdict": "fix",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Corrosive_Agent",
+          "reason": "逐变体参照：Queen；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%96%E3%83%A9%E3%83%83%E3%82%AF%E3%83%BB%E3%83%80%E3%83%AA%E3%82%A2_%EF%BC%BB%E8%85%90%E9%A3%9F%E6%80%A7%EF%BC%BD%E3%82%A8%E3%83%BC%E3%82%B8%E3%82%A7%E3%83%B3%E3%83%88",
+          "reason": "日文变体条目的小ネタ交叉核对。配色为 Queen；手游题词实际由 Susie 说。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        },
+        {
+          "url": "https://deltarune.wiki/w/Queen",
+          "reason": "原作造型参考：普通形态的后掠蓝帽、黒色面屏和蓝唇；区别于机甲头冠。"
+        },
+        {
+          "url": "https://deltarune.wiki/w/Running_gag",
+          "reason": "原作车内拾香蕉与钾梗；并非手游卡面的 Susie 台词。"
+        }
+      ],
+      "note": "配色为 Queen；手游题词实际由 Susie 说。卡上另用 Queen 车中香蕉钾梗，与原游戏题词分开记。"
+    },
+    "unholy": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Unholy_Host",
+          "reason": "逐变体参照：Alcina Dimitrescu；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%96%E3%83%A9%E3%83%83%E3%82%AF%E3%83%BB%E3%83%80%E3%83%AA%E3%82%A2_%E3%82%A2%E3%83%B3%E3%83%A2%E3%83%A9%E3%83%AB%E8%B2%B4%E5%A9%A6%E4%BA%BA",
+          "reason": "日文变体条目的小ネタ交叉核对。《生化危机：村庄》的蒂米特雷斯库夫人。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        }
+      ],
+      "note": "《生化危机：村庄》的蒂米特雷斯库夫人。宽檐帽人像是此前指定版本，本轮不更动。"
+    },
+    "hCaliber": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Hex_Caliber",
+          "reason": "逐变体参照：Bayonetta；仅按该来源所支持的配色或题词范围使用。"
+        }
+      ],
+      "note": "参照《猎天使魔女3》的贝优妮塔造型，不把相同角色的前作服装用于核对。"
+    },
+    "dLocked": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Locked_%27N%27_Loaded",
+          "reason": "逐变体参照：Lady Geist；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%96%E3%83%A9%E3%83%83%E3%82%AF%E3%83%BB%E3%83%80%E3%83%AA%E3%82%A2_%E6%88%A6%E9%97%98%E6%BA%96%E5%82%99%E5%AE%8C%E4%BA%86",
+          "reason": "日文变体条目的小ネタ交叉核对。《Deadlock》Lady Geist；吸血、自伤与能力同源。"
+        }
+      ],
+      "note": "《Deadlock》Lady Geist；吸血、自伤与能力同源。"
+    },
+    "furM": {
+      "verdict": "keep",
+      "evidence": [
+        {
+          "url": "https://skullgirlsmobile.fandom.com/wiki/Fur_Monger",
+          "reason": "逐变体参照：Cruella de Vil；仅按该来源所支持的配色或题词范围使用。"
+        },
+        {
+          "url": "https://wikiwiki.jp/mobarugawiki/%E3%83%96%E3%83%A9%E3%83%83%E3%82%AF%E3%83%BB%E3%83%80%E3%83%AA%E3%82%A2_%E7%B7%8F%E6%AF%9B%E7%AB%8B%E3%81%A4%E6%AF%9B%E7%9A%AE",
+          "reason": "日文变体条目的小ネタ交叉核对。取 1961 动画版库伊拉。"
+        },
+        {
+          "url": "https://forum.skullgirlsmobile.com/threads/5-2-1-all-palette-references-yes-with-images.17407/",
+          "reason": "玩家配色对照表；是社区旁证，不是开发团队确认。"
+        }
+      ],
+      "note": "取 1961 动画版库伊拉。黑白斑纹呼应大麦町犬，不是以某一只狗为角色原型。"
+    }
+  }
+}
