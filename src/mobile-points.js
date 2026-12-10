@@ -239,8 +239,14 @@
         wrap.querySelector('.qp-minus').disabled = n === null || n === 0;
         wrap.querySelector('.qp-plus').disabled = (n === null && r.raw[i] !== '') || n === Number.MAX_SAFE_INTEGER || (r.guest && result.sum >= 19);
       });
+      const automatic = sheet.dataset.qpMode !== 'custom' && r.raw.includes('');
+      const hasPoints = r.raw.some(value => value !== '');
       const sum = result.sum === undefined ? '—' : String(result.sum);
-      el('qpSum').value = r.guest ? sum + ' / 19' : sum;
+      el('qpSumLabel').textContent = tr(automatic ? hasPoints ? '已录入' : '自动配点' : '点数合计');
+      const budget = r.guest ? 19 : Math.max(14, result.sum ?? 0);
+      el('qpSum').value = automatic
+        ? hasPoints ? sum + ' / ' + budget : String(budget)
+        : r.guest ? sum + ' / 19' : sum;
       const duplicates = updateAffixes(r);
       error(result.error || (duplicates ? duplicateError : ''));
       // Keep "Done" available when a different row is invalid: it takes the

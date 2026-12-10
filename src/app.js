@@ -181,19 +181,19 @@ function buildMoves() {
           ? '<input type="checkbox" id="guestOn" checked aria-label="支援嘉宾"><span class="wide-label">支援嘉宾</span><span class="mobile-only">嘉宾</span>'
           : m.label}</label>
         <span class="mv-type-pill"></span>
-        <span class="mv-pts-sum"></span>
+        <span class="mv-pts-sum" data-i18n-skip></span>
       </div>
       <div class="mv-skill" data-slot="${m.guest ? 'guest' : idx}">
         <select class="mv-pick" aria-label="${m.guest ? '支援嘉宾技能' : `${m.label}技能`}"></select>
         <button class="mv-skill-trigger mobile-only" type="button" aria-haspopup="dialog" aria-controls="mobileSkillSheet" data-i18n-skip></button>
       </div>
-      <div class="pts">${m.d.map((p, i) => `
+      <div class="pts">${m.d.map((_, i) => `
         <div class="slot-input">
           <select class="cur" aria-label="${m.label}槽位 ${i + 1} 当前词条">
             <option value="">槽 ${i + 1} · 未录入</option>
             ${STAT_NAME.map((name, stat) => `<option value="${stat}">${name}</option>`).join('')}
           </select>
-          <input type="number" class="pt" inputmode="numeric" placeholder="${p}" min="0"${max == null ? '' : ` max="${max}"`} aria-label="${m.label}槽位 ${i + 1} 点数">
+          <input type="number" class="pt" inputmode="numeric" placeholder="—" min="0"${max == null ? '' : ` max="${max}"`} aria-label="${m.label}槽位 ${i + 1} 点数">
           <button class="action hard" type="button" aria-label="${m.label}槽位 ${i + 1} 锁定" aria-pressed="false">🔓</button>
         </div>`).join('')}</div>
       <button class="action mobile-only mv-quick-points" type="button" aria-haspopup="dialog" aria-controls="quickPointsSheet" aria-label="编辑点数" data-i18n-skip>
@@ -637,14 +637,18 @@ function syncMoveRowState(el) {
   }
   const inputs = [...el.querySelectorAll('.pt')];
   const ptsSum = inputs.reduce((sum, input) => sum + (+input.value || 0), 0);
-  const hasPoints = inputs.some(input => input.value !== '');
+  const enteredPoints = inputs.filter(input => input.value !== '').length;
   syncQuickPointRow(el, inputs);
   const guest = el.classList.contains('guest');
   const over = guest && ptsSum > 19;
   el.dataset.ptsOver = String(over);
   const sumEl = el.querySelector('.mv-pts-sum');
   if (sumEl) {
-    sumEl.textContent = !hasPoints ? '—' : guest ? `${ptsSum} / 19 点` : `${ptsSum} 点`;
+    const auto = !el.parentElement?.classList.contains('custom-mode') && enteredPoints < inputs.length;
+    const budget = guest ? 19 : Math.max(14, ptsSum);
+    sumEl.textContent = auto
+      ? enteredPoints ? `${ptsSum} / ${budget} · ${SGM_I18N.translateText('自动')}` : SGM_I18N.translateText('自动配点')
+      : SGM_I18N.translateText(!enteredPoints ? '—' : guest ? `${ptsSum} / 19 点` : `${ptsSum} 点`);
     sumEl.dataset.over = String(over);
   }
   const moveEdit = el.querySelector('.move-edit');
@@ -662,7 +666,8 @@ function syncMoveRowState(el) {
 }
 
 function syncQuickPointRow(el, inputs = [...el.querySelectorAll('.pt')]) {
-  const pointValues = inputs.map(input => input.value || input.placeholder || '—').join(' / ');
+  const auto = !el.parentElement?.classList.contains('custom-mode') && inputs.length > 0 && inputs.every(input => input.value === '');
+  const pointValues = auto ? SGM_I18N.translateText('自动配点') : inputs.map(input => input.value || '—').join(' / ');
   const picker = el.querySelector('.mv-pick');
   const skill = picker?.selectedOptions[0]?.textContent;
   const skillWrap = el.querySelector('.mv-skill');
@@ -678,8 +683,7 @@ function syncQuickPointRow(el, inputs = [...el.querySelectorAll('.pt')]) {
   const quick = el.querySelector('.mv-quick-points');
   if (quick) {
     quick.querySelector('.mv-points-values').textContent = pointValues;
-    quick.dataset.defaultPoints = String(inputs.length > 0 && inputs.every(input =>
-      input.value === '' && /^\d+$/.test(input.placeholder || '')));
+    quick.dataset.autoPoints = String(auto);
     const slot = MOVE_DEFS.find(move => 'move-' + move.k === el.id);
     const moveName = picker?.value && skill;
     const label = moveName || SGM_I18N.translateText(slot?.label || '招式');
@@ -702,7 +706,7 @@ function syncQuickPointRow(el, inputs = [...el.querySelectorAll('.pt')]) {
 }
 
 // Coverage is derived, never saved as a second operating mode. Empty inputs
-// remain unknown in the draft, even when their placeholder is a common roll.
+// remain unknown in the draft, distinct from a recorded zero.
 function enteredCoverage() {
   const rows = [...document.querySelectorAll('#movesBox > .mv')]
     .filter(row => !row.classList.contains('guest') || row.querySelector('#guestOn')?.checked);
@@ -717,17 +721,7 @@ function enteredCoverage() {
 }
 function syncUnifiedState() {
   const {kind, names} = enteredCoverage();
-  const previous = document.body.dataset.inputCoverage;
   document.body.dataset.inputCoverage = kind;
-  if (kind !== previous) {
-    document.querySelectorAll('#movesBox > .mv').forEach((row,i) => {
-      const inputs = [...row.querySelectorAll('.pt')];
-      inputs.forEach((input,k) => {
-        input.placeholder = kind === 'empty' ? String(MOVE_DEFS[i].d[k]) : '—';
-      });
-      syncQuickPointRow(row, inputs);
-    });
-  }
   const custom = planMode === 'custom';
   const btn = $('#calcBtn');
   if (btn && !btn.disabled && !custom) {
@@ -884,8 +878,7 @@ function collect() {
     const def = MOVE_DEFS[i];
     if (def.guest && !$('#guestOn').checked) return [];
     const points = [...el.querySelectorAll('.pt')];
-    // Default point triplets are reference placeholders, not optimization
-    // constraints. Each blank is a variable within this move's point budget.
+    // Each blank is a variable within this move's point budget.
     const pts = points.map(input => input.value === '' ? null : +input.value);
     const retake = mode === 'retake';
     const cur = retake ? statValues(el, '.cur') : null;
@@ -1203,7 +1196,7 @@ function renderRetake(selectedCost) {
   // witness from the first worker phase can still be rendered and exported.
   const plans = [...(result.tiers || [])];
   if (minimumProof?.retakeStatus === 'optimal' && minimumProof.minimumPlan?.feasible === true &&
-      (!plans.length || !!result.overflowFallback === !!minimumProof.overflowFallback)) plans.push(minimumProof.minimumPlan);
+      (!plans.length || !!result.overflowFallback === !!minimumProof.overflowFallback)) plans.push({ ...minimumProof.minimumPlan, objectiveCertified: false });
   for (const plan of plans) {
     if (plan?.feasible !== true || !Number.isSafeInteger(plan.cost) || plan.cost < 0 || !Number.isFinite(score(plan))) continue;
     if (!byCost.has(plan.cost) || score(plan) > score(byCost.get(plan.cost))) byCost.set(plan.cost,plan);

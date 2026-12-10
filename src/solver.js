@@ -1041,7 +1041,7 @@ function createSolverEngine() {
     const scope = enteredScope ? {costScope:'entered'} : {};
     const pointDomains = unified && !minPhase ? rows.map((row,i) => pointChoices(row,i===moves.length,true)) : null;
     const jointFreeRetake = retake && unified && fullTargets && !minPhase &&
-      rows.every(row => row.pts.every(unknownPoint));
+      !!pointDomains?.some(domain => domain.length > 1);
     const jointFreePoints = (!retake || jointFreeRetake) && !!pointDomains?.some(domain => domain.length > 1);
     let freeRetakeProof = null;
     if (jointFreeRetake) {
@@ -1063,34 +1063,6 @@ function createSolverEngine() {
       const remaining = candidatesLeft;
       candidatesLeft = 0;
       return remaining;
-    }
-    // Large Cartesian products of unknown points are an entirely different
-    // optimization problem. Certify minimum steps over ALL completions first;
-    // optimize damage/EHP for its concrete allocation without suggesting it is
-    // the global damage optimum. Small point domains use the full frontier.
-    if (retake && !jointFreeRetake && pointDomains && pointDomains.reduce((size, domain) => Math.min(1025,size*domain.length),1) > 1024) {
-      const r = solve(moves, guest, {...opt,mode:'retake',retakeFullTargets:true,retakePhase:'minimum',
-        costMetric:opt.costMetric,strictRetakeWorkLimit:opt.strictRetakeWorkLimit ?? 400_000});
-      if (!r.minimumPlan) return retake ? {...r,...scope} :
-        {fixedStatus:r.retakeStatus,plan:null,feasible:false,states:r.states};
-      const proposal = r.minimumPlan.plan.concat(guest ? [r.minimumPlan.guest.arr] : []);
-      const concrete = rows.map((row,i) => ({...row,pts:proposal[i].map(([,p])=>p)}));
-      let scored;
-      try {
-        scored = solve(concrete.slice(0,moves.length), guest ? concrete.at(-1) : null,opt);
-      } catch (e) {
-        // A scoring resource limit cannot invalidate an independently checked
-        // feasible witness. Don't silently mask programming errors.
-        if (!(e instanceof RangeError)) throw e;
-      }
-      const conditional = { ...scope, objectiveScope:'plannedPoints', objectiveCertified:false };
-      if (retake) {
-        const usable = scored?.tiers?.some(plan => plan?.feasible && plan.cost === r.minimumCost);
-        return { ...r, ...(usable ? scored : {}), ...conditional, baseline:null,
-          overflowFallback:r.overflowFallback, states:r.states+(scored?.states || 0) };
-      }
-      return { ...(scored?.feasible ? scored : {...r.minimumPlan,unconstrained:null}), ...conditional,
-        overflowFallback:r.overflowFallback, states:r.states+(scored?.states || 0) };
     }
     const groups = strict || minPhase ? rows.map(() => []) : rows.map((move, i) => {
       const isGuest = i === moves.length;

@@ -45,3 +45,23 @@ test('blank point retake preserves minimum known costs and maximizes within that
   assert.equal(p.damage,12100);
   assert.ok(p.accuracyPct>=30);
 });
+
+test('mixed points and affixes optimize all unknown counts within the certified cheapest tier',()=>{
+  const moves=[
+    {pts:[0,null,null],cur:[7,0,null],locks:[true,true,false]},
+    blank(),blank(),
+  ];
+  const r=solve(moves,null,{...opts,enemyDef:50,crTarget:100,pierceTarget:20,reqAccuracy:9,
+    mode:'retake',retakeFullTargets:true,costMetric:'steps'});
+  const p=r.tiers.find(Boolean);
+  assert.equal(r.minimumCost,0);
+  assert.equal(p.cost,0);
+  assert.equal(p.objectiveCertified,true);
+  assert.deepEqual(p.plan[0][0],[7,0]);
+  assert.equal(p.plan[0][1][0],0);
+  assert.deepEqual(p.plan.map(arr=>arr.reduce((n,[,v])=>n+v,0)),[14,14,14]);
+  assert.ok(p.accuracyPct>=9&&p.crPct>=100&&p.piercePct>=20);
+  // v103 stopped after scoring one feasible allocation (9,576). The other
+  // blank distributions must still compete at the same exact reroll cost.
+  assert.ok(Math.abs(p.damage-9792)<1e-6);
+});

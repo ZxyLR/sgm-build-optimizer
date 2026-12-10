@@ -111,26 +111,41 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     });
   }
 
-  await t.test('default point presets are shown without recording them as current points',async t=>{
+  await t.test('automatic, point-only, affix-only and mixed inputs stay distinct through edits and clearing',async t=>{
     const page=await workspace(t,390,740,'zh');
     const ordinary=page.locator('#move-m1 .mv-points-values'), guest=page.locator('#move-g .mv-points-values');
-    assert.equal(await ordinary.innerText(),'5 / 5 / 4');
-    assert.equal(await guest.innerText(),'8 / 6 / 5');
-    assert.equal(await page.locator('body').getAttribute('data-input-coverage'),'empty');
-    assert.deepEqual(await page.evaluate(()=>collect().moves.map(row=>row.pts)),
-      Array.from({length:6},()=>[null,null,null]));
+    const readOptions=()=>page.evaluate(()=>{
+      const {mode,coverage,moves}=collect(); return {mode,coverage,pts:moves[0].pts,cur:moves[0].cur};
+    });
+    assert.equal(await ordinary.innerText(),'自动配点');
+    assert.equal(await guest.innerText(),'自动配点');
+    assert.deepEqual(await readOptions(),{mode:'fixed',coverage:'empty',pts:[null,null,null],cur:null});
     await open(page,'move-g');
     assert.deepEqual(await inputs(page),['','','']);
-    assert.deepEqual(await sheet(page).locator('.qp-input').evaluateAll(es=>es.map(e=>e.placeholder)),['8','6','5']);
+    assert.equal(await sheet(page).locator('#qpSum').innerText(),'19');
     await close(page);
     await open(page);
-    assert.deepEqual(await sheet(page).locator('.qp-input').evaluateAll(es=>es.map(e=>e.placeholder)),['5','5','4']);
+    assert.deepEqual(await sheet(page).locator('.qp-input').evaluateAll(es=>es.map(e=>e.placeholder)),['—','—','—']);
+    assert.equal(await sheet(page).locator('#qpSum').innerText(),'14');
     await slot(page,0).fill('0');
     await close(page,'#qpDone');
     assert.equal(await ordinary.innerText(),'0 / — / —');
-    assert.equal(await guest.innerText(),'— / — / —');
-    assert.equal(await page.locator('body').getAttribute('data-input-coverage'),'partial');
-    assert.deepEqual(await page.evaluate(()=>collect().moves[0].pts),[0,null,null]);
+    assert.equal(await guest.innerText(),'自动配点','another row does not switch the Guest out of auto');
+    assert.deepEqual(await readOptions(),{mode:'fixed',coverage:'partial',pts:[0,null,null],cur:null});
+    await open(page);
+    await chooseAffix(page,0,'0');
+    await close(page,'#qpDone');
+    assert.deepEqual(await readOptions(),{mode:'retake',coverage:'partial',pts:[0,null,null],cur:[0,null,null]});
+    await open(page);
+    await slot(page,0).fill('');
+    await close(page,'#qpDone');
+    assert.equal(await ordinary.innerText(),'自动配点');
+    assert.deepEqual(await readOptions(),{mode:'retake',coverage:'partial',pts:[null,null,null],cur:[0,null,null]});
+    await open(page);
+    await chooseAffix(page,0,'');
+    await close(page,'#qpDone');
+    assert.deepEqual(await readOptions(),{mode:'fixed',coverage:'empty',pts:[null,null,null],cur:null});
+    assert.equal(await ordinary.innerText(),'自动配点');
   });
 
   for(const width of [320,390]) {

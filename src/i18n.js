@@ -43,6 +43,7 @@
     "配点与配装": "Points and builds",
     "选好角色和目标，再编辑招式。": "Choose a fighter and your targets, then edit the moves.",
     "自动配点": "Auto allocation",
+    "自动": "Auto",
     "只填点数或同时录入已有词条，都能直接计算。": "Enter just the points or add any known stats, then calculate.",
     "重洗": "Retakes",
     "录全词条后，计算满足所有目标的最少重洗步数。": "With all stats entered, find the fewest retakes needed to meet every target.",
