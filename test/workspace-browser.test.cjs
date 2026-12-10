@@ -863,11 +863,13 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await zh.locator('#calcBtn').click();
     await zh.locator('#planBox .chip').first().waitFor();
     const chineseDamage=await zh.locator('#dmgDps').textContent();
-    // Independent verified default: the old 32,794 witness achieved only 48% Pierce.
-    assert.equal(chineseDamage,'32,771');
+    // The free-point default uses an exact 14/19 budget, not the suggested triplets.
+    assert.equal(chineseDamage,'32,931');
     const witness=p=>p.evaluate(()=>{const r=lastChart.r;return [r.feasible,!!r.overflowFallback,r.crPct,r.piercePct];});
     const chineseWitness=await witness(zh);
-    assert.deepEqual(chineseWitness,[true,false,101,50]);
+    assert.deepEqual(chineseWitness,[true,false,100,50]);
+    assert.deepEqual(await zh.evaluate(()=>lastChart.r.plan.map(row=>row.reduce((n,[,p])=>n+p,0))),[14,14,14,14,14]);
+    assert.equal(await zh.evaluate(()=>lastChart.r.guest.arr.reduce((n,[,p])=>n+p,0)),19);
 
     for (const id of locales.filter(id => !process.env.SGM_TEST_LANGUAGE || process.env.SGM_TEST_LANGUAGE === id)) await t.test(id, async t => {
       const pack = JSON.parse(await fs.readFile(path.join(ROOT, 'data', 'locales', id+'.json'),'utf8'));

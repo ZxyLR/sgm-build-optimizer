@@ -884,8 +884,9 @@ function collect() {
     const def = MOVE_DEFS[i];
     if (def.guest && !$('#guestOn').checked) return [];
     const points = [...el.querySelectorAll('.pt')];
-    const pts = points.map((input, k) => input.value !== '' ? +input.value :
-      coverage.kind === 'empty' && unifiedPlanning ? def.d[k] : null);
+    // Default point triplets are reference placeholders, not optimization
+    // constraints. Each blank is a variable within this move's point budget.
+    const pts = points.map(input => input.value === '' ? null : +input.value);
     const retake = mode === 'retake';
     const cur = retake ? statValues(el, '.cur') : null;
     // From-scratch planning only takes the point distribution; stats are solved.
@@ -1374,7 +1375,7 @@ function render(r, c) {
   const defense = c.objective === 'defense';
   $('#primaryResultLabel').textContent = defense ? '最终生命 HP' : '局内攻击 ATK';
   $('#scoreResultLabel').textContent = defense ? '有效生命值 EHP' : '期望伤害 / 次';
-  $('#outTitle').textContent = c.coverage === 'partial' ? '推荐分配' : retake ? '改动性价比阶梯' : defense ? '最佳防御分配' : '最优分配';
+  $('#outTitle').textContent = c.coverage === 'partial' || r.objectiveCertified === false ? '推荐分配' : retake ? '改动性价比阶梯' : defense ? '最佳防御分配' : '最优分配';
   if (retake) out.dataset.costScope = c.coverage === 'partial' ? 'entered' : 'complete';
   else delete out.dataset.costScope;
   out.dataset.resultKind = c.mode === 'custom' ? 'custom' : retake ? 'retake' : defense ? 'defense' : 'attack';

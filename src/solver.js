@@ -1040,11 +1040,35 @@ function createSolverEngine() {
       [0,1,2].some(k => row.cur?.[k] == null || unknownPoint(row.pts[k])));
     const scope = enteredScope ? {costScope:'entered'} : {};
     const pointDomains = unified && !minPhase ? rows.map((row,i) => pointChoices(row,i===moves.length,true)) : null;
+    const jointFreeRetake = retake && unified && fullTargets && !minPhase &&
+      rows.every(row => row.pts.every(unknownPoint));
+    const jointFreePoints = (!retake || jointFreeRetake) && !!pointDomains?.some(domain => domain.length > 1);
+    let freeRetakeProof = null;
+    if (jointFreeRetake) {
+      // Preserve the primary ranking by verified reroll cost. Only optimize
+      // within that cheapest tier, across all possible point allocations.
+      freeRetakeProof = solve(moves,guest,{...opt,retakePhase:'minimum',
+        strictRetakeWorkLimit:opt.strictRetakeWorkLimit ?? 400_000});
+      if (!freeRetakeProof.minimumPlan?.feasible) return {...freeRetakeProof,...scope};
+    }
+    // Bound scoring work without confusing "best found" with an exact
+    // objective proof. This cap is only for the new joint point search.
+    const candidateLimit = Number.isSafeInteger(opt.freePointsWorkLimit)
+      ? Math.max(1, Math.min(100_000_000, opt.freePointsWorkLimit)) : 32_000_000;
+    let candidatesLeft = jointFreePoints ? candidateLimit : Infinity;
+    let objectiveLimited = false;
+    function candidateCount(len) {
+      if (candidatesLeft >= len) { candidatesLeft -= len; return len; }
+      objectiveLimited = true;
+      const remaining = candidatesLeft;
+      candidatesLeft = 0;
+      return remaining;
+    }
     // Large Cartesian products of unknown points are an entirely different
     // optimization problem. Certify minimum steps over ALL completions first;
     // optimize damage/EHP for its concrete allocation without suggesting it is
     // the global damage optimum. Small point domains use the full frontier.
-    if (pointDomains && pointDomains.reduce((size, domain) => Math.min(1025,size*domain.length),1) > 1024) {
+    if (retake && !jointFreeRetake && pointDomains && pointDomains.reduce((size, domain) => Math.min(1025,size*domain.length),1) > 1024) {
       const r = solve(moves, guest, {...opt,mode:'retake',retakeFullTargets:true,retakePhase:'minimum',
         costMetric:opt.costMetric,strictRetakeWorkLimit:opt.strictRetakeWorkLimit ?? 400_000});
       if (!r.minimumPlan) return retake ? {...r,...scope} :
@@ -1080,7 +1104,11 @@ function createSolverEngine() {
       }
       const makeConfigs = pts => genConfigs({...row,pts}, pool, isGuest, active, metric, defense ? GUARD_DIMENSIONS : null,
         defense ? null : [reqCooldownGear, reqMeter, reqAccuracy, reqTagCooldownGear], upperLimits);
-      const variants = pointDomains?.[i];
+      const domain = pointDomains?.[i];
+      const symmetric = row.pts.every(unknownPoint) && (retake
+        ? !row.cur?.some(id => id != null) && !row.locks?.some(Boolean)
+        : !row.locks?.some(Number.isInteger));
+      const variants = symmetric ? domain?.filter(p => p[0]>=p[1] && p[1]>=p[2]) : domain;
       if (!variants || variants.length === 1) return makeConfigs(variants?.[0] || row.pts);
       const merged = new Map();
       for (const pts of variants) for (const cfg of makeConfigs(pts)) {
@@ -1640,6 +1668,7 @@ function createSolverEngine() {
       }
 
       function visit(i, a, p, d, c, e, q, m, r, tag, usedCost) {
+        if (jointFreePoints && candidatesLeft === 0) { objectiveLimited = true; return; }
         let minCost = usedCost + suffixMinCost[i];
         if (minCost > maxCost) return;
         if (a > limA || p > limP || c > limCR || e > limE ||
@@ -1689,6 +1718,7 @@ function createSolverEngine() {
           const ids = requiredIndex && requiredIndex(i,a,p,c,e,q,m,r,tag);
           const len = ids ? ids.length : grp.length;
           for (let j = 0; j < len; j++) {
+            if (jointFreePoints && !candidateCount(1)) break;
             const gi = ids ? ids[j] : j;
             const cCost = tcost[gi];
             if (retake && cCost > maxLocal) continue;
@@ -1725,6 +1755,7 @@ function createSolverEngine() {
         const ids = requiredIndex && requiredIndex(i,a,p,c,e,q,m,r,tag);
         const len = ids ? ids.length : grp.length;
         for (let j = 0; j < len; j++) {
+            if (jointFreePoints && !candidateCount(1)) break;
           const gi = ids ? ids[j] : j;
           const cCost = tcost[gi];
           if (retake && cCost > maxLocalCost) continue;
@@ -2048,6 +2079,27 @@ function createSolverEngine() {
       };
     }
 
+    if (freeRetakeProof) {
+      const proof = freeRetakeProof;
+      const limits = proof.overflowFallback ? fallbackLimits() : upperLimits;
+      const cost = proof.minimumCost;
+      const best = search(requirements,seed(requirements,limits,cost),cost,limits);
+      const certified = !objectiveLimited && best?.cost === cost;
+      const plan = best?.cost === cost && (best.value >= valueOf(...orderTotals(proof.minimumPlan)))
+        ? buildPlan(best,limits) : proof.minimumPlan;
+      function orderTotals(p) {
+        const totals = Array(MODELED_STATS).fill(0);
+        const dims = defense ? GUARD_DIMENSIONS : [0,1,2,3,4,5,6,7,TAG_STAT];
+        const arrs = p.plan.concat(p.guest ? [p.guest.arr] : []);
+        arrs.forEach((arr,i)=>arr.forEach(([sid,pts])=>{
+          const d = dims.indexOf(sid);
+          if (d>=0) totals[d] += linePercent(sid,pts,i===moves.length);
+        }));
+        return totals;
+      }
+      return {...proof,...scope,baseline:null,tiers:[{...plan,objectiveCertified:certified}],
+        objectiveCertified:certified, states:proof.states+states};
+    }
     if (retake) {
       const baseline = search(noRequirements, null, 0, noLimits);
       if (!baseline) return null;
@@ -2099,13 +2151,24 @@ function createSolverEngine() {
       // One workbench, one acceptance rule: never return a below-floor preview.
       let limits=upperLimits, overflowFallback=false;
       let best=search(requirements,seed(requirements,limits),maxRetakeCost,limits);
-      if (!best && boundedOverflow) {
+      if (!best && boundedOverflow && !objectiveLimited) {
         limits=fallbackLimits();
         best=search(requirements,seed(requirements,limits),maxRetakeCost,limits);
         overflowFallback=!!best;
       }
-      return best ? {...buildPlan(best,limits), unconstrained:null, states, overflowFallback} :
-        {fixedStatus:'infeasible',feasible:false,plan:null,states,overflowFallback:false};
+      if (best) return {...buildPlan(best,limits), unconstrained:null, states, overflowFallback,
+        ...(jointFreePoints ? {objectiveCertified:!objectiveLimited} : {})};
+      if (objectiveLimited) {
+        // The independent feasibility search can still supply a verified
+        // witness (or show that caps cannot be met) after scoring stopped.
+        const proof=solve(moves,guest,{...opt,mode:'retake',retakeFullTargets:true,retakePhase:'minimum',
+          costMetric:'steps',strictRetakeWorkLimit:400_000});
+        if (proof.minimumPlan?.feasible) return {...proof.minimumPlan,unconstrained:null,
+          objectiveCertified:false,states:states+proof.states,overflowFallback:proof.overflowFallback};
+        return {fixedStatus:proof.retakeStatus==='infeasible'?'infeasible':'unknown',
+          feasible:false,plan:null,states:states+proof.states,overflowFallback:false};
+      }
+      return {fixedStatus:'infeasible',feasible:false,plan:null,states,overflowFallback:false};
     }
     // Fixed mode: 先求可行解作为无约束最优解的强初值，显著收紧上界剪枝
     const hasRequirements = requirements.some(v => v > 0);

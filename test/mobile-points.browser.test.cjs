@@ -118,7 +118,7 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     assert.equal(await guest.innerText(),'8 / 6 / 5');
     assert.equal(await page.locator('body').getAttribute('data-input-coverage'),'empty');
     assert.deepEqual(await page.evaluate(()=>collect().moves.map(row=>row.pts)),
-      [[5,5,4],[5,5,4],[5,5,4],[5,5,4],[5,5,4],[8,6,5]]);
+      Array.from({length:6},()=>[null,null,null]));
     await open(page,'move-g');
     assert.deepEqual(await inputs(page),['','','']);
     assert.deepEqual(await sheet(page).locator('.qp-input').evaluateAll(es=>es.map(e=>e.placeholder)),['8','6','5']);
