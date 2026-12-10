@@ -723,6 +723,61 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.deepEqual(errors, []);
   });
 
+  await t.test('phone codices keep controls reachable and retain search, details and boss selection', async t => {
+    const base = 'http://127.0.0.1:' + server.address().port;
+    const context = await browser.newContext({
+      viewport:{width:390,height:760}, isMobile:true, hasTouch:true,
+      serviceWorkers:'block', reducedMotion:'reduce'
+    });
+    t.after(() => context.close());
+    const page = await context.newPage();
+    const assertFits = async (first, controls) => {
+      await page.locator(first).first().waitFor();
+      const metrics = await page.evaluate(({first,controls}) => {
+        const rect = selector => document.querySelector(selector).getBoundingClientRect();
+        const header = rect('.compact-head');
+        const scroller = rect('.content-scroll');
+        const nav = rect('#siteNav');
+        return {
+          overflow:document.documentElement.scrollWidth > innerWidth + 1,
+          top:header.top, room:scroller.height, navOverlap:scroller.bottom - nav.top,
+          firstTop:rect(first).top, minControl:Math.min(...Array.from(
+            document.querySelectorAll(controls), el => el.getBoundingClientRect().height)),
+        };
+      }, {first,controls});
+      assert.equal(metrics.overflow,false);
+      assert.ok(metrics.top <= 20, 'excess top gap: ' + JSON.stringify(metrics));
+      assert.ok(metrics.room >= 220 && metrics.navOverlap <= 1, 'reading area must not hide behind navigation');
+      assert.ok(metrics.firstTop < 315, 'results should start on the first screen');
+      assert.ok(metrics.minControl >= 43, 'touch controls need a 44px target');
+    };
+    for (const width of [320,390]) {
+      await page.setViewportSize({width,height:760});
+      await page.goto(base + '/modifiers.html?lang=zh');
+      await assertFits('#fx-armor','#typeSeg button, #q');
+      assert.equal(await page.locator('#board article').count(),39);
+      await page.locator('#fx-armor .fx-more summary').click();
+      assert.notEqual(await page.locator('#fx-armor .fx-more').getAttribute('open'),null);
+      await page.locator('#q').fill('护甲');
+      assert.ok(await page.locator('#board article').count() < 39);
+      await page.locator('#q').press('Escape');
+      assert.equal(await page.locator('#board article').count(),39);
+      await page.locator('#onlyStack').check();
+      assert.equal(await page.locator('#board article').count(),16);
+
+      await page.goto(base + '/raid.html?lang=zh');
+      await assertFits('.boss.current-boss','.jump-btn');
+      assert.equal(await page.locator('.boss:visible').count(),1);
+      assert.match(await page.locator('.boss:visible .boss-name').textContent(),/暴击喵/);
+      const third = page.locator('.jump-btn').nth(2);
+      await third.click();
+      assert.equal(await third.getAttribute('aria-pressed'),'true');
+      assert.equal(await page.locator('.boss:visible').count(),1);
+      assert.equal(await page.locator('.boss:visible .abilities li').count(),5);
+      assert.equal(await page.locator('#raidContent').evaluate(e=>e.scrollTop),0);
+    }
+  });
+
   await t.test('optimizer, Moves and both codices fit narrow phones and wide desktop without horizontal scrolling', async t => {
     const base = 'http://127.0.0.1:' + server.address().port;
     const page = await workspace(t,320);

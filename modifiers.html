@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0B0B0D" media="(prefers-color-scheme: dark)">
 <title>状态图鉴 · SGM 全部 BUFF / DEBUFF</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 7l7 4v6c0 5-3 7-7 8-4-1-7-3-7-8v-6z' fill='%23111113'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./tokens.css?v=20261210-v98">
+<link rel="stylesheet" href="./tokens.css?v=20261210-v99">
 <style>
   :root{
     --buff:#3F7D58; --buff-bg:rgba(63,125,88,0.12); --buff-line:rgba(63,125,88,0.24);
@@ -65,9 +65,16 @@
   .stat .v{font-size:24px;font-weight:650;letter-spacing:-.025em;margin-top:3px;line-height:1.1}
   .stat .v small{font-size:12px;font-weight:500;color:var(--n-ink-2);margin-inline-start:4px;letter-spacing:0}
 
-  .rules{margin-bottom:14px;padding:0 14px;border:1px solid var(--n-rim-subtle);border-radius:var(--n-r-tile);box-shadow:none}
-  .rules summary{padding:10px 0;font-size:14px;font-weight:600;line-height:1.4;cursor:pointer}
-  .rules .rules-grid{padding-bottom:14px}
+  .catalog-meta{display:flex;align-items:flex-start;justify-content:space-between;gap:0 12px;flex-wrap:wrap;margin:4px 0 10px}
+  .catalog-meta .count{align-self:flex-start;min-height:44px;display:flex;align-items:center}
+  .rules{min-width:0;max-width:100%}
+  .rules[open]{flex:1 0 100%;border:1px solid var(--n-rim-subtle);border-radius:14px;background:var(--n-glass);padding:0 12px}
+  .rules summary{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-height:44px;padding:5px 6px;font-size:13px;font-weight:600;line-height:1.3;color:var(--n-ink-2);cursor:pointer;list-style:none;overflow-wrap:anywhere}
+  .rules summary::-webkit-details-marker{display:none}
+  .rules summary::after{content:"";width:6px;height:6px;flex:none;border-inline-end:1.5px solid currentColor;border-block-end:1.5px solid currentColor;transform:rotate(45deg);margin:0 2px 3px}
+  .rules[open] summary{justify-content:flex-start;padding-inline:0}
+  .rules[open] summary::after{transform:rotate(225deg);margin-block:3px 0}
+  .rules .rules-grid{padding:4px 0 14px}
   .rules-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
   @media(max-width:900px){.rules-grid{grid-template-columns:repeat(2,1fr)}}
   @media(max-width:520px){.rules-grid{grid-template-columns:1fr}}
@@ -76,24 +83,25 @@
   .rule p{font-size:13.5px;line-height:1.6;color:var(--n-ink-2)}
   .rule em{font-style:normal;color:var(--n-ink);font-weight:600}
 
-  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
-  .seg{display:flex;gap:3px;padding:3px;border-radius:var(--n-r-full);background:var(--n-well)}
+  .toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content) minmax(0,max-content);gap:8px;align-items:center;margin-bottom:0}
+  .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding:2px;border-radius:var(--n-r-full);background:var(--n-well);min-width:0}
   .seg button{
-    min-height:36px;padding:6px 14px;border:0;background:transparent;border-radius:var(--n-r-full);
-    font:inherit;font-size:13px;font-weight:500;color:var(--n-ink-2);cursor:pointer;white-space:nowrap;
+    min-height:44px;padding:5px 13px;border:0;background:transparent;border-radius:var(--n-r-full);
+    font:inherit;font-size:13px;font-weight:600;line-height:1.2;color:var(--n-ink-2);cursor:pointer;overflow-wrap:anywhere;
   }
-  .seg button.on{background:var(--n-seg-active);color:var(--n-ink);font-weight:600;box-shadow:var(--n-seg-shadow)}
-  .search{flex:1;min-width:200px;position:relative}
+  .seg button.on{background:var(--n-seg-active);color:var(--n-ink);box-shadow:var(--n-seg-shadow)}
+  .search{min-width:0;position:relative}
+  .search svg{position:absolute;inset-inline-start:13px;top:50%;width:16px;height:16px;transform:translateY(-50%);color:var(--n-ink-2);pointer-events:none}
   .search input{
-    width:100%;min-height:44px;padding:10px 16px;border:1px solid transparent;border-radius:var(--n-r-full);
-    background:var(--n-glass);box-shadow:var(--n-shadow);
-    font:inherit;font-size:15px;color:var(--n-ink);outline:none;
+    width:100%;min-height:44px;padding:7px 12px 7px 38px;border:1px solid var(--n-rim-subtle);border-radius:var(--n-r-full);
+    background:var(--n-glass);font:inherit;font-size:16px;color:var(--n-ink);outline:none;
   }
   .search input:focus{border-color:var(--n-tint);background:var(--field-focus)}
   .search input:focus-visible{outline:2px solid var(--n-tint);outline-offset:2px}
-  .chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--n-ink);cursor:pointer;user-select:none}
-  .chk input{width:18px;height:18px;accent-color:var(--n-tint);cursor:pointer}
-  .count{font-size:13px;color:var(--n-ink-2);margin-left:auto;white-space:nowrap}
+  .chk{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:4px 8px;border-radius:var(--n-r-full);border:1px solid var(--n-rim-subtle);background:var(--n-glass);font-size:12px;font-weight:600;line-height:1.2;color:var(--n-ink);cursor:pointer;user-select:none;overflow-wrap:anywhere}
+  .chk:has(input:checked){border-color:var(--n-tint);color:var(--n-tint)}
+  .chk input{flex:none;width:16px;height:16px;accent-color:var(--n-tint);cursor:pointer}
+  .count{font-size:12px;line-height:1.3;color:var(--n-ink-2);overflow-wrap:anywhere}
 
   .group{margin:18px 0 10px;display:flex;align-items:baseline;gap:10px}
   .group h2{font-size:18px;font-weight:700}
@@ -136,24 +144,35 @@
   footer a{color:var(--n-tint);text-decoration:none}
   .src{display:flex;gap:14px;flex-wrap:wrap;margin-top:4px}
   @media (max-width: 768px), (max-width: 950px) and (max-height: 540px) and (pointer: coarse) {
-    body{padding:calc(16px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
-    h1{font-size:26px}
-    .toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;margin:0;align-items:center}
-    .toolbar .seg,.toolbar .search{grid-column:1 / -1;width:100%}
-    .toolbar .seg button{flex:1 1 auto;min-width:0;min-height:38px;padding:5px 6px;font-size:13px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
-    .toolbar .chk{min-height:34px;font-size:12px}
-    .search input{min-height:38px;font-size:16px}
-    .count{font-size:12px;white-space:normal;text-align:end}
-    .stats{padding:7px 0;margin-bottom:6px;border-radius:12px}
-    .stats .stat{padding-inline:6px;text-align:center}
+    body.mobile-screen.modifiers-page{padding-block-start:max(10px,env(safe-area-inset-top));padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}
+    .modifiers-page .compact-head :is(.lang-btn,#themeBtn,.repo-link){min-height:44px;min-width:44px}
+    .modifiers-page #pageTitle{overflow-wrap:anywhere}
+    .modifiers-page .content-scroll{overflow-x:hidden;scroll-padding-block:4px 10px}
+    .toolbar{grid-template-columns:minmax(0,1fr) minmax(0,37%);gap:6px 8px}
+    .toolbar .search{grid-column:1 / -1}
+    .toolbar .seg button{min-width:0;padding-inline:3px;font-size:12px}
+    .toolbar .chk{padding-inline:6px}
+    .catalog-meta{margin:0 0 4px;gap:0 8px}
+    .catalog-meta .count{max-width:53%}
+    .rules:not([open]){max-width:calc(47% - 8px)}
+    .stats{padding:8px 0;margin-bottom:8px;border-radius:12px}
+    .stats .stat{padding-inline:4px;text-align:center}
     .stats .stat .k{font-size:11px}
     .stats .stat .v{font-size:18px}
     .stats .stat .v small{display:none}
-    .rules{margin-bottom:6px;padding-inline:10px;border-radius:12px}
-    .group{margin:12px 0 6px}
+    .group{margin:12px 0 7px}
+    .group h2{font-size:16px}
+    .group .num{font-size:12px}
     .fx-grid{gap:8px}
-    .modifiers-page .fx{padding:11px 12px;border-radius:14px}
-    .modifiers-page .fx-head{min-width:0;overflow-wrap:break-word}
+    .modifiers-page .fx{padding:10px 11px 4px;border-radius:14px;gap:5px}
+    .modifiers-page .fx-head{min-width:0;gap:8px;overflow-wrap:anywhere}
+    .modifiers-page .fx-icon{width:36px;height:36px}
+    .modifiers-page .fx-zh{font-size:16px}
+    .modifiers-page .fx-jp{font-size:11px}
+    .modifiers-page .fx-desc{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+    .modifiers-page .tag.rel,.modifiers-page .fx-more summary{min-height:44px}
+    .modifiers-page .fx-more summary{padding:0;overflow-wrap:anywhere}
+    .modifiers-page .fx-more[open] .fx-body{padding-bottom:9px}
   }
 
   :is(summary,button,input,a):focus-visible{outline:2px solid var(--n-tint);outline-offset:2px}
@@ -164,7 +183,7 @@
   input,select{caret-color:var(--n-tint)}
   @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
-<link rel="stylesheet" href="./navigation.css?v=20261210-v98">
+<link rel="stylesheet" href="./navigation.css?v=20261210-v99">
 </head>
 <body class="mobile-screen modifiers-page notranslate" translate="no">
 <div class="wrap">
@@ -189,28 +208,30 @@
   <nav class="site-nav" id="siteNav" data-page="modifiers"></nav>
 
   <section class="toolbar" aria-label="筛选">
+    <div class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4" stroke-linecap="round"/></svg>
+      <input type="search" id="q" placeholder="搜索名称、效果或变体" autocomplete="off" aria-label="搜索">
+    </div>
     <div class="seg" id="typeSeg" role="group" aria-label="类型">
       <button type="button" data-v="all" class="on" aria-pressed="true">全部</button>
       <button type="button" data-v="buff" aria-pressed="false">增益</button>
       <button type="button" data-v="debuff" aria-pressed="false">减益</button>
     </div>
-    <div class="search">
-      <input type="search" id="q" placeholder="搜索名称、效果或变体" autocomplete="off" aria-label="搜索">
-    </div>
     <label class="chk"><input type="checkbox" id="onlyStack"> <span id="stackLabel">只看可叠加</span></label>
-    <div class="count" id="count" role="status" aria-live="polite" aria-atomic="true">加载中…</div>
   </section>
 
   <div class="content-scroll">
-  <section class="stats" aria-label="条目统计">
-    <div class="stat"><div class="k">总计</div><div class="v" id="statTotal">—<small>条</small></div></div>
-    <div class="stat"><div class="k">增益 BUFF</div><div class="v" id="statBuff">—<small>条</small></div></div>
-    <div class="stat"><div class="k">减益 DEBUFF</div><div class="v" id="statDebuff">—<small>条</small></div></div>
-    <div class="stat"><div class="k">可叠加</div><div class="v" id="statStack">—<small>条</small></div></div>
-  </section>
+  <div class="catalog-meta">
+    <div class="count" id="count" role="status" aria-live="polite" aria-atomic="true">加载中…</div>
+    <details class="rules" aria-label="机制说明">
+      <summary>机制说明</summary>
+    <section class="stats" aria-label="条目统计">
+      <div class="stat"><div class="k">总计</div><div class="v" id="statTotal">—<small>条</small></div></div>
+      <div class="stat"><div class="k">增益 BUFF</div><div class="v" id="statBuff">—<small>条</small></div></div>
+      <div class="stat"><div class="k">减益 DEBUFF</div><div class="v" id="statDebuff">—<small>条</small></div></div>
+      <div class="stat"><div class="k">可叠加</div><div class="v" id="statStack">—<small>条</small></div></div>
+    </section>
 
-  <details class="card rules" aria-label="机制说明">
-    <summary>机制说明</summary>
     <div class="rules-grid">
       <div class="rule">
         <div class="n">01</div>
@@ -233,7 +254,8 @@
         <p>护甲↔破甲、狂怒↔削弱这类<em>双向顶掉</em>叫替换；死亡之眼压自动格挡／霸体／闪避／荆棘、寂灭压薄葬／天赐祝福，是<em>单向压制</em>。</p>
       </div>
     </div>
-  </details>
+    </details>
+  </div>
 
   <main id="board"></main>
 
@@ -249,9 +271,9 @@
   </div>
 </div>
 
-<script src="./src/locales.js?v=20261210-v98"></script>
-<script src="./src/site-nav.js?v=20261210-v98"></script>
-<script src="./data/i18n/modifiers-es.js?v=20261210-v98"></script>
+<script src="./src/locales.js?v=20261210-v99"></script>
+<script src="./src/site-nav.js?v=20261210-v99"></script>
+<script src="./data/i18n/modifiers-es.js?v=20261210-v99"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const Locale = window.SGM_LOCALES;
@@ -424,7 +446,7 @@ function card(e) {
       <img class="fx-icon" src="${esc(e.icon)}" alt="" loading="lazy" width="50" height="50">
       <div class="fx-title">
         <h3 class="fx-zh" id="fx-name-${e.id}">${esc(primary)}${secondary ? `<span class="fx-en">${esc(secondary)}</span>` : ''}</h3>
-        ${LANG === 'zh' ? `<div class="fx-jp">${esc(e.jp)}</div>` : ''}
+        ${LANG === 'zh' ? `<div class="fx-jp" lang="ja">${esc(e.jp)}</div>` : ''}
       </div>
     </div>
     <p class="fx-desc">${esc(desc)}</p>

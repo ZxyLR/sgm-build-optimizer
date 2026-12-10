@@ -10,8 +10,8 @@
 <title>Raid Boss 图鉴 · SGM 团队副本首领</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L16 20.8l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z' fill='%23111113'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./tokens.css?v=20261210-v98">
-<link rel="stylesheet" href="./styles.css?v=20261210-v98">
+<link rel="stylesheet" href="./tokens.css?v=20261210-v99">
+<link rel="stylesheet" href="./styles.css?v=20261210-v99">
 <style>
   :root{
     --raid:#b45309; --raid-strong:#92400e; --raid-soft:#fff7ed; --raid-line:#f1d5b5;
@@ -20,6 +20,7 @@
     --raid:#f5b954; --raid-strong:#ffd38a; --raid-soft:#2b2111; --raid-line:#594724;
   }
 
+  .raid-page > .wrap{max-width:1100px}
   .raid-head .sub{max-width:720px}
   .raid-head .head-tools{align-items:center}
   .raid-head .repo-link{padding:7px 10px}
@@ -41,11 +42,11 @@
   .jump-btn .e{width:12px; height:12px; object-fit:contain; flex:none}
   .jump-btn:focus-visible{outline:2px solid var(--raid); outline-offset:2px}
 
-  .boss-list{display:grid;gap:12px;margin-top:12px}
+  .boss-list{display:grid;gap:14px;margin-top:12px}
 
   .boss.flash{box-shadow:0 0 0 3px var(--elem-glow),0 16px 40px -34px #10182880}
   .boss{
-    display:grid; grid-template-columns:clamp(176px,19vw,245px) minmax(0,1fr); overflow:hidden;
+    display:grid; grid-template-columns:clamp(168px,18vw,222px) minmax(0,1fr); overflow:hidden;
     border:1px solid var(--line); border-radius:var(--n-r-hero); background:var(--card);
     box-shadow:0 1px 2px #10182808,0 16px 40px -34px #10182880;
     scroll-margin-top:18px;
@@ -86,24 +87,27 @@
   .element-badge img{width:15px; height:15px; object-fit:contain; flex:none}
 
   .boss-body{padding:18px clamp(16px,2.2vw,26px) 15px; min-width:0; display:flex; flex-direction:column}
-  .boss-topline{display:flex; align-items:center; gap:5px 10px; flex-wrap:wrap}
+  .boss-identity{min-width:0}
+  .boss-topline{display:flex; align-items:center; gap:4px 10px; flex-wrap:wrap}
+  :is(.boss-name,.boss-base,.ability-title) .primary,
+  :is(.boss-name,.boss-base,.ability-title) .latin{min-width:0;overflow-wrap:break-word}
+  :is(.boss-name,.boss-base,.ability-title) .latin{white-space:normal}
   .boss-tier{color:var(--ink3); font-size:11px; white-space:nowrap}
   .boss-name{
     margin:7px 0 0; color:var(--ink); font-size:clamp(24px,2.5vw,32px); line-height:1.16; letter-spacing:-.035em; font-weight:800;
     display:flex; align-items:baseline; gap:11px; flex-wrap:wrap;
   }
   .boss-name .latin{font-size:14px; line-height:1.2; letter-spacing:.01em; font-weight:600; color:var(--ink3)}
-  .boss-base{margin:4px 0 0; color:var(--ink2); font-size:13px}
-  .boss-base .latin{color:var(--ink3); font-size:11.5px; margin-left:7px}
-  .boss-summary{margin:10px 0 0; max-width:76ch; color:var(--ink2); font-size:13.5px; line-height:1.8}
-  .boss-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,320px);margin-top:10px;background:var(--n-well);border-radius:9px;padding:8px 0}
+  .boss-base{display:flex;align-items:baseline;flex-wrap:wrap;gap:1px 7px;margin:4px 0 0;color:var(--ink2);font-size:13px;line-height:1.35}
+  .boss-base .latin{color:var(--ink3);font-size:11.5px}
+  .boss-summary{margin:10px 0 0; max-width:76ch; color:var(--ink2); font-size:13.5px; line-height:1.65;overflow-wrap:break-word;text-wrap:pretty}
+  .boss-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(100%,344px);margin-top:11px;gap:6px}
   .boss-stat{
-    min-width:0;padding:0 12px;display:flex;align-items:baseline;justify-content:space-between;gap:5px;flex-wrap:wrap;
+    min-width:0;padding:10px 11px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:4px;
+    background:var(--n-well);border:1px solid var(--line);border-radius:9px;
   }
-  .boss-stat+.boss-stat{border-inline-start:1px solid var(--line)}
-  .boss-stat span{font-size:10.5px; letter-spacing:.08em; color:var(--ink3); font-weight:650}
+  .boss-stat span{font-size:10.5px; letter-spacing:.045em; color:var(--ink2); font-weight:700; overflow-wrap:break-word}
   .boss-stat b{font-size:19px; line-height:1; letter-spacing:-.02em; color:var(--ink)}
-  .boss-stat small{font-size:10px; color:var(--ink3); margin-left:auto}
 
   .ability-panel{min-width:0;margin-top:14px; padding-top:12px; border-top:1px solid var(--line)}
   .ability-kicker{font-size:10.5px; font-weight:750; letter-spacing:.11em; color:var(--raid-strong); text-transform:uppercase}
@@ -114,7 +118,7 @@
   .ability-title .latin{font-size:11.5px; font-weight:500; color:var(--ink3); letter-spacing:.01em}
   .abilities{list-style:none; margin:7px 0 0; display:grid; gap:0}
   .abilities li{
-    display:grid; grid-template-columns:2ch minmax(0,1fr); gap:10px; align-items:start;
+    display:grid; grid-template-columns:2.5ch minmax(0,1fr); gap:7px; align-items:start;
     padding:6px 0; border-top:1px solid var(--line);
   }
   .abilities li:first-child{border-top:0; padding-top:4px}
@@ -122,7 +126,7 @@
     color:var(--elem-strong); font-size:10.5px; font-weight:750; letter-spacing:.06em;
     padding-top:3px; font-variant-numeric:tabular-nums;
   }
-  .abilities p{margin:0; color:var(--ink2); font-size:14px; line-height:1.62}
+  .abilities p{margin:0; color:var(--ink2); font-size:14px; line-height:1.6; overflow-wrap:break-word; text-wrap:pretty}
   .abilities p b{color:var(--ink); font-weight:700}
 
   .raid-footer{
@@ -142,31 +146,56 @@
   .empty a{color:var(--pri-d)}
 
   @media (max-width: 768px), (max-width: 950px) and (max-height: 540px) and (pointer: coarse) {
-    .raid-page .jump-bar{margin:0;padding:3px;gap:0;border-radius:12px}
-    .raid-page .jump-label{display:none}
+    .raid-page.mobile-screen{
+      padding-top:max(10px,env(safe-area-inset-top));
+      padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right));
+    }
+    .raid-page.mobile-screen > .wrap{gap:6px}
+    .raid-page.mobile-screen .raid-head{min-height:44px}
+    .raid-page .raid-head #pageTitle{overflow-wrap:break-word;text-wrap:balance}
+    .raid-page.mobile-screen .raid-head :is(.lang-btn,#themeBtn,.repo-link){min-height:44px;min-width:44px}
+    .raid-page .jump-bar{padding:2px 3px;gap:0;border-radius:12px}
+    .raid-page .jump-label,.raid-page .jump-btn .n{display:none}
     .raid-page .jump-list{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:0;overflow:visible}
-    .raid-page .jump-btn{min-height:42px;min-width:0;justify-content:center;gap:4px;border-radius:9px;padding:3px 4px;
-      font-size:12px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;text-align:center}
-    .raid-page .jump-btn span{min-width:0}
-    .raid-page .jump-btn .n{display:none}
+    .raid-page .jump-btn{
+      min-height:44px;min-width:0;justify-content:center;gap:4px;border-radius:9px;padding:4px 5px;
+      background:transparent;font-size:12px;line-height:1.25;white-space:normal;text-align:center;
+    }
+    .raid-page .jump-btn .jump-name{min-width:0;overflow-wrap:break-word;text-wrap:balance}
+    .raid-page .jump-btn[aria-pressed=true]{background:var(--raid-soft);font-weight:700}
+    .raid-page .jump-btn:focus-visible{outline-offset:-2px}
     .raid-page .boss-list{margin:0;gap:0}
     .raid-page .boss:not(.current-boss){display:none}
-    .raid-page .boss{border-radius:14px;grid-template-columns:66px minmax(0,1fr);grid-template-rows:auto auto auto;
-      padding:12px;column-gap:10px;align-content:start;overflow-wrap:anywhere}
+    .raid-page .boss{
+      border-radius:14px;grid-template-columns:60px minmax(0,1fr);grid-template-rows:auto;
+      padding:12px;column-gap:10px;align-items:start;
+    }
     .raid-page .boss-body{display:contents}
-    .raid-page .boss-visual{grid-column:1;grid-row:1/4;padding:2px;min-height:0;border:0;border-radius:8px;
-      background:linear-gradient(160deg,var(--elem-soft),var(--elem-glow));align-self:stretch}
+    .raid-page .boss-visual{
+      grid-column:1;grid-row:1;padding:2px;min-height:68px;border:0;border-radius:9px;
+      background:linear-gradient(160deg,var(--elem-soft),var(--elem-glow));align-self:stretch;
+    }
     .raid-page .boss-visual::before,.raid-page .boss-visual::after{display:none}
-    .raid-page .boss-portrait{width:60px;height:72px;object-fit:contain;filter:none}
-    .raid-page :is(.boss-topline,.boss-name,.boss-base){grid-column:2}
-    .raid-page .boss-name{font-size:22px;gap:1px 7px;margin-top:3px}
+    .raid-page .boss-portrait{width:54px;height:66px;object-fit:contain;filter:none}
+    .raid-page .boss-identity{grid-column:2;grid-row:1;align-self:center}
+    .raid-page .boss-topline{gap:2px 8px}
+    .raid-page .boss-name{font-size:clamp(19px,5.2vw,23px);gap:2px 8px;margin-top:4px;letter-spacing:-.025em}
     .raid-page .boss-name .latin{font-size:12px}
-    .raid-page .boss-base{font-size:13px;margin-top:2px}
+    .raid-page .boss-base{font-size:12px;margin-top:3px}
     .raid-page :is(.boss-summary,.boss-stats,.ability-panel){grid-column:1/-1}
-    .raid-page .boss-summary{margin-top:9px;line-height:1.6}
-    .raid-page .boss-stats{width:100%}
-    .raid-page .ability-panel{margin-top:11px;padding-top:10px}
-    .raid-page .raid-footer{padding-block:8px;font-size:11px}
+    .raid-page .boss-summary{margin-top:9px;font-size:13px;line-height:1.55}
+    .raid-page .boss-stats{width:100%;margin-top:8px}
+    .raid-page .boss-stat{padding-block:8px}
+    .raid-page .ability-panel{margin-top:11px;padding-top:9px}
+    .raid-page .ability-title{font-size:17px;margin-top:3px;gap:2px 7px}
+    .raid-page .abilities{margin-top:5px}
+    .raid-page .abilities li{padding-block:6px}
+    .raid-page .raid-footer{margin-top:10px;padding-block:8px;font-size:11px}
+  }
+  /* Browser mode already excludes the address bar/status area; don't count it twice. */
+  @media (display-mode: browser) and (max-width: 768px),
+    (display-mode: browser) and (max-width: 950px) and (max-height: 540px) and (pointer: coarse) {
+    .raid-page.mobile-screen{padding-top:10px}
   }
   @media(prefers-reduced-motion:reduce){
     *{scroll-behavior:auto!important; transition:none!important; animation:none!important}
@@ -176,7 +205,7 @@
   input,select{caret-color:var(--n-tint)}
   @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
-<link rel="stylesheet" href="./navigation.css?v=20261210-v98">
+<link rel="stylesheet" href="./navigation.css?v=20261210-v99">
 </head>
 <body class="mobile-screen raid-page notranslate" translate="no">
 <div class="wrap" id="top">
@@ -219,8 +248,8 @@
   </div>
 </div>
 
-<script src="./src/locales.js?v=20261210-v98"></script>
-<script src="./src/site-nav.js?v=20261210-v98"></script>
+<script src="./src/locales.js?v=20261210-v99"></script>
+<script src="./src/site-nav.js?v=20261210-v99"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 
@@ -411,7 +440,7 @@ function renderJump() {
     <button type="button" class="jump-btn" aria-controls="boss-${esc(b.id)}" data-jump="${esc(b.id)}" title="${esc(t.order(b.order))}">
       <span class="n">${String(b.order).padStart(2, '0')}</span>
       <img class="e" src="${ELEM_META[b.element.key].icon}" alt="" width="12" height="12">
-      <span>${esc(field(b.name, activePack()?.raidBosses?.[b.id]?.name))}</span>
+      <span class="jump-name">${esc(field(b.name, activePack()?.raidBosses?.[b.id]?.name))}</span>
     </button>`).join('');
 }
 
@@ -433,12 +462,14 @@ function bossCard(b) {
       <img class="boss-portrait" src="${esc(b.portrait)}" alt="${esc(portraitAlt(primary))}" width="192" height="300" loading="lazy">
     </div>
     <div class="boss-body">
-      <div class="boss-topline">
-        <span class="element-badge"><img src="${icon}" alt="" width="15" height="15">${esc(element)}${esc(elementSecondary)}</span>
-        <span class="boss-tier">${esc(t.tier)}${LANG === 'zh' ? ' · Diamond' : ''}</span>
+      <div class="boss-identity">
+        <div class="boss-topline">
+          <span class="element-badge"><img src="${icon}" alt="" width="15" height="15">${esc(element)}${esc(elementSecondary)}</span>
+          <span class="boss-tier">${esc(t.tier)}${LANG === 'zh' ? ' · Diamond' : ''}</span>
+        </div>
+        <h2 class="boss-name" id="boss-name-${esc(b.id)}"><span class="primary">${esc(primary)}</span>${secondary ? ` <span class="latin">${esc(secondary)}</span>` : ''}</h2>
+        <p class="boss-base"><span class="primary">${esc(character)}</span>${characterSecondary ? ` <span class="latin">${esc(characterSecondary)}</span>` : ''}</p>
       </div>
-      <h2 class="boss-name" id="boss-name-${esc(b.id)}">${esc(primary)}${secondary ? `<span class="latin">${esc(secondary)}</span>` : ''}</h2>
-      <p class="boss-base">${esc(character)}${characterSecondary ? `<span class="latin">${esc(characterSecondary)}</span>` : ''}</p>
       <p class="boss-summary">${esc(field(b.summary, copy?.summary))}</p>
       <div class="boss-stats" aria-label="${esc(t.statLabel)}">
         <div class="boss-stat"><span>${esc(t.atk)}</span><b>${b.atk}</b></div>
@@ -446,7 +477,7 @@ function bossCard(b) {
       </div>
       <section class="ability-panel" aria-label="${esc(t.abilityLabel)}">
         <div class="ability-kicker">${esc(t.abilityLabel)}</div>
-        <h3 class="ability-title">${esc(title)}${titleSecondary ? `<span class="latin">${esc(titleSecondary)}</span>` : ''}</h3>
+        <h3 class="ability-title"><span class="primary">${esc(title)}</span>${titleSecondary ? ` <span class="latin">${esc(titleSecondary)}</span>` : ''}</h3>
         <ol class="abilities">
           ${abilities.map((a, i) => `<li><span class="num" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span><p>${liftNumbers(a)}</p></li>`).join('')}
         </ol>
