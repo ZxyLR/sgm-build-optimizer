@@ -692,21 +692,35 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     const level = ink.find(mark => mark.kind === 'level');
     assert.equal(level?.filename, 'DiamondLevel.png');
     assert.ok(level.y > title.bottom && level.center === title.x, 'use the original level frame below the title');
-    const moveHeading = ink.find(mark => mark.value === '招式点数分布');
-    assert.ok(moveHeading);
-    const shift = moveHeading.y - GRID.skillHeading;
+    assert.ok(!ink.some(mark => ['招式点数分布', '属性明细'].includes(mark.value)));
+    const dividerBadge = ink.find(mark => mark.kind === 'totem' && mark.opacity >= .9
+      && Math.abs(mark.center - CARD_W / 2) < 1 && Math.abs(mark.size - 26) < 1);
+    assert.ok(dividerBadge);
+    const shift = dividerBadge.y - GRID.skillDivider;
     const shelfStart = GRID.skillTop + shift, shelfEnd = shelfStart + GRID.skillRowHeight;
     const frames = ink.filter(mark => mark.kind === 'skill-frame' && mark.y >= shelfStart && mark.y < shelfEnd);
     assert.equal(new Set(frames.map(mark => mark.center)).size, 6, 'place all six frames in separate columns');
     const centers = frames.map(mark => mark.y);
     assert.ok(Math.max(...centers) - Math.min(...centers) < 1, 'the frame openings share a baseline');
-    assert.ok(frames.every(mark => mark.top >= shelfStart + 99 && mark.bottom < shelfEnd));
-    assert.ok(!ink.some(mark => mark.value && mark.y >= shelfStart + 100 && mark.y < shelfEnd), 'there are no move names below the tables');
+    assert.ok(frames.every(mark => mark.top >= shelfStart + 97 && mark.bottom < shelfEnd));
+    assert.ok(!ink.some(mark => mark.value && mark.y >= shelfStart + 98 && mark.y < shelfEnd), 'there are no move names below the tables');
     const totals = ink.filter(mark => ['攻击', '血量'].includes(mark.value) && mark.y >= GRID.detailTop + shift);
     assert.deepEqual([...new Set(totals.map(mark => mark.value))], ['攻击', '血量']);
     assert.equal(new Set(totals.map(mark => mark.y)).size, 1, 'attack and health share the ledger headline');
     const values = ink.filter(mark => mark.y === totals[0].y && mark.align === 'right' && /^[\d,]+$/.test(mark.value));
     assert.equal(new Set(values.map(mark => mark.x)).size, 2, 'the ledger displays both calculated totals');
+    const expectedRows = [
+      ['穿透', '防御'], ['准度', '抗性'], ['元素增益值', '元素减益值'], ['换人冷却时间', '特别招式冷却时间'],
+      ['格挡效率+', '充条率'], ['暴击率', '暴击抗性'], ['暴击伤害', null],
+    ];
+    const labels = new Set(expectedRows.flat());
+    const ledgerRows = new Map();
+    for (const mark of ink) {
+      if (mark.y <= totals[0].y || !labels.has(mark.value)) continue;
+      if (!ledgerRows.has(mark.y)) ledgerRows.set(mark.y, [null, null]);
+      ledgerRows.get(mark.y)[mark.x < CARD_W / 2 ? 0 : 1] = mark.value;
+    }
+    assert.deepEqual([...ledgerRows.values()], expectedRows, 'all attributes use the original row and column positions');
     const summary = await page.locator('#exportGroups').textContent();
     assert.equal(summary, '搭配 1');
     assert.doesNotMatch(summary, /5 \/ 5 技能|BB3/);
@@ -828,7 +842,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     const bgTotems=totems.filter(i=>i.opacity<.15);
     assert.ok(bgTotems.every(i=>i===heroTotem||Math.hypot(i.center-heroTotem.center,i.y-heroTotem.y)>=heroTotem.size/2+i.size/2),'small mastery emblems must clear the hero emblem');
     const badge=totems.find(i=>{
-      const rowOffset=(i.y-GRID.skillHeading)/GRID.hudRowHeight;
+      const rowOffset=(i.y-GRID.skillDivider)/GRID.hudRowHeight;
       return i.size>=24&&i.size<=30&&Math.abs(i.center-CARD_W/2)<1&&i.opacity>=.9
         && rowOffset>=-.001&&Math.abs(rowOffset-Math.round(rowOffset))<.001;
     });

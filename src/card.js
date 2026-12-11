@@ -8,9 +8,9 @@
     heroTop: 34, heroBottom: 366,
     portraitX: 192, portraitY: 194, portraitRadius: 126,
     identityLeft: 330, identityCenter: 620, cueBase: 290, creditBase: 316,
-    keyTop: 382, hudColumns: 4, hudRowHeight: 38,
-    skillHeading: 478, skillTop: 500, skillRowHeight: 270, skillColumns: 6,
-    detailHeading: 800, detailTop: 822, statStep: 67,
+    keyTop: 374, hudColumns: 5, hudRowHeight: 37,
+    skillInset: 27, skillDivider: 464, skillTop: 481, skillRowHeight: 286, skillColumns: 6,
+    detailDivider: 778, detailTop: 790, statStep: 56,
   });
   const SKILL_ART_SIZE = 232;
   const SLOT_FRAME_SIZE = 172;
@@ -759,11 +759,11 @@
     }
   }
 
-  function alphaBounds({ width, height, data }) {
+  function alphaBounds({ width, height, data }, minAlpha = 16) {
     let left = width, top = height, right = -1, bottom = -1;
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
-        if (data[4 * (y * width + x) + 3] < 16) continue;
+        if (data[4 * (y * width + x) + 3] < minAlpha) continue;
         left = Math.min(left, x);
         top = Math.min(top, y);
         right = Math.max(right, x);
@@ -1669,10 +1669,6 @@
   }
 
   const FEATURED_STATS = ['攻击加成', '血量加成', '穿透', '暴击率', '暴击伤害'];
-  const DETAIL_ORDER = [
-    '防御', '元素增益值', '抗性', '元素减益值', '格挡效率+', '换人冷却时间',
-    '暴击抗性', '特别招式冷却时间', '准度', '充条率',
-  ];
   const HUD_COLORS = {
     '攻击加成': '#ef4444', '血量加成': '#0ea968', '穿透': '#f59e0b',
     '暴击率': '#0ea5e9', '暴击伤害': '#9d6bff', '防御': '#2563eb',
@@ -1680,7 +1676,7 @@
     '元素增益值': '#10b981', '元素增效值': '#10b981', '充条率': '#60a5fa',
     '特别招式冷却时间': '#2dd4bf', '换人冷却时间': '#a3e635', '格挡效率+': '#fb923c',
   };
-  function panelSections(panel) {
+  function featuredStats(panel) {
     const stats = panel.rows.flat();
     const bases = [panel.meta?.baseAtk, panel.meta?.baseHp];
     const bonuses = panel.headline.flatMap((stat, index) => {
@@ -1690,18 +1686,10 @@
       return value > 0 ? [{ label: index === 0 ? '攻击加成' : '血量加成', value, changed: true }] : [];
     });
     const all = [...bonuses, ...stats];
-    const featured = FEATURED_STATS.flatMap(label => all.filter(stat => stat.label === label));
-    const details = [];
-    for (const stat of stats) {
-      if (FEATURED_STATS.includes(stat.label)) continue;
-      (statChanged(stat, panel.meta) ? featured : details).push(stat);
-    }
-    const sortIndex = stat => {
-      const index = DETAIL_ORDER.indexOf(stat.label);
-      return index < 0 ? DETAIL_ORDER.length : index;
-    };
-    details.sort((a, b) => sortIndex(a) - sortIndex(b));
-    return { featured, details };
+    return [
+      ...FEATURED_STATS.flatMap(label => all.filter(stat => stat.label === label)),
+      ...stats.filter(stat => !FEATURED_STATS.includes(stat.label) && statChanged(stat, panel.meta)),
+    ];
   }
 
   function hudRows(stats) {
@@ -1738,14 +1726,7 @@
 
   function drawCornice(ctx, y, emblem, theme) {
     const left = GRID.inset, right = CARD_W - left, center = CARD_W / 2;
-    const label = tr('招式点数分布', 'Move allocations');
-    const titleWidth = center - left - 72;
-    text(ctx, label, left, y, 24, COLORS.ink, { weight: 760, maxWidth: titleWidth, shadow: true });
-    ctx.save();
-    ctx.font = `760 24px ${FONT}`;
-    const start = left + Math.min(titleWidth, ctx.measureText(label).width) + 16;
-    ctx.restore();
-    for (const [a, b] of [[start, center - 24], [center + 24, right]]) {
+    for (const [a, b] of [[left, center - 24], [center + 24, right]]) {
       goldLine(ctx, a, b, y - 2, 1.5);
       goldLine(ctx, a + 7, b - 7, y + 3.1, .92);
     }
@@ -1762,17 +1743,15 @@
     }
   }
 
-  function drawPanel(ctx, panel, stats, kit, { theme, scene, charTotem, height }, shift) {
+  function drawPanel(ctx, panel, kit, { theme, scene, charTotem, height }, shift) {
     const x = GRID.inset, y = GRID.detailTop + shift, w = CARD_W - 2 * x, half = w / 2;
-    const count = Math.ceil(stats.length / 2);
-    const headerH = 68;
+    const count = panel.rows.length;
+    const headerH = 62;
     const step = Math.min(GRID.statStep, (height - 59 - y - headerH) / Math.max(1, count));
     const h = headerH + count * step;
-    text(ctx, tr('属性明细', 'Detailed stats'), x, GRID.detailHeading + shift, 24, COLORS.ink, {
-      weight: 760, maxWidth: 287, shadow: true,
-    });
-    goldLine(ctx, x + 294, x + w - 35, GRID.detailHeading + shift);
-    compassSeal(ctx, x + w - 17, GRID.detailHeading + shift, 12);
+    const dividerY = GRID.detailDivider + shift;
+    goldLine(ctx, x, x + w - 35, dividerY);
+    compassSeal(ctx, x + w - 17, dividerY, 10);
     lacquerPanel(ctx, x, y, w, h, ELEMENT_MATERIALS[theme.key].ledger, { cut: 10 });
     ctx.save();
     chamferPath(ctx, x + 3, y + 3, w - 6, h - 6, 7);
@@ -1787,30 +1766,29 @@
     drawLedgerHeadline(ctx, panel.headline, kit, x, y, w, headerH);
     line(ctx, x + half, y + 8, x + half, y + h - 8, 'rgba(216,192,146,.29)');
     line(ctx, x + half + 1.3, y + 8, x + half + 1.3, y + h - 8, 'rgba(2,4,10,.46)');
-    stats.forEach((stat, i) => {
-      const left = x + (i % 2) * half;
-      const row = Math.floor(i / 2);
+    panel.rows.forEach((pair, row) => {
       const top = y + headerH + row * step;
       const center = top + step / 2;
-      if (i % 2 === 0) {
-        if (row % 2 === 1) {
-          ctx.fillStyle = 'rgba(248,250,255,.025)';
-          ctx.fillRect(x + 8, top + 1, w - 16, step - 2);
+      if (row % 2 === 1) {
+        ctx.fillStyle = 'rgba(248,250,255,.025)';
+        ctx.fillRect(x + 8, top + 1, w - 16, step - 2);
+      }
+      if (row > 0) line(ctx, x + 10, top, x + w - 10, top, 'rgba(149,178,203,.17)');
+      pair.forEach((stat, column) => {
+        const left = x + column * half;
+        const on = statChanged(stat, panel.meta);
+        if (on) {
+          ctx.fillStyle = sceneGradient(ctx, left + 10, 0, left + 216, 0,
+            [[0, 'rgba(125,242,104,.075)'], [1, 'transparent']]);
+          ctx.fillRect(left + 10, top + 2, 206, step - 4);
+          tile(ctx, left + 13, center - 6, 2.5, 12, 1.25, COLORS.accent);
         }
-        if (row > 0) line(ctx, x + 10, top, x + w - 10, top, 'rgba(149,178,203,.17)');
-      }
-      const on = statChanged(stat, panel.meta);
-      if (on) {
-        ctx.fillStyle = sceneGradient(ctx, left + 10, 0, left + 216, 0,
-          [[0, 'rgba(125,242,104,.075)'], [1, 'transparent']]);
-        ctx.fillRect(left + 10, top + 2, 206, step - 4);
-        tile(ctx, left + 13, center - 6, 2.5, 12, 1.25, COLORS.accent);
-      }
-      text(ctx, shortStatLabel(stat.label), left + 24, center, Math.min(22, step - 5), on ? COLORS.ink : COLORS.soft, {
-        maxWidth: half - 144, weight: on ? 690 : 610,
-      });
-      text(ctx, signedPercent(stat.value), left + half - 16, center, Math.min(25, step - 4), on ? COLORS.accent : COLORS.ink, {
-        align: 'right', maxWidth: 108, weight: 760,
+        text(ctx, statLabel(stat.label), left + 24, center, Math.min(22, step - 5), on ? COLORS.ink : COLORS.soft, {
+          maxWidth: half - 144, weight: on ? 690 : 610,
+        });
+        text(ctx, signedPercent(stat.value), left + half - 16, center, Math.min(25, step - 4), on ? COLORS.accent : COLORS.ink, {
+          align: 'right', maxWidth: 108, weight: 760,
+        });
       });
     });
   }
@@ -1940,19 +1918,29 @@
       ctx.imageSmoothingQuality = 'high';
       const frame = kit[skillFrameKey(move, guest)];
       const opening = drawSkillArtwork(ctx, frame, move.icon, move, guest);
-      const bounds = alphaBounds(ctx.getImageData(0, 0, canvas.width, canvas.height));
+      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const bounds = alphaBounds(pixels);
       if (!bounds) return null;
-      // Keep the location of the opening even when a white mask extends past the frame.
-      const anchorX = (margin + opening.x) * density - bounds.left;
-      const anchorY = (margin + opening.y) * density - bounds.top;
-      return { canvas, bounds, anchorX, anchorY };
+      // Space the solid artwork around the opening. Soft shadows can cross a divider.
+      const solid = alphaBounds(pixels, 128) || bounds;
+      const openingX = (margin + opening.x) * density;
+      return {
+        canvas, bounds,
+        anchorX: openingX - bounds.left,
+        anchorY: (margin + opening.y) * density - bounds.top,
+        leftExtent: openingX - solid.left,
+        rightExtent: solid.left + solid.w - openingX,
+      };
     });
     const visible = sprites.filter(Boolean);
     return {
       sprites,
       above: Math.max(1, ...visible.map(sprite => sprite.anchorY)),
       below: Math.max(1, ...visible.map(sprite => sprite.bounds.h - sprite.anchorY)),
-      halfWidth: Math.max(1, ...visible.map(sprite => Math.max(sprite.anchorX, sprite.bounds.w - sprite.anchorX))),
+      halfWidth: Math.max(1, ...visible.map(sprite => Math.max(sprite.leftExtent, sprite.rightExtent))),
+      edgeWidth: Math.max(1, sprites[0]?.leftExtent ?? 0, sprites.at(-1)?.rightExtent ?? 0),
+      pairWidth: Math.max(1, ...sprites.slice(1).map((sprite, i) =>
+        (sprites[i]?.rightExtent ?? 0) + (sprite?.leftExtent ?? 0))),
     };
   }
 
@@ -2003,15 +1991,17 @@
 
   function drawSkills(ctx, kit, moves, allocation, artwork, scale, shift) {
     const { theme, charTotem } = artwork;
-    const x = GRID.inset, y = GRID.skillTop + shift, w = CARD_W - 2 * x;
+    const x = GRID.skillInset, y = GRID.skillTop + shift, w = CARD_W - 2 * x;
     const rowH = GRID.skillRowHeight, column = w / GRID.skillColumns;
     const art = skillArtwork(kit, moves, scale);
     const tableWidth = column - 11;
-    const artTop = y + 100, railY = y + rowH - 11;
-    const zoom = Math.min((railY - artTop) / (art.above + art.below), (column / 2 - 3) / art.halfWidth);
-    const frameY = (artTop + railY + (art.above - art.below) * zoom) / 2;
-    drawCornice(ctx, GRID.skillHeading + shift, charTotem, theme);
+    const artTop = y + 98, railY = y + rowH - 11;
+    const availableHeight = railY - artTop, artHeight = art.above + art.below;
+    const zoom = Math.min(availableHeight / artHeight, (column - 5) / art.pairWidth,
+      (x + column / 2 - 20) / art.edgeWidth, (column / 2 + 8) / art.halfWidth);
+    const frameY = artTop + art.above * zoom + (availableHeight - artHeight * zoom) * .26;
     drawShelf(ctx, x, y, w, rowH, column, artwork);
+    drawCornice(ctx, GRID.skillDivider + shift, charTotem, theme);
     const rail = sceneGradient(ctx, x + 14, 0, x + w - 14, 0, [
       [0, 'transparent'], [.19, theme.rim[0]], [.5, ELEMENT_MATERIALS[theme.key].trim],
       [.81, theme.rim[0]], [1, 'transparent'],
@@ -2680,7 +2670,7 @@
     ctx.clip();
 
     const edition = editionFor(variant,catalog,window.SGM_I18N?.lang,imprints);
-    const { featured, details } = panelSections(panel);
+    const featured = featuredStats(panel);
     const shift = Math.max(0, hudRows(featured) - 1) * GRID.hudRowHeight;
     drawBackground(ctx, theme, charTotem, scene, height);
     drawPortraitStageLight(ctx, theme);
@@ -2688,7 +2678,7 @@
     drawProfile(ctx, variant, theme, levelBadge);
     drawKeyStats(ctx, featured, theme);
     drawSkills(ctx, kit, moves, allocation, artwork, scale, shift);
-    drawPanel(ctx, panel, details, kit, artwork, shift);
+    drawPanel(ctx, panel, kit, artwork, shift);
     drawLightBlend(ctx, theme, height);
     drawOuterFrame(ctx, theme, height);
     drawCornerWeathering(ctx, theme, height);
@@ -2823,7 +2813,7 @@
 
   // Permit data and offline-failure tests in Node without a DOM shim.
   if (typeof window === 'undefined') {
-    if (typeof module === 'object') module.exports = { editionFor, editionCatalog, editionLayers, panelSections, hudRows, CARD_W, CARD_H, GRID };
+    if (typeof module === 'object') module.exports = { editionFor, editionCatalog, editionLayers, featuredStats, hudRows, CARD_W, CARD_H, GRID };
     return;
   }
   window.renderBuildCard = renderBuildCard;

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { editionFor, editionCatalog, panelSections, hudRows, GRID } = require('../src/card.js');
+const { editionFor, editionCatalog, featuredStats, hudRows, GRID } = require('../src/card.js');
 const rows = {
   a: { status:'documented', mark:'parasol', accentMark:'glass', pattern:'weave', caption:{en:'Paper umbrella',zh:'纸伞','pt-br':'Guarda-chuva de papel'} },
   b: { status:'inferred', accentMark:'comet', mark:'parasol', caption:{en:'Unsubstantiated crossover'}, neutralCaption:{en:'Red velvet'} },
@@ -107,7 +107,7 @@ test('credit is opt-in, independently localized and never used as the large capt
   }
 });
 
-test('the featured strip and details preserve every stat and both equipment bonuses', () => {
+test('the featured strip preserves equipment bonuses and changed stats', () => {
   const rows = [
     [{ label: '穿透', value: 50 }, { label: '防御', value: 38 }],
     [{ label: '准度', value: 12 }, { label: '抗性', value: 9 }],
@@ -122,19 +122,15 @@ test('the featured strip and details preserve every stat and both equipment bonu
     rows,
     meta: { baseAtk: 10000, baseHp: 50000 },
   };
-  const { featured, details } = panelSections(panel);
+  const featured = featuredStats(panel);
   assert.deepEqual(featured.slice(0, 5).map(stat => stat.label), ['攻击加成', '血量加成', '穿透', '暴击率', '暴击伤害']);
   assert.ok(featured.length > GRID.hudColumns, 'diversified builds wrap to multiple HUD rows');
   assert.equal(hudRows(featured), Math.ceil(featured.length / GRID.hudColumns));
-  for (const stat of rows.flat()) {
-    assert.equal([...featured, ...details].filter(item => item === stat).length, 1, stat.label);
-  }
+  assert.deepEqual(featured.slice(5), [rows[0][1], ...rows[1], rows[2][0], ...rows[3], rows[4][1], rows[5][1]]);
   assert.deepEqual(featured.slice(0, 2), [
     { label: '攻击加成', value: 111, changed: true },
     { label: '血量加成', value: 36, changed: true },
   ]);
-  assert.ok(details.some(stat => stat.label === '元素减益值' && stat.value === -20));
-  assert.ok(details.some(stat => stat.label === '格挡效率+' && stat.value === 0));
 });
 
 test('custom marks accept bounded SVG path data, not markup or unverified artwork', () => {
