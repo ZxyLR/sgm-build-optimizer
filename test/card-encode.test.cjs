@@ -12,7 +12,7 @@ function fixture(replies) {
         toBlob,
         getContext(kind, options) {
           assert.equal(kind, '2d');
-          assert.deepEqual(options, { alpha: false });
+          assert.deepEqual(options, { alpha: encodes[0].type === 'image/png' });
           return {
             drawImage(source, x, y, width, height) {
               assert.equal(source, canvas);
@@ -51,6 +51,8 @@ test('standard JPEG lowers encoding quality before changing resolution', async (
 
 test('oversized PNG is resized proportionally and encoded from the original', async () => {
   const { canvas, encodes, resamples } = fixture([8_800_000, 4_980_000]);
+  canvas.width = 1440;
+  canvas.height = 1920;
   const blob = await encodeBuildCard(canvas, { mime: 'image/png', maxBytes: 5_000_000 });
   assert.equal(blob.size, 4_980_000);
   assert.equal(encodes.length, 2);
@@ -59,7 +61,7 @@ test('oversized PNG is resized proportionally and encoded from the original', as
   assert.equal(x, 0);
   assert.equal(y, 0);
   assert.ok(width < canvas.width);
-  assert.ok(Math.abs(width / canvas.width - height / canvas.height) < 0.001);
+  assert.equal(width * 4, height * 3);
 });
 
 test('a capped export never returns an oversized file', async () => {

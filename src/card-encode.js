@@ -21,17 +21,19 @@ async function encodeBuildCard(canvas, { mime, maxBytes = Infinity }) {
 
   // Estimate the next size from the encoded area and resample from the original.
   const resized = canvas.ownerDocument.createElement('canvas');
+  const threeByFour = canvas.width * 4 === canvas.height * 3;
   let scale = 1;
   let previousWidth = canvas.width;
   let previousHeight = canvas.height;
   for (let attempt = 0; attempt < 4; attempt++) {
     scale *= Math.min(0.94, 0.97 * Math.sqrt(maxBytes / blob.size));
-    const width = Math.max(1, Math.round(canvas.width * scale));
-    const height = Math.max(1, Math.round(canvas.height * scale));
+    const width = threeByFour ? Math.max(3, 3 * Math.floor(canvas.width * scale / 3))
+      : Math.max(1, Math.round(canvas.width * scale));
+    const height = threeByFour ? width / 3 * 4 : Math.max(1, Math.round(canvas.height * scale));
     if (width === previousWidth && height === previousHeight) break;
     previousWidth = resized.width = width;
     previousHeight = resized.height = height;
-    const ctx = resized.getContext('2d', { alpha: false });
+    const ctx = resized.getContext('2d', { alpha: !jpeg });
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(canvas, 0, 0, width, height);
     blob = await encode(resized, smallerQuality);

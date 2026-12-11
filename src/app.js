@@ -3476,7 +3476,7 @@ async function renderExportImage(options, encoding) {
   // Paint the progress state first. Clipboard writes can start immediately with this promise.
   await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
   await loadCardModule();
-  const canvas = await renderBuildCard(options);
+  const canvas = await renderBuildCard({ ...options, transparent: encoding.mime === 'image/png' });
   try {
     return await encodeBuildCard(canvas, encoding);
   } finally {

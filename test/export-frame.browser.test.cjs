@@ -26,6 +26,22 @@ test('every rarity can switch gold/prism without changing card content', { skip:
   const page = await context.newPage();
   await page.goto('http://127.0.0.1:' + server.address().port + '/index.html');
   await page.locator('#move-m1 .cur').first().waitFor({ state: 'attached' });
+  await page.evaluate(() => {
+    window.readExportRim = () => {
+      const canvas = document.querySelector('#exportPreviewCanvas');
+      const ctx = canvas.getContext('2d');
+      const column = ctx.getImageData(canvas.width - 50, 0, 1, canvas.height).data;
+      let top = 0;
+      while (top < canvas.height && column[top * 4 + 3] < 128) top++;
+      return column.slice((top + 3) * 4, (top + 3) * 4 + 3).join(',');
+    };
+  });
+  async function selectRim(frame) {
+    const before = await page.evaluate(() => window.readExportRim());
+    await page.locator('#exportFrameSeg [data-frame="' + frame + '"]').click();
+    await page.waitForFunction(old => window.readExportRim() !== old &&
+      !document.querySelector('#exportPreviewWrap').classList.contains('is-loading'), before);
+  }
   async function open(variant, width = 1280) {
     await page.setViewportSize({ width: 1280, height: 860 });
     await page.locator('#charSel').selectOption('el');
@@ -39,8 +55,11 @@ test('every rarity can switch gold/prism without changing card content', { skip:
     if (await page.locator('#openResults').isVisible() && !(await page.locator('#exportPng').isVisible())) await page.locator('#openResults').click();
     await page.locator('#exportPng').click();
     await page.locator('#exportDialog[open]').waitFor();
-    await page.waitForFunction(() => !document.querySelector('#exportPreviewWrap').classList.contains('is-loading')
-      && !!document.querySelector('#exportPreviewCanvas').getContext('2d').getImageData(70, 70, 1, 1).data[3]);
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector('#exportPreviewCanvas');
+      return !document.querySelector('#exportPreviewWrap').classList.contains('is-loading')
+        && !!canvas.getContext('2d').getImageData(canvas.width / 2, canvas.height / 4, 1, 1).data[3];
+    });
   }
   await open('sOut', 360);
   const btn = frame => page.locator('#exportFrameSeg [data-frame="' + frame + '"]');
@@ -62,26 +81,31 @@ test('every rarity can switch gold/prism without changing card content', { skip:
     }
     const c=document.createElement('canvas'); c.width=w; c.height=h;
     const ctx=c.getContext('2d',{willReadFrequently:true}); ctx.drawImage(src,0,0);
-    const s=w/cardW, start=Math.round(5*s), width=Math.round(6*s), pad=Math.round(70*s);
-    const band=ctx.getImageData(pad, start, w-2*pad, width).data;
-    let warm=0, green=0, rail=2166136261;
+    const column=ctx.getImageData(w / 2,0,1,h).data;
+    let top=0;
+    while (top<h && column[top*4+3]<128) top++;
+    const head=top ? ctx.getImageData(0,0,w,top).data : null;
+    const hasPortrait=head?.some((value,index)=>index%4===3 && value>200) || false;
+    const backdropAlpha=ctx.getImageData(w*.78,top/2,1,1).data[3];
+    const s=w/cardW, start=top+Math.round(5*s), bandHeight=Math.round(6*s);
+    const left=Math.round(w*.45), right=w-Math.round(70*s);
+    const band=ctx.getImageData(left,start,right-left,bandHeight).data;
+    let warm=0, green=0;
     for(let i=0;i<band.length;i+=4){
-      for (let j=0;j<4;j++) rail=Math.imul(rail^band[i+j],16777619)>>>0;
       if(band[i]-band[i+2]>36 && band[i]>100)warm++;
       if(band[i+1]-band[i]>24 && band[i+1]-band[i+2]>15)green++;
     }
-    const inside=ctx.getImageData(Math.ceil(35*s),Math.ceil(35*s),w-2*Math.ceil(35*s),h-2*Math.ceil(35*s)).data;
+    const pad=Math.ceil(35*s);
+    const inside=ctx.getImageData(pad,top+pad,w-2*pad,h-top-2*pad).data;
     let hash=2166136261;
     for(const v of inside)hash=Math.imul(hash^v,16777619)>>>0;
-    return {w,h,warm:warm*4/band.length,green:green*4/band.length,hash,rail};
+    return {w,h,top,hasPortrait,backdropAlpha,warm:warm*4/band.length,green:green*4/band.length,hash,rim:[...band]};
   },{...kind,cardW:CARD_W});
   const previewPrism=await sample({kind:'preview'});
   assert.deepEqual([previewPrism.w,previewPrism.h],[480,640]);
-  await btn('gold').click();
-  await page.waitForFunction(() => {
-    const c=document.querySelector('#exportPreviewCanvas'); return c.getContext('2d').getImageData(50,3,1,1).data[0]>175 &&
-      !document.querySelector('#exportPreviewWrap').classList.contains('is-loading');
-  });
+  assert.ok(previewPrism.top > 0 && previewPrism.hasPortrait && !previewPrism.backdropAlpha,
+    'the portrait occupies the transparent area above the rim in the preview');
+  await selectRim('gold');
   const previewGold=await sample({kind:'preview'});
   assert.equal(await btn('gold').getAttribute('aria-pressed'), 'true');
   assert.equal(await btn('prism').getAttribute('aria-pressed'), 'false');
@@ -97,6 +121,8 @@ test('every rarity can switch gold/prism without changing card content', { skip:
   const goldPng=await sample({kind:'png',data:png.toString('base64')});
   assert.deepEqual([goldPng.w,goldPng.h],[1440,1920]);
   assert.ok(goldPng.warm > .50, 'actual download has the gold rim');
+  assert.ok(goldPng.top > 0 && goldPng.hasPortrait && !goldPng.backdropAlpha,
+    'the downloaded PNG keeps the portrait overhang and its transparent surroundings');
 
   await show();
   assert.equal(await btn('gold').getAttribute('aria-pressed'), 'true');
@@ -106,6 +132,7 @@ test('every rarity can switch gold/prism without changing card content', { skip:
   const prismCopy=await sample({kind:'clipboard'});
   assert.deepEqual([prismCopy.w,prismCopy.h],[540,720]);
   assert.ok(prismCopy.green > .02 && prismCopy.warm < .30, 'actual clipboard image has wind prism reflections');
+  assert.ok(prismCopy.top > 0 && prismCopy.hasPortrait && !prismCopy.backdropAlpha, 'the clipboard PNG retains the overhang');
 
   // Desktop localization applies to the same frame buttons on all rarities.
   await open('sOut');
@@ -116,25 +143,20 @@ test('every rarity can switch gold/prism without changing card content', { skip:
   }
   await page.keyboard.press('Escape');
   await page.evaluate(()=>SGM_I18N.setLanguage('zh'));
-  const rails = new Set([previewPrism.rail]);
+  const rimDifference = (a, b) => Math.max(...a.map((channel, i) => Math.abs(channel - b[i])));
+  const rails = new Map([['sOut', previewPrism.rim]]);
   for (const [variant, width] of [['inDeni', 360], ['bValen', 1280], ['rVelvet', 1280]]) {
     await open(variant, width);
     assert.equal(await page.locator('#exportFrameOption').isVisible(), true);
     assert.equal(await btn('gold').getAttribute('aria-pressed'), 'true');
     const before = await sample({kind:'preview'});
-    const readCorner = () => document.querySelector('#exportPreviewCanvas')
-      .getContext('2d').getImageData(50,3,1,1).data[0];
-    const beforeCorner = await page.evaluate(readCorner);
-    await btn('prism').click();
-    await page.waitForFunction(old => document.querySelector('#exportPreviewCanvas')
-      .getContext('2d').getImageData(50,3,1,1).data[0] !== old &&
-      !document.querySelector('#exportPreviewWrap').classList.contains('is-loading'), beforeCorner);
+    await selectRim('prism');
     const after = await sample({kind:'preview'});
     assert.equal(await btn('prism').getAttribute('aria-pressed'), 'true');
     assert.ok(before.warm > after.warm + .30, variant + ' displays a different outer rim');
-    assert.notEqual(before.rail, after.rail);
+    assert.ok(rimDifference(before.rim, after.rim) > 35);
     assert.equal(before.hash, after.hash, variant + ' preserves all card interior pixels');
-    rails.add(after.rail);
+    rails.set(variant, after.rim);
     if (variant === 'bValen') {
       const downloadingPrism = page.waitForEvent('download');
       await page.locator('#exportGo').click();
@@ -147,7 +169,11 @@ test('every rarity can switch gold/prism without changing card content', { skip:
     }
     await page.keyboard.press('Escape');
   }
-  assert.equal(rails.size, 3, 'water and fire rims differ; both wind variants share the same prism rim');
+  // Compositing at a different vertical offset can round the same color differently.
+  assert.ok(rimDifference(rails.get('sOut'), rails.get('bValen')) <= 2, 'wind rims keep the same palette');
+  for (const [a,b] of [['sOut','inDeni'],['sOut','rVelvet'],['inDeni','rVelvet']]) {
+    assert.ok(rimDifference(rails.get(a), rails.get(b)) > 35, 'different elements show distinct prism colors');
+  }
   await open('sOut');
   assert.equal(await btn('prism').getAttribute('aria-pressed'), 'true');
 });

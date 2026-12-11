@@ -690,7 +690,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.ok(character && title && character.bottom < title.top && character.x === title.x);
     assert.ok(!ink.some(mark => mark.value?.startsWith(variant.chCN + ' · ')), 'the character label has no element suffix');
     const level = ink.find(mark => mark.kind === 'level');
-    assert.equal(level?.filename, ['Bronze', 'Silver', 'Gold', 'Diamond'][variant.tier] + 'Level.png');
+    assert.equal(level?.filename, 'DiamondLevel.png');
     assert.ok(level.y > title.bottom && level.center === title.x, 'use the original level frame below the title');
     const moveHeading = ink.find(mark => mark.value === '招式点数分布');
     assert.ok(moveHeading);
@@ -739,10 +739,18 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     const draw=CanvasRenderingContext2D.prototype.fillText;
     const stroke=CanvasRenderingContext2D.prototype.stroke;
     const fill=CanvasRenderingContext2D.prototype.fill;
+    const fillRect=CanvasRenderingContext2D.prototype.fillRect;
     const drawImage=CanvasRenderingContext2D.prototype.drawImage;
     const radial=CanvasRenderingContext2D.prototype.createRadialGradient;
     const wells=new WeakMap();
+    const bodyTops=new WeakMap();
+    const levelSurfaces=new WeakSet();
     window.collectorInk=[];
+    // Measure ink in card coordinates below the transparent portrait area.
+    CanvasRenderingContext2D.prototype.fillRect=function(x,y,w,h){
+      if (x===0 && y===0 && w===cardW && h>cardW) bodyTops.set(this.canvas,this.getTransform().f);
+      return fillRect.call(this,x,y,w,h);
+    };
     // The first radial gradient in a move sprite is the well inside its frame.
     CanvasRenderingContext2D.prototype.createRadialGradient=function(x0,y0,r0,x1,y1,r1){
       if (this.canvas.width===this.canvas.height && !wells.has(this.canvas)) {
@@ -754,14 +762,15 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       if (path instanceof Path2D) {
         const t=this.getTransform(), width=this.canvas.width, scale=width/cardW;
         window.collectorInk.push({kind:'glyph',width,
-          center:(t.e+12*t.a)/scale, y:(t.f+12*t.d)/scale, size:24*t.a/scale});
+          center:(t.e+12*t.a)/scale, y:(t.f+12*t.d-(bodyTops.get(this.canvas)||0))/scale, size:24*t.a/scale});
       }
       return stroke.apply(this,arguments);
     };
     CanvasRenderingContext2D.prototype.fill=function(path){
       if (path instanceof Path2D) {
         const t=this.getTransform(), width=this.canvas.width, scale=width/cardW;
-        window.collectorInk.push({kind:'svg',width,color:this.fillStyle,center:(t.e+12*t.a)/scale,y:(t.f+12*t.d)/scale,size:24*t.a/scale});
+        window.collectorInk.push({kind:'svg',width,color:this.fillStyle,center:(t.e+12*t.a)/scale,
+          y:(t.f+12*t.d-(bodyTops.get(this.canvas)||0))/scale,size:24*t.a/scale});
       }
       return fill.apply(this,arguments);
     };
@@ -772,11 +781,11 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
         const scale=width/cardW;
         const t=this.getTransform(), cx=x+w/2, cy=y+h/2;
         window.collectorInk.push({kind:'totem',width,
-          center:(t.a*cx+t.c*cy+t.e)/scale, y:(t.b*cx+t.d*cy+t.f)/scale,
+          center:(t.a*cx+t.c*cy+t.e)/scale, y:(t.b*cx+t.d*cy+t.f-(bodyTops.get(this.canvas)||0))/scale,
           size:w*Math.hypot(t.a,t.b)/scale, opacity:this.globalAlpha});
       }
-      const filename=img?.src?.match(/\/(\w+Level\.png)$/)?.[1];
-      if (filename) window.collectorInk.push({kind:'level',width,filename,center:x+w/2,y:y+h/2});
+      if (img?.src?.endsWith('/DiamondLevel.png')) levelSurfaces.add(this.canvas);
+      if (levelSurfaces.has(img)) window.collectorInk.push({kind:'level',width,filename:'DiamondLevel.png',center:x+w/2,y:y+h/2});
       if (args.length===8 && wells.has(img)) {
         const [sx,sy,sw,sh,dx,dy,dw,dh]=args;
         const well=wells.get(img);

@@ -6,11 +6,11 @@
   const GRID = Object.freeze({
     inset: 36,
     heroTop: 34, heroBottom: 366,
-    portraitX: 174, portraitY: 194, portraitRadius: 126,
+    portraitX: 192, portraitY: 194, portraitRadius: 126,
     identityLeft: 330, identityCenter: 620, cueBase: 290, creditBase: 316,
     keyTop: 382, hudColumns: 4, hudRowHeight: 38,
-    skillHeading: 478, skillTop: 500, skillRowHeight: 244, skillColumns: 6,
-    detailHeading: 773, detailTop: 795, statStep: 70,
+    skillHeading: 478, skillTop: 500, skillRowHeight: 270, skillColumns: 6,
+    detailHeading: 800, detailTop: 822, statStep: 67,
   });
   const SKILL_ART_SIZE = 232;
   const SLOT_FRAME_SIZE = 172;
@@ -20,6 +20,7 @@
   const SM_ICON_SCALE = 0.92; // 新金框内径更大，白膜统一收 8% 留白
   const GUEST_ICON_SIZE = 172;
   const PORTRAIT_ZOOM = 1.12;
+  const HERO_TOTEM_RADIUS = 164;
   const FONT = '"Noto Sans JP","Noto Sans KR","Noto Sans CJK JP","Noto Sans CJK KR","Noto Sans SC","Noto Sans CJK SC","PingFang SC","Microsoft YaHei","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif';
   const DEFAULT_WATERMARK_EN = 'SGM Build Optimizer · zxylr.github.io';
   const DEFAULT_WATERMARK_ZH = 'SGM 招式配点优化器 · zxylr.github.io';
@@ -246,8 +247,7 @@
     BB1: 'hd/BB1.png', BB2: 'hd/BB2.png', BB3: 'hd/BB3.png', SM: 'hd/SM.png',
     Assist: 'hd/Assist.png', Power: 'Power.webp', Health: 'Health.webp', portraitFrame: 'PortraitFrame.webp',
   };
-  const LEVEL_BADGES = ['Bronze', 'Silver', 'Gold', 'Diamond'].map(tier => `data/art/official/${tier}Level.png`);
-  const levelBadgeSource = variant => LEVEL_BADGES[variant?.tier] || LEVEL_BADGES[3];
+  const LEVEL_BADGE_SOURCE = 'data/art/official/DiamondLevel.png';
   const imageCache = new Map();
   const loadedImages = new Map();
   const iconBoundsCache = new WeakMap();
@@ -822,7 +822,7 @@
     return gradient;
   }
 
-  function drawElementStage(ctx, theme, scene, charTotem, heroRadius) {
+  function drawElementStage(ctx, theme, scene, charTotem) {
     const x = GRID.inset, y = GRID.heroTop, w = CARD_W - 2 * x, h = GRID.heroBottom - y;
     const [top, , bottom] = ELEMENT_MATERIALS[theme.key].background;
     lacquerPanel(ctx, x, y, w, h, [top, top, bottom], { cut: 11, highlight: ELEMENT_MATERIALS[theme.key].trim });
@@ -843,18 +843,19 @@
     ctx.fillRect(x, y, w, h);
     if (charTotem) {
       ctx.globalCompositeOperation = 'screen';
-      ctx.globalAlpha = .105;
+      ctx.globalAlpha = .145;
       const heroY = (GRID.heroTop + GRID.heroBottom) / 2;
-      ctx.drawImage(charTotem, GRID.identityCenter - heroRadius, heroY - heroRadius, heroRadius * 2, heroRadius * 2);
+      const radius = HERO_TOTEM_RADIUS;
+      ctx.drawImage(charTotem, GRID.identityCenter - radius, heroY - radius, radius * 2, radius * 2);
     }
     ctx.restore();
   }
 
-  function drawElementTrim(ctx, theme) {
+  function drawElementTrim(ctx, theme, height) {
     const material = ELEMENT_MATERIALS[theme.key];
     const corner = new Path2D(material.corner);
     for (const [x, y, sx, sy] of [[21,21,1,1],[CARD_W-21,21,-1,1],
-      [21,CARD_H-21,1,-1],[CARD_W-21,CARD_H-21,-1,-1]]) {
+      [21,height-21,1,-1],[CARD_W-21,height-21,-1,-1]]) {
       ctx.save();
       ctx.translate(x, y);
       ctx.scale(sx, sy);
@@ -870,16 +871,20 @@
     }
   }
 
-  function drawTotemField(ctx, charTotem, heroX, heroY, heroRadius) {
+  function drawTotemField(ctx, charTotem, { top = 0, bottom = CARD_H, opacity = .108 } = {}) {
     if (!charTotem) return;
-    const stepX = 132, stepY = 128, iconSize = 68;
+    const stepX = 108, stepY = 104, iconSize = 64;
     const angle = -.36, cos = Math.cos(angle), sin = Math.sin(angle);
     const reach = Math.hypot(CARD_W, CARD_H) / 2 + Math.max(stepX, stepY) * 1.5;
     const cols = Math.ceil(reach / stepX), rows = Math.ceil(reach / stepY);
+    const heroY = (GRID.heroTop + GRID.heroBottom) / 2;
 
     ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, top, CARD_W, bottom - top);
+    ctx.clip();
     ctx.globalCompositeOperation = 'screen';
-    ctx.globalAlpha = .058;
+    ctx.globalAlpha = opacity;
     ctx.translate(CARD_W / 2, CARD_H / 2);
     ctx.rotate(angle);
     for (let row = -rows; row <= rows; row++) {
@@ -889,27 +894,25 @@
         const x = col * stepX + offset;
         const wx = CARD_W / 2 + x * cos - y * sin;
         const wy = CARD_H / 2 + x * sin + y * cos;
-        if (wx < -iconSize || wx > CARD_W + iconSize || wy < -iconSize || wy > CARD_H + iconSize) continue;
-        if (Math.hypot(wx - heroX, wy - heroY) < heroRadius + iconSize * 1.2) continue;
+        if (wx < -iconSize || wx > CARD_W + iconSize || wy < top - iconSize || wy > bottom + iconSize) continue;
+        if (Math.hypot(wx - GRID.identityCenter, wy - heroY) < HERO_TOTEM_RADIUS + iconSize * .85) continue;
         ctx.drawImage(charTotem, x - iconSize / 2, y - iconSize / 2, iconSize, iconSize);
       }
     }
     ctx.restore();
   }
 
-  function drawBackground(ctx, theme, charTotem, scene) {
+  function drawBackground(ctx, theme, charTotem, scene, height) {
     const [top, middle, bottom] = ELEMENT_MATERIALS[theme.key].background;
-    ctx.fillStyle = sceneGradient(ctx, 0, 0, 0, CARD_H, [[0, top], [.49, middle], [1, bottom]]);
-    ctx.fillRect(0, 0, CARD_W, CARD_H);
+    ctx.fillStyle = sceneGradient(ctx, 0, 0, 0, height, [[0, top], [.49, middle], [1, bottom]]);
+    ctx.fillRect(0, 0, CARD_W, height);
 
-    const heroRadius = 151;
-    const heroY = (GRID.heroTop + GRID.heroBottom) / 2;
-    drawElementStage(ctx, theme, scene, charTotem, heroRadius);
-    drawTotemField(ctx, charTotem, GRID.identityCenter, heroY, heroRadius);
+    drawElementStage(ctx, theme, scene, charTotem);
+    drawTotemField(ctx, charTotem, { bottom: height });
   }
 
-  function drawOuterFrame(ctx, theme) {
-    const W = CARD_W, H = CARD_H;
+  function drawOuterFrame(ctx, theme, H) {
+    const W = CARD_W;
     const o = 3;   // 外缘起点
     const t = 13;  // 金属斜面厚度
     const i = o + t; // 16
@@ -1238,8 +1241,8 @@
     ],
   };
 
-  function drawDiamondPrismFrame(ctx, theme) {
-    const W = CARD_W, H = CARD_H;
+  function drawDiamondPrismFrame(ctx, theme, H) {
+    const W = CARD_W;
     const oct = (r, c) => [[r+c,r],[W-r-c,r],[W-r,r+c],[W-r,H-r-c],
       [W-r-c,H-r],[r+c,H-r],[r,H-r-c],[r,r+c]];
     const mix = (a,b,t) => [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t];
@@ -1484,53 +1487,83 @@
     ctx.restore();
   }
 
-  function drawPortraitTop(ctx, portrait, elemIcon, cx, cy, radius, fast = false) {
-    const { holeX, holeY, holeR } = portraitGeometry(cx, cy, radius);
-    if (!portrait.image) {
-      text(ctx, tr('暂无头像', 'No portrait'), holeX, holeY, 28, COLORS.soft, { align: 'center' });
-    } else if (portrait.emblem) {
+  function portraitImageRect(portrait, { holeX, holeY, holeR }) {
+    if (!portrait.image) return null;
+    if (portrait.emblem) {
       const size = holeR * 1.45 * PORTRAIT_ZOOM;
-      ctx.save();
-      ctx.shadowColor = 'rgba(4,9,22,.72)';
-      ctx.shadowBlur = 14;
-      ctx.shadowOffsetY = 6;
-      ctx.drawImage(portrait.image, holeX - size / 2, holeY - size / 2, size, size);
-      ctx.restore();
-    } else {
-      const pr = SPRITE_RING.portrait;
-      const scale = holeR / pr.r;
-      const drawW = portrait.image.naturalWidth * scale;
-      const drawH = portrait.image.naturalHeight * scale;
-      const dpr = ctx.getTransform().a || 2;
-      const source = fast ? portrait.image : upscaleCrispPortrait(portrait.image, drawW * dpr, drawH * dpr);
-      ctx.save();
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.shadowColor = 'rgba(4,9,22,.74)';
-      ctx.shadowBlur = 14;
-      ctx.shadowOffsetY = 6;
-      ctx.drawImage(source, holeX - pr.cx * scale, holeY - pr.cy * scale, drawW, drawH);
-      ctx.restore();
+      return { x: holeX - size / 2, y: holeY - size / 2, w: size, h: size };
     }
+    const spec = SPRITE_RING.portrait;
+    const scale = holeR / spec.r;
+    return {
+      x: holeX - spec.cx * scale, y: holeY - spec.cy * scale,
+      w: portrait.image.naturalWidth * scale, h: portrait.image.naturalHeight * scale,
+    };
+  }
 
-    if (elemIcon) {
-      const badgeSize = 62;
-      const bx = holeX;
-      const by = holeY + holeR + 8;
-      ctx.save();
-      // 极克制的接触投影，让元素徽章自然贴合在头像框下沿
+  function portraitOverhang(portrait, rect) {
+    if (!rect || rect.y >= 0) return 0;
+    const bounds = iconBounds(portrait.image);
+    return bounds ? Math.max(0, -rect.y - bounds.top * rect.h / portrait.image.naturalHeight) : 0;
+  }
+
+  function drawPortraitElement(ctx, elemIcon, { holeX, holeY, holeR }) {
+    if (!elemIcon) return;
+    const badgeSize = 62;
+    const bx = holeX + holeR * .70, by = holeY + holeR * .96;
+    ctx.save();
+    ctx.shadowColor = 'rgba(2,7,18,.84)';
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 4;
+    ctx.drawImage(elemIcon, bx - badgeSize / 2, by - badgeSize / 2, badgeSize, badgeSize);
+    ctx.restore();
+  }
+
+  function drawPortraitTop(ctx, portrait, geometry, rect, fast, headroom) {
+    if (!rect) {
+      text(ctx, tr('暂无头像', 'No portrait'), geometry.holeX, geometry.holeY, 28, COLORS.soft, { align: 'center' });
+      return;
+    }
+    const { x, y, w, h } = rect;
+    const scale = ctx.getTransform().a;
+    const sprite = fast || portrait.emblem ? portrait.image : upscaleCrispPortrait(portrait.image, w * scale, h * scale);
+
+    ctx.save();
+    if (headroom > 0) {
       ctx.beginPath();
-      ctx.arc(bx, by + 2, 24, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(2,5,12,0.58)';
-      ctx.shadowColor = 'rgba(2,5,12,0.85)';
-      ctx.shadowBlur = 10;
-      ctx.fill();
-      ctx.shadowColor = 'rgba(2,7,18,.84)';
-      ctx.shadowBlur = 14;
-      ctx.shadowOffsetY = 4;
-      ctx.drawImage(elemIcon, bx - badgeSize / 2, by - badgeSize / 2, badgeSize, badgeSize);
+      ctx.rect(0, 0, CARD_W, CARD_H - headroom);
+      ctx.clip();
+    }
+    ctx.shadowColor = 'rgba(4,9,22,.74)';
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 6;
+    ctx.drawImage(sprite, x, y, w, h);
+    ctx.restore();
+
+    // Keep the contact shadow inside the card; only the portrait enters the transparent area.
+    if (headroom > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, -headroom, CARD_W, headroom);
+      ctx.clip();
+      ctx.drawImage(sprite, x, y, w, h);
       ctx.restore();
     }
+  }
+
+  function tintLevelBadge(badge, theme) {
+    const canvas = document.createElement('canvas');
+    const w = canvas.width = badge.naturalWidth, h = canvas.height = badge.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(badge, 0, 0);
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = sceneGradient(ctx, 0, 0, w, h, [
+      [0, theme.nameGrad[0]], [.36, ELEMENT_MATERIALS[theme.key].trim], [1, theme.border],
+    ]);
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.drawImage(badge, 0, 0);
+    return canvas;
   }
 
   function drawLevelFrame(ctx, badge, theme, y) {
@@ -1539,8 +1572,10 @@
     ctx.shadowColor = 'rgba(2,6,15,.75)';
     ctx.shadowBlur = 10;
     ctx.shadowOffsetY = 4;
-    if (badge) ctx.drawImage(badge, x - radius, y - radius, size, size);
-    else tile(ctx, x - radius, y - radius, size, size, radius, theme.well[1], theme.border);
+    if (badge) ctx.drawImage(tintLevelBadge(badge, theme), x - radius, y - radius, size, size);
+    else lacquerPanel(ctx, x - radius, y - radius, size, size, [theme.well[0], theme.well[1], '#050810'], {
+      cut: 14, edge: theme.border, highlight: theme.nameGrad[0],
+    });
     ctx.restore();
     text(ctx, tr('等级', 'Level'), x - radius - 11, y, 18, COLORS.soft, {
       align: 'right', maxWidth: 112, weight: 700, shadow: true,
@@ -1727,11 +1762,11 @@
     }
   }
 
-  function drawPanel(ctx, panel, stats, kit, theme, scene, shift) {
+  function drawPanel(ctx, panel, stats, kit, { theme, scene, charTotem, height }, shift) {
     const x = GRID.inset, y = GRID.detailTop + shift, w = CARD_W - 2 * x, half = w / 2;
     const count = Math.ceil(stats.length / 2);
     const headerH = 68;
-    const step = Math.min(GRID.statStep, (CARD_H - 59 - y - headerH) / Math.max(1, count));
+    const step = Math.min(GRID.statStep, (height - 59 - y - headerH) / Math.max(1, count));
     const h = headerH + count * step;
     text(ctx, tr('属性明细', 'Detailed stats'), x, GRID.detailHeading + shift, 24, COLORS.ink, {
       weight: 760, maxWidth: 287, shadow: true,
@@ -1739,15 +1774,16 @@
     goldLine(ctx, x + 294, x + w - 35, GRID.detailHeading + shift);
     compassSeal(ctx, x + w - 17, GRID.detailHeading + shift, 12);
     lacquerPanel(ctx, x, y, w, h, ELEMENT_MATERIALS[theme.key].ledger, { cut: 10 });
+    ctx.save();
+    chamferPath(ctx, x + 3, y + 3, w - 6, h - 6, 7);
+    ctx.clip();
     if (scene) {
-      ctx.save();
-      chamferPath(ctx, x + 3, y + 3, w - 6, h - 6, 7);
-      ctx.clip();
       ctx.globalAlpha = .14;
       const crop = scene.width * .49;
       ctx.drawImage(scene, crop, 0, scene.width - crop, scene.height * .83, x, y, w, h);
-      ctx.restore();
     }
+    if (count) drawTotemField(ctx, charTotem, { top: y + headerH, bottom: y + h, opacity: .07 });
+    ctx.restore();
     drawLedgerHeadline(ctx, panel.headline, kit, x, y, w, headerH);
     line(ctx, x + half, y + 8, x + half, y + h - 8, 'rgba(216,192,146,.29)');
     line(ctx, x + half + 1.3, y + 8, x + half + 1.3, y + h - 8, 'rgba(2,4,10,.46)');
@@ -1920,7 +1956,7 @@
     };
   }
 
-  function drawShelf(ctx, x, y, w, h, column, theme, scene) {
+  function drawShelf(ctx, x, y, w, h, column, { theme, scene, charTotem }) {
     const materials = ELEMENT_MATERIALS[theme.key];
     lacquerPanel(ctx, x, y, w, h, materials.shelf, { cut: 10, highlight: materials.trim, elevated: true });
     ctx.save();
@@ -1932,6 +1968,7 @@
       ctx.drawImage(scene, 0, crop, scene.width, scene.height - crop, x, y + 95, w, h - 95);
       ctx.globalAlpha = 1;
     }
+    drawTotemField(ctx, charTotem, { top: y + 94, bottom: y + h, opacity: .09 });
     const post = sceneGradient(ctx, 0, y + 10, 0, y + h - 10, [
       [0, 'transparent'], [.22, 'rgba(221,190,131,.44)'], [.54, materials.trim], [.82, 'rgba(191,157,103,.40)'], [1, 'transparent'],
     ]);
@@ -1964,16 +2001,17 @@
     ctx.restore();
   }
 
-  function drawSkills(ctx, kit, moves, allocation, theme, charTotem, scene, scale, shift) {
+  function drawSkills(ctx, kit, moves, allocation, artwork, scale, shift) {
+    const { theme, charTotem } = artwork;
     const x = GRID.inset, y = GRID.skillTop + shift, w = CARD_W - 2 * x;
     const rowH = GRID.skillRowHeight, column = w / GRID.skillColumns;
     const art = skillArtwork(kit, moves, scale);
     const tableWidth = column - 11;
     const artTop = y + 100, railY = y + rowH - 11;
-    const zoom = Math.min((railY - artTop) / (art.above + art.below), (column / 2 - 7) / art.halfWidth);
+    const zoom = Math.min((railY - artTop) / (art.above + art.below), (column / 2 - 3) / art.halfWidth);
     const frameY = (artTop + railY + (art.above - art.below) * zoom) / 2;
     drawCornice(ctx, GRID.skillHeading + shift, charTotem, theme);
-    drawShelf(ctx, x, y, w, rowH, column, theme, scene);
+    drawShelf(ctx, x, y, w, rowH, column, artwork);
     const rail = sceneGradient(ctx, x + 14, 0, x + w - 14, 0, [
       [0, 'transparent'], [.19, theme.rim[0]], [.5, ELEMENT_MATERIALS[theme.key].trim],
       [.81, theme.rim[0]], [1, 'transparent'],
@@ -1996,8 +2034,8 @@
     });
   }
 
-  function drawCornerWeathering(ctx, theme) {
-    const W = CARD_W, H = CARD_H;
+  function drawCornerWeathering(ctx, theme, H) {
+    const W = CARD_W;
     const gIn = 18; // 高净度玻璃板内嵌边缘（紧贴锻造金属薄片内壁）
 
     ctx.save();
@@ -2114,7 +2152,7 @@
     ctx.restore();
   }
 
-  function drawLightBlend(ctx, theme) {
+  function drawLightBlend(ctx, theme, height) {
     ctx.save();
     // 1. 右上元素主光晕（screen 柔光混合）
     ctx.globalCompositeOperation = 'screen';
@@ -2123,7 +2161,7 @@
     keyLight.addColorStop(0.45, theme.keyLight[1]);
     keyLight.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = keyLight;
-    ctx.fillRect(0, 0, CARD_W, CARD_H);
+    ctx.fillRect(0, 0, CARD_W, height);
 
     // 2. 左中头像元素轮廓光（与头像框图腾光感呼应）
     const { portraitX, portraitY } = GRID;
@@ -2132,36 +2170,36 @@
     rimLight.addColorStop(0.6, theme.rim[1]);
     rimLight.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = rimLight;
-    ctx.fillRect(0, 0, CARD_W, CARD_H);
+    ctx.fillRect(0, 0, CARD_W, height);
 
     // 3. 斜向主扫光 + 细高光束（soft-light + screen 双层光感）
     ctx.globalCompositeOperation = 'soft-light';
-    const sheen = ctx.createLinearGradient(0, 0, CARD_W, CARD_H * 0.85);
+    const sheen = ctx.createLinearGradient(0, 0, CARD_W, height * 0.85);
     sheen.addColorStop(0.0, 'rgba(255,255,255,0.00)');
     sheen.addColorStop(0.28, theme.sheen[0]);
     sheen.addColorStop(0.48, 'rgba(255,255,255,0.00)');
     sheen.addColorStop(0.74, theme.sheen[1]);
     sheen.addColorStop(1.0, 'rgba(0,0,0,0.00)');
     ctx.fillStyle = sheen;
-    ctx.fillRect(0, 0, CARD_W, CARD_H);
+    ctx.fillRect(0, 0, CARD_W, height);
 
     ctx.globalCompositeOperation = 'screen';
-    const beam = ctx.createLinearGradient(CARD_W * 0.12, 0, CARD_W * 0.88, CARD_H * 0.72);
+    const beam = ctx.createLinearGradient(CARD_W * 0.12, 0, CARD_W * 0.88, height * 0.72);
     beam.addColorStop(0.0, 'rgba(255,255,255,0.00)');
     beam.addColorStop(0.42, theme.sheen[0]);
     beam.addColorStop(0.56, 'rgba(255,255,255,0.00)');
     ctx.globalAlpha = 0.45;
     ctx.fillStyle = beam;
-    ctx.fillRect(0, 0, CARD_W, CARD_H);
+    ctx.fillRect(0, 0, CARD_W, height);
     ctx.globalAlpha = 1;
 
     // 4. 底部与边角微弱环境暗影（multiply 压实层次）
     ctx.globalCompositeOperation = 'multiply';
-    const shade = ctx.createLinearGradient(0, CARD_H * 0.62, 0, CARD_H);
+    const shade = ctx.createLinearGradient(0, height * 0.62, 0, height);
     shade.addColorStop(0, 'rgba(255,255,255,1)');
     shade.addColorStop(1, 'rgba(218,226,238,1)');
     ctx.fillStyle = shade;
-    ctx.fillRect(0, 0, CARD_W, CARD_H);
+    ctx.fillRect(0, 0, CARD_W, height);
     ctx.restore();
   }
 
@@ -2193,8 +2231,8 @@
     return grain;
   }
 
-  function applyFilmPostFX(canvas, preset) {
-    const w = canvas.width, h = canvas.height;
+  function applyFilmPostFX(canvas, preset, top) {
+    const w = canvas.width, h = canvas.height - top;
     const ctx = canvas.getContext('2d');
 
     // 1. 纯 GPU 边缘径向色相差（零 getImageData/putImageData，彻底杜绝手机端主线程卡死）
@@ -2205,7 +2243,7 @@
       if (sc.width !== hw || sc.height !== hh) { sc.width = hw; sc.height = hh; }
       const sctx = sc.getContext('2d');
       sctx.globalCompositeOperation = 'copy';
-      sctx.drawImage(canvas, 0, 0, hw, hh);
+      sctx.drawImage(canvas, 0, top, w, h, 0, 0, hw, hh);
       sctx.globalCompositeOperation = 'destination-out';
       const mask = sctx.createRadialGradient(hw * 0.5, hh * 0.5, hw * 0.22, hw * 0.5, hh * 0.5, hw * 0.68);
       mask.addColorStop(0, 'rgba(0,0,0,1)');
@@ -2216,7 +2254,7 @@
 
       const shift = Math.max(1.5, w * preset.caShift * 1.45);
       ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.setTransform(1, 0, 0, 1, 0, top);
       ctx.globalCompositeOperation = 'screen';
       ctx.globalAlpha = preset.key === 'uhd' ? 0.11 : 0.07;
       ctx.drawImage(sc, -shift, 0, w + shift * 2, h);
@@ -2228,7 +2266,7 @@
 
     // 2. 分级银盐胶片颗粒感。标清跳过纹理处理，保留文字锐度。
     ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, top);
     if (preset.grainSoftLight > 0 || preset.grainOverlay > 0) {
       const pat = ctx.createPattern(getGrainTile(preset), 'repeat');
       ctx.fillStyle = pat;
@@ -2562,7 +2600,7 @@
     Object.values(KIT_FILES).forEach(file => loadImage(CARD_BASE + file));
     loadPortrait(variant);
     loadImage(theme.icon);
-    loadImage(levelBadgeSource(variant));
+    loadImage(LEVEL_BADGE_SOURCE);
     loadImage(SCENE_BASE + theme.key + '.webp');
     const totemKey = PORTRAIT_FALLBACK[variant?.ch];
     if (totemKey) loadImage(`data/art/official/${totemKey}_MasteryIcon.png`);
@@ -2574,7 +2612,8 @@
     }
   }
 
-  async function renderBuildCard({ variant, panel, allocation, loadout, movesById, watermark, quality = 'fhd', frameStyle = variant?.tier === 3 ? 'prism' : 'gold' }) {
+  async function renderBuildCard({ variant, panel, allocation, loadout, movesById, watermark, quality = 'fhd',
+    frameStyle = variant?.tier === 3 ? 'prism' : 'gold', transparent = true }) {
     const preset = EXPORT_PRESETS[quality] || EXPORT_PRESETS.fhd;
     const fast = !!preset.fast;
     const assetTimeout = fast ? 2500 : 7000;
@@ -2601,7 +2640,7 @@
     const charTotemPromise = totemKey ? loadAsset(`data/art/official/${totemKey}_MasteryIcon.png`) : Promise.resolve(null);
     const [kitEntries, portrait, elemIcon, charTotem, moves, catalog, imprints, scene, levelBadge] = await Promise.all([
       kitPromise, loadPortrait(variant, assetTimeout), loadAsset(theme.icon), charTotemPromise, Promise.all(movePromises), editionCatalog(), editionImprints(),
-      loadAsset(SCENE_BASE + theme.key + '.webp'), loadAsset(levelBadgeSource(variant)),
+      loadAsset(SCENE_BASE + theme.key + '.webp'), loadAsset(LEVEL_BADGE_SOURCE),
     ]);
     const kit = Object.fromEntries(kitEntries);
     if (!fast) await document.fonts?.ready;
@@ -2611,7 +2650,7 @@
     canvas.missingArtwork = !scene || !portrait.image || !levelBadge || moves.some(move => move && !move.icon);
     canvas.width = Math.round(CARD_W * scale);
     canvas.height = Math.round(CARD_H * scale);
-    const ctx = canvas.getContext('2d', { alpha: false });
+    const ctx = canvas.getContext('2d', { alpha: transparent });
     if (!ctx) {
       canvas.width = canvas.height = 0;
       throw new Error('浏览器无法分配导出画布。');
@@ -2622,32 +2661,49 @@
       ctx.textRendering = 'geometricPrecision';
       ctx.fontKerning = 'normal';
     } catch {}
-    ctx.scale(scale, scale);
+
+    const geometry = portraitGeometry(GRID.portraitX, GRID.portraitY, GRID.portraitRadius);
+    const portraitRect = portraitImageRect(portrait, geometry);
+    const overhang = portraitOverhang(portrait, portraitRect);
+    const bodyTop = overhang > 0 ? Math.ceil((overhang + 2) * scale) : 0;
+    const height = (canvas.height - bodyTop) / scale;
+    const artwork = { theme, scene, charTotem, height };
+    if (!transparent && bodyTop > 0) {
+      ctx.fillStyle = ELEMENT_MATERIALS[theme.key].background[2];
+      ctx.fillRect(0, 0, canvas.width, bodyTop);
+    }
+    // The card body gives up only the height needed for the portrait's overhang.
+    ctx.save();
+    ctx.setTransform(scale, 0, 0, scale, 0, bodyTop);
+    ctx.beginPath();
+    ctx.rect(0, 0, CARD_W, height);
+    ctx.clip();
 
     const edition = editionFor(variant,catalog,window.SGM_I18N?.lang,imprints);
     const { featured, details } = panelSections(panel);
     const shift = Math.max(0, hudRows(featured) - 1) * GRID.hudRowHeight;
-    drawBackground(ctx, theme, charTotem, scene);
+    drawBackground(ctx, theme, charTotem, scene, height);
     drawPortraitStageLight(ctx, theme);
     drawPortraitFrame(ctx, kit.portraitFrame, theme, GRID.portraitX, GRID.portraitY, GRID.portraitRadius);
     drawProfile(ctx, variant, theme, levelBadge);
     drawKeyStats(ctx, featured, theme);
-    drawSkills(ctx, kit, moves, allocation, theme, charTotem, scene, scale, shift);
-    drawPanel(ctx, panel, details, kit, theme, scene, shift);
-    drawLightBlend(ctx, theme);
-    drawOuterFrame(ctx, theme);
-    drawCornerWeathering(ctx, theme);
-    drawElementTrim(ctx, theme);
-    if (!fast) applyFilmPostFX(canvas, preset);
-    // 头像本体与底部元素图腾置于最上层，完全不受胶片颗粒与色相差影响
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    drawPortraitTop(ctx, portrait, elemIcon, GRID.portraitX, GRID.portraitY, GRID.portraitRadius, fast);
+    drawSkills(ctx, kit, moves, allocation, artwork, scale, shift);
+    drawPanel(ctx, panel, details, kit, artwork, shift);
+    drawLightBlend(ctx, theme, height);
+    drawOuterFrame(ctx, theme, height);
+    drawCornerWeathering(ctx, theme, height);
+    drawElementTrim(ctx, theme, height);
+    if (!fast) applyFilmPostFX(canvas, preset, bodyTop);
     drawEditionImprint(ctx,edition,theme);
-    if (frameStyle === 'prism') drawDiamondPrismFrame(ctx, theme);
+    if (frameStyle === 'prism') drawDiamondPrismFrame(ctx, theme, height);
     const rawWm = normalizeWatermark(watermark).replace(/\s*[·•|-]?\s*v\d+$/i, '').trim();
     const isDefaultWm = !rawWm || rawWm === DEFAULT_WATERMARK_ZH || rawWm === DEFAULT_WATERMARK_EN || rawWm === DEFAULT_WATERMARK_ES;
     const colophon = isDefaultWm ? (rawWm || 'SGM BUILD OPTIMIZER') : `SGM BUILD OPTIMIZER  ◆  ${rawWm}`;
-    text(ctx, colophon, CARD_W - 43, CARD_H - 41, 13, 'rgba(236,214,166,0.56)', { align: 'right', weight: 650, maxWidth: 480, shadow: true });
+    text(ctx, colophon, CARD_W - 43, height - 41, 13, 'rgba(236,214,166,0.56)', { align: 'right', weight: 650, maxWidth: 480, shadow: true });
+    drawPortraitElement(ctx, elemIcon, geometry);
+    ctx.restore();
+    ctx.setTransform(scale, 0, 0, scale, 0, bodyTop);
+    drawPortraitTop(ctx, portrait, geometry, portraitRect, fast, bodyTop / scale);
     return canvas;
   }
 
