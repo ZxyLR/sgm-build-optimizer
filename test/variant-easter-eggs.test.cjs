@@ -140,12 +140,14 @@ test('exported clues conceal identified origins while keeping official roster na
 
 test('the mastery emblem is the only identity-stage texture, not a nameplate decoration',()=>{
   const s=read('src/card.js');
-  const profile=s.slice(s.indexOf('function drawProfile('),s.indexOf('const HUD_META'));
+  const profile=s.slice(s.indexOf('function drawProfile('),s.indexOf('function drawHeadline('));
   const background=s.slice(s.indexOf('function drawBackground('),s.indexOf('function drawOuterFrame('));
   assert.doesNotMatch(profile,/drawImage|drawEditionGlyph|ctx\.rotate/);
   assert.doesNotMatch(s,/drawEditionFoil/);
   assert.doesNotMatch(background,/ctx\.rotate|ctx\.moveTo|ctx\.lineTo/);
-  assert.match(background,/drawImage\(charTotem, GRID\.identityCenter/);
+  const stage=s.slice(s.indexOf('function drawElementStage('),s.indexOf('function drawElementTrim('));
+  assert.match(stage,/drawImage\(charTotem, GRID\.identityCenter/);
+  assert.match(background,/drawElementStage\(ctx, theme, scene, charTotem/);
 });
 
 test('preserve evidenced archetype and original in-game quote credits',()=>{

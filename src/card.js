@@ -1,18 +1,18 @@
-/* 斗士详情页风格的配装卡（对齐内环、嘉宾放大、招式名下置、阴影与胶片质感）。 */
+/* 3:4 配装卡和工作台共用官方招式框与白膜。 */
 (function () {
-  const CARD_W = 1277;
-  const CARD_H = 1288;
-  // One print grid for the ledger, identity block and six move columns.
-  // Coordinates are design pixels and remain unchanged at every export scale.
+  const CARD_W = 960;
+  const CARD_H = 1280;
+  // Design pixels shared by thumbnails, clipboard and all download presets.
   const GRID = Object.freeze({
-    inset: 36, ledgerTop: 32, ledgerHead: 132, statStep: 69,
-    identityCenter: 608, characterBase: 665, titleBase: 731, subtitleBase: 761,
-    ruleY: 772, badgeY: 779, portraitY: 752, portraitRadius: 137,
-    hudX: 826, hudTop: 635, hudBottom: 907, cueBase: 871, creditBase: 902,
-    divider: 928, allocationY: 951, slotY: 1154, moveNameBase: 1268, gutter: 12,
+    inset: 36,
+    heroTop: 34, heroBottom: 314,
+    portraitX: 174, portraitY: 170, portraitRadius: 114,
+    identityLeft: 330, identityCenter: 620, cueBase: 266, creditBase: 293,
+    keyTop: 325, keyHeight: 59,
+    skillHeading: 409, skillTop: 434, skillRowHeight: 254, skillRowGap: 9,
+    detailHeading: 974, detailTop: 996, statStep: 36,
   });
-  const PANEL_BOTTOM = GRID.ledgerHead + 7 * GRID.statStep;
-  const SLOT_COL = (CARD_W - 2 * GRID.inset - 5 * GRID.gutter) / 6;
+  const SKILL_ART_SIZE = 232;
   const SLOT_FRAME_SIZE = 172;
   const BB_FRAME_SIZE = 194;
   const SLOT_ICON_SIZE = 116;
@@ -28,7 +28,7 @@
   const EXPORT_PRESETS = {
     preview: {
       key: 'preview',
-      scale: 480 / 1277,    // 480×514：弹窗内固定 480p 缩略图
+      scale: 480 / CARD_W,  // 480×640 弹窗缩略图
       fast: true,           // 跳过高清头像锐化和胶片后处理，先让预览出现
       caShift: 0,
       grainContrast: 1.08,
@@ -38,7 +38,7 @@
     },
     copy: {
       key: 'copy',
-      scale: 720 / CARD_H, // 714×720：剪贴板专用的 HD 720P JPG
+      scale: 720 / CARD_H, // 540×720：剪贴板专用的 HD 720P JPG
       caShift: 0,
       grainSoftLight: 0,
       grainOverlay: 0,
@@ -51,7 +51,7 @@
     },
     fhd: {
       key: 'fhd',
-      scale: 1.5,          // 1916×1932：FHD 2K，PNG 通常 5~8MB，上限 8MB
+      scale: 1.5,          // 1440×1920：FHD 2K，PNG 通常 5~8MB，上限 8MB
       caShift: 0.00058,    // 温和径向色相差
       grainContrast: 1.12, // 轻柔胶片颗粒，显著降低 PNG 体积与噪点
       grainSoftLight: 0.14,
@@ -60,7 +60,7 @@
     },
     qhd: {
       key: 'qhd',
-      scale: 3,            // 3831×3864：QHD 4K，保留完整分辨率
+      scale: 3,            // 2880×3840：QHD 4K，保留完整分辨率
       caShift: 0.00088,    // 鲜明但干净的径向色相差
       grainContrast: 1.28,
       grainSoftLight: 0.28,
@@ -69,7 +69,7 @@
     },
     uhd: {
       key: 'uhd',
-      scale: 6,            // 7662×7728：UHD 8K 原尺寸输出
+      scale: 6,            // 5760×7680：UHD 8K 原尺寸输出
       caShift: 0.00088,
       grainContrast: 1.28,
       grainSoftLight: 0.28,
@@ -166,6 +166,7 @@
     dark: 'dark', 暗: 'dark', d: 'dark',
     neutral: 'neutral', 无: 'neutral', n: 'neutral',
   };
+  const ELEMENT_LABEL = { water: '水', wind: '风', fire: '火', light: '光', dark: '暗', neutral: '无' };
   const ELEMENT_MATERIALS = {
     water: {
       background: ['#1c4562', '#0d304c', '#092133'],
@@ -255,9 +256,10 @@
   const isIntl = () => isEN() || isES() || isExtra();
   const isLatin = () => isIntl() && !['ja','ko'].includes(window.SGM_I18N?.lang);
   const CARD_ES_TEXT = {
-    '词条增益总览': 'BONIFICACIONES',
     '暂无头像': 'Sin retrato',
     '未选嘉宾': 'Sin invitado',
+    '未选择招式': 'Sin movimiento',
+    '点': 'pt',
   };
   const tr = (zh, en) => {
     if (isExtra()) return window.SGM_I18N.t(zh,en);
@@ -270,7 +272,6 @@
     if (!formats.has(key)) formats.set(key, new Intl.NumberFormat(key, {maximumFractionDigits:1}));
     return formats.get(key).format(value);
   }};
-  const percent = value => value == null ? '—' : `${fmt.format(value)}%`;
   const signedPercent = value => {
     if (value == null) return '—';
     const n = Number(value);
@@ -279,6 +280,7 @@
     return `+${body}`;
   };
   const CARD_STAT_ES = {
+    '攻击加成': 'Bono de ataque', '血量加成': 'Bono de salud',
     '攻击': 'Ataque', '生命': 'Salud', '血量': 'Salud', '穿透': 'Perforación', '防御': 'Defensa',
     '准度': 'Precisión', '抗性': 'Resistencia', '元素增益值': 'Bonificación elemental', '元素减益值': 'Penalización elemental',
     '元素增效值': 'Bonificación elemental', '元素减效值': 'Penalización elemental',
@@ -288,6 +290,7 @@
     '攻击%': 'Ataque%', 'Debuff 抗性': 'Resistencia a efectos negativos', '暴伤': 'Daño crítico',
   };
   const CARD_STAT_EN = {
+    '攻击加成': 'ATK bonus', '血量加成': 'HP bonus',
     '攻击': 'Attack', '生命': 'HP', '血量': 'HP', '穿透': 'Piercing', '防御': 'Defense',
     '准度': 'Accuracy', '抗性': 'Resistance', '元素增益值': 'Element Bonus', '元素减益值': 'Element Penalty',
     '元素增效值': 'Element Bonus', '元素减效值': 'Element Penalty',
@@ -296,58 +299,31 @@
     '暴击抗性': 'Crit Resistance', '暴击伤害': 'Crit Damage', '生命%': 'HP%',
     '攻击%': 'ATK%', 'Debuff 抗性': 'Debuff Resistance', '暴伤': 'Crit Damage',
   };
-  const HUD_ES = {
-    '攻击': { full: 'Ataque', short: 'ATQ' },
-    '生命': { full: 'Salud', short: 'SAL' },
-    '血量': { full: 'Salud', short: 'SAL' },
-    '穿透': { full: 'Perforación', short: 'Perf.' },
-    '暴击伤害': { full: 'Daño crítico', short: 'Daño crít.' },
-    '暴击率': { full: 'Prob. de crítico', short: 'Prob. crít.' },
-    '防御': { full: 'Defensa', short: 'Def.' },
-    '暴击抗性': { full: 'Resistencia a críticos', short: 'Res. crít.' },
-    '抗性': { full: 'Resistencia', short: 'Resist.' },
-    '准度': { full: 'Precisión', short: 'Precisión' },
-    '元素增益值': { full: 'Bonificación elemental', short: 'Bonif. elem.' },
-    '元素增效值': { full: 'Bonificación elemental', short: 'Bonif. elem.' },
-    '特别招式冷却时间': { full: 'Recarga de mov. especial', short: 'Rec. espec.' },
-    '充条率': { full: 'Ganancia de medidor', short: 'Medidor' },
-    '换人冷却时间': { full: 'Recarga de relevo', short: 'Rec. relevo' },
-    '格挡效率+': { full: 'Eficacia de bloqueo', short: 'Bloqueo' },
+  const CARD_SHORT_ES = {
+    '特别招式冷却时间': 'Rec. esp.', '特招冷却': 'Rec. esp.',
+    '换人冷却时间': 'Rec. relevo', '换人冷却': 'Rec. relevo',
+    '元素增益值': 'Bono elemental', '元素减益值': 'Penal. elemental',
+    '暴击抗性': 'Res. críticos', 'Debuff 抗性': 'Res. efectos',
+    '暴击率': 'Prob. crítico', '暴伤': 'Daño crítico',
   };
-  const HUD_EN = {
-    '攻击': { full: 'Attack', short: 'ATK' },
-    '生命': { full: 'Health', short: 'HP' },
-    '血量': { full: 'Health', short: 'HP' },
-    '穿透': { full: 'Piercing', short: 'Pierce' },
-    '暴击伤害': { full: 'Crit Damage', short: 'Crit DMG' },
-    '暴击率': { full: 'Crit Rate', short: 'Crit Rate' },
-    '防御': { full: 'Defense', short: 'Defense' },
-    '暴击抗性': { full: 'Crit Resistance', short: 'Crit Res' },
-    '抗性': { full: 'Resistance', short: 'Resistance' },
-    '准度': { full: 'Accuracy', short: 'Accuracy' },
-    '元素增益值': { full: 'Element Bonus', short: 'Elem Bonus' },
-    '元素增效值': { full: 'Element Bonus', short: 'Elem Bonus' },
-    '特别招式冷却时间': { full: 'Special Cooldown', short: 'Sp. CD' },
-    '充条率': { full: 'Meter Gain', short: 'Meter' },
-    '换人冷却时间': { full: 'Tag Cooldown', short: 'Tag CD' },
-    '格挡效率+': { full: 'Block Proficiency', short: 'Block Prof.' },
+  const CARD_SHORT_ZH = {
+    '元素增益值': '元素增益', '元素减益值': '元素减益',
+    '换人冷却时间': '换人冷却', '特别招式冷却时间': '特招冷却',
   };
   const ALLOC_EN = {
     '生命%': 'HP%', '生命': 'HP', 'Debuff 抗性': 'Debuff Res', '暴击抗性': 'Crit Res',
-    '暴伤': 'Crit DMG', '攻击%': 'ATK%', '元素增益值': 'Elem Bonus', '特别招式冷却时间': 'Sp. CD', '换人冷却': 'Tag CD',
+    '暴伤': 'Crit DMG', '攻击%': 'ATK%', '元素增益值': 'Elem Bonus',
+    '元素减益值': 'Elem Penalty', '特别招式冷却时间': 'Sp. CD', '特招冷却': 'Sp. CD',
+    '换人冷却时间': 'Tag CD', '换人冷却': 'Tag CD',
   };
   const statLabel = label => isExtra() ? window.SGM_I18N.statName(label) : isES() ? (CARD_STAT_ES[label] || window.SGM_I18N?.statName(label) || label)
     : isEN() ? (CARD_STAT_EN[label] || label) : label;
-  const hudMeta = label => {
-    const base = HUD_META[label] || { full: label, short: label, color: '#60a5fa' };
-    if (isExtra()) {
-      const full = statLabel(label);
-      const short = window.SGM_LOCALES.get(window.SGM_I18N.lang)?.cardShort?.[label] || full;
-      return {...base, full, short};
-    }
-    const en = isES() ? HUD_ES[label] : HUD_EN[label];
-    return (isEN() || isES()) && en ? { ...base, ...en } : base;
-  };
+  function shortStatLabel(label) {
+    const local = isExtra()
+      ? window.SGM_LOCALES.get(window.SGM_I18N.lang)?.cardShort
+      : isES() ? CARD_SHORT_ES : isEN() ? ALLOC_EN : CARD_SHORT_ZH;
+    return local?.[label] || statLabel(label);
+  }
   function fitTextSize(ctx, value, size, maxWidth, weight = 650, minSize = 28) {
     ctx.save();
     let next = size;
@@ -552,60 +528,6 @@
     ctx.closePath();
   }
 
-  function decoBox(ctx, x, y, w, h, cut, fill, outerEdge, innerGold = 'rgba(221,186,127,0.20)', elevated = false, topDiamond = false) {
-    ctx.save();
-    if (elevated) {
-      ctx.shadowColor = 'rgba(2,7,18,.52)';
-      ctx.shadowBlur = 18;
-      ctx.shadowOffsetY = 8;
-    }
-    chamferPath(ctx, x, y, w, h, cut);
-    ctx.fillStyle = fill;
-    ctx.fill();
-    if (outerEdge) {
-      ctx.shadowColor = 'transparent';
-      ctx.lineWidth = 1.4;
-      ctx.strokeStyle = outerEdge;
-      ctx.stroke();
-    }
-    if (innerGold) {
-      ctx.shadowColor = 'transparent';
-      chamferPath(ctx, x + 3.5, y + 3.5, w - 7, h - 7, Math.max(2, cut - 2.5));
-      ctx.lineWidth = 0.85;
-      ctx.strokeStyle = innerGold;
-      ctx.stroke();
-    }
-    if (topDiamond) {
-      ctx.shadowColor = 'transparent';
-      ctx.fillStyle = 'rgba(228,196,136,0.82)';
-      ctx.translate(x + w / 2, y + 0.5);
-      ctx.rotate(Math.PI / 4);
-      ctx.fillRect(-3.4, -3.4, 6.8, 6.8);
-    }
-    ctx.restore();
-  }
-
-  function drawNumberWithUnit(ctx, numStr, unitStr, rightX, y, size, color, {
-    weight = 800, unitScale = 0.78, unitColor = null, shadow = true, gap = 1,
-  } = {}) {
-    const base = y + size * 0.31;
-    if (!unitStr) {
-      text(ctx, numStr, rightX, base, size, color, { align: 'right', weight, shadow, baseline: 'alphabetic' });
-      return;
-    }
-    const uSize = Math.max(10, Math.round(size * unitScale));
-    ctx.save();
-    ctx.font = `${Math.max(500, weight - 120)} ${uSize}px ${FONT}`;
-    const uW = ctx.measureText(unitStr).width;
-    ctx.restore();
-    text(ctx, unitStr, rightX, base, uSize, unitColor || color, {
-      align: 'right', weight: Math.max(500, weight - 120), shadow, baseline: 'alphabetic',
-    });
-    text(ctx, numStr, rightX - uW - gap, base, size, color, {
-      align: 'right', weight, shadow, baseline: 'alphabetic',
-    });
-  }
-
   function drawTrackedText(ctx, str, x, y, size, color, tracking = 3, { weight = 700, maxWidth = 380, baseline = 'middle', align = 'left' } = {}) {
     if (!str) return;
     ctx.save();
@@ -725,27 +647,29 @@
     }
   }
 
-  function iconBounds(icon) {
-    if (iconBoundsCache.has(icon)) return iconBoundsCache.get(icon);
-
-    const { naturalWidth: width, naturalHeight: height } = icon;
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d', { alpha: false });
-    ctx.drawImage(icon, 0, 0);
-    const pixels = ctx.getImageData(0, 0, width, height).data;
+  function alphaBounds({ width, height, data }) {
     let left = width, top = height, right = -1, bottom = -1;
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
-        if (pixels[4 * (y * width + x) + 3] < 16) continue;
+        if (data[4 * (y * width + x) + 3] < 16) continue;
         left = Math.min(left, x);
         top = Math.min(top, y);
         right = Math.max(right, x);
         bottom = Math.max(bottom, y);
       }
     }
-    const bounds = right < 0 ? null : { left, top, w: right - left + 1, h: bottom - top + 1 };
+    return right < 0 ? null : { left, top, w: right - left + 1, h: bottom - top + 1 };
+  }
+
+  function iconBounds(icon) {
+    if (iconBoundsCache.has(icon)) return iconBoundsCache.get(icon);
+    const { naturalWidth: width, naturalHeight: height } = icon;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(icon, 0, 0);
+    const bounds = alphaBounds(ctx.getImageData(0, 0, width, height));
     iconBoundsCache.set(icon, bounds);
     return bounds;
   }
@@ -786,30 +710,33 @@
     return gradient;
   }
 
-  function drawElementStage(ctx, theme, scene, top) {
-    if (!scene) return;
-    const edge = 16;
-    const width = CARD_W - edge * 2;
-    const height = GRID.divider - top;
-    const underpaint = ELEMENT_MATERIALS[theme.key].background[2];
-
-    ctx.drawImage(scene, edge, top, width, height);
-
-    // The illuminated shapes flank the portrait. The center stays dark
-    // enough for long titles and their localized captions.
-    ctx.fillStyle = sceneGradient(ctx, edge, 0, CARD_W - edge, 0, [
-      [0, 'rgba(5,9,17,.15)'], [.17, 'rgba(5,9,17,.02)'],
-      [.32, 'rgba(5,9,17,.09)'], [.49, 'rgba(5,9,17,.44)'],
-      [.73, 'rgba(5,9,17,.35)'], [1, 'rgba(5,9,17,.13)'],
+  function drawElementStage(ctx, theme, scene, charTotem, heroRadius) {
+    const x = GRID.inset, y = GRID.heroTop, w = CARD_W - 2 * x, h = GRID.heroBottom - y;
+    const [top, , bottom] = ELEMENT_MATERIALS[theme.key].background;
+    tile(ctx, x, y, w, h, 11, sceneGradient(ctx, 0, y, 0, y + h, [[0, top], [1, bottom]]), theme.rim[0]);
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x + 1, y + 1, w - 2, h - 2, 10);
+    ctx.clip();
+    if (scene) {
+      const crop = Math.min(scene.width, scene.height * w / h);
+      ctx.drawImage(scene, 0, 0, crop, scene.height, x, y, w, h);
+    }
+    ctx.fillStyle = sceneGradient(ctx, x, 0, x + w, 0, [
+      [0, 'rgba(5,11,19,.12)'], [.27, 'transparent'], [.60, 'rgba(5,11,19,.60)'], [1, 'rgba(5,11,19,.68)'],
     ]);
-    ctx.fillRect(edge, top, width, height);
-
-    // Let the art recede into the ledge above and the equipment well below.
-    ctx.fillStyle = sceneGradient(ctx, 0, top, 0, GRID.divider, [
-      [0, 'rgba(3,7,14,.28)'], [.12, 'transparent'],
-      [.82, 'transparent'], [1, underpaint],
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = sceneGradient(ctx, 0, y, 0, y + h, [
+      [0, 'rgba(4,9,16,.20)'], [.63, 'transparent'], [1, 'rgba(4,9,16,.57)'],
     ]);
-    ctx.fillRect(edge, top, width, height);
+    ctx.fillRect(x, y, w, h);
+    if (charTotem) {
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = .105;
+      const heroY = (GRID.heroTop + GRID.heroBottom) / 2;
+      ctx.drawImage(charTotem, GRID.identityCenter - heroRadius, heroY - heroRadius, heroRadius * 2, heroRadius * 2);
+    }
+    ctx.restore();
   }
 
   function drawElementTrim(ctx, theme) {
@@ -861,48 +788,13 @@
 
   function drawBackground(ctx, theme, charTotem, scene) {
     const [top, middle, bottom] = ELEMENT_MATERIALS[theme.key].background;
-    ctx.fillStyle = sceneGradient(ctx, 0, 0, 0, CARD_H, [[0, top], [.55, middle], [1, bottom]]);
+    ctx.fillStyle = sceneGradient(ctx, 0, 0, 0, CARD_H, [[0, top], [.49, middle], [1, bottom]]);
     ctx.fillRect(0, 0, CARD_W, CARD_H);
 
-    const heroX = GRID.identityCenter;
-    // 大图腾锚在身份文字区，不随左侧头像的上移而移动。
-    const heroY = 788;
-    const heroSize = 340;
-    const heroRadius = heroSize / 2;
-    const stageTop = PANEL_BOTTOM - 8;
-
-    // The mastery emblem is ink in the background. A diagonal field covers the
-    // whole card, but a clear halo keeps small marks off the hero emblem.
-    drawTotemField(ctx, charTotem, heroX, heroY, heroRadius);
-    drawElementStage(ctx, theme, scene, stageTop);
-
-    // A quiet ink pool separates the large emblem from the lit stage behind it.
-    if (charTotem) {
-      const halo = ctx.createRadialGradient(heroX, heroY, heroRadius * .28, heroX, heroY, heroRadius * 1.55);
-      halo.addColorStop(0, 'rgba(4,9,20,.24)');
-      halo.addColorStop(.58, 'rgba(4,9,20,.13)');
-      halo.addColorStop(1, 'rgba(4,9,20,0)');
-      ctx.fillStyle = halo;
-      ctx.fillRect(heroX - heroRadius * 1.6, heroY - heroRadius * 1.6, heroRadius * 3.2, heroRadius * 3.2);
-    }
-
-    // 按元素色系渲染更通透的氛围光晕
-    const sheen = ctx.createRadialGradient(210, GRID.portraitY + 2, 24, 210, GRID.portraitY + 2, 620);
-    sheen.addColorStop(0, scene ? theme.rim[1] : theme.rim[0]);
-    sheen.addColorStop(0.55, theme.rim[1]);
-    sheen.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = sheen;
-    ctx.fillRect(0, 0, CARD_W, CARD_H);
-
-    // Keep the hero emblem crisp above the lighting. Its footprint is already
-    // excluded from the tile field and its own ink halo.
-    if (charTotem) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'screen';
-      ctx.globalAlpha = .132;
-      ctx.drawImage(charTotem, GRID.identityCenter - heroRadius, heroY - heroRadius, heroSize, heroSize);
-      ctx.restore();
-    }
+    const heroRadius = 151;
+    const heroY = (GRID.heroTop + GRID.heroBottom) / 2;
+    drawTotemField(ctx, charTotem, GRID.identityCenter, heroY, heroRadius);
+    drawElementStage(ctx, theme, scene, charTotem, heroRadius);
   }
 
   function drawOuterFrame(ctx, theme) {
@@ -1349,262 +1241,6 @@
     } finally { ctx.restore(); }
   }
 
-  function drawPanel(ctx, { headline, rows, meta }, kit, variant, theme, scene) {
-    const left = GRID.inset, right = CARD_W - left, center = CARD_W / 2;
-    const top = GRID.ledgerTop, headerLine = GRID.ledgerHead, bottom = PANEL_BOTTOM, rowHeight = GRID.statStep;
-    const headMid = (top + headerLine) / 2;
-    const pw = right - left, ph = bottom - top;
-
-    // 1. 黑曜钢琴漆玻璃底板：深邃暗调 + 柔润斜向绸面反光
-    ctx.save();
-    ctx.shadowColor = 'rgba(2,4,10,0.72)';
-    ctx.shadowBlur = 24;
-    ctx.shadowOffsetY = 10;
-    chamferPath(ctx, left, top, pw, ph, 12);
-    const [topInk, middleInk, bottomInk] = ELEMENT_MATERIALS[theme.key].ledger;
-    ctx.fillStyle = sceneGradient(ctx, left, top, left, bottom, [[0, topInk], [.55, middleInk], [1, bottomInk]]);
-    ctx.fill();
-    ctx.restore();
-
-    // 裁切内景：顶部缎面暖金头栏底光 + 左上微斜玻璃反光 + 柔和奇偶行纹理
-    ctx.save();
-    chamferPath(ctx, left + 1, top + 1, pw - 2, ph - 2, 11);
-    ctx.clip();
-
-    // Sample the shaded side of the scene to tint the surface under the stats.
-    if (scene) {
-      const sampleLeft = scene.width * .49;
-      ctx.globalAlpha = .24;
-      ctx.drawImage(scene, sampleLeft, 0, scene.width - sampleLeft, scene.height * .83,
-        left, top, pw, ph);
-      ctx.globalAlpha = 1;
-    }
-
-    // 顶栏（攻击/血量）微暗香槟铜金丝绒衬底
-    const headWash = ctx.createLinearGradient(left, top, left, headerLine);
-    headWash.addColorStop(0, theme.keyLight[0]);
-    headWash.addColorStop(0.55, theme.keyLight[1]);
-    headWash.addColorStop(1, 'rgba(12,18,30,0.0)');
-    ctx.fillStyle = headWash;
-    ctx.fillRect(left, top, pw, headerLine - top);
-
-    // 极轻光学玻璃斜向柔光带（纯表面质感）
-    const glassSheen = ctx.createLinearGradient(left, top, left + pw * 0.58, top + ph * 0.65);
-    glassSheen.addColorStop(0.00, 'rgba(255,250,240,0.055)');
-    glassSheen.addColorStop(0.32, 'rgba(218,234,255,0.02)');
-    glassSheen.addColorStop(0.60, 'rgba(255,255,255,0)');
-    ctx.fillStyle = glassSheen;
-    ctx.fillRect(left, top, pw, ph);
-
-    // 柔和偶数行丝绒明暗交替
-    for (let i = 0; i < rows.length; i++) {
-      if (i % 2 === 1) {
-        const ry = headerLine + i * rowHeight;
-        ctx.fillStyle = 'rgba(255,255,255,0.022)';
-        ctx.fillRect(left + 12, ry + 1, pw - 24, rowHeight - 2);
-      }
-    }
-    ctx.restore();
-
-    // 2. 双层微倒角锻金边框（外框丝绒金 + 内暗槽 + 顶缘微高光）
-    ctx.save();
-    const borderGrad = ctx.createLinearGradient(left, top, right, bottom);
-    borderGrad.addColorStop(0.00, 'rgba(246,222,170,0.52)');
-    borderGrad.addColorStop(0.35, 'rgba(202,166,104,0.34)');
-    borderGrad.addColorStop(0.70, 'rgba(148,176,214,0.22)');
-    borderGrad.addColorStop(1.00, 'rgba(214,178,116,0.36)');
-    chamferPath(ctx, left, top, pw, ph, 12);
-    ctx.lineWidth = 1.6;
-    ctx.strokeStyle = borderGrad;
-    ctx.stroke();
-
-    chamferPath(ctx, left + 2.2, top + 2.2, pw - 4.4, ph - 4.4, 10.2);
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = 'rgba(2,5,12,0.72)';
-    ctx.stroke();
-
-    // 顶缘受光细高光
-    const topGlint = ctx.createLinearGradient(left + 16, 0, right - 16, 0);
-    topGlint.addColorStop(0, 'rgba(255,248,226,0)');
-    topGlint.addColorStop(0.25, 'rgba(255,248,226,0.32)');
-    topGlint.addColorStop(0.50, 'rgba(255,248,226,0.48)');
-    topGlint.addColorStop(0.75, 'rgba(255,248,226,0.24)');
-    topGlint.addColorStop(1, 'rgba(255,248,226,0)');
-    line(ctx, left + 16, top + 1.2, right - 16, top + 1.2, topGlint, 1.1);
-    ctx.restore();
-
-    // 3. 精致渐隐金丝分隔线与刻槽中轴线
-    const hGold = ctx.createLinearGradient(left + 18, 0, right - 18, 0);
-    hGold.addColorStop(0, 'rgba(214,180,118,0.08)');
-    hGold.addColorStop(0.5, 'rgba(238,208,148,0.68)');
-    hGold.addColorStop(1, 'rgba(214,180,118,0.08)');
-    line(ctx, left + 18, headerLine, right - 18, headerLine, hGold, 1.5);
-    line(ctx, left + 18, headerLine + 1.5, right - 18, headerLine + 1.5, 'rgba(2,4,10,0.55)', 1);
-
-    const vDiv = ctx.createLinearGradient(0, top + 16, 0, bottom - 16);
-    vDiv.addColorStop(0, 'rgba(182,198,222,0.04)');
-    vDiv.addColorStop(0.16, 'rgba(216,192,146,0.26)');
-    vDiv.addColorStop(0.84, 'rgba(148,176,214,0.22)');
-    vDiv.addColorStop(1, 'rgba(148,176,214,0.04)');
-    line(ctx, center, top + 18, center, bottom - 16, vDiv, 1.1);
-    line(ctx, center + 1.1, top + 18, center + 1.1, bottom - 16, 'rgba(2,4,10,0.45)', 0.9);
-
-    const fallbackBases = [
-      meta?.baseAtk ?? (variant?.atk ? Math.ceil(variant.atk * 1.5 * 12.8) : null),
-      meta?.baseHp ?? (variant?.hp ? Math.ceil(variant.hp * 1.5 * 12.8) : null),
-    ];
-    headline.forEach((stat, i) => {
-      const x = i === 0 ? left : center;
-      const end = (i === 0 ? center : right) - 28;
-      const icon = i === 0 ? kit.Power : kit.Health;
-      if (icon) {
-        // 沉入式暗釉圆形图标槽（单圈细金高光唇边，无繁杂双环）
-        const icx = x + 57, icy = headMid;
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(icx, icy, 31, 0, Math.PI * 2);
-        const wellG = ctx.createRadialGradient(icx, icy - 8, 4, icx, icy, 32);
-        wellG.addColorStop(0, 'rgba(28,38,56,0.85)');
-        wellG.addColorStop(1, 'rgba(6,9,16,0.94)');
-        ctx.fillStyle = wellG;
-        ctx.fill();
-        ctx.lineWidth = 1.2;
-        ctx.strokeStyle = 'rgba(232,202,142,0.34)';
-        ctx.stroke();
-        ctx.shadowColor = 'rgba(2,5,14,.75)';
-        ctx.shadowBlur = 10;
-        ctx.shadowOffsetY = 3;
-        ctx.drawImage(icon, x + 28, headMid - 29, 58, 58);
-        ctx.restore();
-      }
-      const baseVal = stat.base ?? fallbackBases[i];
-      const bonus = baseVal != null ? Math.round(stat.value - baseVal) : 0;
-      const headChanged = baseVal != null && bonus > 0;
-      text(ctx, statLabel(stat.label), x + (icon ? 104 : 28), headMid, 34, headChanged ? COLORS.ink : COLORS.soft, {
-        weight: headChanged ? 700 : 620, shadow: headChanged,
-      });
-
-      if (headChanged) {
-        const baseStr = fmt.format(Math.round(baseVal));
-        const plusStr = ' + ';
-        const bonusStr = fmt.format(bonus);
-        const maxW = 352;
-        let size = 39;
-        ctx.save();
-        ctx.font = `700 ${size}px ${FONT}`;
-        const bW0 = ctx.measureText(baseStr).width;
-        ctx.font = `650 ${Math.round(size * 0.84)}px ${FONT}`;
-        const pW0 = ctx.measureText(plusStr).width;
-        ctx.font = `800 ${size}px ${FONT}`;
-        const nW0 = ctx.measureText(bonusStr).width;
-        const totalW = bW0 + pW0 + nW0;
-        if (totalW > maxW) size = Math.max(27, Math.floor(size * (maxW / totalW)));
-        const pSize = Math.round(size * 0.84);
-        ctx.font = `800 ${size}px ${FONT}`;
-        const nW = ctx.measureText(bonusStr).width;
-        ctx.font = `650 ${pSize}px ${FONT}`;
-        const pW = ctx.measureText(plusStr).width;
-        ctx.restore();
-        text(ctx, bonusStr, end, headMid, size, COLORS.accent, { align: 'right', weight: 800, shadow: true });
-        text(ctx, plusStr, end - nW, headMid, pSize, 'rgba(125,242,104,0.82)', { align: 'right', weight: 650, shadow: true });
-        text(ctx, baseStr, end - nW - pW, headMid, size, COLORS.ink, { align: 'right', weight: 700, shadow: true });
-      } else {
-        text(ctx, fmt.format(stat.value), end, headMid, 40, COLORS.ink,
-          { align: 'right', weight: 700, maxWidth: 330, shadow: false });
-      }
-    });
-
-    rows.forEach((pair, i) => {
-      const y = headerLine + i * rowHeight;
-      if (i > 0) {
-        line(ctx, left + 18, y, right - 18, y, 'rgba(164,186,216,0.12)', 0.9);
-        line(ctx, left + 18, y + 0.9, right - 18, y + 0.9, 'rgba(2,4,10,0.42)', 0.8);
-      }
-      pair.forEach((stat, j) => {
-        const x = j === 0 ? left : center;
-        const end = (j === 0 ? center : right) - 28;
-        const mid = y + rowHeight / 2;
-        const changed = statChanged(stat, meta);
-        if (changed) {
-          // 柔和微发光细柱指示条 + 极轻暗翡翠底光
-          ctx.save();
-          const rowGlow = ctx.createLinearGradient(x + 12, 0, x + 220, 0);
-          rowGlow.addColorStop(0, 'rgba(125,242,104,0.065)');
-          rowGlow.addColorStop(1, 'rgba(125,242,104,0)');
-          ctx.fillStyle = rowGlow;
-          ctx.fillRect(x + 12, y + 2, 208, rowHeight - 4);
-          ctx.beginPath();
-          ctx.roundRect(x + 15, mid - 12, 3.2, 24, 1.6);
-          ctx.fillStyle = COLORS.accent;
-          ctx.shadowColor = 'rgba(125,242,104,0.62)';
-          ctx.shadowBlur = 7;
-          ctx.fill();
-          ctx.restore();
-        }
-        const lblText = statLabel(stat.label);
-        const lblSize = fitTextSize(ctx, lblText, 30, 310, changed ? 680 : 580, 23);
-        const lblColor = changed ? '#ecf3ff' : COLORS.quiet;
-        text(ctx, lblText, x + 28, mid, lblSize, lblColor, { weight: changed ? 680 : 580 });
-        const rawPct = signedPercent(stat.value);
-        const numPart = rawPct.endsWith('%') ? rawPct.slice(0, -1) : rawPct;
-        const valColor = changed ? COLORS.accent : COLORS.soft;
-        const unitColor = changed ? 'rgba(125,242,104,0.78)' : COLORS.quiet;
-        drawNumberWithUnit(ctx, numPart, '%', end, mid, 34, valColor, {
-          weight: changed ? 800 : 650, unitScale: 0.78, unitColor, shadow: changed, gap: 1.5,
-        });
-      });
-
-      // 第 7 行右侧：精致压纹八芒罗盘玫瑰金印章 + 暗金微角线
-      if (i === rows.length - 1 && pair.length === 1) {
-        ctx.save();
-        const cxSeal = right - 68, cySeal = y + rowHeight * 0.5;
-        // 双同心细金压纹环
-        ctx.strokeStyle = 'rgba(232,200,138,0.28)';
-        ctx.lineWidth = 1.0;
-        ctx.beginPath(); ctx.arc(cxSeal, cySeal, 21, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = 'rgba(232,200,138,0.16)';
-        ctx.lineWidth = 0.8;
-        ctx.beginPath(); ctx.arc(cxSeal, cySeal, 15.5, 0, Math.PI * 2); ctx.stroke();
-
-        // 八芒星针（四正长芒 + 四斜短芒）
-        for (let k = 0; k < 8; k++) {
-          const ang = (k * Math.PI) / 4;
-          const major = k % 2 === 0;
-          const rOut = major ? 20.5 : 13.5;
-          const rSide = major ? 3.2 : 2.2;
-          ctx.save();
-          ctx.translate(cxSeal, cySeal);
-          ctx.rotate(ang);
-          ctx.beginPath();
-          ctx.moveTo(0, -rOut);
-          ctx.lineTo(rSide, 0);
-          ctx.lineTo(0, rOut);
-          ctx.lineTo(-rSide, 0);
-          ctx.closePath();
-          ctx.fillStyle = major ? 'rgba(238,208,148,0.30)' : 'rgba(222,188,124,0.18)';
-          ctx.fill();
-          ctx.restore();
-        }
-        // 中央压纹金点
-        ctx.beginPath();
-        ctx.arc(cxSeal, cySeal, 2.8, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(248,226,174,0.52)';
-        ctx.fill();
-
-        // 右下角克制细金角线
-        const fx = right - 22, fy = y + rowHeight - 12;
-        ctx.strokeStyle = 'rgba(221,186,127,0.26)';
-        ctx.lineWidth = 1.1;
-        ctx.beginPath();
-        ctx.moveTo(fx - 22, fy);
-        ctx.lineTo(fx, fy);
-        ctx.lineTo(fx, fy - 18);
-        ctx.stroke();
-        ctx.restore();
-      }
-    });
-  }
-
   function portraitGeometry(cx, cy, radius) {
     const frameSize = radius * 2.3;
     const fx = cx - frameSize / 2;
@@ -1730,478 +1366,139 @@
     }
   }
 
-  function drawPanelTail(ctx, panel) {
-    // The portrait art overlaps the panel's lower-left corner. Repaint the
-    // lower labels above it in both languages.
-    const rows = panel?.rows || [];
-    for (let index = Math.max(0, rows.length - 2); index < rows.length; index++) {
-      const stat = rows[index][0];
-      if (!stat) continue;
-      const changed = statChanged(stat, panel?.meta);
-      const y = GRID.ledgerHead + (index + 0.5) * GRID.statStep;
-      const lblText = statLabel(stat.label);
-      const lblSize = fitTextSize(ctx, lblText, 30, 310, changed ? 680 : 580, 23);
-      text(ctx, lblText, GRID.inset + 28, y, lblSize, changed ? '#e8f1ff' : COLORS.quiet,
-        { weight: changed ? 680 : 580, maxWidth: 310, strokeColor: changed ? 'rgba(2,7,18,.88)' : 'rgba(2,7,18,.52)', strokeWidth: changed ? 2.6 : 1.8 });
-    }
-  }
-
   function drawProfile(ctx, variant, theme) {
-    const axis = GRID.identityCenter;
+    const left = GRID.identityLeft;
+    const right = CARD_W - GRID.inset - 14;
+    const width = right - left;
     const charLabel = isIntl() ? (window.SGM_I18N?.charName(variant.ch) || variant.chCN) : variant.chCN;
+    const elementLabel = ELEMENT_LABEL[theme.key];
+    const element = isIntl() ? window.SGM_I18N.elementName(elementLabel)
+      : theme.key === 'neutral' ? '无属性' : elementLabel + '系';
+    const lineLabel = [charLabel, element].filter(Boolean).join(' · ');
     const title = isES() || isExtra() ? (window.SGM_I18N?.variantName(variant) || variant.en || variant.cn)
       : isEN() ? (variant.en || variant.cn) : variant.cn;
-    const subTitle = isES() || isExtra() ? '' : isEN()
-      ? (variant.cn || '').trim()
-      : (variant.en || '').trim().toUpperCase();
+    const subtitle = isLatin() ? (variant.cn || '') : (variant.en || '').toUpperCase();
+    const levelLabel = tr('等级', 'Level') + ' 60 / 60';
 
-    // 1. 角色名：始终保持克制的灰白珍珠银渐层，把视觉焦点让给下方高亮变体名
-    const idGrad = ctx.createLinearGradient(0, GRID.characterBase - 36, 0, GRID.characterBase + 4);
-    idGrad.addColorStop(0.00, '#eef2f7');
-    idGrad.addColorStop(0.55, '#c5cfde');
-    idGrad.addColorStop(1.00, '#96a2b5');
-    const idSize = fitTextSize(ctx, charLabel, 34, 396, 680, 24);
-    text(ctx, charLabel, axis, GRID.characterBase, idSize, idGrad, {
-      align: 'center', baseline: 'alphabetic', weight: 680, maxWidth: 396, shadow: true, strokeColor: 'rgba(3,7,16,0.72)', strokeWidth: 2.0,
+    text(ctx, lineLabel, left, 66, 22, '#dbe8e8', { maxWidth: width - 168, weight: 700, shadow: true });
+    text(ctx, levelLabel, right, 66, 19, COLORS.soft, { align: 'right', maxWidth: 154, weight: 700 });
+    const titleGrad = sceneGradient(ctx, 0, 89, 0, 154, [[0, '#fff'], [.36, theme.nameGrad[0]], [1, theme.nameGrad[1]]]);
+    const titleSize = fitTextSize(ctx, title, 62, width - 12, 850, 31);
+    text(ctx, title, GRID.identityCenter, 121, titleSize, titleGrad, {
+      align: 'center', maxWidth: width - 12, weight: 850, shadow: true,
+      strokeColor: 'rgba(6,13,24,.56)', strokeWidth: 2.2,
     });
+    drawTrackedText(ctx, subtitle, GRID.identityCenter, 162, 14, COLORS.soft, 2,
+      { weight: 650, maxWidth: width - 16, align: 'center' });
+  }
 
-    // 2. 变体主标题：高光元素金属质感 + 柔和元素辉光，成为视觉核心
-    ctx.save();
-    ctx.shadowColor = theme.glow || 'rgba(255,230,170,0.45)';
-    ctx.shadowBlur = 18;
-    const titleGrad = ctx.createLinearGradient(0, GRID.titleBase - 64, 0, GRID.titleBase + 4);
-    titleGrad.addColorStop(0.00, '#ffffff');
-    titleGrad.addColorStop(0.24, theme.nameGrad[0]);
-    titleGrad.addColorStop(0.78, theme.nameGrad[1]);
-    titleGrad.addColorStop(1.00, theme.border);
-    const titleSize = fitTextSize(ctx, title, 64, 404, 800, 36);
-    text(ctx, title, axis, GRID.titleBase, titleSize, titleGrad, {
-      align: 'center', baseline: 'alphabetic', weight: 800, maxWidth: 404, shadow: true, strokeColor: 'rgba(3,7,16,0.88)', strokeWidth: 3.0,
-    });
-    ctx.restore();
-
-    // 3. 副标题 + 两侧双阶梯金翼（纯直线阶梯几何）
-    if (subTitle) {
-      const subSize = isLatin() ? 16 : 15.5;
-      const track = isLatin() ? 2 : 3.8;
-      drawTrackedText(ctx, subTitle, axis, GRID.subtitleBase, subSize, 'rgba(240,218,172,0.88)', track, {
-        weight: 700, maxWidth: 340, baseline: 'alphabetic', align: 'center',
+  function drawHeadline(ctx, panel, kit) {
+    const left = GRID.identityLeft;
+    const half = (CARD_W - GRID.inset - 14 - left) / 2;
+    const opening = left + half;
+    line(ctx, opening, 181, opening, 237, 'rgba(219,236,245,.18)');
+    panel.headline.forEach((stat, i) => {
+      const x = left + i * half + (i ? 20 : 0);
+      const icon = i === 0 ? kit.Power : kit.Health;
+      if (icon) ctx.drawImage(icon, x, 204, 37, 37);
+      const labelX = x + (icon ? 47 : 0);
+      const available = half - (labelX - x) - 25;
+      text(ctx, statLabel(stat.label), labelX, 191, 19, COLORS.soft, {
+        weight: 690, maxWidth: available,
       });
-      ctx.save();
-      ctx.font = `700 ${subSize}px ${FONT}`;
-      const chars = Array.from(subTitle);
-      const rawW = ctx.measureText(subTitle).width + Math.max(0, chars.length - 1) * track;
-      const subW = Math.min(rawW, 340);
-      const wingGap = 12;
-      const availWing = Math.min(62, Math.max(0, (396 - subW) * 0.5 - wingGap));
-      if (availWing >= 18) {
-        const wy = GRID.subtitleBase - subSize * 0.34;
-        const innerL = axis - subW * 0.5 - wingGap;
-        const innerR = axis + subW * 0.5 + wingGap;
-        const wTop = availWing;
-        const wBot = availWing * 0.64;
+      text(ctx, fmt.format(stat.value), labelX, 225, 42, COLORS.ink, {
+        weight: 850, shadow: true, maxWidth: available,
+      });
+    });
+  }
 
-        // 左双阶梯金翼
-        const gL = ctx.createLinearGradient(innerL - wTop, 0, innerL, 0);
-        gL.addColorStop(0, 'rgba(232,198,136,0.08)');
-        gL.addColorStop(0.55, 'rgba(236,204,142,0.68)');
-        gL.addColorStop(1, '#fae2a6');
-        ctx.fillStyle = gL;
-        ctx.fillRect(innerL - wTop, wy - 2.4, wTop, 1.6);
-        ctx.fillRect(innerL - wBot, wy + 1.4, wBot, 1.2);
-        // 内端微阶梯竖饰
-        ctx.fillStyle = '#fae2a6';
-        ctx.fillRect(innerL - 2, wy - 2.4, 2, 5.0);
-
-        // 右双阶梯金翼
-        const gR = ctx.createLinearGradient(innerR, 0, innerR + wTop, 0);
-        gR.addColorStop(0, '#fae2a6');
-        gR.addColorStop(0.45, 'rgba(236,204,142,0.68)');
-        gR.addColorStop(1, 'rgba(232,198,136,0.08)');
-        ctx.fillStyle = gR;
-        ctx.fillRect(innerR, wy - 2.4, wTop, 1.6);
-        ctx.fillRect(innerR, wy + 1.4, wBot, 1.2);
-        ctx.fillStyle = '#fae2a6';
-        ctx.fillRect(innerR, wy - 2.4, 2, 5.0);
-      }
-      ctx.restore();
-    }
-
-    // 极细双层渐隐刻线
-    const accentRule = ctx.createLinearGradient(axis - 108, 0, axis + 108, 0);
-    accentRule.addColorStop(0.00, 'rgba(255,255,255,0)');
-    accentRule.addColorStop(0.32, theme.border);
-    accentRule.addColorStop(0.50, '#fff4d4');
-    accentRule.addColorStop(0.68, theme.border);
-    accentRule.addColorStop(1.00, 'rgba(255,255,255,0)');
-    ctx.fillStyle = accentRule;
-    ctx.fillRect(axis - 108, GRID.ruleY, 216, 1.6);
-    ctx.fillStyle = 'rgba(2,5,12,0.52)';
-    ctx.fillRect(axis - 92, GRID.ruleY + 1.6, 184, 1);
-
-    // 等级框跟随当前角色元素，强化漆面深度与金属倒角高光
-    const LEVEL_FRAME = {
-      water: { metal: ['#e6f8ff', '#5cc4ff', '#1b5384', '#a8e6ff'], ink: '#d2f1ff', bg: '#102436', bg2: '#07121e', gem: '#92dfff' },
-      wind: { metal: ['#ecfff3', '#4ee085', '#195f3a', '#a6f2c2'], ink: '#d6f9e2', bg: '#102a1e', bg2: '#071610', gem: '#8ef0b2' },
-      fire: { metal: ['#fff2eb', '#fc768a', '#7e2a36', '#ffb4a1'], ink: '#ffd9d2', bg: '#33151b', bg2: '#190a0e', gem: '#ffa096' },
-      light: { metal: ['#fffce4', '#fbd020', '#75560a', '#ffed92'], ink: '#fff2b0', bg: '#30280e', bg2: '#171306', gem: '#ffe67e' },
-      dark: { metal: ['#f8f0ff', '#b992e4', '#52377a', '#dfc7ff'], ink: '#eed6ff', bg: '#221738', bg2: '#110b1f', gem: '#ebd8ff' },
-      neutral: { metal: ['#fafcff', '#cfd8e4', '#4b586b', '#e5ecf4'], ink: '#e6edf5', bg: '#222a36', bg2: '#10151e', gem: '#dce4ef' },
+  const FEATURED_STATS = ['穿透', '暴击率', '暴击伤害'];
+  const DETAIL_ORDER = [
+    '防御', '元素增益值', '抗性', '元素减益值', '格挡效率+', '换人冷却时间',
+    '暴击抗性', '特别招式冷却时间', '准度', '充条率', '攻击加成', '血量加成',
+  ];
+  function panelSections(panel) {
+    const stats = panel.rows.flat();
+    const featured = FEATURED_STATS.map(label => stats.find(stat => stat.label === label)).filter(Boolean);
+    const details = stats.filter(stat => !featured.includes(stat));
+    const bases = [panel.meta?.baseAtk, panel.meta?.baseHp];
+    panel.headline.forEach((stat, index) => {
+      const base = stat.base ?? bases[index];
+      if (!(base > 0) || stat.value <= base) return;
+      const value = Math.round((stat.value - base) / base * 100);
+      if (value > 0) details.push({ label: index === 0 ? '攻击加成' : '血量加成', value, changed: true });
+    });
+    const sortIndex = stat => {
+      const index = DETAIL_ORDER.indexOf(stat.label);
+      return index < 0 ? DETAIL_ORDER.length : index;
     };
-    const tInfo = LEVEL_FRAME[theme.key] || LEVEL_FRAME.dark;
-    const boxW = 268, boxH = 50;
-    const left = axis - boxW / 2, top = GRID.badgeY - 3, right = left + boxW;
-
-    ctx.save();
-    ctx.shadowColor = 'rgba(2,5,14,.66)';
-    ctx.shadowBlur = 20;
-    ctx.shadowOffsetY = 9;
-    chamferPath(ctx, left, top, boxW, boxH, 9);
-    const lvBg = ctx.createLinearGradient(left, top, left, top + boxH);
-    lvBg.addColorStop(0, tInfo.bg);
-    lvBg.addColorStop(1, tInfo.bg2);
-    ctx.fillStyle = lvBg;
-    ctx.fill();
-    ctx.restore();
-
-    const metal = ctx.createLinearGradient(left, top, right, top + boxH);
-    metal.addColorStop(0.00, tInfo.metal[0]);
-    metal.addColorStop(0.35, tInfo.metal[1]);
-    metal.addColorStop(0.64, tInfo.metal[2]);
-    metal.addColorStop(1.00, tInfo.metal[3]);
-    ctx.save();
-    chamferPath(ctx, left, top, boxW, boxH, 9);
-    ctx.lineWidth = 4.0;
-    ctx.strokeStyle = metal;
-    ctx.stroke();
-    chamferPath(ctx, left + 4.4, top + 4.4, boxW - 8.8, boxH - 8.8, 6);
-    ctx.lineWidth = 1.6;
-    ctx.strokeStyle = 'rgba(2,5,12,.72)';
-    ctx.stroke();
-    chamferPath(ctx, left + 6.8, top + 6.8, boxW - 13.6, boxH - 13.6, 5);
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = metal;
-    ctx.globalAlpha = .58;
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-
-    chamferPath(ctx, left + 3, top + 3, boxW - 6, boxH - 6, 7);
-    ctx.clip();
-    const sheen = ctx.createLinearGradient(left, top, left, top + boxH * .56);
-    sheen.addColorStop(0, 'rgba(255,255,255,.17)');
-    sheen.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = sheen;
-    ctx.fillRect(left, top, boxW, boxH);
-    ctx.restore();
-
-    for (const gx of [left + 17, right - 17]) {
-      const gy = top + boxH / 2;
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(gx, gy - 4.8);
-      ctx.lineTo(gx + 4.8, gy);
-      ctx.lineTo(gx, gy + 4.8);
-      ctx.lineTo(gx - 4.8, gy);
-      ctx.closePath();
-      ctx.fillStyle = tInfo.gem;
-      ctx.shadowColor = tInfo.gem;
-      ctx.shadowBlur = 6;
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = 'rgba(3,8,18,.62)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    text(ctx, tr('等级', 'Level'), left + 36, top + boxH / 2 + 1, 23, tInfo.ink, { weight: 700 });
-    ctx.save();
-    ctx.font = `650 21px ${FONT}`;
-    const denomW = ctx.measureText(' / 60').width;
-    ctx.restore();
-    text(ctx, ' / 60', right - 34, top + boxH / 2 + 1, 21, COLORS.quiet, { align: 'right', weight: 650 });
-    text(ctx, '60', right - 34 - denomW, top + boxH / 2 + 1, 28, COLORS.ink, { align: 'right', weight: 800, shadow: true });
+    details.sort((a, b) => sortIndex(a) - sortIndex(b));
+    return { featured, details };
   }
 
-  const HUD_META = {
-    '攻击': { full: '攻击', short: '攻击', color: '#ef4444' },
-    '生命': { full: '血量', short: '血量', color: '#0ea968' },
-    '血量': { full: '血量', short: '血量', color: '#0ea968' },
-    '穿透': { full: '穿透', short: '穿透', color: '#f59e0b' },
-    '暴击伤害': { full: '暴击伤害', short: '暴伤', color: '#9d6bff' },
-    '暴击率': { full: '暴击率', short: '暴率', color: '#0ea5e9' },
-    '防御': { full: '防御', short: '防御', color: '#2563eb' },
-    '暴击抗性': { full: '暴击抗性', short: '暴抗', color: '#9d6bff' },
-    '抗性': { full: '抗性', short: '抗性', color: '#d4a13c' },
-    '准度': { full: '准度', short: '准度', color: '#38bdf8' },
-    '元素增益值': { full: '元素增益', short: '元素增益', color: '#10b981' },
-    '元素增效值': { full: '元素增益', short: '元素增益', color: '#10b981' },
-    '特别招式冷却时间': { full: '特招冷却', short: '特招冷却', color: '#2dd4bf' },
-    '充条率': { full: '充条率', short: '充条率', color: '#60a5fa' },
-    '换人冷却时间': { full: '换人冷却', short: '换人冷却', color: '#a3e635' },
-    '格挡效率+': { full: '格挡效率', short: '格挡效率', color: '#fb923c' },
-  };
-  const ALLOC_LABEL = {
-    '生命%': '血量',
-    '生命': '血量',
-    'Debuff 抗性': '抗性',
-    '暴击抗性': '爆抗',
-    '暴伤': '暴击伤害',
-    '攻击%': '攻击',
-    '元素增益值': '元素增益',
-    '特别招式冷却时间': '特招冷却',
-    '换人冷却': '换人冷却',
-  };
-
-  function buildHudBars(panel, allocation, variant) {
-    if (Array.isArray(panel.hud) && panel.hud.length) return panel.hud;
-    const baseAtk = panel.headline?.[0]?.base ?? panel.meta?.baseAtk ?? (variant?.atk ? Math.ceil(variant.atk * 1.5 * 12.8) : 0);
-    const baseHp = panel.headline?.[1]?.base ?? panel.meta?.baseHp ?? (variant?.hp ? Math.ceil(variant.hp * 1.5 * 12.8) : 0);
-    const atkPct = baseAtk > 0 ? Math.max(0, Math.round(((panel.headline[0].value - baseAtk) / baseAtk) * 100)) : 0;
-    const hpPct = baseHp > 0 ? Math.max(0, Math.round(((panel.headline[1].value - baseHp) / baseHp) * 100)) : 0;
-
-    const bars = [];
-    if (atkPct > 0) bars.push({ ...hudMeta('攻击'), value: atkPct });
-    if (hpPct > 0) bars.push({ ...hudMeta('生命'), value: hpPct });
-    for (const stat of (panel.rows || []).flat()) {
-      if (!statChanged(stat, panel.meta)) continue;
-      const meta = hudMeta(stat.label);
-      bars.push({ ...meta, value: Math.abs(Math.round(stat.value || 0)), signed: stat.value < 0 });
-    }
-    return bars;
-  }
-
-  function drawBonusHud(ctx, panel, allocation, variant) {
-    const bars = buildHudBars(panel, allocation, variant);
-    if (!bars.length) return;
-
-    const x = GRID.hudX, y = GRID.hudTop, w = CARD_W - GRID.inset - x, h = GRID.hudBottom - y;
-
-    // 1. 黑曜钢琴漆玻璃面板 + 深阴影
-    ctx.save();
-    ctx.shadowColor = 'rgba(2,4,10,0.68)';
-    ctx.shadowBlur = 20;
-    ctx.shadowOffsetY = 8;
-    chamferPath(ctx, x, y, w, h, 11);
-    const bg = ctx.createLinearGradient(x, y, x, y + h);
-    bg.addColorStop(0.00, '#131b2c');
-    bg.addColorStop(0.24, '#0d1422');
-    bg.addColorStop(1.00, '#070b14');
-    ctx.fillStyle = bg;
-    ctx.fill();
-    ctx.restore();
-
-    // 顶栏暖金丝绒底光 + 极轻玻璃斜光
-    const headH = 36;
-    ctx.save();
-    chamferPath(ctx, x + 1, y + 1, w - 2, h - 2, 10);
-    ctx.clip();
-    const headWash = ctx.createLinearGradient(x, y, x, y + headH);
-    headWash.addColorStop(0, 'rgba(222,188,124,0.12)');
-    headWash.addColorStop(1, 'rgba(222,188,124,0.015)');
-    ctx.fillStyle = headWash;
-    ctx.fillRect(x, y, w, headH);
-
-    const glassSheen = ctx.createLinearGradient(x, y, x + w * 0.7, y + h * 0.65);
-    glassSheen.addColorStop(0, 'rgba(255,250,240,0.05)');
-    glassSheen.addColorStop(0.5, 'rgba(255,255,255,0)');
-    ctx.fillStyle = glassSheen;
-    ctx.fillRect(x, y, w, h);
-    ctx.restore();
-
-    // 2. 双层微倒角金丝边框
-    ctx.save();
-    const bGrad = ctx.createLinearGradient(x, y, x + w, y + h);
-    bGrad.addColorStop(0.0, 'rgba(246,222,170,0.50)');
-    bGrad.addColorStop(0.5, 'rgba(196,162,102,0.28)');
-    bGrad.addColorStop(1.0, 'rgba(224,190,128,0.40)');
-    chamferPath(ctx, x, y, w, h, 11);
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = bGrad;
-    ctx.stroke();
-
-    chamferPath(ctx, x + 2.2, y + 2.2, w - 4.4, h - 4.4, 9.2);
-    ctx.lineWidth = 0.9;
-    ctx.strokeStyle = 'rgba(2,5,12,0.72)';
-    ctx.stroke();
-    ctx.restore();
-
-    // 顶栏标题与刻槽分隔线
-    ctx.save();
-    ctx.fillStyle = '#e8c987';
-    ctx.translate(x + 21, y + 19.5);
-    ctx.rotate(Math.PI / 4);
-    ctx.fillRect(-3.2, -3.2, 6.4, 6.4);
-    ctx.restore();
-    text(ctx, tr('词条增益总览', 'STAT BONUSES'), x + 33, y + 19.5, 15, '#ebd094', { weight: 750 });
-    const hLine = ctx.createLinearGradient(x + 14, 0, x + w - 14, 0);
-    hLine.addColorStop(0, 'rgba(221,186,127,0.08)');
-    hLine.addColorStop(0.5, 'rgba(232,200,138,0.44)');
-    hLine.addColorStop(1, 'rgba(221,186,127,0.08)');
-    line(ctx, x + 14, y + headH, x + w - 14, y + headH, hLine, 1.1);
-    line(ctx, x + 14, y + headH + 1.1, x + w - 14, y + headH + 1.1, 'rgba(2,4,10,0.55)', 0.9);
-
-    const twoCol = bars.length > 5;
-    const maxVal = Math.max(100, ...bars.map(b => b.value || 0));
-    const bodyY = y + headH + 8;
-    const bodyH = h - headH - 18;
-
-    function drawGemDot(gx, gy, r, color) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(gx, gy - r);
-      ctx.lineTo(gx + r, gy);
-      ctx.lineTo(gx, gy + r);
-      ctx.lineTo(gx - r, gy);
-      ctx.closePath();
-      ctx.fillStyle = color;
-      ctx.shadowColor = color;
-      ctx.shadowBlur = 7;
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      // 左上受光切面高光
-      ctx.beginPath();
-      ctx.moveTo(gx, gy - r);
-      ctx.lineTo(gx, gy);
-      ctx.lineTo(gx - r, gy);
-      ctx.closePath();
-      ctx.fillStyle = 'rgba(255,255,255,0.48)';
-      ctx.fill();
-      // 细金/暗边勾勒切面
-      ctx.beginPath();
-      ctx.moveTo(gx, gy - r);
-      ctx.lineTo(gx + r, gy);
-      ctx.lineTo(gx, gy + r);
-      ctx.lineTo(gx - r, gy);
-      ctx.closePath();
-      ctx.strokeStyle = 'rgba(255,248,228,0.34)';
-      ctx.lineWidth = 0.7;
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    function drawBarTrack(bx, by, bw, bh, ratio, color) {
-      ctx.save();
-      // 1. 刻槽玻璃底轨（暗釉槽 + 25/50/75% 精工刻度刻槽）
-      ctx.beginPath();
-      ctx.roundRect(bx, by, bw, bh, 2);
-      ctx.fillStyle = '#060a12';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(220,232,250,0.11)';
-      ctx.lineWidth = 0.8;
-      ctx.stroke();
-
-      for (const tick of [0.25, 0.5, 0.75]) {
-        const tx = bx + bw * tick;
-        ctx.fillStyle = 'rgba(255,255,255,0.10)';
-        ctx.fillRect(tx, by + 0.5, 0.9, bh - 1);
-      }
-
-      // 2. 斜切末端仪表光条（右端 45° 斜切 + 液态玻璃顶高光）
-      const fillW = Math.max(bh + 2, bw * ratio);
-      const bevel = Math.min(bh * 0.75, fillW * 0.35);
-      const grad = ctx.createLinearGradient(bx, by, bx + fillW, by);
-      grad.addColorStop(0, color);
-      grad.addColorStop(0.75, color);
-      grad.addColorStop(1, '#ffffff');
-      ctx.beginPath();
-      ctx.moveTo(bx, by);
-      ctx.lineTo(bx + fillW, by);
-      ctx.lineTo(bx + fillW - bevel, by + bh);
-      ctx.lineTo(bx, by + bh);
-      ctx.closePath();
-      ctx.fillStyle = color;
-      ctx.fill();
-      ctx.globalAlpha = 0.32;
-      ctx.fillStyle = grad;
-      ctx.fill();
-
-      // 液态玻璃顶部反光带（仅使用 createLinearGradient）
-      ctx.globalAlpha = 1;
-      const gloss = ctx.createLinearGradient(bx, by, bx, by + bh * 0.52);
-      gloss.addColorStop(0, 'rgba(255,255,255,0.48)');
-      gloss.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.beginPath();
-      ctx.moveTo(bx + 0.8, by + 0.5);
-      ctx.lineTo(bx + fillW - 0.5, by + 0.5);
-      ctx.lineTo(bx + fillW - bevel * 0.5, by + bh * 0.48);
-      ctx.lineTo(bx + 0.8, by + bh * 0.48);
-      ctx.closePath();
-      ctx.fillStyle = gloss;
-      ctx.fill();
-
-      // 3. 末端光钻菱星（定位在斜切前缘）
-      const tipX = bx + fillW - bevel * 0.45;
-      const tipY = by + bh * 0.5;
-      const dr = Math.max(2.6, bh * 0.52);
-      ctx.beginPath();
-      ctx.moveTo(tipX, tipY - dr);
-      ctx.lineTo(tipX + dr, tipY);
-      ctx.lineTo(tipX, tipY + dr);
-      ctx.lineTo(tipX - dr, tipY);
-      ctx.closePath();
-      ctx.fillStyle = '#fffdf5';
-      ctx.shadowColor = color;
-      ctx.shadowBlur = 7;
-      ctx.fill();
-      ctx.restore();
-    }
-
-    if (!twoCol) {
-      const padX = 20;
-      const innerW = w - padX * 2;
-      const step = bodyH / bars.length;
-      const fontSize = bars.length >= 5 ? 19 : bars.length === 4 ? 21 : 23;
-      const valSize = bars.length >= 5 ? 20 : bars.length === 4 ? 22 : 24;
-      const barH = bars.length >= 5 ? 8 : 10;
-
-      bars.forEach((item, i) => {
-        const top = bodyY + i * step;
-        const textY = top + step * 0.30;
-        const barY = top + step * 0.68;
-        drawGemDot(x + padX + 5.5, textY, 5.4, item.color);
-
-        const lbl = item.full || item.label;
-        const fitLbl = fitTextSize(ctx, lbl, fontSize, innerW - 96, 650, 15);
-        text(ctx, lbl, x + padX + 18, textY, fitLbl, COLORS.soft, { weight: 650, maxWidth: innerW - 96 });
-        const valNum = `${item.signed ? '-' : ''}${fmt.format(item.value)}`;
-        drawNumberWithUnit(ctx, valNum, '%', x + w - padX, textY, valSize, COLORS.ink, {
-          weight: 800, unitScale: 0.78, unitColor: 'rgba(218,230,248,0.72)', shadow: true, gap: 1,
-        });
-
-        const ratio = Math.max(0.05, Math.min(1, (item.value || 0) / maxVal));
-        drawBarTrack(x + padX, barY, innerW, barH, ratio, item.color);
+  function drawKeyStats(ctx, stats, theme) {
+    if (!stats.length) return;
+    const x = GRID.inset, y = GRID.keyTop, w = CARD_W - 2 * x, h = GRID.keyHeight;
+    const column = w / stats.length;
+    tile(ctx, x, y, w, h, 9,
+      sceneGradient(ctx, 0, y, 0, y + h, [[0, theme.well[0]], [1, theme.well[1]]]),
+      theme.rim[0]);
+    stats.forEach((stat, i) => {
+      const left = x + column * i;
+      if (i) line(ctx, left, y + 12, left, y + h - 12, COLORS.divider);
+      text(ctx, statLabel(stat.label), left + 18, y + h / 2, 22, COLORS.soft, {
+        maxWidth: column - 133, weight: 720,
       });
+      text(ctx, signedPercent(stat.value), left + column - 18, y + h / 2, 30, theme.nameGrad[0], {
+        align: 'right', maxWidth: 105, weight: 840,
+      });
+    });
+  }
+
+  function drawSectionRule(ctx, label, y, emblem) {
+    const left = GRID.inset, right = CARD_W - left, center = CARD_W / 2;
+    const titleWidth = emblem ? center - left - 55 : 260;
+    text(ctx, label, left, y, 25, COLORS.ink, { weight: 760, maxWidth: titleWidth });
+    ctx.save();
+    ctx.font = `760 25px ${FONT}`;
+    const start = left + Math.min(titleWidth, ctx.measureText(label).width) + 16;
+    ctx.restore();
+    const edge = sceneGradient(ctx, left, 0, right, 0,
+      [[0, 'rgba(143,162,187,.26)'], [.52, 'rgba(220,199,163,.37)'], [1, 'rgba(143,162,187,.10)']]);
+    if (emblem) {
+      line(ctx, start, y, center - 23, y, edge);
+      line(ctx, center + 23, y, right, y, edge);
+      tile(ctx, center - 17, y - 17, 34, 34, 17, '#0e1721', 'rgba(218,194,145,.41)');
+      ctx.drawImage(emblem, center - 13, y - 13, 26, 26);
       return;
     }
+    line(ctx, start, y, right, y, edge);
+  }
 
-    // Two balanced columns; do not discard a bonus from a diverse build.
-    const padX = 16, colGap = 18;
-    const colW = (w - padX * 2 - colGap) / 2;
-    const rowsPerCol = Math.ceil(bars.length / 2);
-    const step = bodyH / rowsPerCol;
-    const dense = rowsPerCol > 5;
-    const barH = dense ? 4.8 : 6.8;
-    line(ctx, x + w / 2, bodyY + 2, x + w / 2, bodyY + bodyH - 4, 'rgba(182,198,224,0.14)');
-
-    bars.forEach((item, i) => {
-      const col = i < rowsPerCol ? 0 : 1;
-      const row = i < rowsPerCol ? i : i - rowsPerCol;
-      const cx0 = x + padX + col * (colW + colGap);
-      const top = bodyY + row * step;
-      const textY = top + step * 0.30;
-      const barY = top + step * 0.72;
-
-      drawGemDot(cx0 + 4.2, textY, 4.2, item.color);
-
-      const lbl = item.short || item.label;
-      const fitLbl = fitTextSize(ctx, lbl, dense ? 15 : 17, colW - 66, 650, 13);
-      text(ctx, lbl, cx0 + 13, textY, fitLbl, COLORS.soft, { weight: 650, maxWidth: colW - 66 });
-      const valText = `${item.signed ? '-' : ''}${fmt.format(item.value)}%`;
-      text(ctx, valText, cx0 + colW, textY, dense ? 16 : 18, COLORS.ink, { align: 'right', weight: 800, shadow: true });
-
-      const ratio = Math.max(0.06, Math.min(1, (item.value || 0) / maxVal));
-      drawBarTrack(cx0, barY, colW, barH, ratio, item.color);
+  function drawPanel(ctx, stats, meta, theme) {
+    if (!stats.length) return;
+    const x = GRID.inset, y = GRID.detailTop, w = CARD_W - 2 * x, half = w / 2;
+    const count = Math.ceil(stats.length / 2);
+    const step = Math.min(GRID.statStep, (CARD_H - 62 - y) / count);
+    const h = count * step;
+    const [top, middle, bottom] = ELEMENT_MATERIALS[theme.key].ledger;
+    drawSectionRule(ctx, tr('属性明细', 'Detailed stats'), GRID.detailHeading);
+    tile(ctx, x, y, w, h, 9,
+      sceneGradient(ctx, 0, y, 0, y + h, [[0, top], [.5, middle], [1, bottom]]), COLORS.divider);
+    line(ctx, x + half, y + 8, x + half, y + h - 8, COLORS.divider);
+    stats.forEach((stat, i) => {
+      const left = x + (i % 2) * half;
+      const row = Math.floor(i / 2);
+      const top = y + row * step;
+      const center = top + step / 2;
+      if (i % 2 === 0 && row > 0) line(ctx, x + 10, top, x + w - 10, top, 'rgba(149,178,203,.14)');
+      const on = statChanged(stat, meta);
+      text(ctx, shortStatLabel(stat.label), left + 16, center, 22, on ? COLORS.ink : COLORS.soft, {
+        maxWidth: half - 134, weight: on ? 690 : 610,
+      });
+      text(ctx, signedPercent(stat.value), left + half - 16, center, 25, on ? theme.nameGrad[0] : COLORS.ink, {
+        align: 'right', maxWidth: 108, weight: 760,
+      });
     });
   }
 
@@ -2286,284 +1583,140 @@
     }
   }
 
-  function drawMoveName(ctx, name, center, baseY) {
-    const maxWidth = SLOT_COL - 5;
+  function drawMoveName(ctx, move, guest, x, y, w) {
+    const neutral = guest ? tr('未选嘉宾', 'No guest') : tr('未选择招式', 'No move selected');
+    const name = move && (guest ? window.SGM_I18N?.guestTitle(move) || guestLabel(move, neutral)
+      : window.SGM_I18N?.moveName(move) || move.cn || move.en);
+    const label = move && guest ? tr('嘉宾', 'Guest') + ' · ' + (name || neutral) : name || neutral;
+    const maxWidth = w - 28;
     ctx.save();
-    const { size, lines } = moveNameLines(name, isLatin(), (line, point) => {
+    const { size, lines } = moveNameLines(label, isLatin(), (line, point) => {
       ctx.font = `700 ${point}px ${FONT}`;
       return ctx.measureText(line).width;
     }, maxWidth);
     ctx.restore();
-    lines.forEach((label, i) => text(ctx, label, center, baseY + i * 24, size, COLORS.ink, {
-      align: 'center', baseline: 'alphabetic', maxWidth, weight: 700,
-      shadow: true, strokeColor: 'rgba(4,10,22,0.82)', strokeWidth: 2.6,
-    }));
+    const height = lines.length === 1 ? size : Math.min(size, 17);
+    lines.forEach((title, index) => text(ctx, title, x + w / 2, y + 20 + (index - (lines.length - 1) / 2) * height,
+      height, move ? COLORS.ink : COLORS.quiet, { align: 'center', weight: 750, maxWidth }));
   }
 
-  function drawAllocation(ctx, rows, center, isGuest = false, theme = null) {
-    const w = SLOT_COL, left = center - w / 2, right = center + w / 2;
-    const boxY = GRID.allocationY, boxH = 96;
-
-    // 黑曜钢琴漆玻璃小表 + 深接触影（无上方小铆钉）
-    ctx.save();
-    ctx.shadowColor = 'rgba(2,4,10,0.68)';
-    ctx.shadowBlur = 16;
-    ctx.shadowOffsetY = 7;
-    chamferPath(ctx, left, boxY, w, boxH, 8);
-    const bg = ctx.createLinearGradient(left, boxY, left, boxY + boxH);
-    bg.addColorStop(0.00, isGuest ? '#172236' : '#121a2b');
-    bg.addColorStop(0.32, '#0c1220');
-    bg.addColorStop(1.00, '#070b14');
-    ctx.fillStyle = bg;
-    ctx.fill();
-    ctx.restore();
-
-    // 极轻表面玻璃斜向反光
-    ctx.save();
-    chamferPath(ctx, left + 1, boxY + 1, w - 2, boxH - 2, 7.2);
-    ctx.clip();
-    const sheen = ctx.createLinearGradient(left, boxY, left + w * 0.75, boxY + boxH * 0.65);
-    sheen.addColorStop(0, 'rgba(255,250,240,0.055)');
-    sheen.addColorStop(0.55, 'rgba(255,255,255,0)');
-    ctx.fillStyle = sheen;
-    ctx.fillRect(left, boxY, w, boxH);
-    ctx.restore();
-
-    // 微倒角金丝/元素边框 + 内暗槽 + 顶缘微反光
-    ctx.save();
-    const outerEdge = isGuest && theme ? theme.border : 'rgba(230,196,134,0.42)';
-    chamferPath(ctx, left, boxY, w, boxH, 8);
-    ctx.lineWidth = 1.35;
-    ctx.strokeStyle = outerEdge;
-    ctx.stroke();
-
-    chamferPath(ctx, left + 1.8, boxY + 1.8, w - 3.6, boxH - 3.6, 6.6);
-    ctx.lineWidth = 0.85;
-    ctx.strokeStyle = 'rgba(2,4,10,0.72)';
-    ctx.stroke();
-
-    const topGlint = ctx.createLinearGradient(left + 10, 0, right - 10, 0);
-    topGlint.addColorStop(0, 'rgba(255,255,255,0)');
-    topGlint.addColorStop(0.5, isGuest && theme ? theme.border : 'rgba(255,244,214,0.46)');
-    topGlint.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = topGlint;
-    ctx.fillRect(left + 10, boxY + 0.9, w - 20, isGuest && theme ? 2.0 : 1.1);
-    ctx.restore();
-
-    // 底部指向招式框的精巧小三角指针
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(center - 5.5, boxY + boxH - 0.5);
-    ctx.lineTo(center + 5.5, boxY + boxH - 0.5);
-    ctx.lineTo(center, boxY + boxH + 6.5);
-    ctx.closePath();
-    ctx.fillStyle = isGuest && theme ? theme.border : 'rgba(226,192,132,0.74)';
-    ctx.fill();
-    ctx.restore();
-
+  function drawAllocation(ctx, rows, x, y, w, theme) {
     if (!rows.length) {
-      text(ctx, tr('未分配', 'Unallocated'), center, boxY + boxH / 2, isLatin() ? 17 : 20, COLORS.quiet, { align: 'center', weight: 600 });
+      text(ctx, tr('未分配', 'Unallocated'), x + w / 2, y + 36, 20, COLORS.quiet, {
+        align: 'center', maxWidth: w - 30,
+      });
       return;
     }
+    const step = 72 / Math.max(3, rows.length);
+    const right = x + w - 14;
+    const amountRight = right - 65;
+    const unit = tr('点', 'pt');
     rows.forEach(({ label, value, points }, i) => {
-      const y = boxY + 20 + i * 28;
-      if (i > 0) line(ctx, left + 10, boxY + 6 + i * 28, right - 10, boxY + 6 + i * 28, 'rgba(221,186,127,0.12)', 0.8);
-      const shown = isExtra() ? hudMeta(label).short : isES() ? (CARD_STAT_ES[label] || window.SGM_I18N?.statName(label) || label)
-        : isEN() ? (ALLOC_EN[label] || CARD_STAT_EN[label] || label) : (ALLOC_LABEL[label] || label);
-      const lblMax = isLatin() ? 76 : 74;
-      const lblSize = fitTextSize(ctx, shown, isLatin() ? 16 : 19, lblMax, 620, 12.5);
-      // 词条名与百分比保持克制统一的低调灰银，不抢视觉焦点
-      text(ctx, shown, left + 10, y, lblSize, 'rgba(202,214,232,0.82)', { weight: 620, maxWidth: lblMax });
-      const rawPct = percent(value);
-      const numPart = rawPct.endsWith('%') ? rawPct.slice(0, -1) : rawPct;
-      drawNumberWithUnit(ctx, numPart, rawPct.endsWith('%') ? '%' : '', right - (isLatin() ? 45 : 44), y, isLatin() ? 16.5 : 18.5, 'rgba(182,216,198,0.84)', {
-        weight: 680, unitScale: 0.76, unitColor: 'rgba(182,216,198,0.62)', shadow: false, gap: 0.8,
+      const mid = y + step * (i + .5);
+      const labelWidth = amountRight - 76 - x - 14;
+      const shown = shortStatLabel(label);
+      const size = fitTextSize(ctx, shown, Math.min(22, step - 2), labelWidth, 630, 15);
+      text(ctx, shown, x + 14, mid, size, COLORS.soft, { weight: 630, maxWidth: labelWidth });
+      text(ctx, signedPercent(value), amountRight, mid, Math.min(22, step - 2), COLORS.ink, {
+        align: 'right', maxWidth: 69, weight: 740,
       });
-
-      // 只高亮点数数字，且所有点数统一高亮（鎏金微发光胶囊 + 明亮香槟金数字）
-      const ptStr = fmt.format(points);
-      const pillW = 24, pillH = 20, pillX = right - 8 - pillW, pillY = y - pillH * 0.5;
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(pillX, pillY, pillW, pillH, 5);
-      const pillBg = ctx.createLinearGradient(pillX, pillY, pillX, pillY + pillH);
-      pillBg.addColorStop(0, 'rgba(246,214,138,0.22)');
-      pillBg.addColorStop(1, 'rgba(192,144,58,0.14)');
-      ctx.fillStyle = pillBg;
-      ctx.fill();
-      ctx.lineWidth = 0.9;
-      ctx.strokeStyle = 'rgba(246,216,142,0.52)';
-      ctx.stroke();
-
-      ctx.shadowColor = 'rgba(255,216,118,0.65)';
-      ctx.shadowBlur = 7;
-      text(ctx, ptStr, pillX + pillW * 0.5, y + 0.5, isLatin() ? 15.5 : 17.5, '#ffefba', {
-        align: 'center', weight: 800, shadow: true,
+      text(ctx, fmt.format(points), right - 19, mid, Math.min(22, step - 2), theme.nameGrad[1], {
+        align: 'right', maxWidth: 42, weight: 850,
       });
-      ctx.restore();
+      text(ctx, unit, right, mid, 13, COLORS.quiet, { align: 'right', maxWidth: 16, weight: 630 });
     });
   }
 
-  function drawSlotFrame(ctx, kit, move, center, guest) {
-    const centerY = GRID.slotY;
-    if (!move) {
-      tile(ctx, center - 56, centerY - 54, 112, 108, 12, 'rgba(54,76,108,.12)', COLORS.divider, true);
-      text(ctx, '—', center, centerY, 35, COLORS.quiet, { align: 'center' });
-      return null;
-    }
-
-    const special = move.type === 'SM';
-    const def = guest ? FRAMES.Assist : special ? FRAMES.SM : (FRAMES[move.type] || FRAMES.BB1);
-    const frame = kit[def.key];
-    const width = guest ? SLOT_FRAME_SIZE * def.w / def.h : special ? SLOT_FRAME_SIZE : BB_FRAME_SIZE;
-    const height = guest || special ? SLOT_FRAME_SIZE : width * def.h / def.w;
-    const x = center - width / 2, y = centerY - height / 2;
-
-    // 精确对齐各框体透明内边缘的底环坐标
-    const [ox, oy, ow, oh] = def.open;
-    const bx = x + (ox / def.w) * width;
-    const by = y + (oy / def.h) * height;
-    const bw = (ow / def.w) * width;
-    const bh = (oh / def.h) * height;
-    const holeCx = bx + bw / 2;
-    const holeCy = by + bh / 2;
-
-    // 1. 内环背景（严丝合缝对齐框体内边缘）
-    drawSlotBackdrop(ctx, bx, by, bw, bh, guest || special, guest, guest ? guestElementCode(move) : null, { x, y, w: width, h: height });
-
-    // 2. 技能框本体（带 UI 阴影）
-    ctx.save();
-    ctx.shadowColor = 'rgba(2,7,18,.68)';
-    ctx.shadowBlur = 18;
-    ctx.shadowOffsetY = 7;
-    if (frame) ctx.drawImage(cleanFrameSprite(frame), x, y, width, height);
-    else tile(ctx, x, y, width, height, 8, 'rgba(14,25,43,.20)', COLORS.gold);
-    ctx.restore();
-
-    return { x: holeCx, y: holeCy, width: bw, bottom: by + bh, kind: guest ? 'Assist' : special ? 'SM' : 'BB' };
+  function skillArtwork(kit, moves, scale) {
+    // Allow tall official white masks to extend past the frame before measuring.
+    const box = 300;
+    const density = scale < 1 ? 1 : 2;
+    const sprites = moves.map((move, index) => {
+      if (!move) return null;
+      const guest = index === 0;
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = box * density;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.scale(density, density);
+      ctx.translate((box - SKILL_ART_SIZE) / 2, (box - SKILL_ART_SIZE) / 2);
+      ctx.imageSmoothingQuality = 'high';
+      const frame = kit[skillFrameKey(move, guest)];
+      drawSkillArtwork(ctx, frame, move.icon, move, guest);
+      const bounds = alphaBounds(ctx.getImageData(0, 0, canvas.width, canvas.height));
+      return { canvas, bounds };
+    });
+    const bounds = sprites.flatMap(sprite => sprite?.bounds ? [sprite.bounds] : []);
+    return {
+      sprites,
+      height: Math.max(1, ...bounds.map(item => item.h)),
+      width: Math.max(1, ...bounds.map(item => item.w)),
+    };
   }
 
-  function drawSkills(ctx, kit, moves, loadout, allocation, theme, charTotem, scene) {
-    const midX = CARD_W / 2, left = GRID.inset, right = CARD_W - left, y = GRID.divider;
-    // 双轨金饰檐线（上主轨亮香槟金 + 中间暗刻槽 + 下副轨细金线，精致建筑感）
-    const edgeL1 = ctx.createLinearGradient(left, 0, midX - 24, 0);
-    edgeL1.addColorStop(0.00, 'rgba(218,182,120,0.06)');
-    edgeL1.addColorStop(0.55, 'rgba(232,198,136,0.68)');
-    edgeL1.addColorStop(1.00, '#fae2a6');
-    const edgeL2 = ctx.createLinearGradient(left + 24, 0, midX - 24, 0);
-    edgeL2.addColorStop(0.00, 'rgba(218,182,120,0.04)');
-    edgeL2.addColorStop(0.60, 'rgba(224,190,128,0.42)');
-    edgeL2.addColorStop(1.00, '#e4be74');
-    line(ctx, left, y - 2.0, midX - 24, y - 2.0, edgeL1, 1.6);
-    line(ctx, left + 10, y, midX - 24, y, 'rgba(2,4,10,0.62)', 1.2);
-    line(ctx, left + 24, y + 2.4, midX - 24, y + 2.4, edgeL2, 1.0);
+  function drawSkills(ctx, kit, moves, allocation, theme, charTotem, scene, scale) {
+    const x = GRID.inset, w = CARD_W - 2 * x;
+    const rowH = GRID.skillRowHeight, gap = GRID.skillRowGap, column = w / 3;
+    const rowTop = GRID.skillTop;
+    const materials = ELEMENT_MATERIALS[theme.key].shelf;
+    const art = skillArtwork(kit, moves, scale);
+    const artHeight = rowH - 132;
+    const zoom = Math.min(artHeight / art.height, (column - 42) / art.width);
+    drawSectionRule(ctx, tr('招式点数分布', 'Move allocations'), GRID.skillHeading, charTotem);
 
-    const edgeR1 = ctx.createLinearGradient(midX + 24, 0, right, 0);
-    edgeR1.addColorStop(0.00, '#fae2a6');
-    edgeR1.addColorStop(0.45, 'rgba(232,198,136,0.68)');
-    edgeR1.addColorStop(1.00, 'rgba(218,182,120,0.06)');
-    const edgeR2 = ctx.createLinearGradient(midX + 24, 0, right - 24, 0);
-    edgeR2.addColorStop(0.00, '#e4be74');
-    edgeR2.addColorStop(0.40, 'rgba(224,190,128,0.42)');
-    edgeR2.addColorStop(1.00, 'rgba(218,182,120,0.04)');
-    line(ctx, midX + 24, y - 2.0, right, y - 2.0, edgeR1, 1.6);
-    line(ctx, midX + 24, y, right - 10, y, 'rgba(2,4,10,0.62)', 1.2);
-    line(ctx, midX + 24, y + 2.4, right - 24, y + 2.4, edgeR2, 1.0);
-
-    // 紧凑沉入式角色图腾圆徽（半径 16.5，顶边 910.5，与上方彩蛋小字留足 >18px 呼吸空间）
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(midX, y, 16.5, 0, Math.PI * 2);
-    const medalBg = ctx.createRadialGradient(midX, y - 5, 2, midX, y, 17);
-    medalBg.addColorStop(0, '#162238');
-    medalBg.addColorStop(1, '#080d18');
-    ctx.fillStyle = medalBg;
-    ctx.shadowColor = 'rgba(2,4,10,0.75)';
-    ctx.shadowBlur = 8;
-    ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.lineWidth = 1.2;
-    ctx.strokeStyle = 'rgba(238,208,148,0.56)';
-    ctx.stroke();
-    if (charTotem) {
-      ctx.shadowColor = theme?.glow || 'rgba(0,0,0,0.45)';
-      ctx.shadowBlur = 7;
-      ctx.drawImage(charTotem, midX - 13, y - 13, 26, 26);
-    }
-    ctx.restore();
-
-    const centers = moves.map((_, index) => left + SLOT_COL / 2 + index * (SLOT_COL + GRID.gutter));
-
-    // 招式展台的底色、立柱和底轨跟随元素，保留独立的招式金框。
-    const cabX = left, cabY = GRID.slotY - 96, cabW = right - left, cabH = CARD_H - 36 - cabY;
-    const material = ELEMENT_MATERIALS[theme.key];
-    ctx.save();
-    chamferPath(ctx, cabX, cabY, cabW, cabH, 10);
-    const [cabTop, cabMid, cabBottom] = material.shelf;
-    ctx.fillStyle = sceneGradient(ctx, cabX, cabY, cabX, cabY + cabH, [[0, cabTop], [.45, cabMid], [1, cabBottom]]);
-    ctx.fill();
-    ctx.lineWidth = 1.1;
-    ctx.strokeStyle = theme.rim[0];
-    ctx.stroke();
-
-    // Carry the reflected water, embers or brushed metal into the move shelf.
-    if (scene) {
+    for (let row = 0; row < 2; row++) {
+      const y = rowTop + row * (rowH + gap);
+      const railY = y + rowH - 8;
+      const fill = sceneGradient(ctx, 0, y, 0, y + rowH, [[0, materials[0]], [.68, materials[1]], [1, materials[2]]]);
+      tile(ctx, x, y, w, rowH, 9, fill, COLORS.divider);
       ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(x + 1, y + 1, w - 2, rowH - 2, 8);
       ctx.clip();
-      const sampleTop = scene.height * .76;
-      ctx.globalAlpha = .34;
-      ctx.drawImage(scene, 0, sampleTop, scene.width, scene.height - sampleTop,
-        cabX, cabY, cabW, cabH);
-      ctx.restore();
-    }
-
-    const pilG = sceneGradient(ctx, 0, cabY + 12, 0, cabY + cabH - 14, [
-      [0, 'transparent'], [.22, theme.rim[0]], [.50, material.trim],
-      [.80, theme.rim[0]], [1, 'transparent'],
-    ]);
-    for (let idx = 1; idx < centers.length; idx++) {
-      const px = (centers[idx - 1] + centers[idx]) * 0.5;
-      line(ctx, px - 1.3, cabY + 12, px - 1.3, cabY + cabH - 14, 'rgba(2,4,10,0.58)', 1.2);
-      line(ctx, px, cabY + 12, px, cabY + cabH - 14, pilG, 1);
-      line(ctx, px + 1.3, cabY + 12, px + 1.3, cabY + cabH - 14, 'rgba(2,4,10,0.48)', 1.0);
-    }
-
-    const railY = GRID.slotY + 86;
-    const railG = sceneGradient(ctx, cabX + 14, 0, cabX + cabW - 14, 0, [
-      [0, 'transparent'], [.2, theme.rim[0]], [.5, material.trim],
-      [.8, theme.rim[0]], [1, 'transparent'],
-    ]);
-    line(ctx, cabX + 14, railY, cabX + cabW - 14, railY, railG, 1.4);
-    line(ctx, cabX + 14, railY + 1.4, cabX + cabW - 14, railY + 1.4, 'rgba(2,4,10,0.58)', 0.9);
-
-    // 底部柔和上打光与槽位接触投影
-    for (const cx of centers) {
-      const up = ctx.createRadialGradient(cx, railY - 4, 8, cx, GRID.slotY + 8, 86);
-      up.addColorStop(0, theme?.glow || 'rgba(232,198,136,0.18)');
-      up.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.save();
-      ctx.globalAlpha = 0.28;
-      ctx.fillStyle = up;
-      ctx.fillRect(cx - 86, GRID.slotY - 74, 172, 162);
+      ctx.fillStyle = 'rgba(6,13,22,.52)';
+      ctx.fillRect(x, y + 40, w, 74);
+      if (scene) {
+        const crop = scene.height * .81;
+        ctx.globalAlpha = .18;
+        ctx.drawImage(scene, 0, crop, scene.width, scene.height - crop, x, y + 116, w, rowH - 116);
+        ctx.globalAlpha = 1;
+      }
       ctx.restore();
 
-      const sh = ctx.createRadialGradient(cx, GRID.slotY + 72, 6, cx, GRID.slotY + 72, 74);
-      sh.addColorStop(0, 'rgba(2,4,10,0.58)');
-      sh.addColorStop(0.6, 'rgba(2,4,10,0.20)');
-      sh.addColorStop(1, 'rgba(2,4,10,0)');
-      ctx.fillStyle = sh;
-      ctx.beginPath();
-      ctx.ellipse(cx, GRID.slotY + 72, 74, 16, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
+      for (const offset of [40, 64, 88, 113]) {
+        line(ctx, x + 1, y + offset, x + w - 1, y + offset,
+          offset === 40 || offset === 113 ? COLORS.divider : 'rgba(137,166,195,.13)');
+      }
+      for (let i = 1; i < 3; i++) {
+        const post = x + column * i;
+        line(ctx, post, y + 9, post, railY, 'rgba(130,164,185,.28)');
+      }
+      line(ctx, x + 13, railY + 2, x + w - 13, railY + 2,
+        sceneGradient(ctx, x, 0, x + w, 0, [[0, 'transparent'], [.5, theme.rim[0]], [1, 'transparent']]));
 
-    const openings = moves.map((move, index) => drawSlotFrame(ctx, kit, move, centers[index], index === 0));
-    moves.forEach((move, index) => {
-      const opening = openings[index];
-      if (opening) drawMoveIcon(ctx, move.icon, opening.x, opening.y, opening.width, opening.kind, opening.bottom);
-    });
-    centers.forEach((center, index) => drawAllocation(ctx, allocation[index], center, index === 0, theme));
+      for (let col = 0; col < 3; col++) {
+        const index = row * 3 + col;
+        const left = x + column * col, center = left + column / 2;
+        drawMoveName(ctx, moves[index], index === 0, left, y, column);
+        drawAllocation(ctx, allocation[index] || [], left, y + 40, column, theme);
+
+        const sprite = art.sprites[index];
+        if (!sprite?.bounds) {
+          text(ctx, '—', center, y + 176, 30, COLORS.quiet, { align: 'center' });
+          continue;
+        }
+        const floor = ctx.createRadialGradient(center, railY, 5, center, railY, 73);
+        floor.addColorStop(0, theme.rim[0]);
+        floor.addColorStop(1, 'transparent');
+        ctx.save();
+        ctx.fillStyle = floor;
+        ctx.globalAlpha = .56;
+        ctx.fillRect(center - 70, y + 121, 140, rowH - 123);
+        ctx.restore();
+        const { left: sx, top: sy, w: sw, h: sh } = sprite.bounds;
+        const width = sw * zoom, height = sh * zoom;
+        ctx.drawImage(sprite.canvas, sx, sy, sw, sh, center - width / 2, railY - height, width, height);
+      }
+    }
   }
 
   function drawCornerWeathering(ctx, theme) {
@@ -2696,7 +1849,8 @@
     ctx.fillRect(0, 0, CARD_W, CARD_H);
 
     // 2. 左中头像元素轮廓光（与头像框图腾光感呼应）
-    const rimLight = ctx.createRadialGradient(196, 774, 30, 196, 774, 540);
+    const { portraitX, portraitY } = GRID;
+    const rimLight = ctx.createRadialGradient(portraitX, portraitY, 24, portraitX, portraitY, 430);
     rimLight.addColorStop(0, theme.rim[0]);
     rimLight.addColorStop(0.6, theme.rim[1]);
     rimLight.addColorStop(1, 'rgba(0,0,0,0)');
@@ -3063,11 +2217,11 @@
   }
   function drawEditionImprint(ctx, e, theme) {
     if (!e.caption) return;
-    const axis = GRID.identityCenter, rowWidth = 404, badgeWidth = 40, gap = 8;
-    const cueY = GRID.cueBase - 11;       // 860（距等级框底 826 留足清晰呼吸空间）
-    const creditY = GRID.creditBase - 14; // 888（距下方分割线图腾顶边 910.5 留足 >18px 干净间距，彻底消除重合）
+    const axis = GRID.identityCenter, rowWidth = 548, badgeWidth = 35, gap = 8;
+    const cueY = GRID.cueBase;
+    const creditY = GRID.creditBase;
     const cueWidth = rowWidth - badgeWidth - gap;
-    const quoteSize = fitTextSize(ctx, e.caption, 25, cueWidth, 720, 15.5);
+    const quoteSize = fitTextSize(ctx, e.caption, 23, cueWidth, 720, 15.5);
 
     ctx.save();
     ctx.font = '720 ' + quoteSize + 'px ' + FONT;
@@ -3096,7 +2250,7 @@
     ctx.shadowColor = 'rgba(2,5,14,0.82)';
     ctx.shadowBlur = 8;
     ctx.shadowOffsetY = 2;
-    const painted = e.layers && drawEditionSvg(ctx, e.layers, x, y, 40, accentColor);
+    const painted = e.layers && drawEditionSvg(ctx, e.layers, x, y, 32, accentColor);
     if (!painted) {
       ctx.strokeStyle = e.mark === 'redring' ? '#ff484d' : accentColor;
       drawEditionGlyph(ctx, e.mark, x, y, 30, 1.55, e.vector);
@@ -3193,12 +2347,14 @@
     ctx.scale(scale, scale);
 
     const edition = editionFor(variant,catalog,window.SGM_I18N?.lang,imprints);
+    const { featured, details } = panelSections(panel);
     drawBackground(ctx, theme, charTotem, scene);
-    drawPanel(ctx, panel, kit, variant, theme, scene);
-    drawPortraitFrame(ctx, kit.portraitFrame, theme, 200, GRID.portraitY, GRID.portraitRadius);
+    drawPortraitFrame(ctx, kit.portraitFrame, theme, GRID.portraitX, GRID.portraitY, GRID.portraitRadius);
     drawProfile(ctx, variant, theme);
-    drawBonusHud(ctx, panel, allocation, variant);
-    drawSkills(ctx, kit, moves, loadout, allocation, theme, charTotem, scene);
+    drawHeadline(ctx, panel, kit);
+    drawKeyStats(ctx, featured, theme);
+    drawSkills(ctx, kit, moves, allocation, theme, charTotem, scene, scale);
+    drawPanel(ctx, details, panel.meta, theme);
     drawLightBlend(ctx, theme);
     drawOuterFrame(ctx, theme);
     drawCornerWeathering(ctx, theme);
@@ -3206,14 +2362,13 @@
     if (!fast) applyFilmPostFX(canvas, preset);
     // 头像本体与底部元素图腾置于最上层，完全不受胶片颗粒与色相差影响
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    drawPortraitTop(ctx, portrait, elemIcon, 200, GRID.portraitY, GRID.portraitRadius, fast);
-    drawPanelTail(ctx, panel);
+    drawPortraitTop(ctx, portrait, elemIcon, GRID.portraitX, GRID.portraitY, GRID.portraitRadius, fast);
     drawEditionImprint(ctx,edition,theme);
     if (frameStyle === 'prism') drawDiamondPrismFrame(ctx, theme);
     const rawWm = normalizeWatermark(watermark).replace(/\s*[·•|-]?\s*v\d+$/i, '').trim();
     const isDefaultWm = !rawWm || rawWm === DEFAULT_WATERMARK_ZH || rawWm === DEFAULT_WATERMARK_EN || rawWm === DEFAULT_WATERMARK_ES;
     const colophon = isDefaultWm ? (rawWm || 'SGM BUILD OPTIMIZER') : `SGM BUILD OPTIMIZER  ◆  ${rawWm}`;
-    text(ctx, colophon, CARD_W - 64, CARD_H - 13, 12, 'rgba(236,214,166,0.56)', { align: 'right', weight: 650, maxWidth: 480, shadow: true });
+    text(ctx, colophon, CARD_W - 43, CARD_H - 41, 13, 'rgba(236,214,166,0.56)', { align: 'right', weight: 650, maxWidth: 480, shadow: true });
     return canvas;
   }
 
@@ -3223,10 +2378,18 @@
     if (canvas.width !== px) canvas.width = px;
     if (canvas.height !== px) canvas.height = px;
     const ctx = canvas.getContext('2d');
-    const VBOX = 232;
-    const s = px / VBOX;
+    const s = px / SKILL_ART_SIZE;
     ctx.setTransform(s, 0, 0, s, 0, 0);
-    ctx.clearRect(0, 0, VBOX, VBOX);
+    ctx.clearRect(0, 0, SKILL_ART_SIZE, SKILL_ART_SIZE);
+    drawSkillArtwork(ctx, frameImg, iconImg, move, guest);
+  }
+
+  function skillFrameKey(move, guest) {
+    return guest ? 'Assist' : !move ? null : (FRAMES[move.type] ? move.type : 'BB1');
+  }
+
+  function drawSkillArtwork(ctx, frameImg, iconImg, move, guest) {
+    const VBOX = SKILL_ART_SIZE;
 
     if (!move && !guest) {
       const boxW = 136, boxH = 132;
@@ -3272,7 +2435,7 @@
     }
 
     const special = !guest && move.type === 'SM';
-    const def = guest ? FRAMES.Assist : special ? FRAMES.SM : (FRAMES[move.type] || FRAMES.BB1);
+    const def = FRAMES[skillFrameKey(move, guest)];
     const [center, centerY] = (guest || special) ? [116, 116] : [112, 118];
     const width = guest ? SLOT_FRAME_SIZE * def.w / def.h : special ? SLOT_FRAME_SIZE : BB_FRAME_SIZE;
     const height = guest || special ? SLOT_FRAME_SIZE : width * def.h / def.w;
@@ -3301,7 +2464,7 @@
   async function renderSkillSlotBadge(canvas, { move = null, guest = false, iconSrc = null, fallbackIconSrc = null, size = 58 } = {}) {
     if (!canvas) return;
     const seq = (canvas._slotRenderSeq = (canvas._slotRenderSeq || 0) + 1);
-    const frameKey = guest ? 'Assist' : !move ? null : move.type === 'SM' ? 'SM' : (FRAMES[move.type] ? move.type : 'BB1');
+    const frameKey = skillFrameKey(move, guest);
     const framePath = frameKey ? CARD_BASE + KIT_FILES[frameKey] : null;
     const cachedFrame = framePath ? loadedImages.get(framePath) : null;
     const cachedIcon = iconSrc ? loadedImages.get(iconSrc) : null;
@@ -3324,7 +2487,7 @@
 
   // Permit data and offline-failure tests in Node without a DOM shim.
   if (typeof window === 'undefined') {
-    if (typeof module === 'object') module.exports = {editionFor, editionCatalog, editionLayers, moveNameLines, drawBonusHud};
+    if (typeof module === 'object') module.exports = { editionFor, editionCatalog, editionLayers, moveNameLines, panelSections, CARD_W, CARD_H, GRID };
     return;
   }
   window.renderBuildCard = renderBuildCard;

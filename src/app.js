@@ -3346,7 +3346,7 @@ const QUALITY_META = {
     format: 'JPG',
     mime: 'image/jpeg',
     maxBytes: 1_500_000,
-    desc: '1277×1288 · JPG，最大 1.5 MB。',
+    desc: '960×1280 · JPG，最大 1.5 MB。',
   },
   fhd: {
     label: 'FHD 2K',
@@ -3355,7 +3355,7 @@ const QUALITY_META = {
     format: 'PNG',
     mime: 'image/png',
     maxBytes: 8_000_000,
-    desc: '1916×1932 · PNG 超过 8 MB 自动缩小。',
+    desc: '1440×1920 · PNG 超过 8 MB 自动缩小。',
   },
   qhd: {
     label: 'QHD 4K',
@@ -3364,7 +3364,7 @@ const QUALITY_META = {
     format: 'PNG',
     mime: 'image/png',
     maxBytes: Infinity,
-    desc: '3831×3864 · PNG，4K 完整分辨率。',
+    desc: '2880×3840 · PNG，4K 完整分辨率。',
   },
   uhd: {
     label: 'UHD 8K',
@@ -3373,7 +3373,7 @@ const QUALITY_META = {
     format: 'PNG',
     mime: 'image/png',
     maxBytes: Infinity,
-    desc: '7662×7728 · PNG 可能超过 100 MB，手机优先选轻量 JPG 或 2K。',
+    desc: '5760×7680 · PNG 可能超过 100 MB，手机优先选轻量 JPG 或 2K。',
   },
 };
 // 剪贴板固定走 HD 720P JPG，与下载画质选择互不影响。

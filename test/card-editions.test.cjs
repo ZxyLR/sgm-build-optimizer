@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { editionFor, editionCatalog, moveNameLines, drawBonusHud } = require('../src/card.js');
+const { editionFor, editionCatalog, moveNameLines, panelSections } = require('../src/card.js');
 const rows = {
   a: { status:'documented', mark:'parasol', accentMark:'glass', pattern:'weave', caption:{en:'Paper umbrella',zh:'纸伞','pt-br':'Guarda-chuva de papel'} },
   b: { status:'inferred', accentMark:'comet', mark:'parasol', caption:{en:'Unsubstantiated crossover'}, neutralCaption:{en:'Red velvet'} },
@@ -107,7 +107,7 @@ test('credit is opt-in, independently localized and never used as the large capt
   }
 });
 
-test('the six print columns preserve complete move names, including long, unbroken and CJK labels', () => {
+test('the print tiles preserve complete move names, including long, unbroken and CJK labels', () => {
   const width = 185;
   // Font-independent wrapping stress test: use one em per code point.
   const measure = (str, size) => Array.from(str).length * size;
@@ -128,28 +128,32 @@ test('the six print columns preserve complete move names, including long, unbrok
   }
 });
 
-test('a diversified build prints every bonus and its value inside the two-column HUD', t => {
-  const original = Object.getOwnPropertyDescriptor(globalThis, 'window');
-  Object.defineProperty(globalThis, 'window', { value: { SGM_I18N: { lang: 'en' } }, configurable: true });
-  t.after(() => original ? Object.defineProperty(globalThis, 'window', original) : delete globalThis.window);
-  const printed = [];
-  const ctx = new Proxy({
-    createLinearGradient: () => ({ addColorStop() {} }),
-    measureText: v => ({ width: String(v).length * 8 }),
-    fillText: (value, x, y) => printed.push({value, x, y}),
-  }, { get: (o, k) => k in o ? o[k] : () => {} });
-  const hud = Array.from({length: 13}, (_, i) => ({ short: 'Bonus ' + i, value: 20 + i, color: '#fff' }));
-  drawBonusHud(ctx, {hud}, [], {});
-  for (const {short, value} of hud) {
-    const name = printed.find(v => v.value === short);
-    const amount = printed.find(v => v.value === value + '%');
-    assert.ok(name && amount, short);
-    assert.equal(name.y, amount.y);
-    assert.ok(name.x < amount.x && amount.x < 1241);
-    assert.ok(name.y > 671 && name.y < 907);
+test('the featured strip and details preserve every stat and both equipment bonuses', () => {
+  const rows = [
+    [{ label: '穿透', value: 50 }, { label: '防御', value: 38 }],
+    [{ label: '准度', value: 12 }, { label: '抗性', value: 9 }],
+    [{ label: '元素增益值', value: 28 }, { label: '元素减益值', value: -20 }],
+    [{ label: '换人冷却时间', value: -27 }, { label: '特别招式冷却时间', value: -19 }],
+    [{ label: '格挡效率+', value: 0 }, { label: '充条率', value: 7 }],
+    [{ label: '暴击率', value: 101 }, { label: '暴击抗性', value: 12 }],
+    [{ label: '暴击伤害', value: 107 }],
+  ];
+  const panel = {
+    headline: [{ label: '攻击', value: 21100 }, { label: '血量', value: 68000 }],
+    rows,
+    meta: { baseAtk: 10000, baseHp: 50000 },
+  };
+  const { featured, details } = panelSections(panel);
+  assert.deepEqual(featured.map(stat => stat.label), ['穿透', '暴击率', '暴击伤害']);
+  assert.equal(details.length, 12);
+  for (const stat of rows.flat()) {
+    assert.equal([...featured, ...details].filter(item => item === stat).length, 1, stat.label);
   }
+  assert.deepEqual(details.slice(-2), [
+    { label: '攻击加成', value: 111, changed: true },
+    { label: '血量加成', value: 36, changed: true },
+  ]);
 });
-
 
 test('custom marks accept bounded SVG path data, not markup or unverified artwork', () => {
   const mark={status:'documented',mark:'testHeraldry',markVector:'M3 3H21V21H3Z',caption:{en:'Clue'}};

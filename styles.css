@@ -518,7 +518,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
   display:flex;flex-direction:column;align-items:center;gap:6px;margin:10px 0 12px;padding:12px;
   border-radius:20px;background:var(--n-well);
 }
-.exp-preview-wrap canvas{width:100%;max-width:270px;height:auto;border-radius:12px;box-shadow:0 8px 24px rgba(17,17,19,0.22);display:block}
+.exp-preview-wrap canvas{width:100%;max-width:240px;max-width:min(240px,36svh);height:auto;border-radius:12px;box-shadow:0 8px 24px rgba(17,17,19,0.22);display:block}
 .exp-wm-row{display:flex;gap:8px;align-items:center}
 .exp-wm-row input{flex:1;width:100%!important}
 

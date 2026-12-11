@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const http = require('node:http');
 const path = require('node:path');
+const { CARD_W, GRID } = require('../src/card.js');
 const ROOT = path.resolve(__dirname, '..');
 
 test('optimizer workspace interactions via index.html', { skip: process.env.SGM_BROWSER_TEST !== '1' }, async t => {
@@ -688,7 +689,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       width: document.querySelector('#exportPreviewCanvas').width,
       height: document.querySelector('#exportPreviewCanvas').height,
     }));
-    assert.deepEqual(preview, { width: 480, height: 484 });
+    assert.deepEqual(preview, { width: 480, height: 640 });
     const summary = await page.locator('#exportGroups').textContent();
     assert.equal(summary, '搭配 1');
     assert.doesNotMatch(summary, /5 \/ 5 技能|BB3/);
@@ -696,9 +697,9 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.deepEqual(await page.locator('#exportQualitySeg button').allTextContents(), ['轻量 JPG', 'FHD 2K', 'QHD 4K', 'UHD 8K']);
     assert.equal(await page.locator('#exportCopy').textContent(), '复制 JPG');
     await page.locator('#exportQualitySeg button[data-q="qhd"]').click();
-    assert.match(await page.locator('#exportQualityDesc').textContent(), /3831×3864/);
+    assert.match(await page.locator('#exportQualityDesc').textContent(), /2880×3840/);
     await page.locator('#exportQualitySeg button[data-q="uhd"]').click();
-    assert.match(await page.locator('#exportQualityDesc').textContent(), /7662×7728/);
+    assert.match(await page.locator('#exportQualityDesc').textContent(), /5760×7680/);
     await page.locator('#exportQualitySeg button[data-q="fhd"]').click();
     assert.match(await page.locator('#exportQualityDesc').textContent(), /8 MB/);
     assert.equal(await page.locator('#exportClarity').count(), 0, 'clarity option should be removed');
@@ -717,7 +718,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     return body && scope ? prefix[scope]+body : body;
   };
 
-  function recordCollectorInk(){
+  function recordCollectorInk(cardW){
     const draw=CanvasRenderingContext2D.prototype.fillText;
     const stroke=CanvasRenderingContext2D.prototype.stroke;
     const fill=CanvasRenderingContext2D.prototype.fill;
@@ -725,7 +726,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     window.collectorInk=[];
     CanvasRenderingContext2D.prototype.stroke=function(path){
       if (path instanceof Path2D) {
-        const t=this.getTransform(), width=this.canvas.width, scale=width/1277;
+        const t=this.getTransform(), width=this.canvas.width, scale=width/cardW;
         window.collectorInk.push({kind:'glyph',width,
           center:(t.e+12*t.a)/scale, y:(t.f+12*t.d)/scale, size:24*t.a/scale});
       }
@@ -733,14 +734,18 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     };
     CanvasRenderingContext2D.prototype.fill=function(path){
       if (path instanceof Path2D) {
-        const t=this.getTransform(), width=this.canvas.width, scale=width/1277;
+        const t=this.getTransform(), width=this.canvas.width, scale=width/cardW;
         window.collectorInk.push({kind:'svg',width,color:this.fillStyle,center:(t.e+12*t.a)/scale,y:(t.f+12*t.d)/scale,size:24*t.a/scale});
       }
       return fill.apply(this,arguments);
     };
     CanvasRenderingContext2D.prototype.drawImage=function(img,x,y,w,h){
       if (img?.src?.includes('_MasteryIcon.png')) {
-        window.collectorInk.push({kind:'totem',width:this.canvas.width,center:x+w/2,y:y+h/2,size:w,opacity:this.globalAlpha});
+        const width=this.canvas.width, scale=width/cardW;
+        const t=this.getTransform(), cx=x+w/2, cy=y+h/2;
+        window.collectorInk.push({kind:'totem',width,
+          center:(t.a*cx+t.c*cy+t.e)/scale, y:(t.b*cx+t.d*cy+t.f)/scale,
+          size:w*Math.hypot(t.a,t.b)/scale, opacity:this.globalAlpha});
       }
       return drawImage.apply(this,arguments);
     };
@@ -777,7 +782,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     const heroTotem=totems.find(i=>i.size>=300&&i.center===heading.x);
     const bgTotems=totems.filter(i=>i.opacity<.15);
     assert.ok(bgTotems.every(i=>i===heroTotem||Math.hypot(i.center-heroTotem.center,i.y-heroTotem.y)>=heroTotem.size/2+i.size/2),'small mastery emblems must clear the hero emblem');
-    const badge=totems.find(i=>i.size>=24&&i.size<=30&&Math.abs(i.center-638.5)<1&&Math.abs(i.y-928)<1&&i.opacity>=.9);
+    const badge=totems.find(i=>i.size>=24&&i.size<=30&&Math.abs(i.center-CARD_W/2)<1&&Math.abs(i.y-GRID.skillHeading)<1&&i.opacity>=.9);
     assert.ok(badge,'divider badge carries the character totem, not an element icon');
     assert.equal(secondary.baseline,'alphabetic');
     assert.equal(primary.baseline,'alphabetic');
@@ -796,7 +801,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.locator('#fighterSheet button[type=submit]').click();
     await page.locator('#calcBtn').click();
     await page.waitForFunction(() => document.querySelectorAll('#planBox .chip').length > 0, {timeout:60_000});
-    await page.evaluate(recordCollectorInk);
+    await page.evaluate(recordCollectorInk,CARD_W);
     await page.locator('#exportPng').click();
     await page.waitForSelector('#exportDialog[open]');
     await page.waitForFunction(v=>window.collectorInk.some(i=>i.value===v&&i.width===480),credit.zh,{timeout:15_000});
@@ -812,10 +817,10 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     const download = await downloadPromise;
     const bytes = await fs.readFile(await download.path());
     assert.deepEqual(Array.from(bytes.subarray(0,8)), [137,80,78,71,13,10,26,10]);
-    assert.equal(bytes.readUInt32BE(16),1916);
-    assert.equal(bytes.readUInt32BE(20),1932);
+    assert.equal(bytes.readUInt32BE(16),1440);
+    assert.equal(bytes.readUInt32BE(20),1920);
     assert.ok(bytes.length < 8 * 1024 * 1024);
-    assertCreditHierarchy(await page.evaluate(()=>window.collectorInk),{width:1916,...zh});
+    assertCreditHierarchy(await page.evaluate(()=>window.collectorInk),{width:1440,...zh});
     if (await page.locator('#exportDialog[open]').count()) await page.keyboard.press('Escape');
     await page.setViewportSize({width:1280,height:860});
     await page.locator('.locale-select').first().selectOption('en');
@@ -834,7 +839,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.locator('#varSel').selectOption('rNerv');
     await page.locator('#calcBtn').click();
     await page.waitForFunction(() => document.querySelectorAll('#planBox .chip').length>0,{timeout:60_000});
-    await page.evaluate(recordCollectorInk);
+    await page.evaluate(recordCollectorInk,CARD_W);
     await page.locator('#exportPng').click();
     await page.waitForFunction(v=>window.collectorInk.some(i=>i.value===v&&i.width===480),credit.zh,{timeout:15_000});
     await page.waitForFunction(() => document.querySelector('#exportPreviewNote').textContent==='缩略预览');
@@ -860,7 +865,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.locator('#varSel').selectOption('gDanger');
     await page.locator('#calcBtn').click();
     await page.locator('#planBox .chip').first().waitFor();
-    await page.evaluate(recordCollectorInk);
+    await page.evaluate(recordCollectorInk,CARD_W);
     await page.locator('#exportPng').click();
     await page.waitForFunction(v=>window.collectorInk.some(i=>i.value===v&&i.width===480),credit.zh,{timeout:15000});
     const ink=await page.evaluate(()=>window.collectorInk);
@@ -933,10 +938,10 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       await page.evaluate(()=>{window.auditedInk.length=0;});
       await page.locator('#exportPng').click();
       // The source belongs on its own line above the divider; do not pin a specific baseline.
-      await page.waitForFunction(([name,credit])=>window.auditedInk.some(i=>i.value===name&&i.y<800)
-        && (credit ? window.auditedInk.some(i=>i.value===credit&&i.y>=880&&i.y<=905)
-          : !window.auditedInk.some(i=>i.y>=880&&i.y<=905)),[row.name.zh,sourceLine(id)],{timeout:15000});
-      assert.deepEqual(await page.evaluate(()=>[...new Set(window.auditedInk.filter(x=>x.y>=880&&x.y<=905).map(x=>x.value))]),sourceLine(id)?[sourceLine(id)]:[]);
+      await page.waitForFunction(([name,credit,creditY])=>window.auditedInk.some(i=>i.value===name&&i.y<creditY)
+        && (credit ? window.auditedInk.some(i=>i.value===credit&&i.y===creditY)
+          : !window.auditedInk.some(i=>i.y===creditY)),[row.name.zh,sourceLine(id),GRID.creditBase],{timeout:15000});
+      assert.deepEqual(await page.evaluate(creditY=>[...new Set(window.auditedInk.filter(x=>x.y===creditY).map(x=>x.value))],GRID.creditBase),sourceLine(id)?[sourceLine(id)]:[]);
       if(process.env.SGM_AUDITED_CARD_DIR){
         await page.waitForFunction(()=>document.querySelector('#exportPreviewNote').textContent==='缩略预览');
         const img=await page.locator('#exportPreviewCanvas').evaluate(c=>c.toDataURL('image/png').split(',')[1]);

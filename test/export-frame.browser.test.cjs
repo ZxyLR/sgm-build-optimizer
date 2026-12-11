@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const { createServer } = require('node:http');
 const path = require('node:path');
+const { CARD_W } = require('../src/card.js');
 
 test('every rarity can switch gold/prism without changing card content', { skip: process.env.SGM_BROWSER_TEST !== '1' }, async t => {
   const root = path.resolve(__dirname, '..');
@@ -45,7 +46,7 @@ test('every rarity can switch gold/prism without changing card content', { skip:
   const btn = frame => page.locator('#exportFrameSeg [data-frame="' + frame + '"]');
   assert.equal(await btn('prism').getAttribute('aria-pressed'), 'true');
 
-  const sample = async kind => page.evaluate(async ({kind,data}) => {
+  const sample = async kind => page.evaluate(async ({kind,data,cardW}) => {
     let src, w, h;
     if (kind === 'preview') {
       src = document.querySelector('#exportPreviewCanvas'); w=src.width; h=src.height;
@@ -61,8 +62,8 @@ test('every rarity can switch gold/prism without changing card content', { skip:
     }
     const c=document.createElement('canvas'); c.width=w; c.height=h;
     const ctx=c.getContext('2d',{willReadFrequently:true}); ctx.drawImage(src,0,0);
-    const s=w/1277, start=Math.round(5*s), width=Math.round(6*s);
-    const band=ctx.getImageData(Math.round(70*s), start, Math.round(1120*s), width).data;
+    const s=w/cardW, start=Math.round(5*s), width=Math.round(6*s), pad=Math.round(70*s);
+    const band=ctx.getImageData(pad, start, w-2*pad, width).data;
     let warm=0, green=0, rail=2166136261;
     for(let i=0;i<band.length;i+=4){
       for (let j=0;j<4;j++) rail=Math.imul(rail^band[i+j],16777619)>>>0;
@@ -73,8 +74,9 @@ test('every rarity can switch gold/prism without changing card content', { skip:
     let hash=2166136261;
     for(const v of inside)hash=Math.imul(hash^v,16777619)>>>0;
     return {w,h,warm:warm*4/band.length,green:green*4/band.length,hash,rail};
-  },kind);
+  },{...kind,cardW:CARD_W});
   const previewPrism=await sample({kind:'preview'});
+  assert.deepEqual([previewPrism.w,previewPrism.h],[480,640]);
   await btn('gold').click();
   await page.waitForFunction(() => {
     const c=document.querySelector('#exportPreviewCanvas'); return c.getContext('2d').getImageData(50,3,1,1).data[0]>175 &&
@@ -93,7 +95,7 @@ test('every rarity can switch gold/prism without changing card content', { skip:
   const png=await fs.readFile(await download.path());
   assert.deepEqual([...png.subarray(0,8)],[137,80,78,71,13,10,26,10]);
   const goldPng=await sample({kind:'png',data:png.toString('base64')});
-  assert.deepEqual([goldPng.w,goldPng.h],[1916,1932]);
+  assert.deepEqual([goldPng.w,goldPng.h],[1440,1920]);
   assert.ok(goldPng.warm > .50, 'actual download has the gold rim');
 
   await show();
@@ -102,7 +104,7 @@ test('every rarity can switch gold/prism without changing card content', { skip:
   await page.locator('#exportCopy').click();
   await page.locator('#exportDialog').waitFor({state:'hidden'});
   const prismCopy=await sample({kind:'clipboard'});
-  assert.deepEqual([prismCopy.w,prismCopy.h],[714,720]);
+  assert.deepEqual([prismCopy.w,prismCopy.h],[540,720]);
   assert.ok(prismCopy.green > .02 && prismCopy.warm < .30, 'actual clipboard image has wind prism reflections');
 
   // Desktop localization applies to the same frame buttons on all rarities.
@@ -138,7 +140,7 @@ test('every rarity can switch gold/prism without changing card content', { skip:
       await page.locator('#exportGo').click();
       const exported = await fs.readFile(await (await downloadingPrism).path());
       const silverPng = await sample({kind:'png',data:exported.toString('base64')});
-      assert.deepEqual([silverPng.w,silverPng.h],[1916,1932]);
+      assert.deepEqual([silverPng.w,silverPng.h],[1440,1920]);
       assert.ok(silverPng.green > .02 && silverPng.warm < .30, 'silver card PNG has wind prism reflections');
       await show();
       assert.equal(await btn('prism').getAttribute('aria-pressed'), 'true');
