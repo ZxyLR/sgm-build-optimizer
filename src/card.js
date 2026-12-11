@@ -8,9 +8,9 @@
     heroTop: 34, heroBottom: 314,
     portraitX: 174, portraitY: 170, portraitRadius: 114,
     identityLeft: 330, identityCenter: 620, cueBase: 266, creditBase: 293,
-    keyTop: 325, keyHeight: 59,
-    skillHeading: 409, skillTop: 434, skillRowHeight: 254, skillRowGap: 9,
-    detailHeading: 974, detailTop: 996, statStep: 36,
+    keyTop: 325, hudColumns: 4, hudRowHeight: 38,
+    skillHeading: 422, skillTop: 444, skillRowHeight: 262, skillRowGap: 9,
+    detailHeading: 995, detailTop: 1017, statStep: 41,
   });
   const SKILL_ART_SIZE = 232;
   const SLOT_FRAME_SIZE = 172;
@@ -528,6 +528,132 @@
     ctx.closePath();
   }
 
+  function lacquerPanel(ctx, x, y, w, h, colors, { cut = 9, edge, highlight = '#fff4d1', elevated = false } = {}) {
+    const bevel = edge || sceneGradient(ctx, x, y, x + w, y + h, [
+      [0, 'rgba(246,222,170,.54)'], [.35, 'rgba(202,166,104,.35)'],
+      [.70, 'rgba(148,176,214,.22)'], [1, 'rgba(214,178,116,.38)'],
+    ]);
+    ctx.save();
+    if (elevated) {
+      ctx.shadowColor = 'rgba(2,4,10,.70)';
+      ctx.shadowBlur = 13;
+      ctx.shadowOffsetY = 5;
+    }
+    chamferPath(ctx, x, y, w, h, cut);
+    ctx.fillStyle = sceneGradient(ctx, 0, y, 0, y + h, [[0, colors[0]], [.37, colors[1]], [1, colors[2]]]);
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = bevel;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    chamferPath(ctx, x + 2, y + 2, w - 4, h - 4, cut - 1.5);
+    ctx.strokeStyle = 'rgba(2,5,12,.78)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.clip();
+    ctx.fillStyle = sceneGradient(ctx, x, y, x + w * .70, y + h * .62, [
+      [0, 'rgba(255,250,236,.079)'], [.36, 'rgba(218,234,255,.028)'], [.72, 'transparent'],
+    ]);
+    ctx.fillRect(x, y, w, h);
+    const glint = sceneGradient(ctx, x + cut, 0, x + w - cut, 0, [
+      [0, 'transparent'], [.48, highlight], [1, 'transparent'],
+    ]);
+    ctx.globalAlpha = .47;
+    line(ctx, x + cut, y + 2.8, x + w - cut, y + 2.8, glint, 1.1);
+    ctx.restore();
+  }
+
+  function goldLine(ctx, left, right, y, width = 1.2) {
+    const metal = sceneGradient(ctx, left, 0, right, 0, [
+      [0, 'rgba(221,186,127,.12)'], [.5, 'rgba(244,216,158,.66)'], [1, 'rgba(221,186,127,.12)'],
+    ]);
+    line(ctx, left, y, right, y, metal, width);
+    line(ctx, left, y + 1.3, right, y + 1.3, 'rgba(2,4,10,.64)', .9);
+  }
+
+  function facet(ctx, x, y, size, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.beginPath();
+    ctx.moveTo(0, -size);
+    ctx.lineTo(size, 0);
+    ctx.lineTo(0, size);
+    ctx.lineTo(-size, 0);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 5;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = .8;
+    ctx.strokeStyle = 'rgba(255,249,232,.42)';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, -size);
+    ctx.lineTo(0, 0);
+    ctx.lineTo(-size, 0);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255,255,255,.45)';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function glassTrack(ctx, x, y, w, h, ratio, color) {
+    tile(ctx, x, y, w, h, 2, '#060a12', 'rgba(220,232,250,.13)');
+    for (const mark of [.25, .5, .75]) {
+      line(ctx, x + w * mark, y + 1, x + w * mark, y + h - 1, 'rgba(232,243,251,.16)', .8);
+    }
+    if (ratio <= 0) return;
+    const width = Math.max(3, w * ratio);
+    const bevel = Math.min(h * .86, width * .38);
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + width, y);
+    ctx.lineTo(x + width - bevel, y + h);
+    ctx.lineTo(x, y + h);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.clip();
+    ctx.fillStyle = sceneGradient(ctx, x, y, x + width, y + h, [
+      [0, 'rgba(255,255,255,.06)'], [.7, 'rgba(255,255,255,.25)'], [1, 'rgba(255,255,255,.78)'],
+    ]);
+    ctx.fillRect(x, y, width, h);
+    ctx.fillStyle = sceneGradient(ctx, 0, y, 0, y + h * .57, [
+      [0, 'rgba(255,255,255,.51)'], [1, 'transparent'],
+    ]);
+    ctx.fillRect(x, y, width, h * .57);
+    ctx.restore();
+    facet(ctx, x + width - bevel * .58, y + h / 2, Math.min(4.1, width * .25), '#fffae9');
+  }
+
+  function compassSeal(ctx, x, y, radius) {
+    ctx.save();
+    ctx.translate(x, y);
+    for (const [r, alpha] of [[radius, .47], [radius * .72, .25]]) {
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(232,200,138,${alpha})`;
+      ctx.lineWidth = .85;
+      ctx.stroke();
+    }
+    for (let i = 0; i < 8; i++) {
+      const reach = i % 2 === 0 ? radius : radius * .65;
+      ctx.beginPath();
+      ctx.moveTo(0, -reach);
+      ctx.lineTo(2.3, 0);
+      ctx.lineTo(-2.3, 0);
+      ctx.closePath();
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(238,208,148,.57)' : 'rgba(222,188,124,.32)';
+      ctx.fill();
+      ctx.rotate(Math.PI / 4);
+    }
+    facet(ctx, 0, 0, 2.5, '#f3deb0');
+    ctx.restore();
+  }
+
   function drawTrackedText(ctx, str, x, y, size, color, tracking = 3, { weight = 700, maxWidth = 380, baseline = 'middle', align = 'left' } = {}) {
     if (!str) return;
     ctx.save();
@@ -713,10 +839,9 @@
   function drawElementStage(ctx, theme, scene, charTotem, heroRadius) {
     const x = GRID.inset, y = GRID.heroTop, w = CARD_W - 2 * x, h = GRID.heroBottom - y;
     const [top, , bottom] = ELEMENT_MATERIALS[theme.key].background;
-    tile(ctx, x, y, w, h, 11, sceneGradient(ctx, 0, y, 0, y + h, [[0, top], [1, bottom]]), theme.rim[0]);
+    lacquerPanel(ctx, x, y, w, h, [top, top, bottom], { cut: 11, highlight: ELEMENT_MATERIALS[theme.key].trim });
     ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(x + 1, y + 1, w - 2, h - 2, 10);
+    chamferPath(ctx, x + 3, y + 3, w - 6, h - 6, 8);
     ctx.clip();
     if (scene) {
       const crop = Math.min(scene.width, scene.height * w / h);
@@ -1366,6 +1491,63 @@
     }
   }
 
+  const LEVEL_FRAME = {
+    water: { metal: ['#e6f8ff', '#5cc4ff', '#1b5384', '#a8e6ff'], ink: '#d2f1ff', bg: ['#102436','#0b1a29','#07121e'], gem: '#92dfff' },
+    wind: { metal: ['#ecfff3', '#4ee085', '#195f3a', '#a6f2c2'], ink: '#d6f9e2', bg: ['#102a1e','#0b2218','#071610'], gem: '#8ef0b2' },
+    fire: { metal: ['#fff2eb', '#fc768a', '#7e2a36', '#ffb4a1'], ink: '#ffd9d2', bg: ['#33151b','#251013','#190a0e'], gem: '#ffa096' },
+    light: { metal: ['#fffce4', '#fbd020', '#75560a', '#ffed92'], ink: '#fff2b0', bg: ['#30280e','#251e0b','#171306'], gem: '#ffe67e' },
+    dark: { metal: ['#f8f0ff', '#b992e4', '#52377a', '#dfc7ff'], ink: '#eed6ff', bg: ['#221738','#190f2b','#110b1f'], gem: '#ebd8ff' },
+    neutral: { metal: ['#fafcff', '#cfd8e4', '#4b586b', '#e5ecf4'], ink: '#e6edf5', bg: ['#222a36','#1b222e','#10151e'], gem: '#dce4ef' },
+  };
+
+  function drawLevelFrame(ctx, x, y, theme) {
+    const style = LEVEL_FRAME[theme.key];
+    const w = 188, h = 37;
+    const metal = sceneGradient(ctx, x, y, x + w, y + h, [
+      [0, style.metal[0]], [.35, style.metal[1]], [.64, style.metal[2]], [1, style.metal[3]],
+    ]);
+    lacquerPanel(ctx, x, y, w, h, style.bg, { edge: metal, highlight: style.gem });
+    chamferPath(ctx, x + 4.3, y + 4.3, w - 8.6, h - 8.6, 5);
+    ctx.save();
+    ctx.lineWidth = .9;
+    ctx.strokeStyle = metal;
+    ctx.globalAlpha = .49;
+    ctx.stroke();
+    ctx.restore();
+    facet(ctx, x + 14, y + h / 2, 3.6, style.gem);
+    facet(ctx, x + w - 14, y + h / 2, 3.6, style.gem);
+    text(ctx, tr('等级', 'Level'), x + 27, y + h / 2, 16, style.ink, { weight: 700, maxWidth: 62 });
+    text(ctx, '60 / 60', x + w - 29, y + h / 2, 20, COLORS.ink, {
+      align: 'right', maxWidth: 86, weight: 790, shadow: true,
+    });
+  }
+
+  function drawSubtitle(ctx, subtitle, theme) {
+    const x = GRID.identityCenter, y = 159;
+    if (subtitle) {
+      const size = 14, tracking = isLatin() ? 2 : 3.8;
+      drawTrackedText(ctx, subtitle, x, y, size, '#f0daac', tracking, { align: 'center', maxWidth: 316 });
+      ctx.save();
+      ctx.font = `700 ${size}px ${FONT}`;
+      const width = Math.min(316, ctx.measureText(subtitle).width + (Array.from(subtitle).length - 1) * tracking);
+      ctx.restore();
+      for (const dir of [-1, 1]) {
+        const start = x + dir * (width / 2 + 13), end = start + dir * 57;
+        const metal = sceneGradient(ctx, start, 0, end, 0, [
+          [0, '#fae2a6'], [.46, 'rgba(236,204,142,.68)'], [1, 'transparent'],
+        ]);
+        line(ctx, start, y - 2, end, y - 2, metal, 1.6);
+        line(ctx, start, y + 2, start + dir * 36, y + 2, metal, 1.1);
+        line(ctx, start, y - 2, start, y + 2, '#f5da9d', 1);
+      }
+    }
+    const rule = sceneGradient(ctx, x - 110, 0, x + 110, 0, [
+      [0, 'transparent'], [.31, theme.border], [.5, '#fff4d4'], [.69, theme.border], [1, 'transparent'],
+    ]);
+    line(ctx, x - 110, 173, x + 110, 173, rule, 1.4);
+    line(ctx, x - 92, 174.5, x + 92, 174.5, 'rgba(2,5,12,.52)');
+  }
+
   function drawProfile(ctx, variant, theme) {
     const left = GRID.identityLeft;
     const right = CARD_W - GRID.inset - 14;
@@ -1378,56 +1560,85 @@
     const title = isES() || isExtra() ? (window.SGM_I18N?.variantName(variant) || variant.en || variant.cn)
       : isEN() ? (variant.en || variant.cn) : variant.cn;
     const subtitle = isLatin() ? (variant.cn || '') : (variant.en || '').toUpperCase();
-    const levelLabel = tr('等级', 'Level') + ' 60 / 60';
-
-    text(ctx, lineLabel, left, 66, 22, '#dbe8e8', { maxWidth: width - 168, weight: 700, shadow: true });
-    text(ctx, levelLabel, right, 66, 19, COLORS.soft, { align: 'right', maxWidth: 154, weight: 700 });
-    const titleGrad = sceneGradient(ctx, 0, 89, 0, 154, [[0, '#fff'], [.36, theme.nameGrad[0]], [1, theme.nameGrad[1]]]);
+    const silver = sceneGradient(ctx, 0, 52, 0, 79, [[0, '#eef2f7'], [.55, '#c5cfde'], [1, '#96a2b5']]);
+    text(ctx, lineLabel, left, 66, 22, silver, { maxWidth: width - 210, weight: 700, shadow: true });
+    drawLevelFrame(ctx, right - 188, 47, theme);
+    const titleGrad = sceneGradient(ctx, 0, 94, 0, 150,
+      [[0, '#fff'], [.24, theme.nameGrad[0]], [.78, theme.nameGrad[1]], [1, theme.border]]);
     const titleSize = fitTextSize(ctx, title, 62, width - 12, 850, 31);
     text(ctx, title, GRID.identityCenter, 121, titleSize, titleGrad, {
       align: 'center', maxWidth: width - 12, weight: 850, shadow: true,
-      strokeColor: 'rgba(6,13,24,.56)', strokeWidth: 2.2,
+      strokeColor: 'rgba(6,13,24,.67)', strokeWidth: 2.6,
     });
-    drawTrackedText(ctx, subtitle, GRID.identityCenter, 162, 14, COLORS.soft, 2,
-      { weight: 650, maxWidth: width - 16, align: 'center' });
+    drawSubtitle(ctx, subtitle, theme);
   }
 
   function drawHeadline(ctx, panel, kit) {
     const left = GRID.identityLeft;
-    const half = (CARD_W - GRID.inset - 14 - left) / 2;
+    const right = CARD_W - GRID.inset - 14;
+    const half = (right - left) / 2;
     const opening = left + half;
-    line(ctx, opening, 181, opening, 237, 'rgba(219,236,245,.18)');
+    goldLine(ctx, left, right, 242, .9);
+    line(ctx, opening, 184, opening, 232, 'rgba(226,201,150,.26)');
     panel.headline.forEach((stat, i) => {
-      const x = left + i * half + (i ? 20 : 0);
+      const x = left + i * half + (i ? 18 : 0);
       const icon = i === 0 ? kit.Power : kit.Health;
-      if (icon) ctx.drawImage(icon, x, 204, 37, 37);
-      const labelX = x + (icon ? 47 : 0);
-      const available = half - (labelX - x) - 25;
-      text(ctx, statLabel(stat.label), labelX, 191, 19, COLORS.soft, {
-        weight: 690, maxWidth: available,
+      if (icon) {
+        const cx = x + 20, cy = 218;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+        const well = ctx.createRadialGradient(cx, cy - 7, 4, cx, cy, 23);
+        well.addColorStop(0, '#26354a');
+        well.addColorStop(1, '#080f1a');
+        ctx.fillStyle = well;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(232,202,142,.43)';
+        ctx.stroke();
+        ctx.shadowColor = 'rgba(2,5,14,.69)';
+        ctx.shadowBlur = 8;
+        ctx.drawImage(icon, cx - 19, cy - 19, 38, 38);
+        ctx.restore();
+      }
+      const labelX = x + (icon ? 49 : 0);
+      const available = half - (labelX - x) - 24;
+      text(ctx, statLabel(stat.label), labelX, 192, 19, COLORS.soft, {
+        weight: 700, maxWidth: available,
       });
-      text(ctx, fmt.format(stat.value), labelX, 225, 42, COLORS.ink, {
+      text(ctx, fmt.format(stat.value), labelX, 222, 42, COLORS.ink, {
         weight: 850, shadow: true, maxWidth: available,
       });
     });
   }
 
-  const FEATURED_STATS = ['穿透', '暴击率', '暴击伤害'];
+  const FEATURED_STATS = ['攻击加成', '血量加成', '穿透', '暴击率', '暴击伤害'];
   const DETAIL_ORDER = [
     '防御', '元素增益值', '抗性', '元素减益值', '格挡效率+', '换人冷却时间',
-    '暴击抗性', '特别招式冷却时间', '准度', '充条率', '攻击加成', '血量加成',
+    '暴击抗性', '特别招式冷却时间', '准度', '充条率',
   ];
+  const HUD_COLORS = {
+    '攻击加成': '#ef4444', '血量加成': '#0ea968', '穿透': '#f59e0b',
+    '暴击率': '#0ea5e9', '暴击伤害': '#9d6bff', '防御': '#2563eb',
+    '暴击抗性': '#9d6bff', '准度': '#38bdf8', '抗性': '#d4a13c',
+    '元素增益值': '#10b981', '元素增效值': '#10b981', '充条率': '#60a5fa',
+    '特别招式冷却时间': '#2dd4bf', '换人冷却时间': '#a3e635', '格挡效率+': '#fb923c',
+  };
   function panelSections(panel) {
     const stats = panel.rows.flat();
-    const featured = FEATURED_STATS.map(label => stats.find(stat => stat.label === label)).filter(Boolean);
-    const details = stats.filter(stat => !featured.includes(stat));
     const bases = [panel.meta?.baseAtk, panel.meta?.baseHp];
-    panel.headline.forEach((stat, index) => {
+    const bonuses = panel.headline.flatMap((stat, index) => {
       const base = stat.base ?? bases[index];
-      if (!(base > 0) || stat.value <= base) return;
+      if (!(base > 0) || stat.value <= base) return [];
       const value = Math.round((stat.value - base) / base * 100);
-      if (value > 0) details.push({ label: index === 0 ? '攻击加成' : '血量加成', value, changed: true });
+      return value > 0 ? [{ label: index === 0 ? '攻击加成' : '血量加成', value, changed: true }] : [];
     });
+    const all = [...bonuses, ...stats];
+    const featured = FEATURED_STATS.flatMap(label => all.filter(stat => stat.label === label));
+    const details = [];
+    for (const stat of stats) {
+      if (FEATURED_STATS.includes(stat.label)) continue;
+      (statChanged(stat, panel.meta) ? featured : details).push(stat);
+    }
     const sortIndex = stat => {
       const index = DETAIL_ORDER.indexOf(stat.label);
       return index < 0 ? DETAIL_ORDER.length : index;
@@ -1436,67 +1647,110 @@
     return { featured, details };
   }
 
+  function hudRows(stats) {
+    return Math.ceil(stats.length / GRID.hudColumns);
+  }
+
   function drawKeyStats(ctx, stats, theme) {
     if (!stats.length) return;
-    const x = GRID.inset, y = GRID.keyTop, w = CARD_W - 2 * x, h = GRID.keyHeight;
-    const column = w / stats.length;
-    tile(ctx, x, y, w, h, 9,
-      sceneGradient(ctx, 0, y, 0, y + h, [[0, theme.well[0]], [1, theme.well[1]]]),
-      theme.rim[0]);
+    const x = GRID.inset, y = GRID.keyTop, w = CARD_W - 2 * x;
+    const rows = hudRows(stats), columns = Math.min(GRID.hudColumns, stats.length);
+    const step = GRID.hudRowHeight, header = 27;
+    const h = header + rows * step + 8;
+    const column = (w - 20) / columns;
+    lacquerPanel(ctx, x, y, w, h, ['#191f2f', '#121a28', '#070d17']);
+    facet(ctx, x + 17, y + 15, 3.9, '#e9c889');
+    text(ctx, tr('词条增益总览', 'Stat bonuses'), x + 30, y + 15, 16, '#eed398', { weight: 750 });
+    goldLine(ctx, x + 11, x + w - 11, y + header, 1);
+    const max = Math.max(100, ...stats.map(stat => Math.abs(stat.value)));
     stats.forEach((stat, i) => {
-      const left = x + column * i;
-      if (i) line(ctx, left, y + 12, left, y + h - 12, COLORS.divider);
-      text(ctx, statLabel(stat.label), left + 18, y + h / 2, 22, COLORS.soft, {
-        maxWidth: column - 133, weight: 720,
+      const col = i % columns;
+      const left = x + 10 + col * column;
+      const mid = y + header + Math.floor(i / columns) * step + 14;
+      const color = HUD_COLORS[stat.label] || theme.nameGrad[1];
+      facet(ctx, left + 11, mid, 3.4, color);
+      text(ctx, shortStatLabel(stat.label), left + 20, mid, 18, COLORS.soft, {
+        maxWidth: column - 91, weight: 700,
       });
-      text(ctx, signedPercent(stat.value), left + column - 18, y + h / 2, 30, theme.nameGrad[0], {
-        align: 'right', maxWidth: 105, weight: 840,
+      text(ctx, signedPercent(stat.value), left + column - 12, mid, 21, COLORS.ink, {
+        align: 'right', maxWidth: 65, weight: 810,
       });
+      glassTrack(ctx, left + 10, mid + 12, column - 22, 7, Math.abs(stat.value) / max, color);
     });
   }
 
-  function drawSectionRule(ctx, label, y, emblem) {
+  function drawCornice(ctx, y, emblem, theme) {
     const left = GRID.inset, right = CARD_W - left, center = CARD_W / 2;
-    const titleWidth = emblem ? center - left - 55 : 260;
-    text(ctx, label, left, y, 25, COLORS.ink, { weight: 760, maxWidth: titleWidth });
+    const label = tr('招式点数分布', 'Move allocations');
+    const titleWidth = center - left - 72;
+    text(ctx, label, left, y, 24, COLORS.ink, { weight: 760, maxWidth: titleWidth, shadow: true });
     ctx.save();
-    ctx.font = `760 25px ${FONT}`;
+    ctx.font = `760 24px ${FONT}`;
     const start = left + Math.min(titleWidth, ctx.measureText(label).width) + 16;
     ctx.restore();
-    const edge = sceneGradient(ctx, left, 0, right, 0,
-      [[0, 'rgba(143,162,187,.26)'], [.52, 'rgba(220,199,163,.37)'], [1, 'rgba(143,162,187,.10)']]);
-    if (emblem) {
-      line(ctx, start, y, center - 23, y, edge);
-      line(ctx, center + 23, y, right, y, edge);
-      tile(ctx, center - 17, y - 17, 34, 34, 17, '#0e1721', 'rgba(218,194,145,.41)');
-      ctx.drawImage(emblem, center - 13, y - 13, 26, 26);
-      return;
+    for (const [a, b] of [[start, center - 24], [center + 24, right]]) {
+      goldLine(ctx, a, b, y - 2, 1.5);
+      goldLine(ctx, a + 7, b - 7, y + 3.1, .92);
     }
-    line(ctx, start, y, right, y, edge);
+    const well = ctx.createRadialGradient(center, y - 5, 2, center, y, 17);
+    well.addColorStop(0, '#162238');
+    well.addColorStop(1, '#080d18');
+    tile(ctx, center - 16.5, y - 16.5, 33, 33, 16.5, well, 'rgba(238,208,148,.60)');
+    if (emblem) {
+      ctx.save();
+      ctx.shadowColor = theme.glow;
+      ctx.shadowBlur = 7;
+      ctx.drawImage(emblem, center - 13, y - 13, 26, 26);
+      ctx.restore();
+    }
   }
 
-  function drawPanel(ctx, stats, meta, theme) {
+  function drawPanel(ctx, stats, meta, theme, scene, shift) {
     if (!stats.length) return;
-    const x = GRID.inset, y = GRID.detailTop, w = CARD_W - 2 * x, half = w / 2;
+    const x = GRID.inset, y = GRID.detailTop + shift, w = CARD_W - 2 * x, half = w / 2;
     const count = Math.ceil(stats.length / 2);
-    const step = Math.min(GRID.statStep, (CARD_H - 62 - y) / count);
+    const step = Math.min(GRID.statStep, (CARD_H - 59 - y) / count);
     const h = count * step;
-    const [top, middle, bottom] = ELEMENT_MATERIALS[theme.key].ledger;
-    drawSectionRule(ctx, tr('属性明细', 'Detailed stats'), GRID.detailHeading);
-    tile(ctx, x, y, w, h, 9,
-      sceneGradient(ctx, 0, y, 0, y + h, [[0, top], [.5, middle], [1, bottom]]), COLORS.divider);
-    line(ctx, x + half, y + 8, x + half, y + h - 8, COLORS.divider);
+    text(ctx, tr('属性明细', 'Detailed stats'), x, GRID.detailHeading + shift, 24, COLORS.ink, {
+      weight: 760, maxWidth: 287, shadow: true,
+    });
+    goldLine(ctx, x + 294, x + w - 35, GRID.detailHeading + shift);
+    compassSeal(ctx, x + w - 17, GRID.detailHeading + shift, 12);
+    lacquerPanel(ctx, x, y, w, h, ELEMENT_MATERIALS[theme.key].ledger, { cut: 10 });
+    if (scene) {
+      ctx.save();
+      chamferPath(ctx, x + 3, y + 3, w - 6, h - 6, 7);
+      ctx.clip();
+      ctx.globalAlpha = .14;
+      const crop = scene.width * .49;
+      ctx.drawImage(scene, crop, 0, scene.width - crop, scene.height * .83, x, y, w, h);
+      ctx.restore();
+    }
+    line(ctx, x + half, y + 8, x + half, y + h - 8, 'rgba(216,192,146,.29)');
+    line(ctx, x + half + 1.3, y + 8, x + half + 1.3, y + h - 8, 'rgba(2,4,10,.46)');
     stats.forEach((stat, i) => {
       const left = x + (i % 2) * half;
       const row = Math.floor(i / 2);
       const top = y + row * step;
       const center = top + step / 2;
-      if (i % 2 === 0 && row > 0) line(ctx, x + 10, top, x + w - 10, top, 'rgba(149,178,203,.14)');
+      if (i % 2 === 0) {
+        if (row % 2 === 1) {
+          ctx.fillStyle = 'rgba(248,250,255,.025)';
+          ctx.fillRect(x + 8, top + 1, w - 16, step - 2);
+        }
+        if (row > 0) line(ctx, x + 10, top, x + w - 10, top, 'rgba(149,178,203,.17)');
+      }
       const on = statChanged(stat, meta);
-      text(ctx, shortStatLabel(stat.label), left + 16, center, 22, on ? COLORS.ink : COLORS.soft, {
-        maxWidth: half - 134, weight: on ? 690 : 610,
+      if (on) {
+        ctx.fillStyle = sceneGradient(ctx, left + 10, 0, left + 216, 0,
+          [[0, 'rgba(125,242,104,.075)'], [1, 'transparent']]);
+        ctx.fillRect(left + 10, top + 2, 206, step - 4);
+        tile(ctx, left + 13, center - 6, 2.5, 12, 1.25, COLORS.accent);
+      }
+      text(ctx, shortStatLabel(stat.label), left + 24, center, Math.min(22, step - 5), on ? COLORS.ink : COLORS.soft, {
+        maxWidth: half - 144, weight: on ? 690 : 610,
       });
-      text(ctx, signedPercent(stat.value), left + half - 16, center, 25, on ? theme.nameGrad[0] : COLORS.ink, {
+      text(ctx, signedPercent(stat.value), left + half - 16, center, Math.min(25, step - 4), on ? COLORS.accent : COLORS.ink, {
         align: 'right', maxWidth: 108, weight: 760,
       });
     });
@@ -1595,35 +1849,64 @@
       return ctx.measureText(line).width;
     }, maxWidth);
     ctx.restore();
-    const height = lines.length === 1 ? size : Math.min(size, 17);
-    lines.forEach((title, index) => text(ctx, title, x + w / 2, y + 20 + (index - (lines.length - 1) / 2) * height,
-      height, move ? COLORS.ink : COLORS.quiet, { align: 'center', weight: 750, maxWidth }));
+    const height = Math.min(size, 34 / lines.length);
+    lines.forEach((title, index) => text(ctx, title, x + w / 2, y + (index - (lines.length - 1) / 2) * height,
+      height, move ? COLORS.ink : COLORS.quiet, {
+        align: 'center', weight: 750, maxWidth, shadow: true,
+        strokeColor: 'rgba(4,10,22,.70)', strokeWidth: 1.7,
+      }));
   }
 
-  function drawAllocation(ctx, rows, x, y, w, theme) {
+  function drawAllocation(ctx, rows, x, y, w, theme, guest) {
+    const h = 81, right = x + w, center = x + w / 2;
+    const edge = guest ? theme.border : 'rgba(230,196,134,.49)';
+    const colors = [guest ? '#172236' : '#121a2b', '#0c1220', '#070b14'];
+    lacquerPanel(ctx, x, y, w, h, colors, {
+      cut: 8, edge, highlight: guest ? theme.nameGrad[0] : '#fff0be', elevated: true,
+    });
+
+    // The pointer belongs to this table and leads into this slot's frame.
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(center - 6, y + h - 1);
+    ctx.lineTo(center + 6, y + h - 1);
+    ctx.lineTo(center, y + h + 7);
+    ctx.closePath();
+    ctx.fillStyle = guest ? theme.border : 'rgba(226,192,132,.78)';
+    ctx.shadowColor = 'rgba(2,5,12,.64)';
+    ctx.shadowBlur = 4;
+    ctx.fill();
+    ctx.restore();
+
     if (!rows.length) {
-      text(ctx, tr('未分配', 'Unallocated'), x + w / 2, y + 36, 20, COLORS.quiet, {
-        align: 'center', maxWidth: w - 30,
+      text(ctx, tr('未分配', 'Unallocated'), center, y + h / 2, 20, COLORS.quiet, {
+        align: 'center', maxWidth: w - 27,
       });
       return;
     }
-    const step = 72 / Math.max(3, rows.length);
-    const right = x + w - 14;
-    const amountRight = right - 65;
+    const step = (h - 8) / Math.max(3, rows.length);
+    const pillW = 30, pillX = right - 54;
+    const amountRight = pillX - 11;
+    const labelWidth = amountRight - 72 - x - 13;
     const unit = tr('点', 'pt');
     rows.forEach(({ label, value, points }, i) => {
-      const mid = y + step * (i + .5);
-      const labelWidth = amountRight - 76 - x - 14;
+      const top = y + 4 + i * step, mid = top + step / 2;
+      if (i) line(ctx, x + 10, top, right - 10, top, 'rgba(221,186,127,.145)', .85);
       const shown = shortStatLabel(label);
-      const size = fitTextSize(ctx, shown, Math.min(22, step - 2), labelWidth, 630, 15);
-      text(ctx, shown, x + 14, mid, size, COLORS.soft, { weight: 630, maxWidth: labelWidth });
-      text(ctx, signedPercent(value), amountRight, mid, Math.min(22, step - 2), COLORS.ink, {
-        align: 'right', maxWidth: 69, weight: 740,
+      const size = fitTextSize(ctx, shown, Math.min(22, step - 3), labelWidth, 630, 15);
+      text(ctx, shown, x + 13, mid, size, COLORS.soft, { weight: 630, maxWidth: labelWidth });
+      text(ctx, signedPercent(value), amountRight, mid, Math.min(22, step - 3), '#b9d7cc', {
+        align: 'right', maxWidth: 65, weight: 690,
       });
-      text(ctx, fmt.format(points), right - 19, mid, Math.min(22, step - 2), theme.nameGrad[1], {
-        align: 'right', maxWidth: 42, weight: 850,
+      const pillH = Math.min(22, step - 4);
+      const pillY = mid - pillH / 2;
+      const fill = sceneGradient(ctx, 0, pillY, 0, pillY + pillH,
+        [[0, 'rgba(246,214,138,.26)'], [1, 'rgba(192,144,58,.13)']]);
+      tile(ctx, pillX, pillY, pillW, pillH, 5, fill, 'rgba(246,216,142,.55)');
+      text(ctx, fmt.format(points), pillX + pillW / 2, mid, Math.min(20, step - 5), '#ffefba', {
+        align: 'center', maxWidth: pillW - 6, weight: 840, shadow: true,
       });
-      text(ctx, unit, right, mid, 13, COLORS.quiet, { align: 'right', maxWidth: 16, weight: 630 });
+      text(ctx, unit, right - 9, mid, 12, COLORS.quiet, { align: 'right', maxWidth: 13, weight: 630 });
     });
   }
 
@@ -1653,68 +1936,85 @@
     };
   }
 
-  function drawSkills(ctx, kit, moves, allocation, theme, charTotem, scene, scale) {
+  function drawShelf(ctx, x, y, w, h, column, theme, scene) {
+    const materials = ELEMENT_MATERIALS[theme.key];
+    lacquerPanel(ctx, x, y, w, h, materials.shelf, { cut: 10, highlight: materials.trim, elevated: true });
+    ctx.save();
+    chamferPath(ctx, x + 3, y + 3, w - 6, h - 6, 7);
+    ctx.clip();
+    if (scene) {
+      const crop = scene.height * .76;
+      ctx.globalAlpha = .27;
+      ctx.drawImage(scene, 0, crop, scene.width, scene.height - crop, x, y + 95, w, h - 95);
+      ctx.globalAlpha = 1;
+    }
+    const post = sceneGradient(ctx, 0, y + 10, 0, y + h - 10, [
+      [0, 'transparent'], [.22, 'rgba(221,190,131,.44)'], [.54, materials.trim], [.82, 'rgba(191,157,103,.40)'], [1, 'transparent'],
+    ]);
+    for (let i = 1; i < 3; i++) {
+      const px = x + column * i;
+      line(ctx, px - 1.3, y + 10, px - 1.3, y + h - 10, 'rgba(2,4,10,.61)', 1.2);
+      line(ctx, px, y + 10, px, y + h - 10, post, 1);
+      line(ctx, px + 1.3, y + 10, px + 1.3, y + h - 10, 'rgba(2,4,10,.46)', 1);
+    }
+    ctx.restore();
+  }
+
+  function drawSkillBay(ctx, center, y, railY, theme) {
+    const up = ctx.createRadialGradient(center, railY - 4, 7, center, railY - 39, 82);
+    up.addColorStop(0, theme.glow);
+    up.addColorStop(1, 'transparent');
+    ctx.save();
+    ctx.fillStyle = up;
+    ctx.globalAlpha = .53;
+    ctx.fillRect(center - 86, y, 172, railY - y + 3);
+    ctx.globalAlpha = 1;
+    const contact = ctx.createRadialGradient(center, railY - 2, 5, center, railY - 2, 72);
+    contact.addColorStop(0, 'rgba(2,4,10,.64)');
+    contact.addColorStop(.62, 'rgba(2,4,10,.28)');
+    contact.addColorStop(1, 'transparent');
+    ctx.beginPath();
+    ctx.ellipse(center, railY - 1, 72, 11, 0, 0, Math.PI * 2);
+    ctx.fillStyle = contact;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawSkills(ctx, kit, moves, allocation, theme, charTotem, scene, scale, shift) {
     const x = GRID.inset, w = CARD_W - 2 * x;
     const rowH = GRID.skillRowHeight, gap = GRID.skillRowGap, column = w / 3;
-    const rowTop = GRID.skillTop;
-    const materials = ELEMENT_MATERIALS[theme.key].shelf;
     const art = skillArtwork(kit, moves, scale);
-    const artHeight = rowH - 132;
-    const zoom = Math.min(artHeight / art.height, (column - 42) / art.width);
-    drawSectionRule(ctx, tr('招式点数分布', 'Move allocations'), GRID.skillHeading, charTotem);
+    const tableWidth = Math.min(240, column - 26);
+    const artTop = 100, artBottom = rowH - 30;
+    const zoom = Math.min((artBottom - artTop) / art.height, (column - 43) / art.width);
+    drawCornice(ctx, GRID.skillHeading + shift, charTotem, theme);
 
     for (let row = 0; row < 2; row++) {
-      const y = rowTop + row * (rowH + gap);
-      const railY = y + rowH - 8;
-      const fill = sceneGradient(ctx, 0, y, 0, y + rowH, [[0, materials[0]], [.68, materials[1]], [1, materials[2]]]);
-      tile(ctx, x, y, w, rowH, 9, fill, COLORS.divider);
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(x + 1, y + 1, w - 2, rowH - 2, 8);
-      ctx.clip();
-      ctx.fillStyle = 'rgba(6,13,22,.52)';
-      ctx.fillRect(x, y + 40, w, 74);
-      if (scene) {
-        const crop = scene.height * .81;
-        ctx.globalAlpha = .18;
-        ctx.drawImage(scene, 0, crop, scene.width, scene.height - crop, x, y + 116, w, rowH - 116);
-        ctx.globalAlpha = 1;
-      }
-      ctx.restore();
-
-      for (const offset of [40, 64, 88, 113]) {
-        line(ctx, x + 1, y + offset, x + w - 1, y + offset,
-          offset === 40 || offset === 113 ? COLORS.divider : 'rgba(137,166,195,.13)');
-      }
-      for (let i = 1; i < 3; i++) {
-        const post = x + column * i;
-        line(ctx, post, y + 9, post, railY, 'rgba(130,164,185,.28)');
-      }
-      line(ctx, x + 13, railY + 2, x + w - 13, railY + 2,
-        sceneGradient(ctx, x, 0, x + w, 0, [[0, 'transparent'], [.5, theme.rim[0]], [1, 'transparent']]));
+      const y = GRID.skillTop + shift + row * (rowH + gap);
+      const railY = y + artBottom;
+      drawShelf(ctx, x, y, w, rowH, column, theme, scene);
+      const rail = sceneGradient(ctx, x + 14, 0, x + w - 14, 0, [
+        [0, 'transparent'], [.19, theme.rim[0]], [.5, ELEMENT_MATERIALS[theme.key].trim],
+        [.81, theme.rim[0]], [1, 'transparent'],
+      ]);
+      line(ctx, x + 14, railY + 1, x + w - 14, railY + 1, rail, 1.35);
+      line(ctx, x + 14, railY + 2.5, x + w - 14, railY + 2.5, 'rgba(2,4,10,.65)', .85);
 
       for (let col = 0; col < 3; col++) {
         const index = row * 3 + col;
         const left = x + column * col, center = left + column / 2;
-        drawMoveName(ctx, moves[index], index === 0, left, y, column);
-        drawAllocation(ctx, allocation[index] || [], left, y + 40, column, theme);
-
+        const guest = index === 0;
+        drawSkillBay(ctx, center, y + artTop, railY, theme);
+        drawAllocation(ctx, allocation[index] || [], center - tableWidth / 2, y + 8, tableWidth, theme, guest);
         const sprite = art.sprites[index];
-        if (!sprite?.bounds) {
-          text(ctx, '—', center, y + 176, 30, COLORS.quiet, { align: 'center' });
-          continue;
+        if (sprite?.bounds) {
+          const { left: sx, top: sy, w: sw, h: sh } = sprite.bounds;
+          const width = sw * zoom, height = sh * zoom;
+          ctx.drawImage(sprite.canvas, sx, sy, sw, sh, center - width / 2, railY - height, width, height);
+        } else {
+          text(ctx, '—', center, (y + artTop + railY) / 2, 30, COLORS.quiet, { align: 'center' });
         }
-        const floor = ctx.createRadialGradient(center, railY, 5, center, railY, 73);
-        floor.addColorStop(0, theme.rim[0]);
-        floor.addColorStop(1, 'transparent');
-        ctx.save();
-        ctx.fillStyle = floor;
-        ctx.globalAlpha = .56;
-        ctx.fillRect(center - 70, y + 121, 140, rowH - 123);
-        ctx.restore();
-        const { left: sx, top: sy, w: sw, h: sh } = sprite.bounds;
-        const width = sw * zoom, height = sh * zoom;
-        ctx.drawImage(sprite.canvas, sx, sy, sw, sh, center - width / 2, railY - height, width, height);
+        drawMoveName(ctx, moves[index], guest, left, railY + 16, column);
       }
     }
   }
@@ -2348,13 +2648,14 @@
 
     const edition = editionFor(variant,catalog,window.SGM_I18N?.lang,imprints);
     const { featured, details } = panelSections(panel);
+    const shift = Math.max(0, hudRows(featured) - 1) * GRID.hudRowHeight;
     drawBackground(ctx, theme, charTotem, scene);
     drawPortraitFrame(ctx, kit.portraitFrame, theme, GRID.portraitX, GRID.portraitY, GRID.portraitRadius);
     drawProfile(ctx, variant, theme);
     drawHeadline(ctx, panel, kit);
     drawKeyStats(ctx, featured, theme);
-    drawSkills(ctx, kit, moves, allocation, theme, charTotem, scene, scale);
-    drawPanel(ctx, details, panel.meta, theme);
+    drawSkills(ctx, kit, moves, allocation, theme, charTotem, scene, scale, shift);
+    drawPanel(ctx, details, panel.meta, theme, scene, shift);
     drawLightBlend(ctx, theme);
     drawOuterFrame(ctx, theme);
     drawCornerWeathering(ctx, theme);
@@ -2487,7 +2788,7 @@
 
   // Permit data and offline-failure tests in Node without a DOM shim.
   if (typeof window === 'undefined') {
-    if (typeof module === 'object') module.exports = { editionFor, editionCatalog, editionLayers, moveNameLines, panelSections, CARD_W, CARD_H, GRID };
+    if (typeof module === 'object') module.exports = { editionFor, editionCatalog, editionLayers, moveNameLines, panelSections, hudRows, CARD_W, CARD_H, GRID };
     return;
   }
   window.renderBuildCard = renderBuildCard;

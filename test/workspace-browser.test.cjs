@@ -782,7 +782,11 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     const heroTotem=totems.find(i=>i.size>=300&&i.center===heading.x);
     const bgTotems=totems.filter(i=>i.opacity<.15);
     assert.ok(bgTotems.every(i=>i===heroTotem||Math.hypot(i.center-heroTotem.center,i.y-heroTotem.y)>=heroTotem.size/2+i.size/2),'small mastery emblems must clear the hero emblem');
-    const badge=totems.find(i=>i.size>=24&&i.size<=30&&Math.abs(i.center-CARD_W/2)<1&&Math.abs(i.y-GRID.skillHeading)<1&&i.opacity>=.9);
+    const badge=totems.find(i=>{
+      const rowOffset=(i.y-GRID.skillHeading)/GRID.hudRowHeight;
+      return i.size>=24&&i.size<=30&&Math.abs(i.center-CARD_W/2)<1&&i.opacity>=.9
+        && rowOffset>=-.001&&Math.abs(rowOffset-Math.round(rowOffset))<.001;
+    });
     assert.ok(badge,'divider badge carries the character totem, not an element icon');
     assert.equal(secondary.baseline,'alphabetic');
     assert.equal(primary.baseline,'alphabetic');
