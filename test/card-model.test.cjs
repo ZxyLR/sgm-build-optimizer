@@ -62,7 +62,32 @@ test('card panel caps total elemental bonus at 50%', () => {
   const result = { plan: [[[4, 47]]], guest: null };
   const card = panelStats(result, options);
   const row = card.rows.flat().find(item => item.label === '元素增益值');
-  assert.equal(row.value, 50);
+  assert.deepEqual(row, { label: '元素增益值', value: 50, overflow: 114 });
+});
+
+test('card panel retains base stats and the signed overflow of every capped attribute', () => {
+  const result = {
+    plan: [
+      [[0, 8], [9, 6], [1, 18]], [[4, 13], [3, 28], [2, 42]], [[10, 15], [7, 20], [12, 20]],
+      [[5, 30], [13, 34], [6, 36]], [[11, 33]],
+    ],
+    guest: { arr: [[1, 1], [0, 1], [9, 1]] },
+    defPct: 50, resPct: 50, accPct: 50,
+    effectivePierce: 0, effectiveCR: 100, ebRawPct: 0, finalAtk: 50_000,
+  };
+  const card = panelStats(result, { ...options, deadeye: true, precision: true, useEB: false });
+  assert.deepEqual(card.headline, [
+    { label: '攻击', base: 10_004, value: 13_405 },
+    { label: '血量', base: 88_052, value: 112_707 },
+  ]);
+  assert.deepEqual(Object.fromEntries(card.rows.flat().map(({ label, value, overflow }) => [label, [value, overflow ?? 0]])), {
+    '穿透': [50, 11], '防御': [50, 13],
+    '准度': [50, 13], '抗性': [50, 13],
+    '元素增益值': [50, 12], '元素减益值': [-20, 0],
+    '换人冷却时间': [-100, -20], '特别招式冷却时间': [-100, -8],
+    '格挡效率+': [0, 0], '充条率': [100, 11],
+    '暴击率': [100, 7], '暴击抗性': [100, 5], '暴击伤害': [164, 0],
+  });
 });
 
 test('elemental gear adds to the panel base even when battle advantage is off', () => {
@@ -105,7 +130,7 @@ test('defense panel uses capped totals and retains a locked attack roll', () => 
   const defense = { ...options, objective: 'defense', defTarget: 50 };
   const result = engine.solve([{ pts: [3, 15, 0], locks: [0, 10, 9] }], null, defense);
   const card = panelStats(result, defense);
-  assert.deepEqual(card.rows[0][1], { label: '防御', value: 50 });
+  assert.deepEqual(card.rows[0][1], { label: '防御', value: 50, overflow: 13 });
   assert.equal(card.headline[0].value, 11505);
   assert.equal(card.headline[1].value, Math.round(result.finalHp));
 });

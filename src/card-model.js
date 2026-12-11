@@ -1,14 +1,15 @@
 function createExportCardModel({ STAT_IDS, GUARD, linePercent, critBase, cooldownBase = tree => tree ? 15 : 0, tagCooldownBase = tree => tree ? 15 : 0 }) {
   const MOVE_SLOTS = 5;
   const BB3_LIMIT = 1;
+  // Panel limits are independent of the current opponent and combat targets.
   const STAT_ROWS = [
-    [['穿透', 1], ['防御', GUARD.DEF]],
-    [['准度', GUARD.ACC], ['抗性', GUARD.RES]],
-    [['元素增益值', 4], ['元素减益值', null, -20]],
-    [['换人冷却时间', 13], ['特别招式冷却时间', 5]],
-    [['格挡效率+', null, 0], ['充条率', 6]],
-    [['暴击率', 3], ['暴击抗性', GUARD.CR_RES]],
-    [['暴击伤害', 2]],
+    [{ label: '穿透', stat: 1, cap: 50 }, { label: '防御', stat: GUARD.DEF, cap: 50 }],
+    [{ label: '准度', stat: GUARD.ACC, cap: 50 }, { label: '抗性', stat: GUARD.RES, cap: 50 }],
+    [{ label: '元素增益值', stat: 4, cap: 50 }, { label: '元素减益值', fixed: -20 }],
+    [{ label: '换人冷却时间', stat: 13, cap: -100 }, { label: '特别招式冷却时间', stat: 5, cap: -100 }],
+    [{ label: '格挡效率+', fixed: 0 }, { label: '充条率', stat: 6, cap: 100 }],
+    [{ label: '暴击率', stat: 3, cap: 100 }, { label: '暴击抗性', stat: GUARD.CR_RES, cap: 100 }],
+    [{ label: '暴击伤害', stat: 2 }],
   ];
 
   function panelStats(result, options) {
@@ -19,32 +20,37 @@ function createExportCardModel({ STAT_IDS, GUARD, linePercent, critBase, cooldow
     result.plan.forEach(arr => add(arr, false));
     if (result.guest) add(result.guest.arr, true);
 
+    const baseAtk = Math.round(options.baseAtk), baseHp = Math.round(options.baseHp);
+    const defBase = options.tree ? 15 : 0;
+    const spBase = cooldownBase(options.tree), tagBase = tagCooldownBase(options.tree);
     const values = gear.slice();
     const [cr, cd] = critBase(options.tree, options.noCritTree);
     values[1] = result.piercePct ?? gear[1];
     values[2] = result.cdPct ?? cd + gear[2];
     values[3] = result.crPct ?? cr + gear[3];
-    values[4] = Math.min(50, 20 + gear[4]);
-    values[GUARD.DEF] = result.defPct ?? Math.min(50, (options.tree ? 15 : 0) + gear[GUARD.DEF]);
-    values[GUARD.RES] = result.resPct ?? Math.min(50, gear[GUARD.RES]);
-    values[GUARD.ACC] = result.accPct ?? Math.min(50, gear[GUARD.ACC]);
-    values[5] = -(cooldownBase(options.tree) + gear[5]);
-    values[13] = -(tagCooldownBase(options.tree) + gear[13]);
+    values[4] = 20 + gear[4];
+    values[GUARD.DEF] = result.defRaw ?? Math.max(result.defPct ?? 0, defBase + gear[GUARD.DEF]);
+    values[GUARD.RES] = result.resRaw ?? Math.max(result.resPct ?? 0, gear[GUARD.RES]);
+    values[GUARD.ACC] = result.accRaw ?? Math.max(result.accPct ?? 0, gear[GUARD.ACC]);
+    values[GUARD.CR_RES] = result.critResPct ?? gear[GUARD.CR_RES];
+    values[5] = -(spBase + gear[5]);
+    values[13] = -(tagBase + gear[13]);
 
     return {
       headline: [
-        { label: '攻击', value: Math.round(options.baseAtk * (1 + gear[0] / 100)) },
-        { label: '血量', value: Math.round(result.finalHp ?? options.baseHp * (1 + gear[GUARD.HP] / 100)) },
+        { label: '攻击', base: baseAtk, value: Math.round(options.baseAtk * (1 + gear[0] / 100)) },
+        { label: '血量', base: baseHp, value: Math.round(result.finalHp ?? options.baseHp * (1 + gear[GUARD.HP] / 100)) },
       ],
-      rows: STAT_ROWS.map(pair => pair.map(([label, stat, base]) => ({
-        label, value: stat == null ? base : values[stat],
-      }))),
+      rows: STAT_ROWS.map(pair => pair.map(({ label, stat, fixed, cap }) => {
+        const raw = fixed ?? values[stat];
+        const value = cap == null ? raw : cap < 0 ? Math.max(raw, cap) : Math.min(raw, cap);
+        const overflow = raw - value;
+        return overflow ? { label, value, overflow } : { label, value };
+      })),
       meta: {
-        baseAtk: Math.round(options.baseAtk),
-        baseHp: Math.round(options.baseHp),
-        defBase: options.tree ? 15 : 0,
-        spBase: cooldownBase(options.tree) ? -cooldownBase(options.tree) : 0,
-        tagBase: tagCooldownBase(options.tree) ? -tagCooldownBase(options.tree) : 0,
+        baseAtk, baseHp, defBase,
+        spBase: spBase ? -spBase : 0,
+        tagBase: tagBase ? -tagBase : 0,
         crBase: cr,
         cdBase: cd,
       },

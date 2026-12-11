@@ -88,7 +88,7 @@
   const ICON_BASE_HD = 'data/icons-hd/';
   const COLORS = {
     ink: '#eff2fa', soft: '#c1cddd', quiet: '#8fa2bb', accent: '#7df268', gold: '#d6b47c',
-    divider: 'rgba(127,159,198,0.22)', warning: '#ffc690',
+    divider: 'rgba(127,159,198,0.22)', warning: '#ffc690', overflow: '#ff7584',
   };
   const ELEMENT_THEMES = {
     water: {
@@ -353,7 +353,7 @@
     if (typeof stat.changed === 'boolean') return stat.changed;
     if (stat.value == null) return false;
     const base = stat.base ?? statBaseOf(stat.label, meta);
-    return Math.abs(stat.value - base) > 1e-6;
+    return Math.abs(stat.value + (stat.overflow || 0) - base) > 1e-6;
   }
   const GUEST_BACKDROP = {
     w: { core: '#9be8ff', mid: '#2ea8f5', outer: '#135596' }, // 水 · 亮冰蓝
@@ -1632,13 +1632,40 @@
     drawLevelFrame(ctx, levelBadge, theme, 228);
   }
 
-  function drawLedgerHeadline(ctx, stats, kit, x, y, w, h) {
+  function drawSplitValue(ctx, x, y, value, suffix, { size, maxWidth, weight, color, suffixColor, shadow = false }) {
+    ctx.save();
+    ctx.font = `${weight} ${size}px ${FONT}`;
+    const valueWidth = ctx.measureText(value).width;
+    const suffixWidth = suffix ? ctx.measureText(suffix).width : 0;
+    ctx.restore();
+
+    const gap = suffix ? size * .25 : 0;
+    const width = valueWidth + gap + suffixWidth;
+    const scale = Math.min(1, maxWidth / width);
+    const options = { align: 'right', weight, shadow };
+    text(ctx, value, x - (gap + suffixWidth) * scale, y, size * scale, color,
+      { ...options, maxWidth: valueWidth * scale });
+    if (suffix) {
+      text(ctx, suffix, x, y, size * scale, suffixColor, { ...options, maxWidth: suffixWidth * scale });
+    }
+    return width * scale;
+  }
+
+  function drawAttributeValue(ctx, stat, x, y, options) {
+    const overflow = stat.overflow;
+    return drawSplitValue(ctx, x, y, overflow ? `${fmt.format(stat.value)}%` : signedPercent(stat.value),
+      overflow ? signedPercent(overflow) : '',
+      { ...options, color: overflow ? COLORS.ink : options.color, suffixColor: COLORS.overflow });
+  }
+
+  function drawLedgerHeadline(ctx, panel, kit, x, y, w, h) {
     const half = w / 2, centerY = y + h / 2;
+    const bases = [panel.meta?.baseAtk, panel.meta?.baseHp];
     ctx.fillStyle = sceneGradient(ctx, 0, y + 4, 0, y + h,
       [[0, 'rgba(238,208,148,.09)'], [1, 'rgba(2,5,12,.18)']]);
     ctx.fillRect(x + 7, y + 5, w - 14, h - 5);
     goldLine(ctx, x + 10, x + w - 10, y + h, .95);
-    stats.forEach((stat, i) => {
+    panel.headline.forEach((stat, i) => {
       const left = x + i * half;
       const icon = i === 0 ? kit.Power : kit.Health;
       if (icon) {
@@ -1659,11 +1686,16 @@
         ctx.restore();
       }
       const labelX = left + (icon ? 76 : 24);
-      text(ctx, statLabel(stat.label), labelX, centerY, 23, COLORS.soft, {
-        weight: 720, maxWidth: half - (labelX - left) - 176,
+      const valueX = left + half - 16;
+      const base = stat.base ?? bases[i];
+      const delta = stat.value - (base ?? stat.value);
+      const suffix = base == null ? '' : `${delta < 0 ? '-' : '+'}${fmt.format(Math.abs(delta))}`;
+      const width = drawSplitValue(ctx, valueX, centerY, fmt.format(base ?? stat.value), suffix, {
+        size: 35, maxWidth: valueX - labelX - 104, weight: 850, shadow: true,
+        color: COLORS.ink, suffixColor: COLORS.accent,
       });
-      text(ctx, fmt.format(stat.value), left + half - 16, centerY, 39, COLORS.ink, {
-        align: 'right', weight: 850, shadow: true, maxWidth: 148,
+      text(ctx, statLabel(stat.label), labelX, centerY, 23, COLORS.soft, {
+        weight: 720, maxWidth: valueX - width - labelX - 12,
       });
     });
   }
@@ -1713,12 +1745,13 @@
       const left = x + 10 + col * column;
       const mid = y + header + Math.floor(i / columns) * step + 14;
       const color = HUD_COLORS[stat.label] || theme.nameGrad[1];
+      const valueX = left + column - 12, labelX = left + 20;
       facet(ctx, left + 11, mid, 3.4, color);
-      text(ctx, shortStatLabel(stat.label), left + 20, mid, 18, COLORS.soft, {
-        maxWidth: column - 91, weight: 700,
+      const width = drawAttributeValue(ctx, stat, valueX, mid, {
+        size: 21, maxWidth: stat.overflow ? Math.min(120, column - 84) : 65, weight: 810, color: COLORS.ink,
       });
-      text(ctx, signedPercent(stat.value), left + column - 12, mid, 21, COLORS.ink, {
-        align: 'right', maxWidth: 65, weight: 810,
+      text(ctx, shortStatLabel(stat.label), labelX, mid, 18, COLORS.soft, {
+        maxWidth: valueX - width - labelX - 7, weight: 700,
       });
       glassTrack(ctx, left + 10, mid + 12, column - 22, 7, Math.abs(stat.value) / max, color);
     });
@@ -1763,7 +1796,7 @@
     }
     if (count) drawTotemField(ctx, charTotem, { top: y + headerH, bottom: y + h, opacity: .07 });
     ctx.restore();
-    drawLedgerHeadline(ctx, panel.headline, kit, x, y, w, headerH);
+    drawLedgerHeadline(ctx, panel, kit, x, y, w, headerH);
     line(ctx, x + half, y + 8, x + half, y + h - 8, 'rgba(216,192,146,.29)');
     line(ctx, x + half + 1.3, y + 8, x + half + 1.3, y + h - 8, 'rgba(2,4,10,.46)');
     panel.rows.forEach((pair, row) => {
@@ -1783,11 +1816,13 @@
           ctx.fillRect(left + 10, top + 2, 206, step - 4);
           tile(ctx, left + 13, center - 6, 2.5, 12, 1.25, COLORS.accent);
         }
-        text(ctx, statLabel(stat.label), left + 24, center, Math.min(22, step - 5), on ? COLORS.ink : COLORS.soft, {
-          maxWidth: half - 144, weight: on ? 690 : 610,
+        const valueX = left + half - 16, labelX = left + 24;
+        const width = drawAttributeValue(ctx, stat, valueX, center, {
+          size: Math.min(25, step - 4), maxWidth: stat.overflow ? 178 : 108, weight: 760,
+          color: on ? COLORS.accent : COLORS.ink,
         });
-        text(ctx, signedPercent(stat.value), left + half - 16, center, Math.min(25, step - 4), on ? COLORS.accent : COLORS.ink, {
-          align: 'right', maxWidth: 108, weight: 760,
+        text(ctx, statLabel(stat.label), labelX, center, Math.min(22, step - 5), on ? COLORS.ink : COLORS.soft, {
+          maxWidth: Math.min(half - 144, valueX - width - labelX - 12), weight: on ? 690 : 610,
         });
       });
     });

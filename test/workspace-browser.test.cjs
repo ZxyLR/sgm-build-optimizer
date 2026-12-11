@@ -707,8 +707,24 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     const totals = ink.filter(mark => ['攻击', '血量'].includes(mark.value) && mark.y >= GRID.detailTop + shift);
     assert.deepEqual([...new Set(totals.map(mark => mark.value))], ['攻击', '血量']);
     assert.equal(new Set(totals.map(mark => mark.y)).size, 1, 'attack and health share the ledger headline');
-    const values = ink.filter(mark => mark.y === totals[0].y && mark.align === 'right' && /^[\d,]+$/.test(mark.value));
-    assert.equal(new Set(values.map(mark => mark.x)).size, 2, 'the ledger displays both calculated totals');
+    const panel = await page.evaluate(() => cardModel.panelStats(lastChart.r, lastChart.c));
+    const format = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 1 });
+    panel.headline.forEach(({ base, value }, column) => {
+      const amounts = ink.filter(mark => mark.y === totals[0].y && mark.align === 'right'
+        && (mark.x < CARD_W / 2) === (column === 0));
+      const baseInk = amounts.find(mark => mark.value === format.format(base) && mark.ink === '#eff2fa');
+      const bonusInk = amounts.find(mark => mark.value === '+' + format.format(value - base) && mark.ink === '#7df268');
+      assert.ok(baseInk && bonusInk && baseInk.x < bonusInk.x - bonusInk.drawnWidth,
+        'attack and health show the base followed by the green equipment bonus');
+    });
+    const crit = panel.rows.flat().find(stat => stat.label === '暴击率');
+    assert.ok(crit.overflow > 0, 'the default build has critical-rate overflow');
+    const critY = ink.find(mark => mark.value === '暴击率' && mark.y > totals[0].y).y;
+    const critAmounts = ink.filter(mark => mark.y === critY && mark.x < CARD_W / 2 && mark.align === 'right');
+    const overText = '+' + format.format(crit.overflow) + '%';
+    assert.ok(critAmounts.some(mark => mark.value === '100%' && mark.ink === '#eff2fa'));
+    assert.ok(critAmounts.some(mark => mark.value === overText && mark.ink === '#ff7584'));
+    assert.ok(ink.some(mark => mark.y < shelfStart && mark.value === overText && mark.ink === '#ff7584'));
     const expectedRows = [
       ['穿透', '防御'], ['准度', '抗性'], ['元素增益值', '元素减益值'], ['换人冷却时间', '特别招式冷却时间'],
       ['格挡效率+', '充条率'], ['暴击率', '暴击抗性'], ['暴击伤害', null],
