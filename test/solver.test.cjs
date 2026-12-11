@@ -978,6 +978,57 @@ test('bounded defense checks raw DEF, RES, ACC and useful crit-resistance caps',
   assert(r.critResPct<=103);
 });
 
+test('best defense enforces page goals of 50% DEF and 100% crit resistance, with an explicit opt-out', () => {
+  const moves = Array.from({ length: 5 }, () => ({ pts: [7, 5, 2], locks: [null, null, null] }));
+  const page = {
+    objective: 'defense', mode: 'fixed', tree: true, baseHp: 50_000,
+    enemyPierce: 50, enemyCR: 100, enemyCD: 110,
+    defTarget: 50, critResTarget: 100, resTarget: 50, useAccuracy: false, maxOverflow: 3,
+  };
+  const full = solve(moves, null, page);
+  assert.equal(full.feasible, true);
+  assert.equal(full.overflowFallback, false);
+  assert.equal(full.defPct, 50);
+  assert.ok(full.defRaw >= 50 && full.defRaw <= 53);
+  assert.ok(full.critResPct >= 100 && full.critResPct <= 103);
+  assert.equal(full.effectiveCR, 0);
+
+  const noCritRes = solve(moves, null, { ...page, noCritRes: true, critResTarget: 0 });
+  assert.equal(noCritRes.feasible, true);
+  assert.equal(noCritRes.overflowFallback, false);
+  assert.equal(noCritRes.defPct, 50);
+  assert.equal(noCritRes.critResPct, 0);
+  assert.ok(noCritRes.defRaw >= 50 && noCritRes.defRaw <= 53);
+
+  // Strict no-overflow uses the nearest reachable 3% grid values instead of
+  // silently overflowing or dropping the two goals.
+  const strict = solve(moves, null, { ...page, maxOverflow: 0 });
+  assert.equal(strict.feasible, true);
+  assert.equal(strict.overflowFallback, false);
+  assert.ok(strict.defRaw >= 48 && strict.defRaw <= 50);
+  assert.ok(strict.critResPct >= 99 && strict.critResPct <= 100);
+
+  const retakeMoves = moves.map(move => ({ ...move, cur: [9, 10, 11], locks: [false, false, false] }));
+  const retake = solve(retakeMoves, null, {
+    ...page, mode: 'retake', retakeFullTargets: true, requireRetakeTargets: true,
+  });
+  assert.equal(retake.retakeStatus, 'optimal');
+  assert.ok(retake.tiers.length > 0);
+  for (const tier of retake.tiers.filter(Boolean)) {
+    assert.equal(tier.feasible, true);
+    assert.equal(tier.defPct, 50);
+    assert.ok(tier.critResPct >= 100 && tier.critResPct <= 103);
+  }
+
+  const retakeNoCritRes = solve(retakeMoves, null, {
+    ...page, mode: 'retake', retakeFullTargets: true, requireRetakeTargets: true,
+    noCritRes: true, critResTarget: 0,
+  });
+  assert.equal(retakeNoCritRes.retakeStatus, 'optimal');
+  assert.equal(retakeNoCritRes.tiers.at(-1).defPct, 50);
+  assert.equal(retakeNoCritRes.tiers.at(-1).critResPct, 0);
+});
+
 test('3-point overflow can round up a retake but never lowers a required goal', () => {
   const moves = [{pts:[5,2,4],cur:[0,7,2],locks:[false,true,true]}];
   const opt = {...attack,mode:'retake',retakeFullTargets:true,enemyDef:0,crTarget:0,
