@@ -81,6 +81,7 @@
   const portraitCrispCache = new WeakMap();
   const caScratchCache = { canvas: null };
   const CARD_BASE = 'data/art/card/';
+  const SCENE_BASE = CARD_BASE + 'scenes/';
   const PORTRAIT_BASE = 'data/art/portraits/';
   const ICON_BASE = 'data/icons/';
   const ICON_BASE_HD = 'data/icons-hd/';
@@ -171,7 +172,6 @@
       ledger: ['#142c42', '#0b1c2f', '#081321'],
       shelf: ['rgba(9,38,56,.84)', 'rgba(12,53,73,.56)', 'rgba(6,23,38,.92)'],
       trim: '#a5ebff',
-      pattern: 'M-50 224 C160 34 320 317 539 160 S863 48 1240 143 M-20 264 C151 107 344 346 564 199 S909 106 1240 158 M17 286 C193 185 349 345 597 236 S918 135 1260 198',
       corner: 'M1 39 C11 38 4 16 20 8 C29 3 35 7 35 12 C31 7 21 9 17 16 C20 28 34 21 45 15 M9 44 C16 38 13 27 19 23 C30 32 43 19 56 12',
     },
     fire: {
@@ -179,7 +179,6 @@
       ledger: ['#2b2023', '#1a121a', '#100d15'],
       shelf: ['rgba(53,22,23,.86)', 'rgba(81,27,26,.56)', 'rgba(33,14,20,.92)'],
       trim: '#ffc189',
-      pattern: 'M-15 251 L183 211 L253 154 L441 206 L540 116 L682 149 L820 65 L1006 129 L1240 64 M183 211 L216 267 L338 284 M540 116 L585 50 L654 15 M682 149 L754 213 L891 229 M1006 129 L1055 206 L1193 237',
       corner: 'M2 45 L13 28 L11 18 L27 6 L22 20 L42 12 L57 15 M12 47 L17 37 L27 32 L25 25 L40 21 L47 17',
     },
     wind: {
@@ -187,7 +186,6 @@
       ledger: ['#182f30', '#0f2124', '#0b151c'],
       shelf: ['rgba(13,42,38,.84)', 'rgba(21,63,49,.54)', 'rgba(9,29,29,.92)'],
       trim: '#baf6da',
-      pattern: 'M-45 254 C164 320 261 86 497 140 S821 219 1240 -11 M-60 294 C159 334 261 124 496 175 S836 253 1260 39 M622 226 C858 280 946 139 1230 100',
       corner: 'M0 44 C22 40 11 18 30 11 C40 7 57 8 73 2 M9 44 C28 30 20 22 38 15 C50 12 62 13 74 8',
     },
     light: {
@@ -195,7 +193,6 @@
       ledger: ['#333024', '#221c16', '#151316'],
       shelf: ['rgba(53,43,24,.82)', 'rgba(90,69,32,.52)', 'rgba(36,28,17,.91)'],
       trim: '#fff1bb',
-      pattern: 'M110 300 L508 0 M258 300 L567 0 M403 300 L614 0 M597 300 L673 0 M787 300 L731 0 M960 300 L800 0 M1136 300 L868 0 M30 245 H1170',
       corner: 'M2 47 V28 L28 2 H51 M10 45 V33 L33 10 H51 M15 44 L44 15 M22 47 L51 18',
     },
     dark: {
@@ -203,7 +200,6 @@
       ledger: ['#261f38', '#181328', '#100e1d'],
       shelf: ['rgba(36,24,56,.84)', 'rgba(54,30,76,.55)', 'rgba(21,15,38,.92)'],
       trim: '#e1bcff',
-      pattern: 'M-40 180 Q180 29 427 158 T940 162 Q1065 203 1250 133 M-20 236 C210 98 324 205 503 217 S890 201 1244 229 M17 279 Q233 205 454 257 T1174 235',
       corner: 'M0 45 C20 42 11 14 33 9 C45 6 56 8 67 3 M8 41 C25 33 15 19 35 14 C27 26 28 38 40 44',
     },
     neutral: {
@@ -211,7 +207,6 @@
       ledger: ['#293039', '#171e27', '#101620'],
       shelf: ['rgba(28,39,48,.86)', 'rgba(62,76,85,.51)', 'rgba(19,29,39,.92)'],
       trim: '#dae5ee',
-      pattern: 'M0 258 H168 L208 216 H990 L1032 258 H1200 M0 279 H191 L223 247 H974 L1006 279 H1200 M152 107 H439 M763 107 H1049 M461 107 H739',
       corner: 'M1 47 V26 L26 1 H67 M9 46 V30 L30 9 H67 M16 46 V33 L33 16 H51',
     },
   };
@@ -791,229 +786,35 @@
     return gradient;
   }
 
-  function scenePath(ctx, description, fill, stroke, width = 1) {
-    const path = new Path2D(description);
-    if (fill) {
-      ctx.fillStyle = fill;
-      ctx.fill(path);
-    }
-    if (stroke) {
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = width;
-      ctx.stroke(path);
-    }
-  }
+  function drawElementStage(ctx, theme, scene, top) {
+    if (!scene) return;
+    const edge = 16;
+    const width = CARD_W - edge * 2;
+    const height = GRID.divider - top;
+    const underpaint = ELEMENT_MATERIALS[theme.key].background[2];
 
-  function sceneDrops(ctx, drops, color) {
-    ctx.fillStyle = color;
-    for (const [x, y, r] of drops) {
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
+    ctx.drawImage(scene, edge, top, width, height);
 
-  // Scene coordinates are local to the identity strip. The crest and its
-  // echoes can extend past the portrait frame while its sprite layers last.
-  const ELEMENT_STAGE = {
-    water(ctx) {
-      const swell = sceneGradient(ctx, 30, 38, 234, 319, [
-        [0, '#63b9dc'], [.23, '#227da8'], [.57, '#185584'], [1, '#102d4d'],
-      ]);
-      scenePath(ctx, `M-24 321 C47 285 35 201 54 148 C78 69 131 34 189 24
-        C244 12 304 41 315 88 C300 73 270 65 242 73
-        C194 89 204 149 241 183 C303 242 424 243 524 274
-        C650 314 748 272 879 285 S1070 306 1220 266 L1220 331 Z`, swell);
-      const face = sceneGradient(ctx, 53, 56, 256, 292, [
-        [0, '#a3edff'], [.27, '#3c9dbf'], [.62, '#18668f'], [1, 'rgba(15,60,88,0)'],
-      ]);
-      scenePath(ctx, `M-12 306 C48 277 50 203 76 134 C106 54 177 24 229 34
-        C268 41 291 58 302 82 C275 62 246 63 223 80
-        C169 114 185 183 234 219 C275 252 321 268 370 280
-        C271 275 219 243 182 219 C113 171 111 128 147 87
-        C98 118 93 176 85 222 C72 267 41 298 -12 320 Z`, face);
-      scenePath(ctx, `M48 223 C53 144 100 63 173 42 C219 27 277 49 300 77
-        C294 64 287 47 264 34 C276 38 287 43 297 55
-        C299 39 284 26 260 18 C269 8 248 4 236 10
-        C230 -2 203 8 198 16 C184 7 157 20 154 31
-        C133 27 108 44 103 57 C75 63 52 91 50 107
-        C59 101 68 97 75 95 C52 136 48 178 48 223 Z`,
-      sceneGradient(ctx, 61, 123, 298, 25, [
-        [0, 'rgba(102,205,231,.18)'], [.45, '#c3f4ff'], [.76, '#e8fcff'], [1, '#93e4f6'],
-      ]));
-      scenePath(ctx, 'M22 300 C91 283 93 212 117 179 M267 209 C333 255 400 245 500 270 C591 290 658 304 746 286 M585 309 C717 292 763 307 871 301 S1044 290 1142 301',
-        null, 'rgba(134,219,240,.56)', 2.3);
-      scenePath(ctx, 'M28 267 C49 241 53 194 62 175 M147 47 C175 33 206 29 227 36 M232 80 C253 62 292 68 307 85 M346 269 C422 264 492 290 562 295',
-        null, 'rgba(230,252,255,.76)', 2.1);
-      const wash = sceneGradient(ctx, 333, 211, 587, 304, [
-        [0, '#d5f9ff'], [.22, '#77c9e0'], [.61, 'rgba(49,136,181,.58)'], [1, 'rgba(14,76,118,0)'],
-      ]);
-      scenePath(ctx, `M280 249 C319 253 353 243 362 223 C368 208 354 197 338 202
-        C356 184 391 194 389 213 C388 230 372 239 368 249
-        C390 248 415 231 432 234 C416 241 414 249 419 253
-        C475 263 541 268 598 301 C534 288 480 295 411 281
-        C363 272 316 277 280 249 Z`, wash);
-      scenePath(ctx, 'M342 203 C358 195 377 199 381 209 M368 246 C384 242 410 232 431 234 M325 258 C392 276 463 260 541 286',
-        null, 'rgba(214,250,255,.74)', 2.6);
-      sceneDrops(ctx, [[19,123,2],[38,107,3],[60,70,2],[95,36,3],[148,15,2],[279,9,2],[313,47,3],[323,68,2],[325,89,2],[366,187,2.5],[388,181,2],[398,196,3],[405,218,1.8],[438,227,2],[468,261,2.5]], '#c4f4ff');
-    },
-    fire(ctx) {
-      const wall = sceneGradient(ctx, 0, -14, 170, 322, [
-        [0, '#ffd189'], [.30, '#d25b37'], [.70, '#792923'], [1, '#371920'],
-      ]);
-      scenePath(ctx, `M-21 325 C36 273 -6 231 22 182 C41 148 33 107 25 78
-        C71 99 86 142 80 181 C126 139 96 104 115 60
-        C123 41 144 21 154 5 C155 56 208 77 197 128
-        C255 112 271 71 267 48 C314 96 274 164 311 207
-        C334 230 373 245 412 253 C504 274 546 292 638 290
-        C774 288 842 323 970 288 C1094 256 1168 291 1210 251 L1210 331 Z`, wall);
-      const inner = sceneGradient(ctx, 75, 58, 147, 317, [
-        [0, '#fff1b6'], [.21, '#ffad59'], [.54, '#e36e39'], [1, 'rgba(155,55,40,.22)'],
-      ]);
-      scenePath(ctx, `M-12 313 C42 286 39 235 52 204 C67 173 62 140 55 126
-        C99 146 78 205 107 223 C160 203 133 157 140 132
-        C151 96 147 81 138 62 C181 86 183 133 176 161
-        C211 146 239 124 254 105 C250 166 283 204 332 230
-        C389 263 466 278 551 302 C448 299 369 292 294 277
-        C232 265 211 247 175 244 C130 242 125 287 68 311 L-12 329 Z`, inner);
-      scenePath(ctx, `M12 299 C50 271 57 223 60 194 C75 221 70 241 100 248
-        C145 244 150 216 157 200 C167 226 193 242 226 247
-        C193 250 174 246 140 258 C92 278 66 311 12 319 Z`,
-      sceneGradient(ctx, 34, 219, 195, 321, [[0,'#ffe6a0'],[.54,'#ff9357'],[1,'rgba(253,105,63,0)']]));
-      const flare = sceneGradient(ctx, 341, 126, 389, 309, [
-        [0, '#ffbc6d'], [.48, '#d65f36'], [.77, '#95392d'], [1, 'rgba(143,44,36,0)'],
-      ]);
-      scenePath(ctx, `M276 293 C319 271 350 247 345 215 C341 184 359 162 372 143
-        C367 180 402 194 394 224 C419 212 426 191 424 178
-        C454 211 418 232 430 254 C442 265 477 274 496 295
-        C433 279 387 308 276 293 Z`, flare);
-      scenePath(ctx, `M290 298 C329 282 369 256 367 228 C367 213 366 199 371 190
-        C381 219 389 228 382 248 Q412 235 415 218
-        C423 238 402 252 416 267 Q433 280 450 288 Q381 282 290 298 Z`,
-      sceneGradient(ctx, 367, 199, 397, 292, [[0,'#ffe2a2'],[.46,'#ff9b52'],[1,'rgba(216,69,36,0)']]));
-      scenePath(ctx, 'M20 287 L47 259 L41 238 L70 221 M239 293 L280 276 L310 284 L338 266 M363 319 L398 302 L429 302 L455 290 M870 315 L916 305 L948 284 L1014 292',
-        null, 'rgba(255,140,78,.56)', 2.1);
-      scenePath(ctx, 'M356 148 l5 -11 M395 171 l3 -9 M433 167 l7 -11 M458 231 l7 -5 M317 179 l2 -7',
-        null, 'rgba(255,195,119,.72)', 2.6);
-      sceneDrops(ctx, [[16,109,2],[38,58,2],[87,88,3],[105,40,2],[228,67,2],[292,22,3],[327,108,2.4],[352,156,2],[332,169,1.5],[399,126,2.5],[449,178,2],[472,254,1.7]], '#ffd28e');
-    },
-    wind(ctx) {
-      const ribbon = sceneGradient(ctx, 0, 76, 697, 282, [
-        [0,'#bdebd6'],[.22,'#54b89d'],[.5,'rgba(85,166,149,.7)'],[1,'rgba(77,168,147,.04)'],
-      ]);
-      scenePath(ctx, `M-18 234 C76 250 125 187 127 138 C129 81 79 58 5 82
-        C65 24 149 29 170 88 C201 174 109 238 68 257
-        C173 266 292 240 414 162 C526 92 636 39 762 53
-        C628 74 532 145 444 208 C305 313 122 325 -18 285 Z`, ribbon);
-      scenePath(ctx, `M-18 310 C119 342 254 289 360 238 C459 189 582 143 700 158
-        C588 161 504 221 398 275 C286 331 157 350 -18 331 Z`,
-      sceneGradient(ctx, 0, 305, 747, 179, [[0,'#77cbb5'],[.41,'#c1f1db'],[1,'rgba(143,224,197,0)']]));
-      scenePath(ctx, 'M8 74 C103 35 173 106 138 179 S46 280 1 266 M89 274 C229 282 326 231 434 158 S654 56 750 57 M152 312 C395 297 441 182 679 169 M706 275 C840 308 961 246 1099 221',
-        null, 'rgba(219,255,241,.59)', 2.4);
-      scenePath(ctx, 'M53 110 C70 96 91 96 109 102 C98 117 77 121 53 110 Z M319 188 C331 169 347 165 362 170 C354 185 337 187 319 188 Z M414 264 C432 248 454 248 470 256 C453 266 439 269 414 264 Z',
-        'rgba(180,237,213,.56)');
-    },
-    light(ctx) {
-      const rays = ctx.createRadialGradient(164, 145, 44, 164, 145, 520);
-      rays.addColorStop(0, '#ffebaa');
-      rays.addColorStop(.29, 'rgba(255,216,133,.48)');
-      rays.addColorStop(.69, 'rgba(227,173,88,.18)');
-      rays.addColorStop(1, 'rgba(252,219,150,0)');
-      ctx.fillStyle = rays;
-      for (let i = 0; i < 18; i++) {
-        const direction = i * Math.PI / 9;
-        const spread = i % 3 === 0 ? .21 : .09;
-        ctx.beginPath();
-        ctx.moveTo(164, 145);
-        ctx.arc(164, 145, 510, direction - spread, direction + spread);
-        ctx.closePath();
-        ctx.fill();
-      }
-      const ring = sceneGradient(ctx, 16, 0, 339, 315, [[0,'#fff3cd'],[.38,'#c68e46'],[.68,'#fff1bb'],[1,'#8a602f']]);
-      for (const [radius, width] of [[156,4],[172,1.8],[192,1]]) {
-        ctx.beginPath();
-        ctx.arc(164, 145, radius, 0, Math.PI * 2);
-        ctx.strokeStyle = ring;
-        ctx.lineWidth = width;
-        ctx.stroke();
-      }
-      for (const [x,y,r] of [[37,67,9],[28,257,5],[289,60,8],[323,125,4],[369,86,5],[432,277,7],[575,303,4]]) {
-        ctx.save();
-        ctx.translate(x,y);
-        ctx.scale(r,r);
-        scenePath(ctx, 'M -1 0 Q 0 0 0 -1 Q 0 0 1 0 Q 0 0 0 1 Q 0 0 -1 0 Z', '#fff2c7');
-        ctx.restore();
-      }
-    },
-    dark(ctx) {
-      const shadow = sceneGradient(ctx, 0, 146, 485, 310, [[0,'#140d27'],[.45,'#392550'],[1,'rgba(36,21,59,0)']]);
-      scenePath(ctx, `M-8 7 C94 12 95 103 189 168 C276 228 391 192 508 235
-        C385 237 350 317 198 329 L-8 329 Z M1210 16 Q1050 34 984 127
-        Q1048 92 1210 146 Z`, shadow);
-      const corona = ctx.createRadialGradient(203, 150, 132, 203, 150, 249);
-      corona.addColorStop(0,'rgba(142,67,205,0)');
-      corona.addColorStop(.28,'rgba(179,120,233,.61)');
-      corona.addColorStop(.58,'rgba(125,75,169,.22)');
-      corona.addColorStop(1,'rgba(108,61,151,0)');
-      ctx.fillStyle = corona;
-      ctx.fillRect(-46, 0, 498, 321);
-      ctx.fillStyle = sceneGradient(ctx, 212, 9, 212, 311, [[0,'#1a1429'],[.62,'#171022'],[1,'#211630']]);
-      ctx.beginPath();
-      ctx.arc(203, 151, 151, 0, Math.PI * 2);
-      ctx.fill();
-      const rim = sceneGradient(ctx, 313, 34, 291, 310, [
-        [0,'#f5d9ff'],[.29,'#c995f3'],[.65,'#804fb1'],[1,'rgba(123,73,176,.2)'],
-      ]);
-      scenePath(ctx, `M198 0 C280 -4 352 55 356 141 C362 232 291 302 199 302
-        C276 282 336 223 334 145 C333 68 275 16 198 0 Z`, rim);
-      scenePath(ctx, 'M29 140 C33 54 101 6 178 2 M321 41 C370 81 379 144 364 192 M245 311 C332 304 345 255 409 258 C476 263 496 309 570 308',
-        null, 'rgba(222,180,250,.54)', 1.9);
-      sceneDrops(ctx, [[20,69,2],[65,32,1.4],[25,187,1.7],[344,69,1.6],[376,98,2.4],[384,162,1.5],[420,209,1.3]], '#e4c1f9');
-    },
-    neutral(ctx) {
-      const metal = sceneGradient(ctx, 30, 30, 290, 300, [
-        [0,'#a7bdcb'],[.22,'#536a7a'],[.44,'#2b3d4a'],[.70,'#748a98'],[1,'#29343c'],
-      ]);
-      scenePath(ctx, `M77 0 H251 L336 70 V218 L251 300 H77 L-8 218 V70 Z`,
-        metal, '#a9b9c5', 2);
-      scenePath(ctx, `M90 20 H237 L312 84 V206 L237 278 H90 L16 206 V84 Z`,
-        '#202e39', '#111e26', 4);
-      scenePath(ctx, 'M73 10 H258 L325 67 M325 218 L252 288 H72 M4 210 V80 M309 97 V196 M44 274 H6 M283 271 H358 L386 294 H633',
-        null, 'rgba(219,230,238,.67)', 2);
-      for (let y = 46; y < 264; y += 5) {
-        line(ctx, 26, y, 306, y,'rgba(172,194,209,.09)', .8);
-      }
-      sceneDrops(ctx, [[35,75,4],[290,75,4],[35,224,4],[290,224,4]], '#9fb4c0');
-      sceneDrops(ctx, [[35,75,1.7],[290,75,1.7],[35,224,1.7],[290,224,1.7]], '#303f4a');
-    },
-  };
+    // The illuminated shapes flank the portrait. The center stays dark
+    // enough for long titles and their localized captions.
+    ctx.fillStyle = sceneGradient(ctx, edge, 0, CARD_W - edge, 0, [
+      [0, 'rgba(5,9,17,.15)'], [.17, 'rgba(5,9,17,.02)'],
+      [.32, 'rgba(5,9,17,.09)'], [.49, 'rgba(5,9,17,.44)'],
+      [.73, 'rgba(5,9,17,.35)'], [1, 'rgba(5,9,17,.13)'],
+    ]);
+    ctx.fillRect(edge, top, width, height);
 
-  function drawElementStage(ctx, theme, top) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(GRID.inset, top, CARD_W - GRID.inset * 2, GRID.divider - top);
-    ctx.clip();
-    ctx.translate(GRID.inset, top);
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ELEMENT_STAGE[theme.key](ctx);
-    ctx.restore();
-  }
-
-  function drawElementTexture(ctx, theme, x, y, w, h, opacity) {
-    const material = ELEMENT_MATERIALS[theme.key];
-    ctx.save();
-    ctx.translate(x,y);
-    ctx.scale(w / 1200, h / 300);
-    ctx.globalAlpha = opacity;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    scenePath(ctx, material.pattern, null, material.trim, 2.8);
-    ctx.restore();
+    // Let the art recede into the ledge above and the equipment well below.
+    ctx.fillStyle = sceneGradient(ctx, 0, top, 0, GRID.divider, [
+      [0, 'rgba(3,7,14,.28)'], [.12, 'transparent'],
+      [.82, 'transparent'], [1, underpaint],
+    ]);
+    ctx.fillRect(edge, top, width, height);
   }
 
   function drawElementTrim(ctx, theme) {
     const material = ELEMENT_MATERIALS[theme.key];
+    const corner = new Path2D(material.corner);
     for (const [x, y, sx, sy] of [[21,21,1,1],[CARD_W-21,21,-1,1],
       [21,CARD_H-21,1,-1],[CARD_W-21,CARD_H-21,-1,-1]]) {
       ctx.save();
@@ -1021,8 +822,12 @@
       ctx.scale(sx, sy);
       ctx.lineJoin = 'round';
       ctx.globalAlpha = .64;
-      scenePath(ctx, material.corner, null, '#080e16', 4.8);
-      scenePath(ctx, material.corner, null, material.trim, 1.9);
+      ctx.strokeStyle = '#080e16';
+      ctx.lineWidth = 4.8;
+      ctx.stroke(corner);
+      ctx.strokeStyle = material.trim;
+      ctx.lineWidth = 1.9;
+      ctx.stroke(corner);
       ctx.restore();
     }
   }
@@ -1054,7 +859,7 @@
     ctx.restore();
   }
 
-  function drawBackground(ctx, theme, charTotem) {
+  function drawBackground(ctx, theme, charTotem, scene) {
     const [top, middle, bottom] = ELEMENT_MATERIALS[theme.key].background;
     ctx.fillStyle = sceneGradient(ctx, 0, 0, 0, CARD_H, [[0, top], [.55, middle], [1, bottom]]);
     ctx.fillRect(0, 0, CARD_W, CARD_H);
@@ -1069,6 +874,7 @@
     // The mastery emblem is ink in the background. A diagonal field covers the
     // whole card, but a clear halo keeps small marks off the hero emblem.
     drawTotemField(ctx, charTotem, heroX, heroY, heroRadius);
+    drawElementStage(ctx, theme, scene, stageTop);
 
     // A quiet ink pool separates the large emblem from the lit stage behind it.
     if (charTotem) {
@@ -1080,11 +886,9 @@
       ctx.fillRect(heroX - heroRadius * 1.6, heroY - heroRadius * 1.6, heroRadius * 3.2, heroRadius * 3.2);
     }
 
-    drawElementStage(ctx, theme, stageTop);
-
     // 按元素色系渲染更通透的氛围光晕
     const sheen = ctx.createRadialGradient(210, GRID.portraitY + 2, 24, 210, GRID.portraitY + 2, 620);
-    sheen.addColorStop(0, theme.rim[0]);
+    sheen.addColorStop(0, scene ? theme.rim[1] : theme.rim[0]);
     sheen.addColorStop(0.55, theme.rim[1]);
     sheen.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = sheen;
@@ -1545,7 +1349,7 @@
     } finally { ctx.restore(); }
   }
 
-  function drawPanel(ctx, { headline, rows, meta }, kit, variant, theme) {
+  function drawPanel(ctx, { headline, rows, meta }, kit, variant, theme, scene) {
     const left = GRID.inset, right = CARD_W - left, center = CARD_W / 2;
     const top = GRID.ledgerTop, headerLine = GRID.ledgerHead, bottom = PANEL_BOTTOM, rowHeight = GRID.statStep;
     const headMid = (top + headerLine) / 2;
@@ -1567,6 +1371,15 @@
     chamferPath(ctx, left + 1, top + 1, pw - 2, ph - 2, 11);
     ctx.clip();
 
+    // Sample the shaded side of the scene to tint the surface under the stats.
+    if (scene) {
+      const sampleLeft = scene.width * .49;
+      ctx.globalAlpha = .24;
+      ctx.drawImage(scene, sampleLeft, 0, scene.width - sampleLeft, scene.height * .83,
+        left, top, pw, ph);
+      ctx.globalAlpha = 1;
+    }
+
     // 顶栏（攻击/血量）微暗香槟铜金丝绒衬底
     const headWash = ctx.createLinearGradient(left, top, left, headerLine);
     headWash.addColorStop(0, theme.keyLight[0]);
@@ -1582,8 +1395,6 @@
     glassSheen.addColorStop(0.60, 'rgba(255,255,255,0)');
     ctx.fillStyle = glassSheen;
     ctx.fillRect(left, top, pw, ph);
-
-    drawElementTexture(ctx, theme, left, top, pw, ph, .053);
 
     // 柔和偶数行丝绒明暗交替
     for (let i = 0; i < rows.length; i++) {
@@ -2632,7 +2443,7 @@
     return { x: holeCx, y: holeCy, width: bw, bottom: by + bh, kind: guest ? 'Assist' : special ? 'SM' : 'BB' };
   }
 
-  function drawSkills(ctx, kit, moves, loadout, allocation, theme, charTotem) {
+  function drawSkills(ctx, kit, moves, loadout, allocation, theme, charTotem, scene) {
     const midX = CARD_W / 2, left = GRID.inset, right = CARD_W - left, y = GRID.divider;
     // 双轨金饰檐线（上主轨亮香槟金 + 中间暗刻槽 + 下副轨细金线，精致建筑感）
     const edgeL1 = ctx.createLinearGradient(left, 0, midX - 24, 0);
@@ -2695,10 +2506,16 @@
     ctx.strokeStyle = theme.rim[0];
     ctx.stroke();
 
-    ctx.save();
-    ctx.clip();
-    drawElementTexture(ctx, theme, cabX, cabY, cabW, cabH, .27);
-    ctx.restore();
+    // Carry the reflected water, embers or brushed metal into the move shelf.
+    if (scene) {
+      ctx.save();
+      ctx.clip();
+      const sampleTop = scene.height * .76;
+      ctx.globalAlpha = .34;
+      ctx.drawImage(scene, 0, sampleTop, scene.width, scene.height - sampleTop,
+        cabX, cabY, cabW, cabH);
+      ctx.restore();
+    }
 
     const pilG = sceneGradient(ctx, 0, cabY + 12, 0, cabY + cabH - 14, [
       [0, 'transparent'], [.22, theme.rim[0]], [.50, material.trim],
@@ -3314,6 +3131,7 @@
     Object.values(KIT_FILES).forEach(file => loadImage(CARD_BASE + file));
     loadPortrait(variant);
     loadImage(theme.icon);
+    loadImage(SCENE_BASE + theme.key + '.webp');
     const totemKey = PORTRAIT_FALLBACK[variant?.ch];
     if (totemKey) loadImage(`data/art/official/${totemKey}_MasteryIcon.png`);
     if (loadout && movesById) {
@@ -3349,15 +3167,16 @@
     });
     const totemKey = PORTRAIT_FALLBACK[variant?.ch];
     const charTotemPromise = totemKey ? loadAsset(`data/art/official/${totemKey}_MasteryIcon.png`) : Promise.resolve(null);
-    const [kitEntries, portrait, elemIcon, charTotem, moves, catalog, imprints] = await Promise.all([
+    const [kitEntries, portrait, elemIcon, charTotem, moves, catalog, imprints, scene] = await Promise.all([
       kitPromise, loadPortrait(variant, assetTimeout), loadAsset(theme.icon), charTotemPromise, Promise.all(movePromises), editionCatalog(), editionImprints(),
+      loadAsset(SCENE_BASE + theme.key + '.webp'),
     ]);
     const kit = Object.fromEntries(kitEntries);
     if (!fast) await document.fonts?.ready;
 
     const canvas = document.createElement('canvas');
     const scale = preset.scale;
-    canvas.missingArtwork = !portrait.image || moves.some(move => move && !move.icon);
+    canvas.missingArtwork = !scene || !portrait.image || moves.some(move => move && !move.icon);
     canvas.width = Math.round(CARD_W * scale);
     canvas.height = Math.round(CARD_H * scale);
     const ctx = canvas.getContext('2d', { alpha: false });
@@ -3374,12 +3193,12 @@
     ctx.scale(scale, scale);
 
     const edition = editionFor(variant,catalog,window.SGM_I18N?.lang,imprints);
-    drawBackground(ctx, theme, charTotem);
-    drawPanel(ctx, panel, kit, variant, theme);
+    drawBackground(ctx, theme, charTotem, scene);
+    drawPanel(ctx, panel, kit, variant, theme, scene);
     drawPortraitFrame(ctx, kit.portraitFrame, theme, 200, GRID.portraitY, GRID.portraitRadius);
     drawProfile(ctx, variant, theme);
     drawBonusHud(ctx, panel, allocation, variant);
-    drawSkills(ctx, kit, moves, loadout, allocation, theme, charTotem);
+    drawSkills(ctx, kit, moves, loadout, allocation, theme, charTotem, scene);
     drawLightBlend(ctx, theme);
     drawOuterFrame(ctx, theme);
     drawCornerWeathering(ctx, theme);

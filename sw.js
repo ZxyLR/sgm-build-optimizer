@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'sgm-optimizer-';
-const CACHE_NAME = CACHE_PREFIX + 'v109';
+const CACHE_NAME = CACHE_PREFIX + 'v110';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -49,6 +49,12 @@ const CORE_ASSETS = [
   './data/art/card/Power.webp',
   './data/art/card/Health.webp',
   './data/art/card/PortraitFrame.webp',
+  './data/art/card/scenes/water.webp',
+  './data/art/card/scenes/fire.webp',
+  './data/art/card/scenes/wind.webp',
+  './data/art/card/scenes/light.webp',
+  './data/art/card/scenes/dark.webp',
+  './data/art/card/scenes/neutral.webp',
   './data/art/official/ElementalIconWater.png',
   './data/art/official/ElementalIconWind.png',
   './data/art/official/ElementalIconFire.png',
