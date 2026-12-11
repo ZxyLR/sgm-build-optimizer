@@ -5,12 +5,12 @@
   // Design pixels shared by thumbnails, clipboard and all download presets.
   const GRID = Object.freeze({
     inset: 36,
-    heroTop: 34, heroBottom: 314,
-    portraitX: 174, portraitY: 170, portraitRadius: 114,
-    identityLeft: 330, identityCenter: 620, cueBase: 266, creditBase: 293,
-    keyTop: 325, hudColumns: 4, hudRowHeight: 38,
-    skillHeading: 422, skillTop: 444, skillRowHeight: 262, skillRowGap: 9,
-    detailHeading: 995, detailTop: 1017, statStep: 41,
+    heroTop: 34, heroBottom: 366,
+    portraitX: 174, portraitY: 194, portraitRadius: 126,
+    identityLeft: 330, identityCenter: 620, cueBase: 271, creditBase: 299,
+    keyTop: 382, hudColumns: 4, hudRowHeight: 38,
+    skillHeading: 478, skillTop: 500, skillRowHeight: 270, skillColumns: 6,
+    detailHeading: 807, detailTop: 829, statStep: 64,
   });
   const SKILL_ART_SIZE = 232;
   const SLOT_FRAME_SIZE = 172;
@@ -918,8 +918,8 @@
 
     const heroRadius = 151;
     const heroY = (GRID.heroTop + GRID.heroBottom) / 2;
-    drawTotemField(ctx, charTotem, GRID.identityCenter, heroY, heroRadius);
     drawElementStage(ctx, theme, scene, charTotem, heroRadius);
+    drawTotemField(ctx, charTotem, GRID.identityCenter, heroY, heroRadius);
   }
 
   function drawOuterFrame(ctx, theme) {
@@ -1376,6 +1376,62 @@
     return { frameSize, fx, fy, holeX, holeY, holeR };
   }
 
+  function drawPortraitStageLight(ctx, theme) {
+    const { holeX, holeY, holeR } = portraitGeometry(GRID.portraitX, GRID.portraitY, GRID.portraitRadius);
+    const { inset: x, heroTop: y, heroBottom } = GRID;
+    ctx.save();
+    chamferPath(ctx, x + 3, y + 3, CARD_W - 2 * x - 6, heroBottom - y - 6, 8);
+    ctx.clip();
+    ctx.translate(holeX, holeY);
+
+    const auraRadius = holeR * 1.86;
+    const aura = ctx.createRadialGradient(0, 0, holeR * .84, 0, 0, auraRadius);
+    aura.addColorStop(0, 'transparent');
+    aura.addColorStop(.43, theme.keyLight[0]);
+    aura.addColorStop(.71, theme.keyLight[1]);
+    aura.addColorStop(1, 'transparent');
+    ctx.fillStyle = aura;
+    ctx.fillRect(-auraRadius, -auraRadius, auraRadius * 2, auraRadius * 2);
+
+    // The original starburst sits behind the petal frame and follows its opening.
+    const rayCount = 32, inner = holeR * .96;
+    for (let i = 0; i < rayCount; i++) {
+      const major = i % 2 === 0;
+      const outer = holeR * (major ? 1.84 : 1.56);
+      const halfWidth = major ? 4.2 : 2.1;
+      ctx.save();
+      ctx.rotate(i * Math.PI * 2 / rayCount);
+      ctx.globalAlpha = major ? .65 : .37;
+      ctx.fillStyle = sceneGradient(ctx, 0, -inner, 0, -outer,
+        [[0, theme.nameGrad[0]], [.55, theme.keyLight[0]], [1, 'transparent']]);
+      ctx.beginPath();
+      ctx.moveTo(-halfWidth, -inner);
+      ctx.lineTo(0, -outer);
+      ctx.lineTo(halfWidth, -inner);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    const innerRing = holeR * 1.17, outerRing = holeR * 1.34;
+    const rim = sceneGradient(ctx, -innerRing, -innerRing, innerRing, innerRing, [
+      [0, theme.nameGrad[0]], [.38, '#f6dba4'], [.72, theme.keyLight[0]], [1, theme.border],
+    ]);
+    for (const [radius, width, opacity] of [[innerRing, 2, .76], [outerRing, 1.1, .60]]) {
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.strokeStyle = rim;
+      ctx.lineWidth = width;
+      ctx.globalAlpha = opacity;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = .72;
+    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+      facet(ctx, dx * outerRing, dy * outerRing, 3, '#f6dba4');
+    }
+    ctx.restore();
+  }
+
   function drawPortraitFrame(ctx, frame, theme, cx, cy, radius) {
     const { frameSize, fx, fy, holeX, holeY, holeR } = portraitGeometry(cx, cy, radius);
     ctx.save();
@@ -1522,8 +1578,8 @@
     });
   }
 
-  function drawSubtitle(ctx, subtitle, theme) {
-    const x = GRID.identityCenter, y = 159;
+  function drawSubtitle(ctx, subtitle, theme, y) {
+    const x = GRID.identityCenter;
     if (subtitle) {
       const size = 14, tracking = isLatin() ? 2 : 3.8;
       drawTrackedText(ctx, subtitle, x, y, size, '#f0daac', tracking, { align: 'center', maxWidth: 316 });
@@ -1544,8 +1600,8 @@
     const rule = sceneGradient(ctx, x - 110, 0, x + 110, 0, [
       [0, 'transparent'], [.31, theme.border], [.5, '#fff4d4'], [.69, theme.border], [1, 'transparent'],
     ]);
-    line(ctx, x - 110, 173, x + 110, 173, rule, 1.4);
-    line(ctx, x - 92, 174.5, x + 92, 174.5, 'rgba(2,5,12,.52)');
+    line(ctx, x - 110, y + 14, x + 110, y + 14, rule, 1.4);
+    line(ctx, x - 92, y + 15.5, x + 92, y + 15.5, 'rgba(2,5,12,.52)');
   }
 
   function drawProfile(ctx, variant, theme) {
@@ -1560,31 +1616,31 @@
     const title = isES() || isExtra() ? (window.SGM_I18N?.variantName(variant) || variant.en || variant.cn)
       : isEN() ? (variant.en || variant.cn) : variant.cn;
     const subtitle = isLatin() ? (variant.cn || '') : (variant.en || '').toUpperCase();
-    const silver = sceneGradient(ctx, 0, 52, 0, 79, [[0, '#eef2f7'], [.55, '#c5cfde'], [1, '#96a2b5']]);
-    text(ctx, lineLabel, left, 66, 22, silver, { maxWidth: width - 210, weight: 700, shadow: true });
-    drawLevelFrame(ctx, right - 188, 47, theme);
-    const titleGrad = sceneGradient(ctx, 0, 94, 0, 150,
+    const silver = sceneGradient(ctx, 0, 78, 0, 105, [[0, '#eef2f7'], [.55, '#c5cfde'], [1, '#96a2b5']]);
+    text(ctx, lineLabel, left, 92, 22, silver, { maxWidth: width - 210, weight: 700, shadow: true });
+    drawLevelFrame(ctx, right - 188, 73, theme);
+    const titleY = 157;
+    const titleGrad = sceneGradient(ctx, 0, titleY - 27, 0, titleY + 29,
       [[0, '#fff'], [.24, theme.nameGrad[0]], [.78, theme.nameGrad[1]], [1, theme.border]]);
     const titleSize = fitTextSize(ctx, title, 62, width - 12, 850, 31);
-    text(ctx, title, GRID.identityCenter, 121, titleSize, titleGrad, {
+    text(ctx, title, GRID.identityCenter, titleY, titleSize, titleGrad, {
       align: 'center', maxWidth: width - 12, weight: 850, shadow: true,
       strokeColor: 'rgba(6,13,24,.67)', strokeWidth: 2.6,
     });
-    drawSubtitle(ctx, subtitle, theme);
+    drawSubtitle(ctx, subtitle, theme, titleY + 40);
   }
 
-  function drawHeadline(ctx, panel, kit) {
-    const left = GRID.identityLeft;
-    const right = CARD_W - GRID.inset - 14;
-    const half = (right - left) / 2;
-    const opening = left + half;
-    goldLine(ctx, left, right, 242, .9);
-    line(ctx, opening, 184, opening, 232, 'rgba(226,201,150,.26)');
-    panel.headline.forEach((stat, i) => {
-      const x = left + i * half + (i ? 18 : 0);
+  function drawLedgerHeadline(ctx, stats, kit, x, y, w, h) {
+    const half = w / 2, centerY = y + h / 2;
+    ctx.fillStyle = sceneGradient(ctx, 0, y + 4, 0, y + h,
+      [[0, 'rgba(238,208,148,.09)'], [1, 'rgba(2,5,12,.18)']]);
+    ctx.fillRect(x + 7, y + 5, w - 14, h - 5);
+    goldLine(ctx, x + 10, x + w - 10, y + h, .95);
+    stats.forEach((stat, i) => {
+      const left = x + i * half;
       const icon = i === 0 ? kit.Power : kit.Health;
       if (icon) {
-        const cx = x + 20, cy = 218;
+        const cx = left + 42, cy = centerY;
         ctx.save();
         ctx.beginPath();
         ctx.arc(cx, cy, 22, 0, Math.PI * 2);
@@ -1600,13 +1656,12 @@
         ctx.drawImage(icon, cx - 19, cy - 19, 38, 38);
         ctx.restore();
       }
-      const labelX = x + (icon ? 49 : 0);
-      const available = half - (labelX - x) - 24;
-      text(ctx, statLabel(stat.label), labelX, 192, 19, COLORS.soft, {
-        weight: 700, maxWidth: available,
+      const labelX = left + (icon ? 76 : 24);
+      text(ctx, statLabel(stat.label), labelX, centerY, 23, COLORS.soft, {
+        weight: 720, maxWidth: half - (labelX - left) - 176,
       });
-      text(ctx, fmt.format(stat.value), labelX, 222, 42, COLORS.ink, {
-        weight: 850, shadow: true, maxWidth: available,
+      text(ctx, fmt.format(stat.value), left + half - 16, centerY, 39, COLORS.ink, {
+        align: 'right', weight: 850, shadow: true, maxWidth: 148,
       });
     });
   }
@@ -1705,12 +1760,12 @@
     }
   }
 
-  function drawPanel(ctx, stats, meta, theme, scene, shift) {
-    if (!stats.length) return;
+  function drawPanel(ctx, panel, stats, kit, theme, scene, shift) {
     const x = GRID.inset, y = GRID.detailTop + shift, w = CARD_W - 2 * x, half = w / 2;
     const count = Math.ceil(stats.length / 2);
-    const step = Math.min(GRID.statStep, (CARD_H - 59 - y) / count);
-    const h = count * step;
+    const headerH = 68;
+    const step = Math.min(GRID.statStep, (CARD_H - 59 - y - headerH) / Math.max(1, count));
+    const h = headerH + count * step;
     text(ctx, tr('属性明细', 'Detailed stats'), x, GRID.detailHeading + shift, 24, COLORS.ink, {
       weight: 760, maxWidth: 287, shadow: true,
     });
@@ -1726,12 +1781,13 @@
       ctx.drawImage(scene, crop, 0, scene.width - crop, scene.height * .83, x, y, w, h);
       ctx.restore();
     }
+    drawLedgerHeadline(ctx, panel.headline, kit, x, y, w, headerH);
     line(ctx, x + half, y + 8, x + half, y + h - 8, 'rgba(216,192,146,.29)');
     line(ctx, x + half + 1.3, y + 8, x + half + 1.3, y + h - 8, 'rgba(2,4,10,.46)');
     stats.forEach((stat, i) => {
       const left = x + (i % 2) * half;
       const row = Math.floor(i / 2);
-      const top = y + row * step;
+      const top = y + headerH + row * step;
       const center = top + step / 2;
       if (i % 2 === 0) {
         if (row % 2 === 1) {
@@ -1740,7 +1796,7 @@
         }
         if (row > 0) line(ctx, x + 10, top, x + w - 10, top, 'rgba(149,178,203,.17)');
       }
-      const on = statChanged(stat, meta);
+      const on = statChanged(stat, panel.meta);
       if (on) {
         ctx.fillStyle = sceneGradient(ctx, left + 10, 0, left + 216, 0,
           [[0, 'rgba(125,242,104,.075)'], [1, 'transparent']]);
@@ -1842,14 +1898,18 @@
     const name = move && (guest ? window.SGM_I18N?.guestTitle(move) || guestLabel(move, neutral)
       : window.SGM_I18N?.moveName(move) || move.cn || move.en);
     const label = move && guest ? tr('嘉宾', 'Guest') + ' · ' + (name || neutral) : name || neutral;
-    const maxWidth = w - 28;
+    const maxWidth = w - 14;
+    const singleSize = fitTextSize(ctx, label, 20, maxWidth, 750, 16);
     ctx.save();
-    const { size, lines } = moveNameLines(label, isLatin(), (line, point) => {
-      ctx.font = `700 ${point}px ${FONT}`;
+    const measure = (line, point) => {
+      ctx.font = `750 ${point}px ${FONT}`;
       return ctx.measureText(line).width;
-    }, maxWidth);
+    };
+    const { size, lines } = measure(label, singleSize) <= maxWidth
+      ? { size: singleSize, lines: [label] }
+      : moveNameLines(label, isLatin(), measure, maxWidth);
     ctx.restore();
-    const height = Math.min(size, 34 / lines.length);
+    const height = Math.min(size, 39 / lines.length);
     lines.forEach((title, index) => text(ctx, title, x + w / 2, y + (index - (lines.length - 1) / 2) * height,
       height, move ? COLORS.ink : COLORS.quiet, {
         align: 'center', weight: 750, maxWidth, shadow: true,
@@ -1879,34 +1939,32 @@
     ctx.restore();
 
     if (!rows.length) {
-      text(ctx, tr('未分配', 'Unallocated'), center, y + h / 2, 20, COLORS.quiet, {
-        align: 'center', maxWidth: w - 27,
+      text(ctx, tr('未分配', 'Unallocated'), center, y + h / 2, 17, COLORS.quiet, {
+        align: 'center', maxWidth: w - 16,
       });
       return;
     }
     const step = (h - 8) / Math.max(3, rows.length);
-    const pillW = 30, pillX = right - 54;
-    const amountRight = pillX - 11;
-    const labelWidth = amountRight - 72 - x - 13;
-    const unit = tr('点', 'pt');
+    const pillW = 22, pillX = right - 29;
+    const amountRight = pillX - 6;
+    const labelX = x + 7, labelWidth = amountRight - 42 - labelX;
     rows.forEach(({ label, value, points }, i) => {
       const top = y + 4 + i * step, mid = top + step / 2;
-      if (i) line(ctx, x + 10, top, right - 10, top, 'rgba(221,186,127,.145)', .85);
+      if (i) line(ctx, x + 7, top, right - 7, top, 'rgba(221,186,127,.145)', .85);
       const shown = shortStatLabel(label);
-      const size = fitTextSize(ctx, shown, Math.min(22, step - 3), labelWidth, 630, 15);
-      text(ctx, shown, x + 13, mid, size, COLORS.soft, { weight: 630, maxWidth: labelWidth });
-      text(ctx, signedPercent(value), amountRight, mid, Math.min(22, step - 3), '#b9d7cc', {
-        align: 'right', maxWidth: 65, weight: 690,
+      const size = fitTextSize(ctx, shown, Math.min(17, step - 3), labelWidth, 630, 12);
+      text(ctx, shown, labelX, mid, size, COLORS.soft, { weight: 630, maxWidth: labelWidth });
+      text(ctx, signedPercent(value), amountRight, mid, Math.min(18, step - 3), '#b9d7cc', {
+        align: 'right', maxWidth: 40, weight: 690,
       });
       const pillH = Math.min(22, step - 4);
       const pillY = mid - pillH / 2;
       const fill = sceneGradient(ctx, 0, pillY, 0, pillY + pillH,
         [[0, 'rgba(246,214,138,.26)'], [1, 'rgba(192,144,58,.13)']]);
       tile(ctx, pillX, pillY, pillW, pillH, 5, fill, 'rgba(246,216,142,.55)');
-      text(ctx, fmt.format(points), pillX + pillW / 2, mid, Math.min(20, step - 5), '#ffefba', {
-        align: 'center', maxWidth: pillW - 6, weight: 840, shadow: true,
+      text(ctx, fmt.format(points), pillX + pillW / 2, mid, Math.min(18, step - 5), '#ffefba', {
+        align: 'center', maxWidth: pillW - 4, weight: 840, shadow: true,
       });
-      text(ctx, unit, right - 9, mid, 12, COLORS.quiet, { align: 'right', maxWidth: 13, weight: 630 });
     });
   }
 
@@ -1951,7 +2009,7 @@
     const post = sceneGradient(ctx, 0, y + 10, 0, y + h - 10, [
       [0, 'transparent'], [.22, 'rgba(221,190,131,.44)'], [.54, materials.trim], [.82, 'rgba(191,157,103,.40)'], [1, 'transparent'],
     ]);
-    for (let i = 1; i < 3; i++) {
+    for (let i = 1; i < GRID.skillColumns; i++) {
       const px = x + column * i;
       line(ctx, px - 1.3, y + 10, px - 1.3, y + h - 10, 'rgba(2,4,10,.61)', 1.2);
       line(ctx, px, y + 10, px, y + h - 10, post, 1);
@@ -1960,14 +2018,14 @@
     ctx.restore();
   }
 
-  function drawSkillBay(ctx, center, y, railY, theme) {
+  function drawSkillBay(ctx, center, y, railY, column, theme) {
     const up = ctx.createRadialGradient(center, railY - 4, 7, center, railY - 39, 82);
     up.addColorStop(0, theme.glow);
     up.addColorStop(1, 'transparent');
     ctx.save();
     ctx.fillStyle = up;
     ctx.globalAlpha = .53;
-    ctx.fillRect(center - 86, y, 172, railY - y + 3);
+    ctx.fillRect(center - column / 2 + 2, y, column - 4, railY - y + 3);
     ctx.globalAlpha = 1;
     const contact = ctx.createRadialGradient(center, railY - 2, 5, center, railY - 2, 72);
     contact.addColorStop(0, 'rgba(2,4,10,.64)');
@@ -1981,42 +2039,36 @@
   }
 
   function drawSkills(ctx, kit, moves, allocation, theme, charTotem, scene, scale, shift) {
-    const x = GRID.inset, w = CARD_W - 2 * x;
-    const rowH = GRID.skillRowHeight, gap = GRID.skillRowGap, column = w / 3;
+    const x = GRID.inset, y = GRID.skillTop + shift, w = CARD_W - 2 * x;
+    const rowH = GRID.skillRowHeight, column = w / GRID.skillColumns;
     const art = skillArtwork(kit, moves, scale);
-    const tableWidth = Math.min(240, column - 26);
-    const artTop = 100, artBottom = rowH - 30;
-    const zoom = Math.min((artBottom - artTop) / art.height, (column - 43) / art.width);
+    const tableWidth = column - 11;
+    const artTop = 100, artBottom = rowH - 38, railY = y + artBottom;
+    const zoom = Math.min((artBottom - artTop) / art.height, (column - 20) / art.width);
     drawCornice(ctx, GRID.skillHeading + shift, charTotem, theme);
+    drawShelf(ctx, x, y, w, rowH, column, theme, scene);
+    const rail = sceneGradient(ctx, x + 14, 0, x + w - 14, 0, [
+      [0, 'transparent'], [.19, theme.rim[0]], [.5, ELEMENT_MATERIALS[theme.key].trim],
+      [.81, theme.rim[0]], [1, 'transparent'],
+    ]);
+    line(ctx, x + 14, railY + 1, x + w - 14, railY + 1, rail, 1.35);
+    line(ctx, x + 14, railY + 2.5, x + w - 14, railY + 2.5, 'rgba(2,4,10,.65)', .85);
 
-    for (let row = 0; row < 2; row++) {
-      const y = GRID.skillTop + shift + row * (rowH + gap);
-      const railY = y + artBottom;
-      drawShelf(ctx, x, y, w, rowH, column, theme, scene);
-      const rail = sceneGradient(ctx, x + 14, 0, x + w - 14, 0, [
-        [0, 'transparent'], [.19, theme.rim[0]], [.5, ELEMENT_MATERIALS[theme.key].trim],
-        [.81, theme.rim[0]], [1, 'transparent'],
-      ]);
-      line(ctx, x + 14, railY + 1, x + w - 14, railY + 1, rail, 1.35);
-      line(ctx, x + 14, railY + 2.5, x + w - 14, railY + 2.5, 'rgba(2,4,10,.65)', .85);
-
-      for (let col = 0; col < 3; col++) {
-        const index = row * 3 + col;
-        const left = x + column * col, center = left + column / 2;
-        const guest = index === 0;
-        drawSkillBay(ctx, center, y + artTop, railY, theme);
-        drawAllocation(ctx, allocation[index] || [], center - tableWidth / 2, y + 8, tableWidth, theme, guest);
-        const sprite = art.sprites[index];
-        if (sprite?.bounds) {
-          const { left: sx, top: sy, w: sw, h: sh } = sprite.bounds;
-          const width = sw * zoom, height = sh * zoom;
-          ctx.drawImage(sprite.canvas, sx, sy, sw, sh, center - width / 2, railY - height, width, height);
-        } else {
-          text(ctx, '—', center, (y + artTop + railY) / 2, 30, COLORS.quiet, { align: 'center' });
-        }
-        drawMoveName(ctx, moves[index], guest, left, railY + 16, column);
+    moves.forEach((move, index) => {
+      const left = x + column * index, center = left + column / 2;
+      const guest = index === 0;
+      drawSkillBay(ctx, center, y + artTop, railY, column, theme);
+      drawAllocation(ctx, allocation[index] || [], center - tableWidth / 2, y + 8, tableWidth, theme, guest);
+      const sprite = art.sprites[index];
+      if (sprite?.bounds) {
+        const { left: sx, top: sy, w: sw, h: sh } = sprite.bounds;
+        const width = sw * zoom, height = sh * zoom;
+        ctx.drawImage(sprite.canvas, sx, sy, sw, sh, center - width / 2, railY - height, width, height);
+      } else {
+        text(ctx, '—', center, (y + artTop + railY) / 2, 30, COLORS.quiet, { align: 'center' });
       }
-    }
+      drawMoveName(ctx, move, guest, left, railY + 20, column);
+    });
   }
 
   function drawCornerWeathering(ctx, theme) {
@@ -2650,12 +2702,12 @@
     const { featured, details } = panelSections(panel);
     const shift = Math.max(0, hudRows(featured) - 1) * GRID.hudRowHeight;
     drawBackground(ctx, theme, charTotem, scene);
+    drawPortraitStageLight(ctx, theme);
     drawPortraitFrame(ctx, kit.portraitFrame, theme, GRID.portraitX, GRID.portraitY, GRID.portraitRadius);
     drawProfile(ctx, variant, theme);
-    drawHeadline(ctx, panel, kit);
     drawKeyStats(ctx, featured, theme);
     drawSkills(ctx, kit, moves, allocation, theme, charTotem, scene, scale, shift);
-    drawPanel(ctx, details, panel.meta, theme, scene, shift);
+    drawPanel(ctx, panel, details, kit, theme, scene, shift);
     drawLightBlend(ctx, theme);
     drawOuterFrame(ctx, theme);
     drawCornerWeathering(ctx, theme);

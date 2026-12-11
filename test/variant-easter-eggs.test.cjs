@@ -140,7 +140,7 @@ test('exported clues conceal identified origins while keeping official roster na
 
 test('the mastery emblem is the only identity-stage texture, not a nameplate decoration',()=>{
   const s=read('src/card.js');
-  const profile=s.slice(s.indexOf('function drawProfile('),s.indexOf('function drawHeadline('));
+  const profile=s.slice(s.indexOf('function drawProfile('),s.indexOf('function drawLedgerHeadline('));
   const background=s.slice(s.indexOf('function drawBackground('),s.indexOf('function drawOuterFrame('));
   assert.doesNotMatch(profile,/drawImage|drawEditionGlyph|ctx\.rotate/);
   assert.doesNotMatch(s,/drawEditionFoil/);

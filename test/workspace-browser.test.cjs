@@ -669,27 +669,33 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     const page = await workspace(t);
     await page.locator('#calcBtn').click();
     await page.waitForFunction(() => document.querySelectorAll('#planBox .chip').length > 0, { timeout: 60_000 });
-    await page.evaluate(() => {
-      const old = CanvasRenderingContext2D.prototype.fillText;
-      window.collectorText = [];
-      CanvasRenderingContext2D.prototype.fillText = function(value, ...args) {
-        window.collectorText.push(String(value));
-        return old.call(this,value,...args);
-      };
-    });
+    await page.evaluate(recordCollectorInk, CARD_W);
     const cardResponse = page.waitForResponse(response => response.url().includes('/src/card.js'), { timeout: 10_000 });
     const easterResponse = page.waitForResponse(response => response.url().includes('variant-easter-eggs.json'), { timeout: 10_000 });
     await page.locator('#exportPng').click();
     await cardResponse;
     const catalog = await (await easterResponse).json();
     await page.waitForSelector('#exportDialog[open]');
-    await page.waitForFunction(expected => window.collectorText.includes(expected), catalog.variants.unholy.caption.zh);
+    await page.waitForFunction(expected => window.collectorInk.some(mark => mark.value === expected), catalog.variants.unholy.caption.zh);
     await page.waitForFunction(() => document.querySelector('#exportPreviewNote').textContent === '缩略预览', { timeout: 15_000 });
     const preview = await page.evaluate(() => ({
       width: document.querySelector('#exportPreviewCanvas').width,
       height: document.querySelector('#exportPreviewCanvas').height,
     }));
     assert.deepEqual(preview, { width: 480, height: 640 });
+    const ink = await page.evaluate(() => window.collectorInk.filter(mark => mark.width === 480));
+    const moveHeading = ink.find(mark => mark.value === '招式点数分布');
+    assert.ok(moveHeading);
+    const shift = moveHeading.y - GRID.skillHeading;
+    const shelfEnd = GRID.skillTop + shift + GRID.skillRowHeight;
+    const moveColumns = new Set(ink.filter(mark => mark.align === 'center' && mark.y > shelfEnd - 45 && mark.y < shelfEnd)
+      .map(mark => mark.x));
+    assert.equal(moveColumns.size, 6, 'all move captions sit in the same shelf');
+    const totals = ink.filter(mark => ['攻击', '血量'].includes(mark.value) && mark.y >= GRID.detailTop + shift);
+    assert.deepEqual([...new Set(totals.map(mark => mark.value))], ['攻击', '血量']);
+    assert.equal(new Set(totals.map(mark => mark.y)).size, 1, 'attack and health share the ledger headline');
+    const values = ink.filter(mark => mark.y === totals[0].y && mark.align === 'right' && /^[\d,]+$/.test(mark.value));
+    assert.equal(new Set(values.map(mark => mark.x)).size, 2, 'the ledger displays both calculated totals');
     const summary = await page.locator('#exportGroups').textContent();
     assert.equal(summary, '搭配 1');
     assert.doesNotMatch(summary, /5 \/ 5 技能|BB3/);
