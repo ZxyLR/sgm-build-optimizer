@@ -300,21 +300,21 @@
     '攻击%': 'ATK%', 'Debuff 抗性': 'Debuff Resistance', '暴伤': 'Crit Damage',
   };
   const CARD_SHORT_ES = {
-    '攻击加成': 'Ataque', '血量加成': 'Salud',
+    '攻击加成': 'Ataque', '血量加成': 'Salud', 'Debuff 抗性': 'Resistencia',
     '特别招式冷却时间': 'Rec. esp.', '特招冷却': 'Rec. esp.',
     '换人冷却时间': 'Rec. relevo', '换人冷却': 'Rec. relevo',
     '元素增益值': 'Bono elemental', '元素减益值': 'Penal. elemental',
-    '暴击抗性': 'Res. críticos', 'Debuff 抗性': 'Res. efectos',
+    '暴击抗性': 'Res. críticos',
     '暴击率': 'Prob. crítico', '暴伤': 'Daño crítico',
   };
   const CARD_SHORT_ZH = {
-    '攻击加成': '攻击', '血量加成': '生命',
+    '攻击加成': '攻击', '血量加成': '生命', 'Debuff 抗性': '抗性',
     '元素增益值': '元素增益', '元素减益值': '元素减益',
     '换人冷却时间': '换人冷却', '特别招式冷却时间': '特招冷却',
   };
   const ALLOC_EN = {
-    '攻击加成': 'ATK', '血量加成': 'HP',
-    '生命%': 'HP%', '生命': 'HP', 'Debuff 抗性': 'Debuff Res', '暴击抗性': 'Crit Res',
+    '攻击加成': 'ATK', '血量加成': 'HP', 'Debuff 抗性': 'Resistance',
+    '生命%': 'HP%', '生命': 'HP', '暴击抗性': 'Crit Res',
     '暴伤': 'Crit DMG', '攻击%': 'ATK%', '元素增益值': 'Elem Bonus',
     '元素减益值': 'Elem Penalty', '特别招式冷却时间': 'Sp. CD', '特招冷却': 'Sp. CD',
     '换人冷却时间': 'Tag CD', '换人冷却': 'Tag CD',
