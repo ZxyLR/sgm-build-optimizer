@@ -904,6 +904,13 @@ function createSolverEngine() {
     const preferFull = !hasUpperCap;
     const guard = defenseContext(opt);
     const rawDefTarget = opt.defTarget ?? 0;
+    // The page supplies the best-defense 100% crit-resistance goal explicitly.
+    // Legacy direct callers only inherited that goal in ordinary fixed / relaxed
+    // retake searches; strict and full-target retakes historically left it at 0.
+    const rawCritResTarget = defense && !opt.noCritRes
+      ? Math.min(100, Math.max(0, opt.critResTarget ??
+        (preferFull && !strict && !fullTargets ? Math.min(100, guard.enemyCR) : 0)))
+      : 0;
     const rawResTarget = opt.resTarget || 0;
     const rawAccTarget = opt.useAccuracy ? opt.accTarget ?? 50 : 0;
     const reqCooldown = Math.max(0, opt.reqCooldown || 0);
@@ -917,7 +924,8 @@ function createSolverEngine() {
     const defMatters = rawDefTarget > 0 || guard.enemyPierce < 100;
     const resMatters = rawResTarget > 0;
     const accMatters = rawAccTarget > 0;
-    const critResMatters = !opt.noCritRes && guard.enemyCR > 0 && guard.enemyCD > 0;
+    const critResMatters = !opt.noCritRes &&
+      (rawCritResTarget > 0 || (guard.enemyCR > 0 && guard.enemyCD > 0));
     const active = defense ? [defMatters, critResMatters, true, resMatters, accMatters]
       : [true, !opt.deadeye, true, !opt.precision, !!opt.useEB,
           reqCooldownGear > 0, reqMeter > 0, reqAccuracy > 0, reqTagCooldownGear > 0];
@@ -968,8 +976,8 @@ function createSolverEngine() {
       if (pool.length >= 3) break;
       pool.push(stat);
     }
-    // 严格不溢出模式下允许使用功能词条占位，避免因池中词条数不足而被迫叠加已满上限的属性
-    if ((noOverflow && !retake) || (fullCritFixed && boundedOverflow)) {
+    // 有属性上限时允许使用功能词条占位，避免有效词条不足三种而被迫溢出。
+    if (hasUpperCap && !retake) {
       for (const stat of [5, 6]) {
         if (!pool.includes(stat)) pool.push(stat);
       }
@@ -1003,7 +1011,7 @@ function createSolverEngine() {
     const upperLimits = (!hasUpperCap ? noLimits : (defense
       ? [
           defMatters ? Math.max(0, 50 - guard.baseDef) + maxOverflow : Infinity,
-          critResMatters ? Math.min(100, guard.enemyCR) + maxOverflow : Infinity,
+          critResMatters ? Math.max(Math.min(100, guard.enemyCR), rawCritResTarget) + maxOverflow : Infinity,
           Infinity,
           resMatters ? 50 + maxOverflow : Infinity,
           accMatters ? 50 + maxOverflow : Infinity,
@@ -1034,10 +1042,10 @@ function createSolverEngine() {
       if (reqAccuracy === 0) upperLimits[7] = Math.min(upperLimits[7], 50);
       if (reqTagCooldownGear === 0) upperLimits[8] = Math.min(upperLimits[8], Math.max(0, 100 - tagCooldownFromTree));
     }
-    const critResNeed = preferFull && critResMatters ? Math.min(100, guard.enemyCR) : 0;
+    const critResNeed = noOverflow ? noOverflowFloor(rawCritResTarget, 0) : rawCritResTarget;
     const requirements = mustMeetAll
       ? (defense
-        ? [Math.max(0,rawDefTarget-guard.baseDef),0,0,rawResTarget,rawAccTarget,0,0,0,0]
+        ? [Math.max(0,rawDefTarget-guard.baseDef),rawCritResTarget,0,rawResTarget,rawAccTarget,0,0,0,0]
         : [0,opt.deadeye ? 0 : opt.pierceTarget || 0,0,Math.max(0,(critTarget || 0)-ctx.baseCR),0,
            reqCooldownGear,reqMeter,reqAccuracy,reqTagCooldownGear])
       : (defense
@@ -1175,14 +1183,14 @@ function createSolverEngine() {
       const dims = defense ? GUARD_DIMENSIONS : [0, 1, 2, 3, 4, 5, 6, 7, TAG_STAT];
       // Damage/EHP are reported for the witness, not extra player-selected
       // floors. In particular opponent CR is not a requested CR-resist value.
-      const low = defense ? [Math.max(0, rawDefTarget - guard.baseDef), 0, 0, rawResTarget, rawAccTarget]
+      const low = defense ? [Math.max(0, rawDefTarget - guard.baseDef), rawCritResTarget, 0, rawResTarget, rawAccTarget]
         : [0, opt.deadeye ? 0 : opt.pierceTarget || 0, 0, Math.max(0, (critTarget || 0) - ctx.baseCR), 0,
             reqCooldownGear, reqMeter, reqAccuracy, reqTagCooldownGear];
       const high = dims.map(() => Infinity);
       if (defense && opt.noCritRes) high[1] = 0;
       if (noOverflow && defense) {
         high[0] = 50 - guard.baseDef;
-        high[1] = opt.noCritRes ? 0 : Math.min(100, guard.enemyCR);
+        high[1] = opt.noCritRes ? 0 : Math.max(Math.min(100, guard.enemyCR), rawCritResTarget);
         high[3] = 50; high[4] = 50;
       } else if (noOverflow) {
         high[1] = !opt.deadeye && opt.pierceTarget > 0 ? opt.pierceTarget : PIERCE_CAP;

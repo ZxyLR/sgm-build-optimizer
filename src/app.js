@@ -931,7 +931,8 @@ function collect() {
     objective, tree, noCritTree, baseAtk, baseHp: Math.ceil(curVariant.hp * (tree ? 1.5 : 1) * 12.8),
     enemyDef, crTarget, pierceTarget, precision, deadeye, deathMark, moves, variant: curVariant.cn,
     enemyPierce: +$('#enemyPierce').value, enemyCR: +$('#enemyCR').value, enemyCD: +$('#enemyCD').value,
-    defTarget: 0, resTarget: +$('#resTarget').value, useAccuracy, accTarget: +$('#accTarget').value,
+    defTarget: objective === 'defense' ? 50 : 0, critResTarget: objective === 'defense' && !noCritRes ? 100 : 0,
+    resTarget: +$('#resTarget').value, useAccuracy, accTarget: +$('#accTarget').value,
     noCritRes,
     useEB: $('#useEB').checked, mode, unifiedPlanning, coverage:coverage.kind, crStrict: strictCritTarget(crTarget), allowOverflow: $('#allowOverflow').checked,
     maxOverflow: $('#allowOverflow').checked ? 3 : 0,
@@ -1595,6 +1596,8 @@ function renderDefense(r, c, rows) {
   }
   const defTol = c.allowOverflow === false && !c.retakeFullTargets ? 3.001 : .001;
   for (const [name, actual, target] of [
+    ['防御', r.defPct, c.defTarget ?? 50],
+    ['暴击抗性', r.critResPct, c.noCritRes ? 0 : (c.critResTarget ?? 100)],
     ['Debuff 抗性', r.resPct, c.resTarget],
     ['准度', r.accPct, c.useAccuracy ? c.accTarget : 0],
   ]) {
@@ -1603,13 +1606,13 @@ function renderDefense(r, c, rows) {
   const tradeoff = r.unconstrained && r.unconstrained.ehp > r.ehp * 1.002
     ? `放开最低词条目标后，EHP 可再提升 ${fmt1((r.unconstrained.ehp / r.ehp - 1) * 100)}%。` : '';
   renderResultWarnings(warns, tradeoff);
-  $('#noteBox').textContent = `有效防御 ${fmt1(r.effectiveDef)}% · 对手有效暴击率 ${fmt1(r.effectiveCR)}% · 技能树防御 ${r.baseDef}% · ${c.allowOverflow === false ? '严格不溢出' : '最多溢出 3%（优先最佳攻防）'}${c.noCritRes ? ' · 不堆暴击抗性' : ''}`;
+  $('#noteBox').textContent = `目标防御 ${fmt1(c.defTarget ?? 50)}%${c.noCritRes ? ' · 不要暴击抗性' : ` · 目标暴击抗性 ${fmt1(c.critResTarget ?? 100)}%`} · 有效防御 ${fmt1(r.effectiveDef)}% · 对手有效暴击率 ${fmt1(r.effectiveCR)}% · 技能树防御 ${r.baseDef}% · ${c.allowOverflow === false ? '严格不溢出' : '最多溢出 3%（优先最佳攻防）'}`;
   const cost = c.mode === 'retake' ? planCostLabel(c,r) : '';
   lastPlan = () => [
     `SGM 防御配装 · ${c.variant} · ${c.coverage === 'partial' || r.objectiveCertified === false ? SGM_I18N.translateText('推荐分配') : PLAN_NAMES[c.mode]}`,
     ...(c.mode === 'retake' ? [cost] : []),
     `对手穿透 ${fmt1(c.enemyPierce)}% · 暴击率 ${fmt1(c.enemyCR)}% · 暴伤 ${fmt1(c.enemyCD)}%`,
-    `最低 Debuff 抗性 ${fmt1(c.resTarget)}%${c.useAccuracy ? ` · 准度 ${fmt1(c.accTarget)}%` : ''}${c.noCritRes ? ' · 不要暴击抗性' : ''}`,
+    `目标防御 ${fmt1(c.defTarget ?? 50)}%${c.noCritRes ? ' · 不要暴击抗性' : ` · 目标暴击抗性 ${fmt1(c.critResTarget ?? 100)}%`} · 最低 Debuff 抗性 ${fmt1(c.resTarget)}%${c.useAccuracy ? ` · 准度 ${fmt1(c.accTarget)}%` : ''}`,
     ...rows.map(row => row()),
     `最终生命 ${fmt(r.finalHp)} · EHP ${fmt(r.ehp)}`,
   ].join('\n');
@@ -3236,8 +3239,9 @@ function buildCustomChart() {
   const c = {
     objective, tree, noCritTree, baseAtk, baseHp, mode: 'custom', variant: curVariant.cn,
     moves: movesMeta, enemyDef, crTarget, pierceTarget, precision, deadeye, deathMark,
-    enemyPierce, enemyCR, enemyCD, defTarget: 0, resTarget, useAccuracy, accTarget,
-    noCritRes: $('#noCritRes').checked,
+    enemyPierce, enemyCR, enemyCD, defTarget: objective === 'defense' ? 50 : 0,
+    critResTarget: objective === 'defense' && !$('#noCritRes').checked ? 100 : 0,
+    resTarget, useAccuracy, accTarget, noCritRes: $('#noCritRes').checked,
     useEB, combatAtk, enrage, crStrict: strictCritTarget(crTarget), allowOverflow: $('#allowOverflow').checked,
   };
   return { custom: true, variant: curVariant, r, c };
