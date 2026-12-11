@@ -684,13 +684,24 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     }));
     assert.deepEqual(preview, { width: 480, height: 640 });
     const ink = await page.evaluate(() => window.collectorInk.filter(mark => mark.width === 480));
+    const variant = await page.evaluate(() => lastChart.variant);
+    const character = ink.find(mark => mark.value === variant.chCN && mark.align === 'center');
+    const title = ink.find(mark => mark.value === variant.cn && mark.align === 'center');
+    assert.ok(character && title && character.bottom < title.top && character.x === title.x);
+    assert.ok(!ink.some(mark => mark.value?.startsWith(variant.chCN + ' · ')), 'the character label has no element suffix');
+    const level = ink.find(mark => mark.kind === 'level');
+    assert.equal(level?.filename, ['Bronze', 'Silver', 'Gold', 'Diamond'][variant.tier] + 'Level.png');
+    assert.ok(level.y > title.bottom && level.center === title.x, 'use the original level frame below the title');
     const moveHeading = ink.find(mark => mark.value === '招式点数分布');
     assert.ok(moveHeading);
     const shift = moveHeading.y - GRID.skillHeading;
-    const shelfEnd = GRID.skillTop + shift + GRID.skillRowHeight;
-    const moveColumns = new Set(ink.filter(mark => mark.align === 'center' && mark.y > shelfEnd - 45 && mark.y < shelfEnd)
-      .map(mark => mark.x));
-    assert.equal(moveColumns.size, 6, 'all move captions sit in the same shelf');
+    const shelfStart = GRID.skillTop + shift, shelfEnd = shelfStart + GRID.skillRowHeight;
+    const frames = ink.filter(mark => mark.kind === 'skill-frame' && mark.y >= shelfStart && mark.y < shelfEnd);
+    assert.equal(new Set(frames.map(mark => mark.center)).size, 6, 'place all six frames in separate columns');
+    const centers = frames.map(mark => mark.y);
+    assert.ok(Math.max(...centers) - Math.min(...centers) < 1, 'the frame openings share a baseline');
+    assert.ok(frames.every(mark => mark.top >= shelfStart + 99 && mark.bottom < shelfEnd));
+    assert.ok(!ink.some(mark => mark.value && mark.y >= shelfStart + 100 && mark.y < shelfEnd), 'there are no move names below the tables');
     const totals = ink.filter(mark => ['攻击', '血量'].includes(mark.value) && mark.y >= GRID.detailTop + shift);
     assert.deepEqual([...new Set(totals.map(mark => mark.value))], ['攻击', '血量']);
     assert.equal(new Set(totals.map(mark => mark.y)).size, 1, 'attack and health share the ledger headline');
@@ -729,7 +740,16 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     const stroke=CanvasRenderingContext2D.prototype.stroke;
     const fill=CanvasRenderingContext2D.prototype.fill;
     const drawImage=CanvasRenderingContext2D.prototype.drawImage;
+    const radial=CanvasRenderingContext2D.prototype.createRadialGradient;
+    const wells=new WeakMap();
     window.collectorInk=[];
+    // The first radial gradient in a move sprite is the well inside its frame.
+    CanvasRenderingContext2D.prototype.createRadialGradient=function(x0,y0,r0,x1,y1,r1){
+      if (this.canvas.width===this.canvas.height && !wells.has(this.canvas)) {
+        wells.set(this.canvas,new DOMPoint(x1,y1).matrixTransform(this.getTransform()));
+      }
+      return radial.call(this,x0,y0,r0,x1,y1,r1);
+    };
     CanvasRenderingContext2D.prototype.stroke=function(path){
       if (path instanceof Path2D) {
         const t=this.getTransform(), width=this.canvas.width, scale=width/cardW;
@@ -745,15 +765,25 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       }
       return fill.apply(this,arguments);
     };
-    CanvasRenderingContext2D.prototype.drawImage=function(img,x,y,w,h){
+    CanvasRenderingContext2D.prototype.drawImage=function(img,...args){
+      const width=this.canvas.width;
+      const [x,y,w,h]=args;
       if (img?.src?.includes('_MasteryIcon.png')) {
-        const width=this.canvas.width, scale=width/cardW;
+        const scale=width/cardW;
         const t=this.getTransform(), cx=x+w/2, cy=y+h/2;
         window.collectorInk.push({kind:'totem',width,
           center:(t.a*cx+t.c*cy+t.e)/scale, y:(t.b*cx+t.d*cy+t.f)/scale,
           size:w*Math.hypot(t.a,t.b)/scale, opacity:this.globalAlpha});
       }
-      return drawImage.apply(this,arguments);
+      const filename=img?.src?.match(/\/(\w+Level\.png)$/)?.[1];
+      if (filename) window.collectorInk.push({kind:'level',width,filename,center:x+w/2,y:y+h/2});
+      if (args.length===8 && wells.has(img)) {
+        const [sx,sy,sw,sh,dx,dy,dw,dh]=args;
+        const well=wells.get(img);
+        window.collectorInk.push({kind:'skill-frame',width,center:dx+(well.x-sx)*dw/sw,y:dy+(well.y-sy)*dh/sh,
+          top:dy,bottom:dy+dh});
+      }
+      return drawImage.call(this,img,...args);
     };
     CanvasRenderingContext2D.prototype.fillText=function(value,x,y,maxWidth){
       const m=this.measureText(value);

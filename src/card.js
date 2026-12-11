@@ -7,10 +7,10 @@
     inset: 36,
     heroTop: 34, heroBottom: 366,
     portraitX: 174, portraitY: 194, portraitRadius: 126,
-    identityLeft: 330, identityCenter: 620, cueBase: 271, creditBase: 299,
+    identityLeft: 330, identityCenter: 620, cueBase: 290, creditBase: 316,
     keyTop: 382, hudColumns: 4, hudRowHeight: 38,
-    skillHeading: 478, skillTop: 500, skillRowHeight: 270, skillColumns: 6,
-    detailHeading: 807, detailTop: 829, statStep: 64,
+    skillHeading: 478, skillTop: 500, skillRowHeight: 244, skillColumns: 6,
+    detailHeading: 773, detailTop: 795, statStep: 70,
   });
   const SKILL_ART_SIZE = 232;
   const SLOT_FRAME_SIZE = 172;
@@ -166,7 +166,6 @@
     dark: 'dark', 暗: 'dark', d: 'dark',
     neutral: 'neutral', 无: 'neutral', n: 'neutral',
   };
-  const ELEMENT_LABEL = { water: '水', wind: '风', fire: '火', light: '光', dark: '暗', neutral: '无' };
   const ELEMENT_MATERIALS = {
     water: {
       background: ['#1c4562', '#0d304c', '#092133'],
@@ -247,6 +246,8 @@
     BB1: 'hd/BB1.png', BB2: 'hd/BB2.png', BB3: 'hd/BB3.png', SM: 'hd/SM.png',
     Assist: 'hd/Assist.png', Power: 'Power.webp', Health: 'Health.webp', portraitFrame: 'PortraitFrame.webp',
   };
+  const LEVEL_BADGES = ['Bronze', 'Silver', 'Gold', 'Diamond'].map(tier => `data/art/official/${tier}Level.png`);
+  const levelBadgeSource = variant => LEVEL_BADGES[variant?.tier] || LEVEL_BADGES[3];
   const imageCache = new Map();
   const loadedImages = new Map();
   const iconBoundsCache = new WeakMap();
@@ -257,9 +258,7 @@
   const isLatin = () => isIntl() && !['ja','ko'].includes(window.SGM_I18N?.lang);
   const CARD_ES_TEXT = {
     '暂无头像': 'Sin retrato',
-    '未选嘉宾': 'Sin invitado',
-    '未选择招式': 'Sin movimiento',
-    '点': 'pt',
+    '等级': 'Nivel',
   };
   const tr = (zh, en) => {
     if (isExtra()) return window.SGM_I18N.t(zh,en);
@@ -356,7 +355,6 @@
     const base = stat.base ?? statBaseOf(stat.label, meta);
     return Math.abs(stat.value - base) > 1e-6;
   }
-  const GUEST_ELEMENT = { a: '风', d: '暗', f: '火', l: '光', n: '无', w: '水' };
   const GUEST_BACKDROP = {
     w: { core: '#9be8ff', mid: '#2ea8f5', outer: '#135596' }, // 水 · 亮冰蓝
     a: { core: '#a8ffbf', mid: '#2ed46b', outer: '#136b38' }, // 风 · 亮翠绿
@@ -378,18 +376,6 @@
     const m = typeof move?.id === 'string' ? move.id.match(/_([adflnw])\d*$/i) : null;
     return m ? m[1].toLowerCase() : null;
   }
-  function guestLabel(move, fallback) {
-    if (!move) return fallback;
-    const raw = isES() || isExtra() ? (window.SGM_I18N?.moveName(move) || move.en || move.cn || fallback)
-      : isEN() ? (move.en || move.cn || fallback) : (move.cn || move.en || fallback);
-    const parts = raw.split(/\s*·\s*/);
-    const title = window.SGM_I18N?.guestTitle?.(move) || (parts.length > 1 ? parts[parts.length - 1] : raw);
-    const m = typeof move.id === 'string' ? move.id.match(/_([adflnw])\d*$/i) : null;
-    const elem = m ? (isES() || isExtra() ? (window.SGM_I18N?.elementName(m[1].toLowerCase()) || '')
-      : isEN() ? (window.SGM_I18N?.elementName(m[1].toLowerCase()) || '') : GUEST_ELEMENT[m[1].toLowerCase()]) : '';
-    return elem ? `${elem} · ${title}` : title;
-  }
-
   function loadImage(src, timeout = 7000) {
     if (imageCache.has(src)) {
       const cached = imageCache.get(src);
@@ -1547,35 +1533,20 @@
     }
   }
 
-  const LEVEL_FRAME = {
-    water: { metal: ['#e6f8ff', '#5cc4ff', '#1b5384', '#a8e6ff'], ink: '#d2f1ff', bg: ['#102436','#0b1a29','#07121e'], gem: '#92dfff' },
-    wind: { metal: ['#ecfff3', '#4ee085', '#195f3a', '#a6f2c2'], ink: '#d6f9e2', bg: ['#102a1e','#0b2218','#071610'], gem: '#8ef0b2' },
-    fire: { metal: ['#fff2eb', '#fc768a', '#7e2a36', '#ffb4a1'], ink: '#ffd9d2', bg: ['#33151b','#251013','#190a0e'], gem: '#ffa096' },
-    light: { metal: ['#fffce4', '#fbd020', '#75560a', '#ffed92'], ink: '#fff2b0', bg: ['#30280e','#251e0b','#171306'], gem: '#ffe67e' },
-    dark: { metal: ['#f8f0ff', '#b992e4', '#52377a', '#dfc7ff'], ink: '#eed6ff', bg: ['#221738','#190f2b','#110b1f'], gem: '#ebd8ff' },
-    neutral: { metal: ['#fafcff', '#cfd8e4', '#4b586b', '#e5ecf4'], ink: '#e6edf5', bg: ['#222a36','#1b222e','#10151e'], gem: '#dce4ef' },
-  };
-
-  function drawLevelFrame(ctx, x, y, theme) {
-    const style = LEVEL_FRAME[theme.key];
-    const w = 188, h = 37;
-    const metal = sceneGradient(ctx, x, y, x + w, y + h, [
-      [0, style.metal[0]], [.35, style.metal[1]], [.64, style.metal[2]], [1, style.metal[3]],
-    ]);
-    lacquerPanel(ctx, x, y, w, h, style.bg, { edge: metal, highlight: style.gem });
-    chamferPath(ctx, x + 4.3, y + 4.3, w - 8.6, h - 8.6, 5);
+  function drawLevelFrame(ctx, badge, theme, y) {
+    const x = GRID.identityCenter, size = 50, radius = size / 2;
     ctx.save();
-    ctx.lineWidth = .9;
-    ctx.strokeStyle = metal;
-    ctx.globalAlpha = .49;
-    ctx.stroke();
+    ctx.shadowColor = 'rgba(2,6,15,.75)';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 4;
+    if (badge) ctx.drawImage(badge, x - radius, y - radius, size, size);
+    else tile(ctx, x - radius, y - radius, size, size, radius, theme.well[1], theme.border);
     ctx.restore();
-    facet(ctx, x + 14, y + h / 2, 3.6, style.gem);
-    facet(ctx, x + w - 14, y + h / 2, 3.6, style.gem);
-    text(ctx, tr('等级', 'Level'), x + 27, y + h / 2, 16, style.ink, { weight: 700, maxWidth: 62 });
-    text(ctx, '60 / 60', x + w - 29, y + h / 2, 20, COLORS.ink, {
-      align: 'right', maxWidth: 86, weight: 790, shadow: true,
+    text(ctx, tr('等级', 'Level'), x - radius - 11, y, 18, COLORS.soft, {
+      align: 'right', maxWidth: 112, weight: 700, shadow: true,
     });
+    text(ctx, '60', x, y, 25, COLORS.ink, { align: 'center', weight: 850, shadow: true });
+    text(ctx, '/ 60', x + radius + 10, y, 20, COLORS.soft, { weight: 730, shadow: true });
   }
 
   function drawSubtitle(ctx, subtitle, theme, y) {
@@ -1604,30 +1575,26 @@
     line(ctx, x - 92, y + 15.5, x + 92, y + 15.5, 'rgba(2,5,12,.52)');
   }
 
-  function drawProfile(ctx, variant, theme) {
-    const left = GRID.identityLeft;
-    const right = CARD_W - GRID.inset - 14;
-    const width = right - left;
+  function drawProfile(ctx, variant, theme, levelBadge) {
+    const x = GRID.identityCenter;
+    const width = 2 * (x - GRID.identityLeft) - 12;
     const charLabel = isIntl() ? (window.SGM_I18N?.charName(variant.ch) || variant.chCN) : variant.chCN;
-    const elementLabel = ELEMENT_LABEL[theme.key];
-    const element = isIntl() ? window.SGM_I18N.elementName(elementLabel)
-      : theme.key === 'neutral' ? '无属性' : elementLabel + '系';
-    const lineLabel = [charLabel, element].filter(Boolean).join(' · ');
     const title = isES() || isExtra() ? (window.SGM_I18N?.variantName(variant) || variant.en || variant.cn)
       : isEN() ? (variant.en || variant.cn) : variant.cn;
     const subtitle = isLatin() ? (variant.cn || '') : (variant.en || '').toUpperCase();
-    const silver = sceneGradient(ctx, 0, 78, 0, 105, [[0, '#eef2f7'], [.55, '#c5cfde'], [1, '#96a2b5']]);
-    text(ctx, lineLabel, left, 92, 22, silver, { maxWidth: width - 210, weight: 700, shadow: true });
-    drawLevelFrame(ctx, right - 188, 73, theme);
-    const titleY = 157;
+    const charY = 86, titleY = 139;
+    const silver = sceneGradient(ctx, 0, charY - 12, 0, charY + 12,
+      [[0, '#eef2f7'], [.55, '#c5cfde'], [1, '#96a2b5']]);
+    text(ctx, charLabel, x, charY, 24, silver, { align: 'center', maxWidth: width, weight: 740, shadow: true });
     const titleGrad = sceneGradient(ctx, 0, titleY - 27, 0, titleY + 29,
       [[0, '#fff'], [.24, theme.nameGrad[0]], [.78, theme.nameGrad[1]], [1, theme.border]]);
-    const titleSize = fitTextSize(ctx, title, 62, width - 12, 850, 31);
-    text(ctx, title, GRID.identityCenter, titleY, titleSize, titleGrad, {
-      align: 'center', maxWidth: width - 12, weight: 850, shadow: true,
+    const titleSize = fitTextSize(ctx, title, 62, width, 850, 31);
+    text(ctx, title, x, titleY, titleSize, titleGrad, {
+      align: 'center', maxWidth: width, weight: 850, shadow: true,
       strokeColor: 'rgba(6,13,24,.67)', strokeWidth: 2.6,
     });
     drawSubtitle(ctx, subtitle, theme, titleY + 40);
+    drawLevelFrame(ctx, levelBadge, theme, 228);
   }
 
   function drawLedgerHeadline(ctx, stats, kit, x, y, w, h) {
@@ -1870,53 +1837,6 @@
     ctx.restore();
   }
 
-  // Keep official move names intact; every column begins on the same baseline,
-  // even when the adjacent translation wraps to two or three lines.
-  function moveNameLines(name, latin, measure, maxWidth) {
-    const tokens = latin ? String(name).trim().split(/\s+/u) : Array.from(String(name));
-    const separator = latin ? ' ' : '';
-    const startSize = latin ? 21 : 23;
-    for (let size = startSize; size >= 15; size--) {
-      const lines = [];
-      let line = '';
-      for (const token of tokens) {
-        const next = line ? line + separator + token : token;
-        if (line && measure(next, size) > maxWidth) {
-          lines.push(line); line = token;
-        } else line = next;
-      }
-      if (line) lines.push(line);
-      if ((lines.length <= 3 && lines.every(l => measure(l, size) <= maxWidth)) || size === 15) {
-        if (lines.length > 3) lines.splice(2, lines.length - 2, lines.slice(2).join(separator));
-        return { size, lines };
-      }
-    }
-  }
-
-  function drawMoveName(ctx, move, guest, x, y, w) {
-    const neutral = guest ? tr('未选嘉宾', 'No guest') : tr('未选择招式', 'No move selected');
-    const name = move && (guest ? window.SGM_I18N?.guestTitle(move) || guestLabel(move, neutral)
-      : window.SGM_I18N?.moveName(move) || move.cn || move.en);
-    const label = move && guest ? tr('嘉宾', 'Guest') + ' · ' + (name || neutral) : name || neutral;
-    const maxWidth = w - 14;
-    const singleSize = fitTextSize(ctx, label, 20, maxWidth, 750, 16);
-    ctx.save();
-    const measure = (line, point) => {
-      ctx.font = `750 ${point}px ${FONT}`;
-      return ctx.measureText(line).width;
-    };
-    const { size, lines } = measure(label, singleSize) <= maxWidth
-      ? { size: singleSize, lines: [label] }
-      : moveNameLines(label, isLatin(), measure, maxWidth);
-    ctx.restore();
-    const height = Math.min(size, 39 / lines.length);
-    lines.forEach((title, index) => text(ctx, title, x + w / 2, y + (index - (lines.length - 1) / 2) * height,
-      height, move ? COLORS.ink : COLORS.quiet, {
-        align: 'center', weight: 750, maxWidth, shadow: true,
-        strokeColor: 'rgba(4,10,22,.70)', strokeWidth: 1.7,
-      }));
-  }
-
   function drawAllocation(ctx, rows, x, y, w, theme, guest) {
     const h = 81, right = x + w, center = x + w / 2;
     const edge = guest ? theme.border : 'rgba(230,196,134,.49)';
@@ -1972,6 +1892,7 @@
     // Allow tall official white masks to extend past the frame before measuring.
     const box = 300;
     const density = scale < 1 ? 1 : 2;
+    const margin = (box - SKILL_ART_SIZE) / 2;
     const sprites = moves.map((move, index) => {
       if (!move) return null;
       const guest = index === 0;
@@ -1979,18 +1900,23 @@
       canvas.width = canvas.height = box * density;
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
       ctx.scale(density, density);
-      ctx.translate((box - SKILL_ART_SIZE) / 2, (box - SKILL_ART_SIZE) / 2);
+      ctx.translate(margin, margin);
       ctx.imageSmoothingQuality = 'high';
       const frame = kit[skillFrameKey(move, guest)];
-      drawSkillArtwork(ctx, frame, move.icon, move, guest);
+      const opening = drawSkillArtwork(ctx, frame, move.icon, move, guest);
       const bounds = alphaBounds(ctx.getImageData(0, 0, canvas.width, canvas.height));
-      return { canvas, bounds };
+      if (!bounds) return null;
+      // Keep the location of the opening even when a white mask extends past the frame.
+      const anchorX = (margin + opening.x) * density - bounds.left;
+      const anchorY = (margin + opening.y) * density - bounds.top;
+      return { canvas, bounds, anchorX, anchorY };
     });
-    const bounds = sprites.flatMap(sprite => sprite?.bounds ? [sprite.bounds] : []);
+    const visible = sprites.filter(Boolean);
     return {
       sprites,
-      height: Math.max(1, ...bounds.map(item => item.h)),
-      width: Math.max(1, ...bounds.map(item => item.w)),
+      above: Math.max(1, ...visible.map(sprite => sprite.anchorY)),
+      below: Math.max(1, ...visible.map(sprite => sprite.bounds.h - sprite.anchorY)),
+      halfWidth: Math.max(1, ...visible.map(sprite => Math.max(sprite.anchorX, sprite.bounds.w - sprite.anchorX))),
     };
   }
 
@@ -2043,8 +1969,9 @@
     const rowH = GRID.skillRowHeight, column = w / GRID.skillColumns;
     const art = skillArtwork(kit, moves, scale);
     const tableWidth = column - 11;
-    const artTop = 100, artBottom = rowH - 38, railY = y + artBottom;
-    const zoom = Math.min((artBottom - artTop) / art.height, (column - 20) / art.width);
+    const artTop = y + 100, railY = y + rowH - 11;
+    const zoom = Math.min((railY - artTop) / (art.above + art.below), (column / 2 - 7) / art.halfWidth);
+    const frameY = (artTop + railY + (art.above - art.below) * zoom) / 2;
     drawCornice(ctx, GRID.skillHeading + shift, charTotem, theme);
     drawShelf(ctx, x, y, w, rowH, column, theme, scene);
     const rail = sceneGradient(ctx, x + 14, 0, x + w - 14, 0, [
@@ -2054,20 +1981,18 @@
     line(ctx, x + 14, railY + 1, x + w - 14, railY + 1, rail, 1.35);
     line(ctx, x + 14, railY + 2.5, x + w - 14, railY + 2.5, 'rgba(2,4,10,.65)', .85);
 
-    moves.forEach((move, index) => {
-      const left = x + column * index, center = left + column / 2;
+    art.sprites.forEach((sprite, index) => {
+      const center = x + column * (index + .5);
       const guest = index === 0;
-      drawSkillBay(ctx, center, y + artTop, railY, column, theme);
+      drawSkillBay(ctx, center, artTop, railY, column, theme);
       drawAllocation(ctx, allocation[index] || [], center - tableWidth / 2, y + 8, tableWidth, theme, guest);
-      const sprite = art.sprites[index];
-      if (sprite?.bounds) {
+      if (sprite) {
         const { left: sx, top: sy, w: sw, h: sh } = sprite.bounds;
-        const width = sw * zoom, height = sh * zoom;
-        ctx.drawImage(sprite.canvas, sx, sy, sw, sh, center - width / 2, railY - height, width, height);
+        ctx.drawImage(sprite.canvas, sx, sy, sw, sh,
+          center - sprite.anchorX * zoom, frameY - sprite.anchorY * zoom, sw * zoom, sh * zoom);
       } else {
-        text(ctx, '—', center, (y + artTop + railY) / 2, 30, COLORS.quiet, { align: 'center' });
+        text(ctx, '—', center, frameY, 30, COLORS.quiet, { align: 'center' });
       }
-      drawMoveName(ctx, move, guest, left, railY + 20, column);
     });
   }
 
@@ -2637,6 +2562,7 @@
     Object.values(KIT_FILES).forEach(file => loadImage(CARD_BASE + file));
     loadPortrait(variant);
     loadImage(theme.icon);
+    loadImage(levelBadgeSource(variant));
     loadImage(SCENE_BASE + theme.key + '.webp');
     const totemKey = PORTRAIT_FALLBACK[variant?.ch];
     if (totemKey) loadImage(`data/art/official/${totemKey}_MasteryIcon.png`);
@@ -2673,16 +2599,16 @@
     });
     const totemKey = PORTRAIT_FALLBACK[variant?.ch];
     const charTotemPromise = totemKey ? loadAsset(`data/art/official/${totemKey}_MasteryIcon.png`) : Promise.resolve(null);
-    const [kitEntries, portrait, elemIcon, charTotem, moves, catalog, imprints, scene] = await Promise.all([
+    const [kitEntries, portrait, elemIcon, charTotem, moves, catalog, imprints, scene, levelBadge] = await Promise.all([
       kitPromise, loadPortrait(variant, assetTimeout), loadAsset(theme.icon), charTotemPromise, Promise.all(movePromises), editionCatalog(), editionImprints(),
-      loadAsset(SCENE_BASE + theme.key + '.webp'),
+      loadAsset(SCENE_BASE + theme.key + '.webp'), loadAsset(levelBadgeSource(variant)),
     ]);
     const kit = Object.fromEntries(kitEntries);
     if (!fast) await document.fonts?.ready;
 
     const canvas = document.createElement('canvas');
     const scale = preset.scale;
-    canvas.missingArtwork = !scene || !portrait.image || moves.some(move => move && !move.icon);
+    canvas.missingArtwork = !scene || !portrait.image || !levelBadge || moves.some(move => move && !move.icon);
     canvas.width = Math.round(CARD_W * scale);
     canvas.height = Math.round(CARD_H * scale);
     const ctx = canvas.getContext('2d', { alpha: false });
@@ -2704,7 +2630,7 @@
     drawBackground(ctx, theme, charTotem, scene);
     drawPortraitStageLight(ctx, theme);
     drawPortraitFrame(ctx, kit.portraitFrame, theme, GRID.portraitX, GRID.portraitY, GRID.portraitRadius);
-    drawProfile(ctx, variant, theme);
+    drawProfile(ctx, variant, theme, levelBadge);
     drawKeyStats(ctx, featured, theme);
     drawSkills(ctx, kit, moves, allocation, theme, charTotem, scene, scale, shift);
     drawPanel(ctx, panel, details, kit, theme, scene, shift);
@@ -2759,7 +2685,7 @@
       ctx.stroke();
       ctx.restore();
       text(ctx, '—', VBOX / 2, VBOX / 2, 46, 'rgba(214,180,124,0.72)', { align: 'center', weight: 700 });
-      return;
+      return { x: VBOX / 2, y: VBOX / 2 };
     }
 
     if (!move && guest) {
@@ -2784,7 +2710,7 @@
       else tile(ctx, x, y, width, height, 12, 'rgba(14,25,43,.25)', COLORS.gold);
       ctx.restore();
       text(ctx, '—', VBOX / 2, VBOX / 2, 44, COLORS.quiet, { align: 'center', weight: 700 });
-      return;
+      return { x: VBOX / 2, y: VBOX / 2 };
     }
 
     const special = !guest && move.type === 'SM';
@@ -2812,6 +2738,7 @@
     ctx.restore();
 
     if (iconImg) drawMoveIcon(ctx, iconImg, holeCx, holeCy, bw, guest ? 'Assist' : special ? 'SM' : 'BB', guest ? by + bh : null);
+    return { x: holeCx, y: holeCy };
   }
 
   async function renderSkillSlotBadge(canvas, { move = null, guest = false, iconSrc = null, fallbackIconSrc = null, size = 58 } = {}) {
@@ -2840,7 +2767,7 @@
 
   // Permit data and offline-failure tests in Node without a DOM shim.
   if (typeof window === 'undefined') {
-    if (typeof module === 'object') module.exports = { editionFor, editionCatalog, editionLayers, moveNameLines, panelSections, hudRows, CARD_W, CARD_H, GRID };
+    if (typeof module === 'object') module.exports = { editionFor, editionCatalog, editionLayers, panelSections, hudRows, CARD_W, CARD_H, GRID };
     return;
   }
   window.renderBuildCard = renderBuildCard;
