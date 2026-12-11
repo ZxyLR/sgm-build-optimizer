@@ -133,6 +133,26 @@ test('the featured strip preserves equipment bonuses and changed stats', () => {
   ]);
 });
 
+test('the featured strip drops stats that sit on their baseline', () => {
+  const panel = {
+    headline: [{ label: '攻击', value: 10004 }, { label: '血量', value: 88052 }],
+    rows: [
+      [{ label: '穿透', value: 0 }, { label: '防御', value: 52 }],
+      [{ label: '准度', value: 0 }, { label: '抗性', value: 51 }],
+      [{ label: '元素增益值', value: 20 }, { label: '元素减益值', value: -20 }],
+      [{ label: '换人冷却时间', value: -15 }, { label: '特别招式冷却时间', value: -15 }],
+      [{ label: '格挡效率+', value: 0 }, { label: '充条率', value: 0 }],
+      [{ label: '暴击率', value: 20 }, { label: '暴击抗性', value: 100 }],
+      [{ label: '暴击伤害', value: 35 }],
+    ],
+    meta: { baseAtk: 10000, baseHp: 55181, defBase: 15, crBase: 20, cdBase: 35, tagBase: -15, spBase: -15 },
+  };
+  const labels = featuredStats(panel).map(stat => stat.label);
+  assert.deepEqual(labels, ['血量加成', '防御', '抗性', '暴击抗性'],
+    'baseline stats such as 0 penetration or 20% crit rate stay out of the HUD');
+  assert.ok(!labels.includes('穿透') && !labels.includes('暴击率') && !labels.includes('暴击伤害'));
+});
+
 test('custom marks accept bounded SVG path data, not markup or unverified artwork', () => {
   const mark={status:'documented',mark:'testHeraldry',markVector:'M3 3H21V21H3Z',caption:{en:'Clue'}};
   const known=entry('v','en',{v:mark});

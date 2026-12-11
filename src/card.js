@@ -1730,7 +1730,8 @@
     });
     const all = [...bonuses, ...stats];
     return [
-      ...FEATURED_STATS.flatMap(label => all.filter(stat => stat.label === label)),
+      // 只展示真正有增减的词条，与基准持平的项不占用总览。
+      ...FEATURED_STATS.flatMap(label => all.filter(stat => stat.label === label && statChanged(stat, panel.meta))),
       ...stats.filter(stat => !FEATURED_STATS.includes(stat.label) && statChanged(stat, panel.meta)),
     ];
   }
