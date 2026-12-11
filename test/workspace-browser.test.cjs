@@ -703,7 +703,14 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     const centers = frames.map(mark => mark.y);
     assert.ok(Math.max(...centers) - Math.min(...centers) < 1, 'the frame openings share a baseline');
     assert.ok(frames.every(mark => mark.top >= shelfStart + 97 && mark.bottom < shelfEnd));
-    assert.ok(!ink.some(mark => mark.value && mark.y >= shelfStart + 98 && mark.y < shelfEnd), 'there are no move names below the tables');
+    // 招式铭牌：六格各一块金框名牌，压在台座下沿、位于招式图与横轨之间。
+    const columnWidth = (CARD_W - 2 * GRID.skillInset) / GRID.skillColumns;
+    const plateMarks = ink.filter(mark => mark.value && mark.y > shelfStart + 232 && mark.y < shelfStart + 270);
+    for (let i = 0; i < GRID.skillColumns; i++) {
+      const center = GRID.skillInset + columnWidth * (i + .5);
+      assert.ok(plateMarks.some(mark => Math.abs(mark.x - center) < 2), `column ${i + 1} carries a move name plate`);
+    }
+    assert.ok(plateMarks.every(mark => mark.y < shelfEnd - 5), 'the plates stay above the shelf rail');
     const totals = ink.filter(mark => ['攻击', '血量'].includes(mark.value) && mark.y >= GRID.detailTop + shift);
     assert.deepEqual([...new Set(totals.map(mark => mark.value))], ['攻击', '血量']);
     assert.equal(new Set(totals.map(mark => mark.y)).size, 1, 'attack and health share the ledger headline');
@@ -712,19 +719,39 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     panel.headline.forEach(({ base, value }, column) => {
       const amounts = ink.filter(mark => mark.y === totals[0].y && mark.align === 'right'
         && (mark.x < CARD_W / 2) === (column === 0));
-      const baseInk = amounts.find(mark => mark.value === format.format(base) && mark.ink === '#eff2fa');
-      const bonusInk = amounts.find(mark => mark.value === '+' + format.format(value - base) && mark.ink === '#7df268');
-      assert.ok(baseInk && bonusInk && baseInk.x < bonusInk.x - bonusInk.drawnWidth,
-        'attack and health show the base followed by the green equipment bonus');
+      const delta = value - base;
+      const baseInk = amounts.find(mark => mark.value === format.format(base)
+        && mark.ink === (delta ? '#eff2fa' : '#6c778e'));
+      assert.ok(baseInk, 'the base total is printed');
+      if (delta) {
+        const bonusInk = amounts.find(mark => mark.value === (delta < 0 ? '-' : '+') + format.format(Math.abs(delta))
+          && mark.ink === '#7df268');
+        assert.ok(baseInk.x < bonusInk.x - bonusInk.drawnWidth,
+          'a real equipment bonus follows the base in green');
+      } else {
+        assert.ok(!amounts.some(mark => /^[+-]0$/.test(mark.value)),
+          'an unchanged total must not print a highlighted +0');
+      }
     });
+    const flatHeadline = ink.filter(mark => mark.y === totals[0].y);
+    assert.equal(flatHeadline.find(mark => mark.value === '攻击').ink, '#c1cddd');
+    assert.equal(flatHeadline.find(mark => mark.value === '血量').ink, '#59647b',
+      'an unchanged total dims its label too');
+    assert.ok(panel.headline.some(({ base, value }) => value !== base)
+      && panel.headline.some(({ base, value }) => value === base),
+      'the default build covers both a real bonus and an unchanged total');
     const crit = panel.rows.flat().find(stat => stat.label === '暴击率');
     assert.ok(crit.overflow > 0, 'the default build has critical-rate overflow');
     const critY = ink.find(mark => mark.value === '暴击率' && mark.y > totals[0].y).y;
     const critAmounts = ink.filter(mark => mark.y === critY && mark.x < CARD_W / 2 && mark.align === 'right');
+    const totalText = '+' + format.format(crit.value + crit.overflow) + '%';
     const overText = '+' + format.format(crit.overflow) + '%';
-    assert.ok(critAmounts.some(mark => mark.value === '100%' && mark.ink === '#eff2fa'));
-    assert.ok(critAmounts.some(mark => mark.value === overText && mark.ink === '#ff7584'));
-    assert.ok(ink.some(mark => mark.y < shelfStart && mark.value === overText && mark.ink === '#ff7584'));
+    assert.ok(critAmounts.some(mark => mark.value === totalText && mark.ink === '#7df268'),
+      'over-cap stats print one total instead of splitting the overflow');
+    assert.ok(!critAmounts.some(mark => mark.value === overText), 'no separate overflow chip in the ledger');
+    assert.ok(ink.some(mark => mark.y < shelfStart && mark.value === '100%' && mark.ink === '#eff2fa'));
+    assert.ok(ink.some(mark => mark.y < shelfStart && mark.value === overText && mark.ink === '#ff7584'),
+      'the HUD keeps the split overflow and paints it red');
     const expectedRows = [
       ['穿透', '防御'], ['准度', '抗性'], ['元素增益值', '元素减益值'], ['换人冷却时间', '特别招式冷却时间'],
       ['格挡效率+', '充条率'], ['暴击率', '暴击抗性'], ['暴击伤害', null],
@@ -737,6 +764,13 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       ledgerRows.get(mark.y)[mark.x < CARD_W / 2 ? 0 : 1] = mark.value;
     }
     assert.deepEqual([...ledgerRows.values()], expectedRows, 'all attributes use the original row and column positions');
+    const rowLabelInk = label => ink.find(mark => mark.value === label && mark.y > totals[0].y)?.ink;
+    for (const label of ['准度', '抗性', '格挡效率+', '充条率', '暴击抗性']) {
+      assert.equal(rowLabelInk(label), '#59647b', `${label} has no change, so it is dimmed`);
+    }
+    for (const label of ['穿透', '暴击率', '暴击伤害']) {
+      assert.equal(rowLabelInk(label), '#eff2fa', `${label} carries a real gain, so it stays bright`);
+    }
     const summary = await page.locator('#exportGroups').textContent();
     assert.equal(summary, '搭配 1');
     assert.doesNotMatch(summary, /5 \/ 5 技能|BB3/);

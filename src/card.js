@@ -6,7 +6,7 @@
   const GRID = Object.freeze({
     inset: 36,
     heroTop: 34, heroBottom: 366,
-    portraitX: 192, portraitY: 194, portraitRadius: 126,
+    portraitX: 228, portraitY: 194, portraitRadius: 126,
     identityLeft: 330, identityCenter: 620, cueBase: 290, creditBase: 316,
     keyTop: 374, hudColumns: 5, hudRowHeight: 37,
     skillInset: 27, skillDivider: 464, skillTop: 481, skillRowHeight: 286, skillColumns: 6,
@@ -89,6 +89,7 @@
   const COLORS = {
     ink: '#eff2fa', soft: '#c1cddd', quiet: '#8fa2bb', accent: '#7df268', gold: '#d6b47c',
     divider: 'rgba(127,159,198,0.22)', warning: '#ffc690', overflow: '#ff7584',
+    dimValue: '#6c778e', dimLabel: '#59647b',
   };
   const ELEMENT_THEMES = {
     water: {
@@ -299,6 +300,7 @@
     '攻击%': 'ATK%', 'Debuff 抗性': 'Debuff Resistance', '暴伤': 'Crit Damage',
   };
   const CARD_SHORT_ES = {
+    '攻击加成': 'Ataque', '血量加成': 'Salud',
     '特别招式冷却时间': 'Rec. esp.', '特招冷却': 'Rec. esp.',
     '换人冷却时间': 'Rec. relevo', '换人冷却': 'Rec. relevo',
     '元素增益值': 'Bono elemental', '元素减益值': 'Penal. elemental',
@@ -306,10 +308,12 @@
     '暴击率': 'Prob. crítico', '暴伤': 'Daño crítico',
   };
   const CARD_SHORT_ZH = {
+    '攻击加成': '攻击', '血量加成': '生命',
     '元素增益值': '元素增益', '元素减益值': '元素减益',
     '换人冷却时间': '换人冷却', '特别招式冷却时间': '特招冷却',
   };
   const ALLOC_EN = {
+    '攻击加成': 'ATK', '血量加成': 'HP',
     '生命%': 'HP%', '生命': 'HP', 'Debuff 抗性': 'Debuff Res', '暴击抗性': 'Crit Res',
     '暴伤': 'Crit DMG', '攻击%': 'ATK%', '元素增益值': 'Elem Bonus',
     '元素减益值': 'Elem Penalty', '特别招式冷却时间': 'Sp. CD', '特招冷却': 'Sp. CD',
@@ -1510,7 +1514,8 @@
   function drawPortraitElement(ctx, elemIcon, { holeX, holeY, holeR }) {
     if (!elemIcon) return;
     const badgeSize = 62;
-    const bx = holeX + holeR * .70, by = holeY + holeR * .96;
+    // 元素图腾挂在头像正下方，居中对称。
+    const bx = holeX, by = holeY + holeR * .98;
     ctx.save();
     ctx.shadowColor = 'rgba(2,7,18,.84)';
     ctx.shadowBlur = 14;
@@ -1651,11 +1656,14 @@
     return width * scale;
   }
 
-  function drawAttributeValue(ctx, stat, x, y, options) {
-    const overflow = stat.overflow;
-    return drawSplitValue(ctx, x, y, overflow ? `${fmt.format(stat.value)}%` : signedPercent(stat.value),
-      overflow ? signedPercent(overflow) : '',
-      { ...options, color: overflow ? COLORS.ink : options.color, suffixColor: COLORS.overflow });
+  function drawAttributeValue(ctx, stat, x, y, { overflowSuffix = false, ...options }) {
+    // 总属性栏超过上限就直接写总值；顶部总览保留“上限 + 红色溢出”的写法。
+    if (overflowSuffix && stat.overflow) {
+      return drawSplitValue(ctx, x, y, `${fmt.format(stat.value)}%`, signedPercent(stat.overflow),
+        { ...options, color: COLORS.ink, suffixColor: COLORS.overflow });
+    }
+    const total = stat.value + (stat.overflow || 0);
+    return drawSplitValue(ctx, x, y, signedPercent(total), '', options);
   }
 
   function drawLedgerHeadline(ctx, panel, kit, x, y, w, h) {
@@ -1689,12 +1697,15 @@
       const valueX = left + half - 16;
       const base = stat.base ?? bases[i];
       const delta = stat.value - (base ?? stat.value);
-      const suffix = base == null ? '' : `${delta < 0 ? '-' : '+'}${fmt.format(Math.abs(delta))}`;
+      const on = Math.abs(delta) > 1e-6;
+      // 没有实际增减时不画 +0，避免高亮一个并不存在的加成。
+      const suffix = base == null || !on
+        ? '' : `${delta < 0 ? '-' : '+'}${fmt.format(Math.abs(delta))}`;
       const width = drawSplitValue(ctx, valueX, centerY, fmt.format(base ?? stat.value), suffix, {
-        size: 35, maxWidth: valueX - labelX - 104, weight: 850, shadow: true,
-        color: COLORS.ink, suffixColor: COLORS.accent,
+        size: 35, maxWidth: valueX - labelX - 104, weight: on ? 850 : 760, shadow: on,
+        color: on ? COLORS.ink : COLORS.dimValue, suffixColor: COLORS.accent,
       });
-      text(ctx, statLabel(stat.label), labelX, centerY, 23, COLORS.soft, {
+      text(ctx, statLabel(stat.label), labelX, centerY, 23, on ? COLORS.soft : COLORS.dimLabel, {
         weight: 720, maxWidth: valueX - width - labelX - 12,
       });
     });
@@ -1749,6 +1760,7 @@
       facet(ctx, left + 11, mid, 3.4, color);
       const width = drawAttributeValue(ctx, stat, valueX, mid, {
         size: 21, maxWidth: stat.overflow ? Math.min(120, column - 84) : 65, weight: 810, color: COLORS.ink,
+        overflowSuffix: true,
       });
       text(ctx, shortStatLabel(stat.label), labelX, mid, 18, COLORS.soft, {
         maxWidth: valueX - width - labelX - 7, weight: 700,
@@ -1794,19 +1806,22 @@
       const crop = scene.width * .49;
       ctx.drawImage(scene, crop, 0, scene.width - crop, scene.height * .83, x, y, w, h);
     }
-    if (count) drawTotemField(ctx, charTotem, { top: y + headerH, bottom: y + h, opacity: .07 });
     ctx.restore();
     drawLedgerHeadline(ctx, panel, kit, x, y, w, headerH);
     line(ctx, x + half, y + 8, x + half, y + h - 8, 'rgba(216,192,146,.29)');
     line(ctx, x + half + 1.3, y + 8, x + half + 1.3, y + h - 8, 'rgba(2,4,10,.46)');
+    // 属性版块是读数区：面板实心，角色图腾只留在面板之下，不进入行内。
     panel.rows.forEach((pair, row) => {
       const top = y + headerH + row * step;
-      const center = top + step / 2;
       if (row % 2 === 1) {
         ctx.fillStyle = 'rgba(248,250,255,.025)';
         ctx.fillRect(x + 8, top + 1, w - 16, step - 2);
       }
       if (row > 0) line(ctx, x + 10, top, x + w - 10, top, 'rgba(149,178,203,.17)');
+    });
+    panel.rows.forEach((pair, row) => {
+      const top = y + headerH + row * step;
+      const center = top + step / 2;
       pair.forEach((stat, column) => {
         const left = x + column * half;
         const on = statChanged(stat, panel.meta);
@@ -1818,11 +1833,11 @@
         }
         const valueX = left + half - 16, labelX = left + 24;
         const width = drawAttributeValue(ctx, stat, valueX, center, {
-          size: Math.min(25, step - 4), maxWidth: stat.overflow ? 178 : 108, weight: 760,
-          color: on ? COLORS.accent : COLORS.ink,
+          size: Math.min(25, step - 4), maxWidth: stat.overflow ? 178 : 108, weight: on ? 760 : 650,
+          color: on ? COLORS.accent : COLORS.dimValue,
         });
-        text(ctx, statLabel(stat.label), labelX, center, Math.min(22, step - 5), on ? COLORS.ink : COLORS.soft, {
-          maxWidth: Math.min(half - 144, valueX - width - labelX - 12), weight: on ? 690 : 610,
+        text(ctx, statLabel(stat.label), labelX, center, Math.min(22, step - 5), on ? COLORS.ink : COLORS.dimLabel, {
+          maxWidth: Math.min(half - 144, valueX - width - labelX - 12), weight: on ? 690 : 600,
         });
       });
     });
@@ -2004,6 +2019,58 @@
     ctx.restore();
   }
 
+  // 招式铭牌：金属倒角 + 掐丝金框，压在招式台座下沿。
+  function drawMovePlate(ctx, center, top, width, label, theme) {
+    const h = 26, cut = 5, x = center - width / 2;
+    const materials = ELEMENT_MATERIALS[theme.key];
+    const gold = sceneGradient(ctx, x, top, x + width, top + h, [
+      [0, 'rgba(247,231,191,.94)'], [.24, 'rgba(208,170,104,.80)'],
+      [.54, materials.trim], [.79, 'rgba(146,112,59,.74)'], [1, 'rgba(230,200,143,.88)'],
+    ]);
+    ctx.save();
+    ctx.shadowColor = 'rgba(2,4,10,.70)';
+    ctx.shadowBlur = 9;
+    ctx.shadowOffsetY = 3;
+    chamferPath(ctx, x, top, width, h, cut);
+    ctx.fillStyle = sceneGradient(ctx, 0, top, 0, top + h, [
+      [0, 'rgba(27,30,39,.975)'], [.46, 'rgba(12,15,22,.975)'], [1, 'rgba(5,7,11,.985)'],
+    ]);
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // 掐丝：内侧细金线 + 两端金丝卡箍与铆钉
+    chamferPath(ctx, x + 2.6, top + 2.6, width - 5.2, h - 5.2, cut - 1.3);
+    ctx.strokeStyle = 'rgba(248,231,186,.44)';
+    ctx.lineWidth = .9;
+    ctx.stroke();
+    for (const px of [x + 9, x + width - 9]) {
+      line(ctx, px, top + 5.6, px, top + h - 5.6, 'rgba(240,217,166,.58)', .9);
+    }
+    for (const px of [x + 5, x + width - 5]) {
+      ctx.beginPath();
+      ctx.moveTo(px, top + h / 2 - 2);
+      ctx.lineTo(px + 2, top + h / 2);
+      ctx.lineTo(px, top + h / 2 + 2);
+      ctx.lineTo(px - 2, top + h / 2);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(246,228,184,.72)';
+      ctx.fill();
+    }
+    ctx.restore();
+    if (label) {
+      // 铭牌只排一行：超长招式名自动缩字，不折行。
+      const maxWidth = width - 16;
+      const size = fitTextSize(ctx, label, 15.5, maxWidth, 720, 7.2);
+      text(ctx, label, center, top + h / 2 + .4, size, '#f7ecd2', {
+        align: 'center', maxWidth, weight: 720, shadow: true,
+      });
+    }
+  }
+
   function drawSkillBay(ctx, center, y, railY, column, theme) {
     const up = ctx.createRadialGradient(center, railY - 4, 7, center, railY - 39, 82);
     up.addColorStop(0, theme.glow);
@@ -2031,10 +2098,11 @@
     const art = skillArtwork(kit, moves, scale);
     const tableWidth = column - 11;
     const artTop = y + 98, railY = y + rowH - 11;
-    const availableHeight = railY - artTop, artHeight = art.above + art.below;
+    const plateH = 26, plateTop = railY - 9 - plateH;
+    const availableHeight = plateTop - 7 - artTop, artHeight = art.above + art.below;
     const zoom = Math.min(availableHeight / artHeight, (column - 5) / art.pairWidth,
       (x + column / 2 - 20) / art.edgeWidth, (column / 2 + 8) / art.halfWidth);
-    const frameY = artTop + art.above * zoom + (availableHeight - artHeight * zoom) * .26;
+    const frameY = artTop + art.above * zoom + (availableHeight - artHeight * zoom) * .34;
     drawShelf(ctx, x, y, w, rowH, column, artwork);
     drawCornice(ctx, GRID.skillDivider + shift, charTotem, theme);
     const rail = sceneGradient(ctx, x + 14, 0, x + w - 14, 0, [
@@ -2056,6 +2124,8 @@
       } else {
         text(ctx, '—', center, frameY, 30, COLORS.quiet, { align: 'center' });
       }
+      const label = window.SGM_I18N?.moveName(moves[index]) || moves[index]?.cn || moves[index]?.en || '';
+      drawMovePlate(ctx, center, plateTop, column - 14, label, theme);
     });
   }
 
@@ -2725,10 +2795,10 @@
     const isDefaultWm = !rawWm || rawWm === DEFAULT_WATERMARK_ZH || rawWm === DEFAULT_WATERMARK_EN || rawWm === DEFAULT_WATERMARK_ES;
     const colophon = isDefaultWm ? (rawWm || 'SGM BUILD OPTIMIZER') : `SGM BUILD OPTIMIZER  ◆  ${rawWm}`;
     text(ctx, colophon, CARD_W - 43, height - 41, 13, 'rgba(236,214,166,0.56)', { align: 'right', weight: 650, maxWidth: 480, shadow: true });
-    drawPortraitElement(ctx, elemIcon, geometry);
     ctx.restore();
     ctx.setTransform(scale, 0, 0, scale, 0, bodyTop);
     drawPortraitTop(ctx, portrait, geometry, portraitRect, fast, bodyTop / scale);
+    drawPortraitElement(ctx, elemIcon, geometry);
     return canvas;
   }
 
