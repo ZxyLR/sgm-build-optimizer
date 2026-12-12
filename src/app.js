@@ -2,7 +2,7 @@ const solverEngine = createSolverEngine();
 const { linePercent, retakeChanges, GUARD, STAT_IDS } = solverEngine;
 const cardModel = createExportCardModel(solverEngine);
 const STAT_COLOR = ['var(--atk)', 'var(--pie)', 'var(--cd)', 'var(--cr)', 'var(--eb)', 'var(--ink3)', 'var(--ink3)', 'var(--ink3)', 'var(--ink3)', '#149166', '#3366b5', '#8b5cf6', '#927024', '#a3e635'];
-const STAT_NAME = ['攻击', '穿透', '暴伤', '暴击率', '元素增益', '特招冷却', '充条率', '准度', '其他功能', '生命%', '防御', '暴击抗性', 'Debuff 抗性', '换人冷却'];
+const STAT_NAME = ['攻击', '穿透', '暴伤', '暴击率', '元素增益', '特招冷却', '充条率', '准度', '其他功能', '生命', '防御', '暴击抗性', 'Debuff 抗性', '换人冷却'];
 
 /* ================= UI ================= */
 const $ = s => document.querySelector(s);

@@ -616,7 +616,6 @@
     ]);
     ctx.fillRect(x, y, width, h * .57);
     ctx.restore();
-    facet(ctx, x + width - bevel * .58, y + h / 2, Math.min(4.1, width * .25), '#fffae9');
   }
 
   function compassSeal(ctx, x, y, radius) {

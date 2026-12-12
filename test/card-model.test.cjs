@@ -54,7 +54,7 @@ test('tag cooldown rolls appear as negative cooldown in the export panel', () =>
   const card = panelStats(result, options);
   const byName = Object.fromEntries(card.rows.flat().map(row => [row.label, row]));
   assert.equal(byName['换人冷却时间'].value, -24);
-  const statNames = ['攻击', '穿透', '暴伤', '暴击率', '元素增益', '特招冷却', '充条率', '准度', '其他功能', '生命%', '防御', '暴击抗性', 'Debuff 抗性', '换人冷却'];
+  const statNames = ['攻击', '穿透', '暴伤', '暴击率', '元素增益', '特招冷却', '充条率', '准度', '其他功能', '生命', '防御', '暴击抗性', 'Debuff 抗性', '换人冷却'];
   assert.deepEqual(skillAllocation(result, statNames)[1], [{ label: '换人冷却', value: -9, points: 2 }]);
 });
 
