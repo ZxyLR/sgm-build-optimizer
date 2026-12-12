@@ -19,6 +19,7 @@
   const SPECIAL_ICON_SIZE = 134;
   const SM_ICON_SCALE = 0.92; // 新金框内径更大，白膜统一收 8% 留白
   const GUEST_ICON_SIZE = 172;
+  const GUEST_ART_SCALE = 1.07; // 支援嘉宾白膜与 Assist 框整体略放大
   const PORTRAIT_ZOOM = 1.12;
   const HERO_TOTEM_RADIUS = 164;
   const FONT = '"Noto Sans JP","Noto Sans KR","Noto Sans CJK JP","Noto Sans CJK KR","Noto Sans SC","Noto Sans CJK SC","PingFang SC","Microsoft YaHei","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif';
@@ -797,6 +798,7 @@
     ctx.shadowBlur = 12;
     ctx.shadowOffsetY = 5;
     const matchesSpec = spec && Math.abs(icon.naturalWidth / icon.naturalHeight - spec.w / spec.h) < 0.015;
+    const guestScale = kind === 'Assist' ? GUEST_ART_SCALE : 1;
     if (matchesSpec) {
       // 按比例识别 1× / 2× 官方白膜，统一缩放到同一视觉尺寸。
       const scale = holeSize / spec.size * (kind === 'SM' ? SM_ICON_SCALE : 1);
@@ -806,7 +808,7 @@
       const bounds = iconBounds(icon);
       if (bounds) {
         const { left, top, w, h } = bounds;
-        const iconSize = kind === 'Assist' ? GUEST_ICON_SIZE : kind === 'SM' ? SPECIAL_ICON_SIZE * SM_ICON_SCALE : SLOT_ICON_SIZE;
+        const iconSize = (kind === 'Assist' ? GUEST_ICON_SIZE : kind === 'SM' ? SPECIAL_ICON_SIZE * SM_ICON_SCALE : SLOT_ICON_SIZE) * guestScale;
         const scale = iconSize / Math.max(w, h);
         const width = w * scale, height = h * scale;
         // 嘉宾白膜底边贴住 Assist 内框底边，而不是外框底边。
@@ -1512,9 +1514,9 @@
 
   function drawPortraitElement(ctx, elemIcon, { holeX, holeY, holeR }) {
     if (!elemIcon) return;
-    const badgeSize = 62;
+    const badgeSize = 46;
     // 元素图腾挂在头像正下方，居中对称。
-    const bx = holeX, by = holeY + holeR * .98;
+    const bx = holeX, by = holeY + holeR * 1.12;
     ctx.save();
     ctx.shadowColor = 'rgba(2,7,18,.84)';
     ctx.shadowBlur = 14;
@@ -2124,7 +2126,9 @@
       } else {
         text(ctx, '—', center, frameY, 30, COLORS.quiet, { align: 'center' });
       }
-      const label = window.SGM_I18N?.moveName(moves[index]) || moves[index]?.cn || moves[index]?.en || '';
+      const rawLabel = window.SGM_I18N?.moveName(moves[index]) || moves[index]?.cn || moves[index]?.en || '';
+      // 支援嘉宾铭牌只写招式名，去掉“历战弥坚 ·”这类前缀。
+      const label = index === 0 ? rawLabel.split(/\s*·\s*/).at(-1) : rawLabel;
       drawMovePlate(ctx, center, plateTop, column - 14, label, theme);
     });
   }
@@ -2841,7 +2845,7 @@
 
     if (!move && guest) {
       const def = FRAMES.Assist;
-      const height = SLOT_FRAME_SIZE;
+      const height = SLOT_FRAME_SIZE * GUEST_ART_SCALE;
       const width = height * def.w / def.h;
       const x = VBOX / 2 - width / 2, y = VBOX / 2 - height / 2;
       ctx.save();
@@ -2867,8 +2871,8 @@
     const special = !guest && move.type === 'SM';
     const def = FRAMES[skillFrameKey(move, guest)];
     const [center, centerY] = (guest || special) ? [116, 116] : [112, 118];
-    const width = guest ? SLOT_FRAME_SIZE * def.w / def.h : special ? SLOT_FRAME_SIZE : BB_FRAME_SIZE;
-    const height = guest || special ? SLOT_FRAME_SIZE : width * def.h / def.w;
+    const width = guest ? SLOT_FRAME_SIZE * def.w / def.h * GUEST_ART_SCALE : special ? SLOT_FRAME_SIZE : BB_FRAME_SIZE;
+    const height = guest ? SLOT_FRAME_SIZE * GUEST_ART_SCALE : special ? SLOT_FRAME_SIZE : width * def.h / def.w;
     const x = center - width / 2, y = centerY - height / 2;
     const [ox, oy, ow, oh] = def.open;
     const bx = x + (ox / def.w) * width;
