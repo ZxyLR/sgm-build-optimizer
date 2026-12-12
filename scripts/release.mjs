@@ -57,7 +57,7 @@ function main(args) {
     if (lock.packages?.['']) lock.packages[''].version = next.packageVersion;
     write('package-lock.json', JSON.stringify(lock, null, 2) + '\n');
   }
-  for (const page of ['index.html', 'modifiers.html', 'raid.html']) {
+  for (const page of ['index.html', 'modifiers.html', 'raid.html', 'gallery.html']) {
     const content = read(page);
     write(page, content.replaceAll(`?v=${oldQuery}`, `?v=${next.version}`));
   }

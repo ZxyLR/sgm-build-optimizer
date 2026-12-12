@@ -26,7 +26,7 @@
   .site-nav{
     position:fixed;z-index:50;inset-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right));
     bottom:calc(6px + env(safe-area-inset-bottom));margin:0;padding:3px;min-height:52px;
-    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;
     box-shadow:0 8px 26px rgba(17,17,19,.14);
   }
   /* The catalog route and desktop link remain available. */
