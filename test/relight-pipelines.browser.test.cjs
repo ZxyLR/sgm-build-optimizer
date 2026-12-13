@@ -148,3 +148,59 @@ test('turning, changing preview mode and rapid flips do not accumulate pose drif
     Math.abs(document.querySelector('relight-card')._orbit.curYaw - target) < 0.4, released);
   assert.ok(released > 30 && released < 65, 'drag should follow pointer travel without a fling');
 });
+
+test('the optical foil follows its coverage map without coloring protected print', { skip: !runBrowser }, async t => {
+  const page = await fixture(t);
+  const m = await page.evaluate(async () => {
+    const card = document.querySelector('relight-card');
+    card.setAttribute('material-map', '');
+    card.setAttribute('render-style', 'dramatic');
+    card.setAttribute('foil', '.88');
+    card.setAttribute('foil-mode', 'prism');
+    const size = 64;
+    const sheet = Object.assign(document.createElement('canvas'), { width: 2 * size, height: 2 * size });
+    const ctx = sheet.getContext('2d');
+    for (const [color, x, y, w, h] of [
+      ['#508c72',0,0,64,64], ['#8000ee',64,0,32,64], ['#80ff36',96,0,32,64],
+      ['#8080ff',0,64,64,64], ['#000000',64,64,64,64], ['#ffffff',90,90,12,12],
+    ]) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x,y,w,h);
+    }
+    const active = await card.loadSheet(sheet, {autoSmooth: true});
+    if (!active) return {active};
+    const gl = card._gl;
+    const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+    const read = () => {
+      const pixels = new Uint8Array(w * h * 4);
+      card._render(0, .46, -.14);
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      return pixels;
+    };
+    const prism = read();
+    card.setAttribute('foil-mode', 'pbr');
+    const pbr = read();
+    const compare = (x1, y1, x2, y2) => {
+      let total = 0, n = 0;
+      for (let y = Math.ceil(h*y1); y < Math.floor(h*y2); y++) {
+        for (let x = Math.ceil(w*x1); x < Math.floor(w*x2); x++) {
+          const i = (y*w+x)*4;
+          total += Math.max(...[0,1,2].map(c => Math.abs(prism[i+c] - pbr[i+c])));
+          n++;
+        }
+      }
+      return total / n;
+    };
+    return {
+      active, packed: gl.getUniform(card._prog, card._u.uMaterialMap), autoSmooth: card._lastAutoSmooth,
+      uncoated: compare(.11,.13,.33,.87), coated: compare(.64,.13,.88,.87), print: compare(.44,.44,.56,.56),
+      error: gl.getError(),
+    };
+  });
+  assert.equal(m.active, true);
+  assert.equal(m.packed, 1);
+  assert.equal(m.autoSmooth, false, 'generic grayscale normalization would corrupt packed data');
+  assert.equal(m.error, 0);
+  assert.ok(m.coated >= 3 && m.coated > m.uncoated * 2 + 1, JSON.stringify(m));
+  assert.ok(m.print <= 1, JSON.stringify(m));
+});

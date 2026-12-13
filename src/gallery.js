@@ -21,22 +21,34 @@
     neutral: { key: '#ffffff', rim: '#cbd5e1' },
   };
 
+  const COLLECTOR_LIGHT = { key: '#fff5e0', rim: '#5cd6ff' };
+
   const SHADER_DEFAULTS = {
-    depth: 0.036,
+    // Collector lighting follows the live studio. Use less POM displacement
+    // for the card frame, lettering and badges than for an unframed portrait.
+    depth: 0.044,
     layerSpread: 0,
-    normalScale: 1,
-    lightPower: 1,
-    metallic: 0.52,
-    foil: 0.46,
+    normalScale: 1.35,
+    lightPower: 1.44,
+    metallic: 0.96,
+    foil: 0.88,
     etch: 0.10,
-    shadow: 0.38,
-    tiltMax: 18,
+    shadow: 0.60,
+    tiltMax: 28,
     foilMode: 'prism',
-    renderStyle: 'fineart',
+    renderStyle: 'dramatic',
     backStyle: 'gemini',
     backBuild: null,
     backCanvas: null,
     backCatalog: null,
+  };
+
+  const LOOK_PRESETS = {
+    dramatic: SHADER_DEFAULTS,
+    fineart: {
+      ...SHADER_DEFAULTS, renderStyle: 'fineart', depth: 0.036, normalScale: 1,
+      lightPower: 1, metallic: 0.52, foil: 0.46, shadow: 0.38, tiltMax: 18,
+    },
   };
 
   const LAYER_DEFS = [
@@ -331,7 +343,7 @@
   const studio3DExport = document.getElementById('stBtnSave3D');
   const studioFlip = document.getElementById('stBtnFlip');
   const studioPressables = dialog.querySelectorAll(
-    'button[data-debug], button[data-foil], button[data-rstyle], button[data-back], button[data-lmode], button[data-preset], button[data-key], button[data-tier], button[data-elem], #stPresetMax, #stPresetNative, #stBtnSpin, #stBtnFloat, #stBtnExplode, #stBtnLoupe, #stBtnGyro'
+    'button[data-debug], button[data-foil], button[data-look], button[data-rstyle], button[data-back], button[data-lmode], button[data-preset], button[data-key], button[data-tier], button[data-elem], #stPresetMax, #stPresetNative, #stBtnSpin, #stBtnFloat, #stBtnExplode, #stBtnLoupe, #stBtnGyro'
   );
   function setStudioPressed(button, on) {
     if (!button) return;
@@ -393,7 +405,7 @@
     layerDiagnostic: false,
     debugMode: 'final',
     lightMode: 'follow', // 'follow' | 'orbit' | 'manual'
-    lightPreset: 'elem',
+    lightPreset: 'collector',
     orbitRaf: 0,
     latest: null,
     seq: 0,
@@ -408,9 +420,10 @@
     const pal = ELEM_LIGHT[el] || ELEM_LIGHT.light;
     const dot = document.getElementById('stElemSwatchDot');
     if (dot) dot.style.background = `linear-gradient(135deg,${pal.key},${pal.rim})`;
-    if (studio.lightPreset === 'elem') {
-      relightEl.setAttribute('light-color', pal.key);
-      relightEl.setAttribute('rim-color', pal.rim);
+    const light = studio.lightPreset === 'elem' ? pal : studio.lightPreset === 'collector' ? COLLECTOR_LIGHT : null;
+    if (light) {
+      relightEl.setAttribute('light-color', light.key);
+      relightEl.setAttribute('rim-color', light.rim);
     }
   }
 
@@ -659,50 +672,53 @@
     studio.orbitRaf = requestAnimationFrame(tick);
   }
 
+  // The two preset controls edit only front-face appearance. They do not
+  // rebuild the card, replace the saved loadout or reset a custom card back.
+  const lookControls = [
+    ['Depth', 'depth', 'depth'], ['Normal', 'normalScale', 'normal-scale'],
+    ['Light', 'lightPower', 'light-intensity'], ['Metal', 'metallic', 'metallic'],
+    ['Foil', 'foil', 'foil'], ['Etch', 'etch', 'etch'],
+    ['Shadow', 'shadow', 'shadow'], ['Tilt', 'tiltMax', 'tilt-max'],
+  ];
+  const lookButtons = dialog.querySelectorAll('#stPreviewLook button, #stRenderStyleSeg button');
+  function syncLookButtons() {
+    const look = LOOK_PRESETS[relightEl.getAttribute('render-style')];
+    const matches = look && relightEl.getAttribute('foil-mode') === look.foilMode &&
+      lookControls.every(([, key, attr]) => Number(relightEl.getAttribute(attr)) === look[key]);
+    for (const button of lookButtons) {
+      setStudioPressed(button, matches && (button.dataset.look || button.dataset.rstyle) === look.renderStyle);
+    }
+  }
+
+  function applyFrontLook(look) {
+    for (const [id, key, attr] of lookControls) {
+      const value = look[key];
+      document.getElementById('stSl' + id).value = String(value);
+      document.getElementById('stVal' + id).textContent = id === 'Tilt' ? value + '°' : value.toFixed(id === 'Depth' ? 3 : 2);
+      relightEl.setAttribute(attr, String(value));
+    }
+    relightEl.setAttribute('foil-mode', look.foilMode);
+    relightEl.setAttribute('render-style', look.renderStyle);
+    document.querySelectorAll('#stFoilGrid .sbtn').forEach(b => setStudioPressed(b, b.dataset.foil === look.foilMode));
+    syncLookButtons();
+    selectPreviewMode('final');
+  }
+
   function resetShaderParams() {
-    relightEl.setAttribute('depth', String(SHADER_DEFAULTS.depth));
-    relightEl.setAttribute('normal-scale', String(SHADER_DEFAULTS.normalScale));
-    relightEl.setAttribute('light-intensity', String(SHADER_DEFAULTS.lightPower));
-    relightEl.setAttribute('metallic', String(SHADER_DEFAULTS.metallic));
-    relightEl.setAttribute('foil', String(SHADER_DEFAULTS.foil));
-    relightEl.setAttribute('etch', String(SHADER_DEFAULTS.etch));
-    relightEl.setAttribute('shadow', String(SHADER_DEFAULTS.shadow));
-    relightEl.setAttribute('tilt-max', String(SHADER_DEFAULTS.tiltMax));
-    relightEl.setAttribute('foil-mode', SHADER_DEFAULTS.foilMode);
-    relightEl.setAttribute('render-style', SHADER_DEFAULTS.renderStyle);
+    applyFrontLook(SHADER_DEFAULTS);
     studio.backStyle = SHADER_DEFAULTS.backStyle;
     relightEl.setAttribute('back-style', studio.backStyle);
     scheduleBackRender();
-    selectPreviewMode('final');
     relightEl.setAttribute('spin-mode', 'none');
     relightEl.setAttribute('loupe', 'false');
     studio.lightMode = 'follow';
-    studio.lightPreset = 'elem';
+    studio.lightPreset = 'collector';
     stopOrbitLight();
     if (typeof relightEl.setLightPosition === 'function') relightEl.setLightPosition(null, null, 1.25, false);
 
-    document.getElementById('stSlDepth').value = String(SHADER_DEFAULTS.depth);
-    document.getElementById('stValDepth').textContent = SHADER_DEFAULTS.depth.toFixed(3);
-    document.getElementById('stSlNormal').value = String(SHADER_DEFAULTS.normalScale);
-    document.getElementById('stValNormal').textContent = SHADER_DEFAULTS.normalScale.toFixed(2);
-    document.getElementById('stSlLight').value = String(SHADER_DEFAULTS.lightPower);
-    document.getElementById('stValLight').textContent = SHADER_DEFAULTS.lightPower.toFixed(2);
-    document.getElementById('stSlMetal').value = String(SHADER_DEFAULTS.metallic);
-    document.getElementById('stValMetal').textContent = SHADER_DEFAULTS.metallic.toFixed(2);
-    document.getElementById('stSlFoil').value = String(SHADER_DEFAULTS.foil);
-    document.getElementById('stValFoil').textContent = SHADER_DEFAULTS.foil.toFixed(2);
-    document.getElementById('stSlEtch').value = String(SHADER_DEFAULTS.etch);
-    document.getElementById('stValEtch').textContent = SHADER_DEFAULTS.etch.toFixed(2);
-    document.getElementById('stSlShadow').value = String(SHADER_DEFAULTS.shadow);
-    document.getElementById('stValShadow').textContent = SHADER_DEFAULTS.shadow.toFixed(2);
-    document.getElementById('stSlTilt').value = String(SHADER_DEFAULTS.tiltMax);
-    document.getElementById('stValTilt').textContent = `${SHADER_DEFAULTS.tiltMax}°`;
-
-    document.querySelectorAll('#stFoilGrid .sbtn').forEach(b => setStudioPressed(b, b.dataset.foil === SHADER_DEFAULTS.foilMode));
-    document.querySelectorAll('#stRenderStyleSeg button').forEach(b => setStudioPressed(b, b.dataset.rstyle === SHADER_DEFAULTS.renderStyle));
     document.querySelectorAll('#stBackGrid .sbtn').forEach(b => setStudioPressed(b, b.dataset.back === SHADER_DEFAULTS.backStyle));
     document.querySelectorAll('#stLightModeSeg button').forEach(b => setStudioPressed(b, b.dataset.lmode === 'follow'));
-    document.querySelectorAll('#stLightSwatches .swatch-btn').forEach(b => setStudioPressed(b, b.dataset.preset === 'elem'));
+    document.querySelectorAll('#stLightSwatches .swatch-btn').forEach(b => setStudioPressed(b, b.dataset.key === COLLECTOR_LIGHT.key));
     setStudioPressed(document.getElementById('stBtnSpin'), false);
     setStudioPressed(document.getElementById('stBtnFloat'), false);
     setStudioPressed(document.getElementById('stBtnLoupe'), false);
@@ -836,7 +852,7 @@
     setStudioPressed(document.getElementById('stBtnFloat'), false);
     if (typeof relightEl.showFront === 'function') relightEl.showFront();
     if (typeof relightEl.playAwakenReveal === 'function') {
-      relightEl.playAwakenReveal({ holdFlatMs: 1100, sweepMs: 1150, showcaseTilt: true });
+      relightEl.playAwakenReveal();
     }
     updateStatusPill();
   });
@@ -889,14 +905,15 @@
       document.getElementById('stValEtch').textContent = '0.78';
       relightEl.setAttribute('etch', '0.78');
     }
+    syncLookButtons();
     updateStatusPill();
   });
-  document.getElementById('stRenderStyleSeg')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-rstyle]');
-    if (!btn) return;
-    document.querySelectorAll('#stRenderStyleSeg button').forEach(b => setStudioPressed(b, b === btn));
-    relightEl.setAttribute('render-style', btn.dataset.rstyle);
-  });
+  for (const button of lookButtons) {
+    button.addEventListener('click', () => {
+      applyFrontLook(LOOK_PRESETS[button.dataset.look || button.dataset.rstyle]);
+      if (relightEl.isShowingBack?.()) relightEl.showFront();
+    });
+  }
   document.getElementById('stBackGrid')?.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-back]');
     if (!btn) return;
@@ -974,6 +991,7 @@
       const v = Number(e.target.value);
       document.getElementById(valId).textContent = fmt(v);
       relightEl.setAttribute(attr, String(v));
+      if (attr !== 'layer-spread') syncLookButtons();
     });
   }
   bindShaderSlider('stSlDepth',  'stValDepth',  'depth',           v => v.toFixed(3));
