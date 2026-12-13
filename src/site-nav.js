@@ -21,11 +21,14 @@
     return link;
   });
 
+  const resolver = window.SGM_LOCALES;
+  // The gallery content is Chinese, but passing through it should not change
+  // the visitor's chosen language for the rest of the site.
+  const galleryLocale = nav.dataset.page === 'gallery' ? resolver?.initial() : '';
   function update() {
-    const language = document.documentElement.lang;
+    const language = galleryLocale || document.documentElement.lang;
     const en = language === 'en';
     const es = language === 'es';
-    const resolver = window.SGM_LOCALES;
     const id = resolver?.normalize(language);
     const pack = resolver?.get(id);
     const translate = (key, fallback) => pack?.ui?.[key] || fallback;
@@ -33,7 +36,7 @@
     routes.forEach(([page, target, shortZh, fullZh, shortEn, fullEn, shortEs, fullEs], index) => {
       const link = links[index];
       const url = new URL(target, location.href);
-      if (id && id !== 'zh') url.searchParams.set('lang', id);
+      if (id && (id !== 'zh' || galleryLocale)) url.searchParams.set('lang', id);
       else if (es || en) url.searchParams.set('lang', language);
       link.href = url.href;
       const short = translate(shortZh, es ? shortEs : en || pack ? shortEn : shortZh);
@@ -50,4 +53,7 @@
   observer.observe(nav, { attributeFilter: ['data-page'] });
   observer.observe(document.documentElement, { attributeFilter: ['lang'] });
   update();
+  if (galleryLocale && !resolver.base.has(galleryLocale)) {
+    resolver.load(galleryLocale).then(update).catch(() => {});
+  }
 })();

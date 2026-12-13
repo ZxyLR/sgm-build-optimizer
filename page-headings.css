@@ -1,3 +1,41 @@
+/* Shared finish for all screens, without changing panel geometry. */
+:root body, :root[data-theme="dark"] body{
+  background:
+    radial-gradient(ellipse 430px 300px at 94% 25px,var(--n-ambient-glow),transparent 74%) no-repeat,
+    linear-gradient(to bottom,var(--n-ambient),transparent 370px) no-repeat,
+    var(--n-canvas);
+}
+:where(button, a[href], input, select, summary, [role="button"]):focus-visible{
+  outline:2px solid var(--n-tint);outline-offset:2px;
+}
+@media (prefers-reduced-motion:reduce){
+  :root{scroll-behavior:auto}
+  .compact-head :is(.repo-link,.lang-btn,#themeBtn),.site-nav a{transition:none}
+}
+.sgm-empty{
+  display:grid;justify-items:center;gap:8px;padding:24px 16px;
+  color:var(--n-ink-2);text-align:center;border:1px dashed var(--n-hero-stroke);
+  border-radius:var(--n-r-panel);background:var(--n-hero-surface);
+}
+.sgm-empty :where(h2,h3,strong){color:var(--n-ink);font-weight:700}
+.sgm-empty :where(button,a){min-height:var(--n-touch-target)}
+@media (min-width:769px) and (hover:hover){
+  .compact-head{
+    padding:clamp(14px,1.8vw,22px);
+    border:1px solid var(--n-hero-stroke);border-radius:var(--n-r-hero);
+    background:linear-gradient(115deg,var(--n-hero-surface),var(--n-glass-clear));
+    box-shadow:var(--n-shadow);
+  }
+  .compact-head .title-row::before{
+    content:"";flex:none;width:4px;height:1.5rem;margin-inline-end:3px;
+    border-radius:var(--n-r-full);background:linear-gradient(var(--n-glow),var(--n-tint));
+  }
+}
+@media (min-width:769px) and (max-width:950px) and (max-height:540px) and (pointer:coarse){
+  .compact-head{padding:0;border:0;background:none;box-shadow:none}
+  .compact-head .title-row::before{display:none}
+}
+
 /* One heading component for the optimizer, gallery and both codices.
    It must not depend on .mobile-screen: the gallery is a scrolling document. */
 .compact-head{

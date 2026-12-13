@@ -68,7 +68,13 @@
   });
 
   // Gallery filter state
-  const filter = { query: '', ch: 'all', tier: 'all', elem: 'all', view: 'max' };
+  const search = document.getElementById('gallerySearch');
+  const quickStudio = document.getElementById('openStudioQuick');
+  const resetButton = document.getElementById('galleryReset');
+  const empty = document.getElementById('galleryEmpty');
+  const toggleCharacters = document.getElementById('toggleCharacters');
+  let searchTimer;
+  const filter = { query: search.value, ch: 'all', tier: 'all', elem: 'all', view: 'max' };
 
   // Build character chips dynamically
   const charMap = new Map();
@@ -81,7 +87,7 @@
     allBtn.type = 'button';
     allBtn.className = 'chip active';
     allBtn.dataset.ch = 'all';
-    allBtn.textContent = `全部角色 (${allVariants.length})`;
+    allBtn.textContent = '全部角色';
     charFilter.appendChild(allBtn);
     for (const [ch, chCN] of charMap.entries()) {
       const btn = document.createElement('button');
@@ -96,6 +102,10 @@
   const cardGrid = document.getElementById('cardGrid');
   const galleryCount = document.getElementById('galleryCount');
   let observer = null;
+
+  function hasFilters() {
+    return Boolean(filter.query.trim()) || filter.ch !== 'all' || filter.tier !== 'all' || filter.elem !== 'all';
+  }
 
   function filteredVariants() {
     const q = filter.query.trim().toLowerCase();
@@ -151,17 +161,25 @@
   }
 
   function renderGrid() {
+    clearTimeout(searchTimer);
     if (observer) observer.disconnect();
     const list = filteredVariants();
-    galleryCount.textContent = `共 ${list.length} / ${allVariants.length} 个变体`;
-    cardGrid.innerHTML = '';
+    galleryCount.textContent = hasFilters()
+      ? `匹配 ${list.length} / ${allVariants.length} 个变体`
+      : `共 ${allVariants.length} 个变体`;
+    resetButton.disabled = !hasFilters();
+    quickStudio.disabled = !list.length;
+    empty.hidden = list.length !== 0;
+    cardGrid.replaceChildren();
+    if (!list.length) return;
 
-    observer = new IntersectionObserver((entries) => {
+    observer = new IntersectionObserver((entries, current) => {
+      if (current !== observer) return;
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
         const tile = entry.target;
         const v = tile._variant;
-        observer.unobserve(tile);
+        current.unobserve(tile);
         if (v) paintTile(tile, v);
       }
     }, { rootMargin: '260px 0px' });
@@ -176,16 +194,14 @@
       tile.className = 'fighter-tile';
       tile.tabIndex = 0;
       tile.setAttribute('role', 'button');
-      tile.setAttribute('aria-label', `${v.chCN} ${v.cn}，点击打开 2D→3D 全息打光台`);
+      tile.setAttribute('aria-haspopup', 'dialog');
+      tile.setAttribute('aria-label', `${v.chCN} · ${v.cn}，原生${TIER_ZH[v.tier]}卡，${ELEM_ZH[v.element]}属性，战力 ${stats.fsCompact}，打开全息打光台`);
       tile._variant = v;
       tile.innerHTML = `
-        <div class="tile-canvas-wrap">
-          <div class="tile-badges">
-            <span class="tile-tag">原${TIER_ZH[v.tier]} · ${ELEM_ZH[v.element] || ''}</span>
-          </div>
-        </div>
+        <div class="tile-canvas-wrap"></div>
         <div class="tile-info">
-          <div class="tile-name">${v.cn} <small style="font-weight:500;opacity:.68">${v.en}</small></div>
+          <div class="tile-name">${v.cn} <small>${v.en}</small></div>
+          <span class="tile-tag">原生${TIER_ZH[v.tier]}卡 · ${ELEM_ZH[v.element]}属性</span>
           <div class="tile-sub">
             <span>${v.chCN}</span>
             <span class="tile-fs">FS ${stats.fsCompact}</span>
@@ -202,43 +218,100 @@
     cardGrid.appendChild(frag);
   }
 
-  document.getElementById('openStudioQuick')?.addEventListener('click', () => {
+  quickStudio.addEventListener('click', () => {
     const list = filteredVariants();
-    const pick = list.find(v => v.id === 'gGremlin') || list[0] || allVariants[0];
+    const pick = hasFilters() ? list[0] : list.find(v => v.id === 'gGremlin') || list[0];
     if (pick) openStudio(pick);
   });
-  document.getElementById('gallerySearch')?.addEventListener('input', (e) => { filter.query = e.target.value; renderGrid(); });
-  const filterButtons = '#cardModeSeg button, #tierFilter .chip, #elemFilter .chip, #charFilter .chip';
-  document.querySelectorAll(filterButtons).forEach(button => {
-    button.setAttribute('aria-pressed', String(button.classList.contains('active')));
-  });
-  function selectFilterButton(selector, selected) {
-    document.querySelectorAll(selector).forEach(button => {
-      const active = button === selected;
-      button.classList.toggle('active', active);
-      button.setAttribute('aria-pressed', String(active));
-    });
-  }
 
-  document.getElementById('cardModeSeg')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-view]');
-    if (!btn) return;
-    selectFilterButton('#cardModeSeg button', btn);
-    filter.view = btn.dataset.view;
-    renderGrid();
+  // Avoid reconstructing all cards during an IME composition or rapid typing.
+  function queueSearch() {
+    if (filter.query === search.value) return;
+    filter.query = search.value;
+    clearTimeout(searchTimer);
+    if (!filter.query.trim()) renderGrid();
+    else searchTimer = setTimeout(renderGrid, 100);
+  }
+  search.addEventListener('input', e => { if (!e.isComposing) queueSearch(); });
+  search.addEventListener('compositionend', queueSearch);
+  search.addEventListener('keydown', e => {
+    if (e.isComposing) return;
+    if (e.key === 'Escape' && search.value) {
+      e.preventDefault();
+      search.value = filter.query = '';
+      renderGrid();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      filter.query = search.value;
+      renderGrid();
+    }
   });
-  function bindChipRow(id, key, attr) {
-    document.getElementById(id)?.addEventListener('click', (e) => {
-      const btn = e.target.closest(`button[data-${attr}]`);
-      if (!btn) return;
-      selectFilterButton(`#${id} .chip`, btn);
-      filter[key] = btn.dataset[attr];
+  document.addEventListener('keydown', e => {
+    if (e.defaultPrevented || e.isComposing || dialog.open || e.altKey || e.shiftKey) return;
+    const typing = e.target.isContentEditable || e.target.matches?.('input, textarea, select');
+    const shortcut = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k';
+    if (!shortcut && (typing || e.ctrlKey || e.metaKey || e.key !== '/')) return;
+    e.preventDefault();
+    search.focus();
+    search.select();
+  });
+
+  // Short lists fit in a row. Longer lists can be scrolled or expanded on phones.
+  function revealChip(button) {
+    const row = button.parentElement;
+    if (row.scrollWidth <= row.clientWidth) return;
+    const bounds = row.getBoundingClientRect();
+    const chip = button.getBoundingClientRect();
+    if (chip.left < bounds.left) row.scrollLeft += chip.left - bounds.left;
+    if (chip.right > bounds.right) row.scrollLeft += chip.right - bounds.right;
+  }
+  function expandCharacters(expanded) {
+    charFilter.classList.toggle('expanded', expanded);
+    toggleCharacters.setAttribute('aria-expanded', String(expanded));
+    toggleCharacters.textContent = expanded ? '收起' : '展开';
+    if (!expanded) revealChip(charFilter.querySelector('.active'));
+  }
+  toggleCharacters.addEventListener('click', () => {
+    expandCharacters(!charFilter.classList.contains('expanded'));
+  });
+
+  const choices = [
+    ['cardModeSeg', 'view'], ['tierFilter', 'tier'], ['elemFilter', 'elem'], ['charFilter', 'ch'],
+  ];
+  function syncChoices() {
+    for (const [id, field] of choices) {
+      const row = document.getElementById(id);
+      for (const btn of row.querySelectorAll('button')) {
+        const selected = btn.dataset[field] === filter[field];
+        btn.classList.toggle('active', selected);
+        btn.setAttribute('aria-pressed', String(selected));
+      }
+    }
+  }
+  syncChoices();
+  for (const [id, field] of choices) {
+    const row = document.getElementById(id);
+    row.addEventListener('click', e => {
+      const button = e.target.closest(`button[data-${field}]`);
+      if (!button || button.dataset[field] === filter[field]) return;
+      filter[field] = button.dataset[field];
+      syncChoices();
+      revealChip(button);
       renderGrid();
     });
   }
-  bindChipRow('tierFilter', 'tier', 'tier');
-  bindChipRow('elemFilter', 'elem', 'elem');
-  bindChipRow('charFilter', 'ch', 'ch');
+  document.querySelectorAll('[data-gallery-reset]').forEach(button => {
+    button.addEventListener('click', () => {
+      // The selected card presentation is not a filter.
+      search.value = '';
+      Object.assign(filter, { query: '', ch: 'all', tier: 'all', elem: 'all' });
+      syncChoices();
+      expandCharacters(false);
+      document.querySelectorAll('.chip-row').forEach(row => { row.scrollLeft = 0; });
+      renderGrid();
+      search.focus();
+    });
+  });
 
   // === 2D->3D Physical Relight Studio ===
   const dialog = document.getElementById('studioDialog');
@@ -528,7 +601,13 @@
 
     document.getElementById('studioTitle').textContent = `${variant.chCN} · ${variant.cn} (${variant.en})`;
     document.getElementById('studioSub').textContent = `原生品级：${TIER_ZH[variant.tier]}卡 · ${ELEM_ZH[variant.element] || ''}系 · 6 层官方真拆分 2D→3D 全息打光台`;
-    document.getElementById('stBtnOptimize').href = `index.html?variant=${encodeURIComponent(variant.id)}`;
+    // Only gallery entries can open the studio; forward the selected entry,
+    // not an arbitrary incoming query, old config hash or other URL state.
+    const target = new URL('index.html', location.href);
+    target.searchParams.set('variant', variant.id);
+    const lang = window.SGM_LOCALES.initial();
+    if (lang !== 'zh' || new URLSearchParams(location.search).has('lang')) target.searchParams.set('lang', lang);
+    document.getElementById('stBtnOptimize').href = target.href;
     document.getElementById('stPresetMax').classList.toggle('active', !isNativeView);
     document.getElementById('stPresetNative').classList.toggle('active', isNativeView);
 

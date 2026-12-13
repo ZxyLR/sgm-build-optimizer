@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0B0B0D" media="(prefers-color-scheme: dark)">
 <title>状态图鉴 · SGM 全部 BUFF / DEBUFF</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 7l7 4v6c0 5-3 7-7 8-4-1-7-3-7-8v-6z' fill='%23111113'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./tokens.css?v=20261213-v127">
+<link rel="stylesheet" href="./tokens.css?v=20261213-v128">
 <style>
   :root{
     --buff:#3F7D58; --buff-bg:rgba(63,125,88,0.12); --buff-line:rgba(63,125,88,0.24);
@@ -59,7 +59,13 @@
   .stat .v small{font-size:12px;font-weight:500;color:var(--n-ink-2);margin-inline-start:4px;letter-spacing:0}
 
   .catalog-meta{display:flex;align-items:flex-start;justify-content:space-between;gap:0 12px;flex-wrap:wrap;margin:4px 0 10px}
-  .catalog-meta .count{align-self:flex-start;min-height:44px;display:flex;align-items:center}
+  .result-summary{display:flex;align-items:center;flex-wrap:wrap;gap:0 8px;min-width:0;min-height:var(--n-touch-target)}
+  .reset-filters,.clear-search{
+    min-height:var(--n-touch-target);min-width:var(--n-touch-target);cursor:pointer;
+    border:0;border-radius:var(--n-r-full);background:none;color:var(--n-tint);font:600 13px/1.3 var(--n-font);
+  }
+  .reset-filters{padding:4px 8px;overflow-wrap:anywhere}
+  .reset-filters:hover,.clear-search:hover{background:var(--n-well)}
   .rules{min-width:0;max-width:100%}
   .rules[open]{flex:1 0 100%;border:1px solid var(--n-rim-subtle);border-radius:14px;background:var(--n-glass);padding:0 12px}
   .rules summary{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-height:44px;padding:5px 6px;font-size:13px;font-weight:600;line-height:1.3;color:var(--n-ink-2);cursor:pointer;list-style:none;overflow-wrap:anywhere}
@@ -82,7 +88,7 @@
     min-height:44px;padding:5px 13px;border:0;background:transparent;border-radius:var(--n-r-full);
     font:inherit;font-size:13px;font-weight:600;line-height:1.2;color:var(--n-ink-2);cursor:pointer;overflow-wrap:anywhere;
   }
-  .seg button.on{background:var(--n-seg-active);color:var(--n-ink);box-shadow:var(--n-seg-shadow)}
+  .seg button.on{background:var(--n-seg-active);color:var(--n-tint);box-shadow:var(--n-seg-shadow)}
   .search{min-width:0;position:relative}
   .search svg{position:absolute;inset-inline-start:13px;top:50%;width:16px;height:16px;transform:translateY(-50%);color:var(--n-ink-2);pointer-events:none}
   .search input{
@@ -91,16 +97,21 @@
   }
   .search input:focus{border-color:var(--n-tint);background:var(--field-focus)}
   .search input:focus-visible{outline:2px solid var(--n-tint);outline-offset:2px}
+  .search input::-webkit-search-cancel-button{-webkit-appearance:none}
+  .search input:not(:placeholder-shown){padding-inline-end:var(--n-touch-target)}
+  .clear-search{position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);color:var(--n-ink-2);font-size:22px}
   .chk{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:4px 8px;border-radius:var(--n-r-full);border:1px solid var(--n-rim-subtle);background:var(--n-glass);font-size:12px;font-weight:600;line-height:1.2;color:var(--n-ink);cursor:pointer;user-select:none;overflow-wrap:anywhere}
   .chk:has(input:checked){border-color:var(--n-tint);color:var(--n-tint)}
   .chk input{flex:none;width:16px;height:16px;accent-color:var(--n-tint);cursor:pointer}
-  .count{font-size:12px;line-height:1.3;color:var(--n-ink-2);overflow-wrap:anywhere}
+  .count{font-size:13px;line-height:1.35;color:var(--n-ink-2);overflow-wrap:anywhere}
 
   .group{margin:18px 0 10px;display:flex;align-items:baseline;gap:10px}
   .group h2{font-size:18px;font-weight:700}
   .group.buff h2{color:var(--buff)}
   .group.debuff h2{color:var(--debuff)}
-  .group .num{font-size:13px;color:var(--n-ink-2)}
+  .group .num{font-size:12px;font-weight:600;padding:3px 8px;border-radius:var(--n-r-full)}
+  .group.buff .num{color:var(--buff);background:var(--buff-bg)}
+  .group.debuff .num{color:var(--debuff);background:var(--debuff-bg)}
 
   .fx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:10px;margin-bottom:18px}
   .fx{min-width:0;background:var(--n-glass);border:1px solid var(--n-rim-subtle);border-radius:var(--n-r-tile);
@@ -114,16 +125,17 @@
   .fx-jp{font-size:12px;color:var(--n-ink-2);margin-top:2px}
   .fx-desc{font-size:14px;line-height:1.65;color:var(--n-ink)}
   .fx-meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-  .tag{font-size:12px;padding:4px 10px;border-radius:var(--n-r-full);border:0;background:var(--n-well);color:var(--n-ink-2);white-space:nowrap}
+  .tag{font-size:12px;padding:4px 10px;border-radius:var(--n-r-full);border:0;background:var(--n-well);color:var(--n-ink-2);overflow-wrap:anywhere}
   .tag b{font-weight:600;color:var(--n-ink)}
-  .tag.rel{cursor:pointer;min-height:32px;max-width:100%;font-family:inherit;white-space:normal;text-align:start;overflow-wrap:anywhere}
-  .tag.rel:hover{color:var(--n-tint)}
+  .tag.rel{cursor:pointer;min-height:36px;max-width:100%;font-family:inherit;background:transparent;border:1px solid var(--n-hairline);text-align:start}
+  .tag.rel:hover{color:var(--n-tint);border-color:currentColor}
   .tag.rel::after{content:"→";font-size:10px;margin-left:4px;opacity:.6}
   .fx-more{margin-top:auto;border-top:1px solid var(--n-hairline)}
   .fx-more summary{font-size:13.5px;font-weight:500;color:var(--n-ink-2);cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;padding:6px 0 0;min-height:34px}
   .fx-more summary::-webkit-details-marker{display:none}
   .fx-more summary::before{content:"＋";color:var(--n-tint);font-size:13px}
   .fx-more[open] summary::before{content:"－"}
+  .fx-more[open] summary{color:var(--n-tint);font-weight:650}
   .fx-more:not([open]) .fx-body{display:none}
   .fx-notes{margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:5px}
   .fx-notes li{font-size:13.5px;line-height:1.6;color:var(--n-ink-2)}
@@ -132,7 +144,8 @@
   .fx-user-list{display:flex;flex-wrap:wrap;gap:5px}
   .fx-user{font-size:12px;padding:3px 9px;border-radius:var(--n-r-full);background:var(--n-well);color:var(--n-ink-2)}
   .fx-en-desc{margin-top:10px;font-size:12px;line-height:1.55;color:var(--n-ink-2);font-style:italic}
-  .empty{padding:40px 0;text-align:center;color:var(--n-ink-2);font-size:14px}
+  .empty{padding:28px 16px;border:1px dashed var(--n-hairline);border-radius:var(--n-r-tile);background:var(--n-glass);
+    text-align:center;color:var(--n-ink-2);font-size:14px;line-height:1.6;margin-bottom:var(--n-panel-gap)}
   footer{border-top:0.5px solid var(--n-hairline);padding-top:16px;color:var(--n-ink-2);font-size:12.5px;line-height:1.75}
   footer a{color:var(--n-tint);text-decoration:none}
   .src{display:flex;gap:14px;flex-wrap:wrap;margin-top:4px}
@@ -149,7 +162,8 @@
     .toolbar .seg button{min-width:0;padding-inline:3px;font-size:12px}
     .toolbar .chk{padding-inline:6px}
     .catalog-meta{margin:0 0 4px;gap:0 8px}
-    .catalog-meta .count{max-width:53%}
+    .result-summary{flex:1 1 0;gap:0 4px}
+    .result-summary .reset-filters{padding-inline:4px}
     .rules:not([open]){max-width:calc(47% - 8px)}
     .stats{padding:8px 0;margin-bottom:8px;border-radius:12px}
     .stats .stat{padding-inline:4px;text-align:center}
@@ -179,8 +193,8 @@
   input,select{caret-color:var(--n-tint)}
   @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
-<link rel="stylesheet" href="./navigation.css?v=20261213-v127">
-<link rel="stylesheet" href="./page-headings.css?v=20261213-v127">
+<link rel="stylesheet" href="./navigation.css?v=20261213-v128">
+<link rel="stylesheet" href="./page-headings.css?v=20261213-v128">
 </head>
 <body class="mobile-screen modifiers-page notranslate" translate="no">
 <div class="wrap">
@@ -206,10 +220,11 @@
   </header>
   <nav class="site-nav" id="siteNav" data-page="modifiers"></nav>
 
-  <section class="toolbar" aria-label="筛选">
+  <section class="toolbar" role="search" aria-label="筛选">
     <div class="search">
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4" stroke-linecap="round"/></svg>
-      <input type="search" id="q" placeholder="搜索名称、效果或变体" autocomplete="off" aria-label="搜索">
+      <input type="search" id="q" placeholder="搜索名称、效果或变体" autocomplete="off" aria-label="搜索" aria-controls="board" aria-keyshortcuts="/ Control+k Meta+k">
+      <button type="button" class="clear-search" id="clearSearch" aria-label="清空搜索" aria-controls="q" hidden>×</button>
     </div>
     <div class="seg" id="typeSeg" role="group" aria-label="类型">
       <button type="button" data-v="all" class="on" aria-pressed="true">全部</button>
@@ -219,9 +234,12 @@
     <label class="chk"><input type="checkbox" id="onlyStack"> <span id="stackLabel">只看可叠加</span></label>
   </section>
 
-  <div class="content-scroll">
+  <div class="content-scroll" id="modifierContent">
   <div class="catalog-meta">
-    <div class="count" id="count" role="status" aria-live="polite" aria-atomic="true">加载中…</div>
+    <div class="result-summary">
+      <div class="count" id="count" role="status" aria-live="polite" aria-atomic="true">加载中…</div>
+      <button type="button" class="reset-filters" id="resetFilters" aria-controls="board" hidden>重置筛选</button>
+    </div>
     <details class="rules" aria-label="机制说明">
       <summary>机制说明</summary>
     <section class="stats" aria-label="条目统计">
@@ -270,9 +288,9 @@
   </div>
 </div>
 
-<script src="./src/locales.js?v=20261213-v127"></script>
-<script src="./src/site-nav.js?v=20261213-v127"></script>
-<script src="./data/i18n/modifiers-es.js?v=20261213-v127"></script>
+<script src="./src/locales.js?v=20261213-v128"></script>
+<script src="./src/site-nav.js?v=20261213-v128"></script>
+<script src="./data/i18n/modifiers-es.js?v=20261213-v128"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const Locale = window.SGM_LOCALES;
@@ -353,6 +371,11 @@ function applyLanguageChrome() {
   const q = $('#q');
   q.placeholder = L('搜索名称、效果或变体', 'Search a status or variant', 'Buscar nombre, efecto o variante');
   q.setAttribute('aria-label', L('搜索', 'Search', 'Buscar'));
+  $('#clearSearch').setAttribute('aria-label', L('清空搜索', 'Clear search', 'Borrar búsqueda'));
+  $('#resetFilters').textContent = ({
+    zh:'重置筛选', en:'Reset filters', es:'Quitar filtros', ja:'絞り込みを解除', ko:'필터 초기화',
+    fr:'Effacer les filtres', de:'Filter zurücksetzen', ru:'Сбросить фильтры', 'pt-br':'Limpar filtros'
+  })[LANG];
   $('#stackLabel').textContent = L('只看可叠加', 'Stackable only', 'Solo acumulables');
   $('#onlyStack').setAttribute('aria-label', L('只看可叠加', 'Stackable only', 'Solo acumulables'));
   $('#count').textContent = L('加载中…', 'Loading…', 'Cargando…');
@@ -475,19 +498,32 @@ function card(e) {
   </article>`;
 }
 
+function normalizeSearch(value) {
+  return value.normalize('NFKC').toLowerCase();
+}
 function match(e) {
   if (filter.type !== 'all' && e.type !== filter.type) return false;
   if (filter.stack && !e.stack) return false;
   if (!filter.q) return true;
-  const q = filter.q.toLowerCase();
+  const terms = normalizeSearch(filter.q).split(/\s+/);
   const copy = esCopy(e);
   const blob = [e.zh, e.en, e.jp, e.desc, e.descEn, ...e.notes, ...e.users.flatMap((u) => [u.zh, u.en]),
-    ...(copy ? [copy.name, copy.desc, ...(copy.notes || []), ...(copy.users || [])] : [])].join(' ').toLowerCase();
-  return blob.includes(q);
+    ...(copy ? [copy.name, copy.desc, ...(copy.notes || []), ...(copy.users || [])] : [])].join(' ');
+  const text = normalizeSearch(blob);
+  return terms.every(term => text.includes(term));
 }
 
 function render() {
+  for (const button of $('#typeSeg').children) {
+    const selected = button.dataset.v === filter.type;
+    button.classList.toggle('on', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  }
+  $('#onlyStack').checked = filter.stack;
+  $('#clearSearch').hidden = !$('#q').value;
+  $('#resetFilters').hidden = !$('#q').value && filter.type === 'all' && !filter.stack;
   if (!DATA) return;
+  const opened = Array.from(document.querySelectorAll('#board .fx-more[open]'), el => el.closest('.fx').id);
   const list = DATA.effects.filter(match);
   const groups = [
     { key: 'buff', label: L('增益 BUFFS', 'BUFFS', 'MEJORAS'), items: list.filter((e) => e.type === 'buff') },
@@ -499,6 +535,10 @@ function render() {
         <div class="fx-grid">${g.items.map(card).join('')}</div>`).join('')
     : `<div class="empty">${L('没有匹配的效果，换个关键词试试。', 'No matching effects. Try another keyword.', 'No hay efectos que coincidan. Prueba con otra palabra.')}</div>`;
 
+  for (const id of opened) {
+    const details = document.getElementById(id)?.querySelector('.fx-more');
+    if (details) details.open = true;
+  }
   $('#count').textContent = L(
     `显示 ${list.length} / ${DATA.effects.length} 条`,
     `Showing ${list.length} / ${DATA.effects.length}`,
@@ -506,22 +546,35 @@ function render() {
   );
 }
 
+function refreshResults() {
+  $('.rules').open = false;
+  render();
+  $('#modifierContent').scrollTop = 0;
+}
+function clearSearch() {
+  $('#q').value = filter.q = '';
+  refreshResults();
+  $('#q').focus();
+}
+$('#clearSearch').addEventListener('click', clearSearch);
+$('#resetFilters').addEventListener('click', () => {
+  filter = { type: 'all', q: '', stack: false };
+  $('#q').value = '';
+  refreshResults();
+  $('#typeSeg [data-v="all"]').focus({ preventScroll:true });
+});
 $('#typeSeg').addEventListener('click', (ev) => {
   const btn = ev.target.closest('button[data-v]');
   if (!btn) return;
   filter.type = btn.dataset.v;
-  [...$('#typeSeg').children].forEach((b) => {
-    const on = b === btn;
-    b.classList.toggle('on', on);
-    b.setAttribute('aria-pressed', String(on));
-  });
-  render();
+  refreshResults();
 });
-$('#q').addEventListener('input', (ev) => { filter.q = ev.target.value.trim(); render(); });
-$('#onlyStack').addEventListener('change', (ev) => { filter.stack = ev.target.checked; render(); });
+$('#q').addEventListener('input', (ev) => { filter.q = ev.target.value.trim(); refreshResults(); });
+$('#onlyStack').addEventListener('change', (ev) => { filter.stack = ev.target.checked; refreshResults(); });
 
 // 快捷键盘操作：'/' 或 Cmd/Ctrl+K 聚焦搜索；搜索框内 Escape 清空
 document.addEventListener('keydown', (ev) => {
+  if (ev.isComposing) return;
   const active = document.activeElement;
   const typing = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT');
   if ((ev.key.toLowerCase() === 'k' && (ev.metaKey || ev.ctrlKey)) ||
@@ -532,11 +585,9 @@ document.addEventListener('keydown', (ev) => {
   }
 });
 $('#q').addEventListener('keydown', (ev) => {
-  if (ev.key !== 'Escape' || !$('#q').value) return;
-  $('#q').value = '';
-  filter.q = '';
-  render();
+  if (ev.isComposing || ev.key !== 'Escape' || !$('#q').value) return;
   ev.preventDefault();
+  clearSearch();
 });
 
 $('#board').addEventListener('click', (ev) => {
@@ -549,12 +600,6 @@ $('#board').addEventListener('click', (ev) => {
     if (filter.type !== 'all' && filter.type !== effect.type) filter.type = effect.type;
     if (filter.stack && !effect.stack) filter.stack = false;
     if (!match(effect)) filter.q = '';
-    for (const button of $('#typeSeg').children) {
-      const selected = button.dataset.v === filter.type;
-      button.classList.toggle('on', selected);
-      button.setAttribute('aria-pressed', String(selected));
-    }
-    $('#onlyStack').checked = filter.stack;
     $('#q').value = filter.q;
     render();
   }

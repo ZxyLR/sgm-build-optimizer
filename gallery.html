@@ -10,9 +10,9 @@
 <title>角色图鉴 · 6 层真拆分 2D→3D 全息工坊 · SGM 招式配点优化器</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 7l7 4v6c0 5-3 7-7 8-4-1-7-3-7-8v-6z' fill='%23111113'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./tokens.css?v=20261213-v127">
-<link rel="stylesheet" href="./styles.css?v=20261213-v127">
-<link rel="stylesheet" href="./navigation.css?v=20261213-v127">
+<link rel="stylesheet" href="./tokens.css?v=20261213-v128">
+<link rel="stylesheet" href="./styles.css?v=20261213-v128">
+<link rel="stylesheet" href="./navigation.css?v=20261213-v128">
 <style>
   @font-face {
     font-family: 'Washington';
@@ -29,70 +29,95 @@
     font-display: block;
   }
 
-  .gallery-page > .wrap { max-width: 1240px; padding-bottom: 84px; }
+  .gallery-page > .wrap { max-width: 1240px; }
   .gallery-toolbar {
-    display: flex; flex-direction: column; gap: 10px;
-    padding: 14px 16px; margin-bottom: 14px;
-    border: 1px solid var(--n-rim); border-radius: var(--n-r-panel);
-    background: var(--n-glass); box-shadow: var(--n-shadow);
+    display: grid; grid-template-columns: minmax(0,1fr); gap: 10px;
+    padding: var(--n-panel-pad); border-radius: var(--n-r-panel);
+    border: 1px solid var(--n-hero-stroke); background: var(--n-glass); box-shadow: var(--n-shadow);
   }
-  .toolbar-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .toolbar-top {
+    display: grid; grid-template-columns: minmax(0,1fr) auto auto;
+    align-items: center; gap: 10px;
+  }
+  .search-box { position: relative; min-width: 0; }
+  .search-box svg {
+    position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+    width: 17px; height: 17px; color: var(--n-ink-2); pointer-events: none;
+  }
   .gallery-search {
-    flex: 1 1 220px; min-width: 180px;
-    padding: 9px 13px; border-radius: var(--n-r-full);
-    border: 1px solid var(--n-rim); background: var(--n-well);
-    color: var(--ink); font: inherit; font-size: 13.5px;
+    width: 100%; min-width: 0; min-height: var(--n-touch-target);
+    padding: 7px 12px 7px 38px; border-radius: var(--n-r-full);
+    border: 1px solid var(--n-rim-subtle); background: var(--n-well);
+    color: var(--n-ink); font: 400 16px/1.3 var(--n-font);
   }
-  #openStudioQuick {
-    color: var(--n-tint); background: var(--caution-bg); border-color: var(--caution-line);
+  .gallery-search::placeholder { color: var(--n-ink-3); opacity: 1; }
+  .gallery-search:focus { border-color: var(--n-tint); background: var(--field-focus); }
+  #openStudioQuick, #galleryEmpty button {
+    min-height: var(--n-touch-target); padding: 7px 14px;
+    font: 700 14px/1.25 var(--n-font); border: 1px solid var(--n-primary-edge);
+    background: linear-gradient(var(--n-primary-top),var(--n-primary-bottom)); color: var(--n-primary-ink);
   }
-  .gallery-toolbar button:focus-visible { outline: 2px solid var(--n-tint); outline-offset: 2px; }
-  .gallery-search:focus { outline: 2px solid var(--n-tint); outline-offset: 1px; }
   .mode-seg {
     display: inline-flex; padding: 3px; gap: 3px;
     border-radius: var(--n-r-full); border: 1px solid var(--n-rim);
     background: var(--n-well);
   }
-  .mode-seg button {
-    border: 0; background: transparent; color: var(--ink2);
-    font: inherit; font-size: 12.5px; font-weight: 600;
-    padding: 6px 12px; border-radius: var(--n-r-full); cursor: pointer;
-    transition: background .15s, color .15s;
+  .mode-seg button, .chip-row .chip {
+    min-height: 36px; border-radius: var(--n-r-full); cursor: pointer;
+    font: 600 13px/1.25 var(--n-font); color: var(--n-ink-2);
+    transition: background-color var(--n-dur-fast), color var(--n-dur-fast);
   }
+  .mode-seg button { border: 0; background: transparent; padding: 6px 12px; }
   .mode-seg button.active {
-    background: var(--n-seg-active); color: var(--n-tint);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-tint) 42%, transparent);
+    background: var(--n-seg-active); color: var(--n-ink); box-shadow: var(--n-seg-shadow);
   }
-  .filter-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-  .chip-row {
-    display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;
-    scrollbar-width: thin; max-width: 100%;
+  .filter-strip { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .chip-row { min-width: 0; display: flex; align-items: center; gap: 5px; max-width: 100%; }
+  .chip-row .chip {
+    flex: none; justify-content: center; padding: 4px 11px;
+    border: 1px solid transparent; box-shadow: none; background: var(--n-well);
   }
-  .chip {
-    flex: none; border: 1px solid var(--n-rim); background: var(--n-well);
-    color: var(--ink2); font: inherit; font-size: 12px; font-weight: 600;
-    padding: 5px 11px; border-radius: var(--n-r-full); cursor: pointer;
-    white-space: nowrap;
+  .chip-row .chip.active {
+    color: var(--n-tint); border-color: var(--n-tint); background: var(--n-seg-active);
   }
-  .chip.active {
-    border-color: var(--n-tint); color: var(--n-tint);
-    background: color-mix(in srgb, var(--n-tint) 14%, var(--n-seg-active));
+  .chip-row .chip:focus-visible { outline-offset: -3px; }
+  .character-strip { min-width: 0; padding-top: 10px; border-top: 1px solid var(--n-rim-subtle); }
+  #charFilter { flex-wrap: wrap; }
+  #toggleCharacters { display: none; }
+  .gallery-meta {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 4px 2px; font-size: 13px; color: var(--n-ink-2); font-variant-numeric: tabular-nums;
+  }
+  #galleryReset, #toggleCharacters {
+    flex: none; min-height: var(--n-touch-target); padding: 0 8px;
+    border: 0; background: none; color: var(--n-tint); font: 600 13px/1.25 var(--n-font); cursor: pointer;
+  }
+  #galleryReset:disabled { cursor: default; color: var(--n-ink-3); }
+  #galleryEmpty { font-size: 14px; }
+  #galleryEmpty h2 { font-size: 18px; }
+  @media (hover: hover) {
+    .chip-row .chip:not(.active):hover { border-color: var(--n-ink-3); }
+    #galleryReset:enabled:hover, #toggleCharacters:hover { text-decoration: underline; }
   }
   @media (max-width: 768px), (max-width: 950px) and (max-height: 540px) and (pointer: coarse) {
-    .gallery-toolbar { padding: var(--sheet-inset); }
-    .gallery-search { flex-basis: 100%; min-width: 0; min-height: var(--n-touch-target); font-size: 16px; }
-    #openStudioQuick, .mode-seg button, .chip { min-height: var(--n-touch-target); }
+    .gallery-page > .wrap { padding-bottom: var(--nav-height); }
+    .gallery-toolbar { padding: var(--sheet-inset); gap: 6px; }
+    .toolbar-top { grid-template-columns: minmax(0,1fr) auto; gap: 6px; }
+    #openStudioQuick { padding-inline: 10px; font-size: 13px; }
     .mode-seg {
-      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-      width: 100%; border-radius: var(--n-r-tile);
+      grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3,minmax(0,1fr));
+      border-radius: var(--n-r-tile);
     }
-    .mode-seg button { padding-inline: 3px; border-radius: var(--n-r-ribbon); line-height: 1.25; }
+    .mode-seg button, .chip-row .chip { min-height: var(--n-touch-target); min-width: var(--n-touch-target); }
+    .mode-seg button { padding-inline: 3px; border-radius: var(--n-r-ribbon); }
+    .filter-strip { display: grid; grid-template-columns: minmax(0,1fr); gap: 6px; }
+    .chip-row { gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
+    .filter-strip .chip { flex: 1 0 auto; padding-inline: 5px; }
+    .character-strip { display: flex; align-items: flex-start; padding-top: 6px; }
+    #charFilter { flex: 1; flex-wrap: nowrap; }
+    #charFilter.expanded { flex-wrap: wrap; }
+    #toggleCharacters { display: block; border-left: 1px solid var(--n-rim-subtle); min-width: var(--n-touch-target); }
   }
-  .gallery-meta {
-    display: flex; justify-content: space-between; align-items: center;
-    font-size: 12px; color: var(--ink3); padding: 0 2px 8px;
-  }
-
   .card-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
@@ -102,13 +127,17 @@
     .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   }
   .fighter-tile {
-    display: flex; flex-direction: column; gap: 8px;
+    display: flex; flex-direction: column; gap: 8px; min-width: 0;
     padding: 10px; border-radius: var(--n-r-tile);
     border: 1px solid var(--n-rim); background: var(--n-glass);
     box-shadow: var(--n-shadow); cursor: pointer;
     transition: transform .16s ease, border-color .16s ease;
   }
-  .fighter-tile:hover { transform: translateY(-2px); border-color: var(--n-tint); }
+  @media (hover: hover) {
+    .fighter-tile:hover { transform: translateY(-2px); border-color: var(--n-tint); }
+  }
+  .fighter-tile:focus-visible { outline: 2px solid var(--n-tint); outline-offset: 2px; }
+  .fighter-tile { scroll-margin-bottom: calc(var(--nav-height,0px) + var(--nav-bottom,0px) + 12px); }
   .tile-canvas-wrap {
     position: relative; width: 100%; aspect-ratio: 395 / 504;
     border-radius: 10px; overflow: hidden;
@@ -120,25 +149,21 @@
     position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px;
   }
   .tile-canvas-wrap .dual-split canvas { width: 100%; height: 100%; object-fit: contain; }
-  .tile-badges {
-    position: absolute; top: 6px; right: 6px;
-    display: flex; gap: 4px; pointer-events: none;
-  }
-  .tile-tag {
-    font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px;
-    background: rgba(8, 12, 20, 0.78); color: #f6d57c;
-    border: 1px solid rgba(246, 213, 124, 0.36);
-  }
   .tile-info { display: flex; flex-direction: column; gap: 2px; }
   .tile-name {
-    font-size: 13.5px; font-weight: 700; color: var(--ink);
+    font-size: 15px; font-weight: 700; color: var(--n-ink);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .tile-sub {
-    display: flex; justify-content: space-between; align-items: center;
-    font-size: 11.5px; color: var(--ink3);
+  .tile-name small {
+    display: block; font-size: 12px; color: var(--n-ink-2); font-weight: 500;
+    overflow: hidden; text-overflow: ellipsis;
   }
-  .tile-fs { color: var(--n-tint); font-weight: 700; }
+  .tile-sub {
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 6px;
+    font-size: 12px; color: var(--n-ink-2);
+  }
+  .tile-fs { color: var(--n-tint); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tile-tag { color: var(--n-ink-2); font-size: 12px; }
 
   /* === 2D->3D Physical Relight Studio Workbench (Surpasses banana-relight-card) === */
   dialog.studio-dialog {
@@ -148,6 +173,7 @@
     box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     overflow: hidden;
   }
+  dialog.studio-dialog[open] { display: flex; flex-direction: column; max-height: 95dvh; }
   dialog.studio-dialog::backdrop { background: rgba(3, 5, 11, 0.82); backdrop-filter: blur(8px); }
   .studio-head {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -180,10 +206,18 @@
   .studio-body {
     display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(330px, 0.94fr);
     gap: 12px; padding: 10px 14px 12px;
-    overflow-y: auto; max-height: calc(95vh - 62px);
+    overflow-y: auto; overscroll-behavior: contain; min-height: 0;
   }
   @media (max-width: 860px) {
-    .studio-body { grid-template-columns: 1fr; padding: 10px 12px 16px; }
+    .studio-body { grid-template-columns: minmax(0,1fr); padding: 10px 12px 16px; }
+    .studio-head { padding: 8px 10px; gap: 6px; flex: none; }
+    .studio-kicker, .studio-head p { display: none; }
+    .studio-head h2 { white-space: normal; font-size: 14px; overflow-wrap: anywhere; }
+    .studio-head-actions { gap: 4px; }
+    .studio-head-actions :is(#stBtnOptimize,.studio-close) { min-height: var(--n-touch-target); min-width: var(--n-touch-target); }
+    .studio-stage :is(#stBtnAwaken,#stBtnFlip,#stBtnSpin,#stBtnFloat,#stBtnExplode,#stBtnLoupe,#stBtnGyro,#stBtnSave2D,#stBtnSave3D,#stBtnSaveGbuf) {
+      min-height: var(--n-touch-target);
+    }
   }
 
   /* Left Stage */
@@ -360,16 +394,16 @@
   .chk-row { display: flex; flex-wrap: wrap; gap: 8px 12px; font-size: 11.5px; color: #dbe4f4; margin-top: 6px; }
   .chk-row label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
 </style>
-<link rel="stylesheet" href="./page-headings.css?v=20261213-v127">
+<link rel="stylesheet" href="./page-headings.css?v=20261213-v128">
 </head>
 <body class="gallery-page notranslate" translate="no">
 <div class="wrap">
   <header class="compact-head">
     <div>
       <div class="title-row">
-        <h1>角色图鉴 &amp; 2D→3D 全息工坊</h1>
+        <h1>角色图鉴</h1>
       </div>
-      <div class="sub">浏览全部 311 个变体的官方原生卡面与满配钻卡，点击任意角色进入 6 层真拆分 3D 物理全息打光台。</div>
+      <div class="sub">按原生品级、属性和角色筛选变体。选择卡面，进入全息打光台或为该角色配点。</div>
     </div>
     <div class="head-tools">
       <a class="action repo-link" href="https://github.com/ZxyLR/sgm-build-optimizer" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 上查看并 Star 项目">
@@ -385,23 +419,27 @@
 
   <section class="gallery-toolbar" aria-label="图鉴筛选与视图切换">
     <div class="toolbar-top">
-      <input class="gallery-search" id="gallerySearch" type="search" aria-label="搜索角色图鉴" placeholder="搜索变体名、角色名或 ID（如：金枪人、星光闪耀、sShine）" autocomplete="off">
-      <button type="button" class="sbtn viral" id="openStudioQuick" style="padding:7px 12px;border-radius:999px">✦ 2D→3D 全息打光台</button>
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"></circle><path d="m15 15 6 6"></path></svg>
+        <input class="gallery-search" id="gallerySearch" type="search" aria-label="搜索角色图鉴"
+          aria-keyshortcuts="/ Control+k Meta+k" aria-controls="cardGrid" placeholder="角色、变体或 ID" autocomplete="off">
+      </div>
+      <button type="button" class="action" id="openStudioQuick" aria-haspopup="dialog" disabled>全息打光台</button>
       <div class="mode-seg" id="cardModeSeg" role="group" aria-label="卡面形态">
-        <button type="button" class="active" data-view="max">满配钻卡 (Lv.60)</button>
-        <button type="button" data-view="native">原生初始卡面</button>
-        <button type="button" data-view="dual">原生｜满配对比</button>
+        <button type="button" class="active" data-view="max" aria-label="满配钻卡（Lv.60）">满配钻卡</button>
+        <button type="button" data-view="native">原生卡面</button>
+        <button type="button" data-view="dual">双卡对比</button>
       </div>
     </div>
     <div class="filter-strip">
-      <div class="chip-row" id="tierFilter">
+      <div class="chip-row" id="tierFilter" role="group" aria-label="原生品级">
         <button type="button" class="chip active" data-tier="all">全品级</button>
         <button type="button" class="chip" data-tier="3">钻卡</button>
         <button type="button" class="chip" data-tier="2">金卡</button>
         <button type="button" class="chip" data-tier="1">银卡</button>
         <button type="button" class="chip" data-tier="0">铜卡</button>
       </div>
-      <div class="chip-row" id="elemFilter">
+      <div class="chip-row" id="elemFilter" role="group" aria-label="属性">
         <button type="button" class="chip active" data-elem="all">全属性</button>
         <button type="button" class="chip" data-elem="light">光</button>
         <button type="button" class="chip" data-elem="dark">暗</button>
@@ -411,15 +449,25 @@
         <button type="button" class="chip" data-elem="neutral">无</button>
       </div>
     </div>
-    <div class="chip-row" id="charFilter"></div>
+    <div class="character-strip">
+      <div class="chip-row" id="charFilter" role="group" aria-label="角色"></div>
+      <button type="button" id="toggleCharacters" aria-controls="charFilter" aria-expanded="false">展开</button>
+    </div>
   </section>
 
   <div class="gallery-meta">
-    <span id="galleryCount">正在加载全角色图鉴…</span>
-    <span>点击任意卡面打开 6 层真拆分 3D 全息打光台</span>
+    <span id="galleryCount" role="status" aria-atomic="true">正在加载角色图鉴…</span>
+    <button id="galleryReset" type="button" data-gallery-reset disabled>清除筛选</button>
   </div>
 
-  <main class="card-grid" id="cardGrid" aria-live="polite"></main>
+  <main aria-label="角色变体">
+    <div class="card-grid" id="cardGrid"></div>
+    <div class="sgm-empty" id="galleryEmpty" hidden>
+      <h2>没有匹配的变体</h2>
+      <p>试试其他名称，或清除搜索和筛选条件。</p>
+      <button class="action" type="button" data-gallery-reset>查看全部变体</button>
+    </div>
+  </main>
 </div>
 
 <!-- 2D->3D Physical Relight Studio Dialog -->
@@ -431,7 +479,7 @@
       <p id="studioSub">官方真拆分 6 层实时生成零光晕 2×2 G-Buffer · 拖拽 360° 自由旋转</p>
     </div>
     <div class="studio-head-actions">
-      <a class="sbtn accent" id="stBtnOptimize" href="index.html">去配点优化器</a>
+      <a class="sbtn accent" id="stBtnOptimize" href="index.html">用此角色配点</a>
       <button class="studio-close" id="studioClose" type="button" aria-label="关闭">×</button>
     </div>
   </div>
@@ -678,10 +726,11 @@
   </div>
 </dialog>
 
-<script src="./data/variants.js?v=20261213-v127"></script>
-<script src="./src/site-nav.js?v=20261213-v127"></script>
-<script src="./src/native-card.js?v=20261213-v127"></script>
-<script src="./src/relight-card.js?v=20261213-v127"></script>
-<script src="./src/gallery.js?v=20261213-v127"></script>
+<script src="./data/variants.js?v=20261213-v128"></script>
+<script src="./src/locales.js?v=20261213-v128"></script>
+<script src="./src/site-nav.js?v=20261213-v128"></script>
+<script src="./src/native-card.js?v=20261213-v128"></script>
+<script src="./src/relight-card.js?v=20261213-v128"></script>
+<script src="./src/gallery.js?v=20261213-v128"></script>
 </body>
 </html>

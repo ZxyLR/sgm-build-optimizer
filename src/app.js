@@ -18,6 +18,20 @@ const PLAN_MODES = ['fixed', 'retake', 'custom'];
 const PLAN_NAMES = { fixed: '最优配点', retake: '最优配点', custom: '完全自定义' };
 let curVariant = null;
 
+// New workflow actions are also needed before a deferred locale pack is ready.
+const WORKFLOW_LABELS = {
+  zh: { recalc: '重新计算', targets: '调整目标', resume: '恢复草稿', overwrite: '覆盖同名方案？' },
+  en: { recalc: 'Recalculate', targets: 'Edit targets', resume: 'Resume draft', overwrite: 'Replace the saved build with this name?' },
+  es: { recalc: 'Recalcular', targets: 'Ajustar objetivos', resume: 'Retomar borrador', overwrite: '¿Reemplazar la build guardada con este nombre?' },
+  'pt-br': { recalc: 'Recalcular', targets: 'Ajustar metas', resume: 'Retomar rascunho', overwrite: 'Substituir a build salva com este nome?' },
+  ja: { recalc: '再計算', targets: '目標を調整', resume: '下書きを復元', overwrite: '同名のビルドを上書きしますか？' },
+  ko: { recalc: '다시 계산', targets: '목표 조정', resume: '초안 복원', overwrite: '같은 이름으로 저장된 빌드를 덮어쓸까요?' },
+  fr: { recalc: 'Recalculer', targets: 'Modifier les objectifs', resume: 'Reprendre le brouillon', overwrite: 'Remplacer la configuration qui porte ce nom ?' },
+  de: { recalc: 'Neu berechnen', targets: 'Ziele anpassen', resume: 'Entwurf laden', overwrite: 'Den gespeicherten Build mit diesem Namen ersetzen?' },
+  ru: { recalc: 'Пересчитать', targets: 'Изменить цели', resume: 'Восстановить черновик', overwrite: 'Заменить сохранённую сборку с таким именем?' },
+};
+const workflowLabel = key => (WORKFLOW_LABELS[SGM_I18N.lang] || WORKFLOW_LABELS.en)[key];
+
 // 本地存储需在首次 onVariantChange 前初始化，避免 TDZ 报错
 let storageRecoveryNotice = false;
 let storageWriteFailed = false;
@@ -731,7 +745,7 @@ function syncUnifiedState() {
   const btn = $('#calcBtn');
   if (btn && !btn.disabled && !custom) {
     const label = kind === 'empty' ? '计算配点' : kind === 'full' && $('#costMetric')?.value !== 'slots' ? '计算最少重洗' : '计算方案';
-    const text = SGM_I18N.translateText(label);
+    const text = $('#out').classList.contains('stale') ? workflowLabel('recalc') : SGM_I18N.translateText(label);
     if (btn.textContent !== text) btn.textContent = text;
   }
   $('#retakeOptions')?.classList.toggle('hidden', custom || !names);
@@ -879,7 +893,7 @@ function validateBattleInputs(precision, deadeye, useAccuracy) {
   if (invalid) {
     const label = invalid.getAttribute('aria-label') || invalid.labels?.[0]?.textContent.trim();
     const message = SGM_I18N.t('请检查优化目标和局内加成的数值范围。', 'Check the ranges for targets and combat bonuses.');
-    throw new Error(label ? `${message} ${label}` : message);
+    throw Object.assign(new Error(label ? `${message} ${label}` : message), { field: invalid });
   }
 }
 
@@ -1025,6 +1039,56 @@ function renderRetakeMinimum(element, proof, coverage) {
     textElement('span', '当前锁定/点数无法将溢出控制在 3% 内，已自动放宽上限限制。'));
 }
 
+// A completed search can have a useful explanation without an actionable plan.
+// Keep that explanation reachable, but never offer actions on a stale plan.
+function syncResultActions() {
+  const out = $('#out');
+  const stale = out.classList.contains('stale');
+  const busy = !!stopRun || (planMode === 'custom' && customPreviewTimer !== null);
+  const state = busy ? 'busy' : stale ? 'stale' : lastChart ? 'ready'
+    : out.style.display === 'block' ? 'blocked' : 'empty';
+  const ready = state === 'ready';
+  const open = $('#openResults');
+  open.dataset.resultState = state;
+  open.disabled = !ready && state !== 'blocked';
+  out.setAttribute('aria-busy', String(busy));
+  $('#copyPlan').disabled = $('#exportPng').disabled = !ready;
+  $('#saveResult').disabled = !ready || lastChart.c.mode === 'custom' || !lastChart.r.feasible;
+  $('#adoptPlan').disabled = !ready || !lastRetake?.selectedPlan;
+  $('#fineTunePlan').disabled = true;
+  let edit = $('#editResultTargets');
+  if (state === 'blocked') {
+    if (!edit) {
+      edit = document.createElement('button');
+      edit.type = 'button';
+      edit.id = 'editResultTargets';
+      edit.className = 'action';
+      edit.dataset.i18nSkip = '';
+      edit.addEventListener('click', () => focusSetting($('#allowOverflow')));
+      $('#resultNotice').append(document.createTextNode(' '), edit);
+    }
+    edit.textContent = workflowLabel('targets');
+  } else edit?.remove();
+  syncUnifiedState();
+}
+
+// Navigate to the right settings tab only after an explicit submit, never
+// while the user is still typing in a live custom preview.
+function focusSetting(field) {
+  if (!field || $('#optimizerView').hidden) return;
+  if (mobileLayout.matches) {
+    const part = field.closest('[data-condition-part]')?.dataset.conditionPart;
+    const tab = part === 'opponent' || part === 'combat' ? 'battle' : 'targets';
+    if ($('#resultsSheet').open) $('#resultsSheet').close();
+    if ($('#presetsSheet').open) $('#presetsSheet').close();
+    $('#openSettings').click();
+    $(`#conditionTabs [data-condition="${tab}"]`).click();
+  }
+  field.focus({ preventScroll: true });
+  field.scrollIntoView({ block: 'center' });
+  if (!field.validity.valid) field.reportValidity();
+}
+
 function invalidateResult(validationMessage) {
   stopRun?.();
   renderRetakeMinimum($('#retakeMinimum'), null);
@@ -1032,7 +1096,7 @@ function invalidateResult(validationMessage) {
   if (!lastPlan && !lastRetake && !out.dataset.fixedStatus) return;
   if (out.classList.contains('stale') && !validationMessage) return;
   out.classList.add('stale');
-  if (lastRetake || lastChart && !lastChart.custom) {
+  if (lastRetake || lastChart) {
     // A prior allocation is not evidence under the edited constraints.
     if (lastRetake) $('#outTitle').textContent = lastRetake.c.coverage === 'partial' ? '推荐分配' : '改动性价比阶梯';
     $('#retakeResults').dataset.status = 'stale';
@@ -1044,26 +1108,29 @@ function invalidateResult(validationMessage) {
     ? SGM_I18N.t('输入有误，预览未更新', 'Invalid input · preview not updated')
     : '参数已更新，请重新计算';
   $('#resultNotice').textContent = validationMessage || '参数已更新，请重新计算。';
-  $('#copyPlan').disabled = true;
-  $('#saveResult').disabled = true;
   $('#fineTunePlan').disabled = true;
   $('#fineTunePlan').classList.add('hidden');
-  $('#adoptPlan').disabled = true;
-  $('#exportPng').disabled = true;
   lastChart = null;
   $('#planStatus').textContent = '';
+  syncResultActions();
 }
 
 function revealSolverResult() {
-  if (mobileLayout.matches && !$('#optimizerView').hidden && !document.querySelector('dialog[open]')) {
+  if ($('#optimizerView').hidden || document.querySelector('dialog[open]')) return;
+  if (mobileLayout.matches) {
     blurActiveField();
     $('#openResults').focus({ preventScroll: true });
     $('#resultsSheetContent').scrollTop = 0;
     $('#resultsSheet').showModal();
-  } else if (!mobileLayout.matches) {
-    const out = $('#out');
-    if (out.getBoundingClientRect().top > window.innerHeight * 0.75) {
-      out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  } else {
+    const heading = $('#outHeading');
+    const top = heading.getBoundingClientRect().top;
+    if (document.activeElement === document.body || $('#workflowActions').contains(document.activeElement)) {
+      heading.focus({ preventScroll: true });
+    }
+    if (top < 0 || top > window.innerHeight * 0.5) {
+      const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+      $('#out').scrollIntoView({ behavior, block: 'start' });
     }
   }
 }
@@ -1084,8 +1151,7 @@ function renderFixedStop(c, state, message) {
     $('#'+id).classList.add('hidden');
   }
   for (const id of ['planBox','barsBox','warnBox','noteBox','ladder','retakeHint','planStatus']) $('#'+id).replaceChildren();
-  for (const id of ['copyPlan','saveResult','exportPng','fineTunePlan','adoptPlan']) $('#'+id).disabled = true;
-  $('#openResults').disabled = false;
+  syncResultActions();
 }
 
 function run() {
@@ -1100,13 +1166,13 @@ function run() {
   } catch (error) {
     invalidateResult(error.message);
     status.textContent = error.message;
+    focusSetting(error.field);
     return;
   }
   const normal = c.moves.filter(m => !m.guest);
   const guest = c.moves.find(m => m.guest);
   btn.disabled = true;
   btn.textContent = '计算中…';
-  $('#exportPng').disabled = true;
   $('#cancelCalc').classList.remove('hidden');
   $('#planStatus').textContent = '';
   const started = performance.now();
@@ -1128,11 +1194,11 @@ function run() {
     if (hardTimer) { clearTimeout(hardTimer); hardTimer = null; }
     if (!keepWorker) disposeSolverWorker();
     btn.disabled = false;
-    syncUnifiedState();
-    $('#exportPng').disabled = !lastChart || $('#out').classList.contains('stale');
+    syncResultActions();
     $('#cancelCalc').classList.add('hidden');
   }
   stopRun = cancel;
+  syncResultActions();
   function finish(result, error) {
     if (stopRun !== cancel) return;
     cancel(!!result);
@@ -1254,10 +1320,9 @@ function renderRetake(selectedCost) {
     if (error) notice.append(document.createTextNode(' '), textElement('span', error));
     for (const id of ['resultAllocation','resultStats','resultSummary','resultConditions']) $('#'+id).classList.add('hidden');
     for (const id of ['planBox','barsBox','warnBox','noteBox','retakeHint','planStatus']) $('#'+id).replaceChildren();
-    for (const id of ['copyPlan','saveResult','exportPng','fineTunePlan','adoptPlan']) $('#'+id).disabled = true;
     $('#fineTunePlan').classList.add('hidden');
     $('#adoptPlan').classList.add('hidden');
-    $('#openResults').disabled = false;
+    syncResultActions();
     return;
   }
   render((result.overflowFallback || (!result.tiers?.length && proof?.overflowFallback)) ? {...plan, overflowFallback:true} : plan, c);
@@ -1316,6 +1381,7 @@ function adoptRetake() {
   if (!lastRetake || $('#out').classList.contains('stale')) return;
   const { selectedPlan:plan, c } = lastRetake;
   if (plan?.feasible !== true) return;
+  if ($('#resultsSheet').open) $('#resultsSheet').close();
   importPlanToSlots(plan);
   invalidateResult();
   run();
@@ -1373,14 +1439,10 @@ function render(r, c) {
   delete out.dataset.fixedStatus;
   for (const id of ['resultAllocation','resultStats','resultSummary','resultConditions']) $('#'+id).classList.remove('hidden');
   $('#resultNotice').textContent = '';
-  $('#copyPlan').disabled = false;
   $('#saveResult').hidden = c.mode === 'custom';
-  $('#saveResult').disabled = c.mode === 'custom';
   $('#fineTunePlan').disabled = true;
-  $('#adoptPlan').disabled = false;
-  $('#exportPng').disabled = false;
-  $('#openResults').disabled = false;
   lastChart = { r, c, variant: curVariant };
+  syncResultActions();
   const retake = c.mode === 'retake';
   $('#fineTunePlan').classList.add('hidden');
   const defense = c.objective === 'defense';
@@ -1718,7 +1780,7 @@ async function copy(text, label, status = $('#status')) {
     field.value = output;
     field.setAttribute('aria-label', shownLabel);
     field.style.cssText = 'position:fixed;left:12px;top:12px;width:20px;height:20px;opacity:0;';
-    document.body.append(field);
+    (status.closest('dialog[open]') || document.body).append(field);
     field.select();
     let copied = false;
     try { copied = document.execCommand('copy'); } catch {}
@@ -2329,6 +2391,48 @@ function textElement(tag, text, className) {
 
 const mobileLayout = matchMedia('(max-width: 768px), (max-width: 950px) and (max-height: 540px) and (pointer: coarse)');
 const NAV_DRAFT_KEY = 'sgm_nav_draft';
+const PAUSED_DRAFT_KEY = 'sgm_paused_draft';
+
+function readNavDraft(key) {
+  try {
+    const hash = sessionStorage.getItem(key);
+    const raw = new URLSearchParams(hash?.slice(1)).get('cfg');
+    const variant = mpVariantsById.get(JSON.parse(raw)?.[1]);
+    if (variant) return { hash, raw, variant };
+  } catch {}
+  return null;
+}
+
+function showDraftShortcut() {
+  const draft = readNavDraft(NAV_DRAFT_KEY) || readNavDraft(PAUSED_DRAFT_KEY);
+  const button = $('#resumeDraft');
+  button.hidden = !draft;
+  if (draft) button.textContent = `${workflowLabel('resume')} · ${SGM_I18N.variantName(draft.variant)}`;
+}
+
+$('#resumeDraft').addEventListener('click', () => {
+  const draft = readNavDraft(NAV_DRAFT_KEY) || readNavDraft(PAUSED_DRAFT_KEY);
+  if (!draft) return;
+  const current = new URL(configLink()).hash;
+  invalidateResult();
+  if (!restoreConfig(draft.raw)) return;
+  // Swapping the two configurations makes it safe to try the previous build.
+  try {
+    sessionStorage.setItem(PAUSED_DRAFT_KEY, current);
+    sessionStorage.removeItem(NAV_DRAFT_KEY);
+  } catch {}
+  const url = new URL(location.href);
+  const hash = new URLSearchParams(url.hash.slice(1));
+  if (hash.has('cfg')) {
+    hash.delete('cfg');
+    url.hash = hash;
+  }
+  if (url.searchParams.has('variant')) url.searchParams.set('variant', draft.variant.id);
+  try { history.replaceState(history.state, '', url); } catch {}
+  showDraftShortcut();
+  if ($('#presetsSheet').open) $('#presetsSheet').close();
+  $('#presetStatus').textContent = `已载入方案「${SGM_I18N.variantName(draft.variant)}」。`;
+});
 
 function updateVariantLabels() {
   for (const option of $('#charSel').options) option.textContent = SGM_I18N.charName(option.value);
@@ -2389,7 +2493,12 @@ $('#siteNav').addEventListener('click', event => {
     event.preventDefault();
     showView(link);
   } else {
-    try { sessionStorage.setItem(NAV_DRAFT_KEY, new URL(configLink()).hash); } catch {}
+    try {
+      const pending = readNavDraft(NAV_DRAFT_KEY);
+      const current = new URL(configLink()).hash;
+      if (pending && pending.hash !== current) sessionStorage.setItem(PAUSED_DRAFT_KEY, pending.hash);
+      sessionStorage.setItem(NAV_DRAFT_KEY, current);
+    } catch {}
   }
 });
 window.addEventListener('popstate', showLocationView);
@@ -3065,7 +3174,8 @@ async function fetchGuides() {
 const lastVariantId = (() => {
   try { return sessionStorage.getItem('sgm_last_variant'); } catch { return null; }
 })();
-const initialVariant = VARIANTS.find(v => v.id === lastVariantId) || VARIANTS.find(v => v.id === 'unholy') || VARIANTS[0];
+const requestedVariant = mpVariantsById.get(new URLSearchParams(location.search).get('variant'));
+const initialVariant = requestedVariant || mpVariantsById.get(lastVariantId) || mpVariantsById.get('unholy') || VARIANTS[0];
 buildChars();
 $('#charSel').value = initialVariant.ch;
 buildVars(initialVariant.ch, initialVariant.id);
@@ -3093,11 +3203,13 @@ $('#cancelCalc').addEventListener('click', () => {
   $('#status').textContent = '已取消计算。';
 });
 $('#copyLink').addEventListener('click', () => {
+  const status = $('#presetsSheet').open ? $('#presetStatus') : $('#status');
   try {
     collect();
-    copy(configLink(), '配置链接');
+    copy(configLink(), '配置链接', status);
   } catch (error) {
-    $('#status').textContent = error.message;
+    status.textContent = error.message;
+    focusSetting(error.field);
   }
 });
 $('#copyPlan').addEventListener('click', () => {
@@ -3310,6 +3422,8 @@ $('#applyExportLoadout').addEventListener('click', () => {
 async function openExportDialog(useCustom = false) {
   const dialog = $('#exportDialog');
   if (stopRun || dialog.open || exportAction) return;
+  const results = $('#resultsSheet');
+  const fromResults = results.open;
   let chart;
   if (useCustom || planMode === 'custom') {
     if (mobileLayout.matches) $('#status').textContent = '';
@@ -3319,6 +3433,7 @@ async function openExportDialog(useCustom = false) {
     } catch (error) {
       if ($('#customStatus')) { $('#customStatus').style.color = 'var(--warn)'; $('#customStatus').textContent = error.message; }
       if (!$('#customStatus') || mobileLayout.matches) $('#status').textContent = error.message;
+      focusSetting(error.field);
       return;
     }
   } else {
@@ -3327,6 +3442,7 @@ async function openExportDialog(useCustom = false) {
   }
   await ensureGuidesReady();
   if ((!chart.custom && lastChart !== chart) || stopRun || dialog.open || exportAction) return;
+  if (fromResults && !results.open) return;
 
   $('#exportFillRecommended').checked = false;
   applyExportLoadoutGroup(chart);
@@ -3336,6 +3452,17 @@ async function openExportDialog(useCustom = false) {
   $('#exportPreviewNote').textContent = '预览生成中…';
   // 先关闭其他已打开的底部抽屉，避免手机端双层 showModal() 叠层导致页面触摸锁死
   blurActiveField();
+  if (fromResults) {
+    const scroll = $('#resultsSheetContent').scrollTop;
+    dialog.returnValue = '';
+    dialog.addEventListener('close', () => {
+      if (dialog.returnValue === 'exported' || exportAction || !mobileLayout.matches ||
+          $('#optimizerView').hidden || $('#exportPng').disabled || document.querySelector('dialog[open]')) return;
+      results.showModal();
+      $('#resultsSheetContent').scrollTop = scroll;
+      $('#exportPng').focus({ preventScroll: true });
+    }, { once: true });
+  }
   document.querySelectorAll('dialog[open]').forEach(sheet => { if (sheet !== dialog) sheet.close(); });
   dialog.showModal();
   scheduleExportPreview(0);
@@ -3576,7 +3703,7 @@ async function exportChart(action) {
       if (status.id === 'customStatus') status.style.color = 'var(--ok)';
       status.textContent = `${message}（${size} MB · ${elapsed}s）`;
     }
-    $('#exportDialog').close();
+    $('#exportDialog').close('exported');
   } catch (error) {
     // If the clipboard rejected synchronously, still consume the encoder's result.
     await image?.catch(() => {});
@@ -3665,33 +3792,33 @@ function onSolverInput(event) {
 document.addEventListener('input', onSolverInput);
 document.addEventListener('change', onSolverInput);
 
-// Keep legacy links while restoring complete configuration links.
+// Shared configurations take precedence over gallery links, then the
+// one-shot navigation draft. Consume a draft only after it was restored.
 function applyHash() {
   const restored = restoreConfig();
   if (restored || /(?:^|#|-)auto(?:-|$)/.test(location.hash)) {
     invalidateResult();
-    run();
+    if (planMode === 'custom') scheduleCustomLivePreview();
+    else run();
   }
+  return restored;
 }
 window.addEventListener('hashchange', applyHash);
-let navDraft;
-try {
-  navDraft = sessionStorage.getItem(NAV_DRAFT_KEY);
-  sessionStorage.removeItem(NAV_DRAFT_KEY);
-} catch {}
-if (!location.hash && navDraft) {
-  restoreConfig(new URLSearchParams(navDraft.slice(1)).get('cfg'));
-} else {
-  // Apply defaults only on a fresh optimizer entry. A saved URL
-  // can intentionally contain blank or zero points; resize must not refill it.
-  if (!new URLSearchParams(location.hash.slice(1)).has('cfg')) {
+const navDraft = !requestedVariant && readNavDraft(NAV_DRAFT_KEY);
+const sharedConfig = new URLSearchParams(location.hash.slice(1)).get('cfg');
+if (!sharedConfig || !applyHash()) {
+  if (navDraft && restoreConfig(navDraft.raw)) {
+    try { sessionStorage.removeItem(NAV_DRAFT_KEY); } catch {}
+  } else {
+    // A saved URL can intentionally contain blank or zero points.
     $('#movesBox').querySelectorAll('.mv').forEach((row, i) => {
       row.querySelectorAll('.pt').forEach((input, j) => { input.value = MOVE_DEFS[i].d[j]; });
       syncMoveRowState(row);
     });
   }
-  applyHash();
+  if (!sharedConfig && /(?:^|#|-)auto(?:-|$)/.test(location.hash)) applyHash();
 }
+showDraftShortcut();
 function clearPointInputs() {
   if (planMode === 'custom') return;
   for (const input of document.querySelectorAll('#movesBox .pt')) input.value = '';
@@ -3798,9 +3925,12 @@ function scheduleCustomLivePreview() {
   if (planMode !== 'custom') return;
   clearTimeout(customPreviewTimer);
   customPreviewTimer = setTimeout(updateCustomLivePreview, 40);
+  if (lastChart) syncResultActions();
 }
 
 function updateCustomLivePreview() {
+  clearTimeout(customPreviewTimer);
+  customPreviewTimer = null;
   if (planMode !== 'custom' || !curVariant) return;
   saveCustomAutoForVariant();
   try {
@@ -3816,7 +3946,6 @@ function updateCustomLivePreview() {
     $('#outTitle').textContent = '自定义面板预览';
     $('#outTag').textContent = '实时汇总';
     $('#resultNotice').textContent = '';
-    $('#exportPng').disabled = false;
     lastChart = chart;
   } catch (error) {
     invalidateResult(error.message);
@@ -4001,10 +4130,13 @@ async function saveBuild(fromResult, status) {
       const current = readStoredJson(SAVED_BUILDS_KEY);
       const list = [...(current[variantId] || [])];
       const existing = list.findIndex(item => item.name === name);
-      if (existing >= 0) list[existing] = snap;
-      else list.push(snap);
+      if (existing >= 0) {
+        if (!confirm(`${workflowLabel('overwrite')}\n${name}`)) return null;
+        list[existing] = snap;
+      } else list.push(snap);
       return persistSavedBuilds({ ...current, [variantId]: list });
     });
+    if (saved === null) return;
     if (!saved) throw new Error('Storage unavailable');
     if (curVariant?.id === variantId) refreshPresetDropdown(name);
     status.textContent = `已保存方案「${name}」。`;
@@ -4020,7 +4152,7 @@ $('#presetDel')?.addEventListener('click', async () => {
   const variantId = curVariant?.id;
   const idx = $('#presetSel').value;
   const selected = savedBuilds[variantId]?.[idx];
-  if (!selected) return;
+  if (!selected || !confirm(SGM_I18N.translateText(`删除「${selected.name}」？`))) return;
   const status = $('#presetStatus');
   try {
     const deleted = await withBuildLibraryLock(() => {
@@ -4199,6 +4331,8 @@ window.addEventListener('sgm:langchange', () => {
   renderMoveLoadouts();
   syncPlanMoveLabels();
   refreshPresetDropdown();
+  showDraftShortcut();
+  syncResultActions();
   document.querySelectorAll('.mv').forEach(syncMoveRowState);
   updateExportControls();
   updateExportHint();
@@ -4236,8 +4370,10 @@ function showToast(message) {
     toastEl.className = 'n-toast';
     toastEl.setAttribute('role', 'status');
     toastEl.setAttribute('aria-live', 'polite');
-    document.body.appendChild(toastEl);
   }
+  // Native dialogs are above the body regardless of z-index.
+  const host = document.querySelector('dialog[open]') || document.body;
+  if (toastEl.parentNode !== host) host.appendChild(toastEl);
   toastEl.textContent = message;
   toastEl.classList.add('show');
   clearTimeout(toastTimer);
@@ -4257,6 +4393,7 @@ for (const id of ['planStatus', 'presetStatus']) {
 
 // 快捷键盘操作：'/' 或 Cmd/Ctrl+K 聚焦搜索；Cmd/Ctrl+Enter 触发计算
 document.addEventListener('keydown', event => {
+  if (event.defaultPrevented || event.isComposing || $('#optimizerView').hidden) return;
   const active = document.activeElement;
   const typing = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT');
   if ((event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)) || (event.key === '/' && !typing && !event.metaKey && !event.ctrlKey && !event.altKey)) {

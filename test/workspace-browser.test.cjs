@@ -98,6 +98,47 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     }
   });
 
+  await t.test('gallery and status searches recover from zero results without trapping the visitor', async t => {
+    const page = await workspace(t, 390);
+    const base = 'http://127.0.0.1:' + server.address().port;
+    await page.goto(base + '/gallery.html?lang=es');
+    const search = page.locator('#gallerySearch');
+    await page.locator('#cardGrid .fighter-tile').first().waitFor();
+    const initial = await page.locator('#cardGrid .fighter-tile').count();
+    assert.ok(initial > 0);
+    assert.equal(await page.locator('#optimizerTab').getAttribute('href'), base + '/index.html?lang=es');
+    await search.fill('no_such_sgm_fighter_123');
+    await page.locator('#galleryEmpty').waitFor();
+    assert.equal(await page.locator('#cardGrid .fighter-tile').count(), 0);
+    assert.equal(await page.locator('#openStudioQuick').isDisabled(), true);
+    await page.locator('#galleryEmpty [data-gallery-reset]').click();
+    assert.equal(await search.inputValue(), '');
+    assert.equal(await page.locator('#cardGrid .fighter-tile').count(), initial);
+    await page.goto(base + '/modifiers.html?lang=zh');
+    const status = page.locator('#q');
+    await page.locator('#fx-armor').waitFor();
+    await status.fill('no_such_sgm_status_123');
+    await page.locator('#board .empty').waitFor();
+    await page.locator('#resetFilters').click();
+    assert.equal(await status.inputValue(), '');
+    await page.locator('#fx-armor').waitFor();
+  });
+
+  await t.test('explicit gallery variant links take priority over a navigation draft', async t => {
+    const page = await workspace(t, 390);
+    const base = 'http://127.0.0.1:' + server.address().port;
+    const {draft, original} = await page.evaluate(() => ({
+      draft: new URL(configLink()).hash, original: document.querySelector('#varSel').value,
+    }));
+    const target = original === 'sShine' ? 'loveCraft' : 'sShine';
+    await page.evaluate(value => sessionStorage.setItem('sgm_nav_draft', value), draft);
+    await page.goto(base + '/index.html?lang=zh&variant=' + target);
+    await page.waitForFunction(id => document.querySelector('#varSel').value === id, target);
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('sgm_nav_draft')), draft);
+    await page.goto(base + '/index.html?lang=zh');
+    await page.waitForFunction(id => document.querySelector('#varSel').value === id, original);
+  });
+
   await t.test('share links, saved builds and copied results use the equipped moves', async t => {
     const page = await workspace(t, 1280, () => {
       Object.defineProperty(navigator.clipboard, 'writeText', {
