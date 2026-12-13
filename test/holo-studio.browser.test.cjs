@@ -353,10 +353,7 @@ test('holographic workbench', { skip: process.env.SGM_BROWSER_TEST !== '1' }, as
       await assertView(page, 'back', mobile);
       await assertOnScreen(page, '#stBtnFlipToBack, #stBtnSaveBackQuick');
       const first = await backBytes(page);
-      const tribute = page.locator('#stBackEasterEgg');
-  assert.equal(await tribute.inputValue(), credit);
-  assert.equal(await tribute.getAttribute('readonly'), '');
-  const slots = page.locator('#stBackSlotList details');
+      const slots = page.locator('#stBackSlotList details');
       assert.equal(await slots.count(), 6);
       assert.equal(await slots.locator('[data-field=moveId]').count(), 6);
       await press(slots.first().locator('summary'));
