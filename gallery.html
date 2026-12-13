@@ -10,9 +10,9 @@
 <title>角色图鉴 · 6 层真拆分 2D→3D 全息工坊 · SGM 招式配点优化器</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 7l7 4v6c0 5-3 7-7 8-4-1-7-3-7-8v-6z' fill='%23111113'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./tokens.css?v=20261213-v131">
-<link rel="stylesheet" href="./styles.css?v=20261213-v131">
-<link rel="stylesheet" href="./navigation.css?v=20261213-v131">
+<link rel="stylesheet" href="./tokens.css?v=20261213-v132">
+<link rel="stylesheet" href="./styles.css?v=20261213-v132">
+<link rel="stylesheet" href="./navigation.css?v=20261213-v132">
 <style>
   @font-face {
     font-family: 'Washington';
@@ -166,8 +166,9 @@
   .tile-tag { color: var(--n-ink-2); font-size: 12px; }
 
 </style>
-<link rel="stylesheet" href="./page-headings.css?v=20261213-v131">
-<link rel="stylesheet" href="./holographic-studio.css?v=20261213-v131">
+<link rel="stylesheet" href="./page-headings.css?v=20261213-v132">
+<link rel="stylesheet" href="./holographic-studio.css?v=20261213-v132">
+<link rel="stylesheet" href="./studio-mobile.css?v=20261213-v132">
 </head>
 <body class="gallery-page notranslate" translate="no">
 <div class="wrap">
@@ -244,22 +245,22 @@
 </div>
 
 <!-- 2D->3D Physical Relight Studio Dialog -->
-<dialog class="studio-dialog" id="studioDialog" aria-labelledby="studioTitle">
+<dialog class="studio-dialog" id="studioDialog" aria-labelledby="studioTitle" data-studio-view="preview">
   <div class="studio-head">
     <div class="studio-title-wrap">
-      <div class="studio-kicker">角色图鉴 / 全息工作台</div>
+      <div class="studio-kicker">全息工作台</div>
       <h2 id="studioTitle">全息工作台</h2>
-      <p id="studioSub">预览卡面、调整打光、编辑卡背配装</p>
+      <p id="studioSub"></p>
     </div>
     <div class="studio-head-actions">
-      <a class="sbtn accent" id="stBtnOptimize" href="index.html">用此角色配点</a>
+      <a class="sbtn accent" id="stBtnOptimize" href="index.html">去配点</a>
       <button class="studio-close" id="studioClose" type="button" aria-label="关闭全息工作台">×</button>
     </div>
   </div>
 
   <div class="studio-body">
     <!-- Left Main Stage -->
-    <section class="studio-stage" aria-labelledby="stPreviewTitle">
+    <section class="studio-stage" id="stWorkspacePreview" aria-labelledby="stPreviewTitle">
       <div class="studio-stage-head">
         <h3 id="stPreviewTitle" tabindex="-1">卡面预览</h3>
         <div class="stage-pill" id="stStatusPill" role="status">准备预览…</div>
@@ -273,6 +274,7 @@
       <div class="studio-viewport" id="studioViewport">
         <relight-card
           id="studioRelight"
+          horizontal-touch
           back-style="gemini"
           render-style="fineart"
           foil-mode="prism"
@@ -293,94 +295,79 @@
         ></relight-card>
       </div>
 
-      <div class="stage-hint">拖动卡面旋转，双击复位。</div>
+      <p class="stage-hint studio-touch-note">左右拖动旋转 · 双击复位</p>
 
       <div class="studio-quick-actions" role="group" aria-label="卡面操作">
         <button type="button" class="sbtn" id="stBtnFlip">翻转卡片</button>
-        <button type="button" class="sbtn viral" id="stBtnAwaken">播放 3D 觉醒</button>
-        <button type="button" class="sbtn studio-jump" id="stJumpInspector">前往编辑</button>
-      </div>
-
-      <div class="studio-docks">
-        <section class="studio-dock-group" aria-labelledby="stViewTitle">
-          <h4 class="studio-dock-title" id="stViewTitle">预览模式</h4>
-          <div class="dock-bar" id="stDebugDock">
-            <button type="button" class="sbtn active" data-debug="final">3D 闪卡</button>
-            <button type="button" class="sbtn" data-debug="compare">2D / 3D 对比</button>
-            <button type="button" class="sbtn" data-debug="albedo">2D 原图</button>
-            <button type="button" class="sbtn" data-debug="clay">白模打光</button>
-            <button type="button" class="sbtn" data-debug="quad">2×2 原表</button>
-            <details class="studio-diagnostics">
-              <summary class="sbtn">诊断视图</summary>
-              <div class="studio-diagnostics-grid">
-                <button type="button" class="sbtn" data-debug="depth">深度</button>
-                <button type="button" class="sbtn" data-debug="normal">法线</button>
-                <button type="button" class="sbtn" data-debug="mask">遮罩</button>
-              </div>
-            </details>
+        <details class="studio-export" id="stExportMenu">
+          <summary class="sbtn" id="stExportSummary">导出</summary>
+          <div class="studio-export-options" aria-label="导出格式" role="group">
+            <button type="button" class="sbtn" id="stBtnSave2D" disabled>正面原画</button>
+            <button type="button" class="sbtn" id="stBtnSaveBack" disabled>卡背 PNG</button>
+            <button type="button" class="sbtn" id="stBtnSave3D" disabled>正面光效图</button>
+            <button type="button" class="sbtn" id="stBtnSaveGbuf" disabled>2×2 素材表</button>
           </div>
-        </section>
-        <section class="studio-dock-group" aria-labelledby="stMotionTitle">
-          <h4 class="studio-dock-title" id="stMotionTitle">动态与检查</h4>
-          <div class="dock-bar">
-            <button type="button" class="sbtn" id="stBtnSpin">360° 自转</button>
-            <button type="button" class="sbtn" id="stBtnFloat">微摆</button>
-            <button type="button" class="sbtn" id="stBtnExplode" aria-controls="studioRelight stSlSpread" aria-describedby="stSpreadHelp" disabled>分层诊断</button>
-            <button type="button" class="sbtn" id="stBtnLoupe">2.4× 微距</button>
-            <button type="button" class="sbtn" id="stBtnGyro">陀螺仪</button>
-          </div>
-        </section>
-        <section class="studio-dock-group" aria-labelledby="stExportTitle">
-          <h4 class="studio-dock-title" id="stExportTitle">导出</h4>
-          <div class="dock-bar">
-            <button type="button" class="sbtn" id="stBtnSave2D" disabled>导出 2D</button>
-            <button type="button" class="sbtn" id="stBtnSave3D" disabled>导出 3D</button>
-            <button type="button" class="sbtn" id="stBtnSaveBack" disabled>导出卡背</button>
-            <button type="button" class="sbtn" id="stBtnSaveGbuf" disabled>导出 2×2 原表</button>
-          </div>
-        </section>
+        </details>
       </div>
     </section>
 
-    <section class="studio-inspector" aria-labelledby="stInspectorTitle">
-      <div class="studio-inspector-head">
-        <h3 id="stInspectorTitle" tabindex="-1">工作台设置</h3>
-        <button type="button" class="sbtn studio-jump" id="stJumpPreview">返回预览</button>
-      </div>
+    <div class="studio-inspector">
+      <section class="studio-tools" id="stWorkspaceTools" aria-labelledby="stToolsTitle">
+        <div class="studio-section-heading">
+          <h3 id="stToolsTitle" tabindex="-1">打光工具</h3>
+        </div>
       <div class="insp-tabs" id="stInspTabs" role="tablist" aria-label="卡面编辑">
         <button type="button" class="insp-tab active" data-tab="relight" id="stTabRelight" role="tab"
           aria-controls="stPaneRelight" aria-selected="true" tabindex="0">打光与材质</button>
         <button type="button" class="insp-tab" data-tab="layers" id="stTabLayers" role="tab"
           aria-controls="stPaneLayers" aria-selected="false" tabindex="-1">图层与养成</button>
-        <button type="button" class="insp-tab" data-tab="back" id="stTabBack" role="tab"
-          aria-controls="stPaneBack" aria-selected="false" tabindex="-1">卡背配装</button>
       </div>
 
-      <!-- TAB 1: Physical Relight Studio -->
+
       <div class="insp-pane active" id="stPaneRelight" role="tabpanel" aria-labelledby="stTabRelight" tabindex="0">
-        <!-- 5 Native Foil Finishes + Render Style -->
         <section class="panel-sec">
           <div class="sec-head">
-            <h4 class="ctrl-title">光效与材质</h4>
-            <div class="seg-mini" id="stRenderStyleSeg">
-              <button type="button" data-rstyle="dramatic">暗黑鎏金</button>
+            <h4 class="ctrl-title">卡面材质</h4>
+            <div class="seg-mini" id="stRenderStyleSeg" role="group" aria-label="画面风格">
+              <button type="button" data-rstyle="dramatic">浓郁光影</button>
               <button type="button" class="active" data-rstyle="fineart">清透原画</button>
             </div>
           </div>
-          <div class="ctrl-grid-5" id="stFoilGrid">
+          <div class="ctrl-grid-5" id="stFoilGrid" role="group" aria-label="材质预设">
             <button type="button" class="sbtn active" data-foil="prism">幻彩全息</button>
-            <button type="button" class="sbtn" data-foil="etch">SAR 纹理</button>
+            <button type="button" class="sbtn" data-foil="etch">蚀刻纹理</button>
             <button type="button" class="sbtn" data-foil="cosmos">星尘碎闪</button>
             <button type="button" class="sbtn" data-foil="gold">鎏金浮雕</button>
-            <button type="button" class="sbtn" data-foil="pbr">纯物理</button>
+            <button type="button" class="sbtn" data-foil="pbr">无镭射</button>
           </div>
         </section>
 
-        <!-- Real-Time Spotlight Rig -->
         <section class="panel-sec">
+          <div class="sec-head"><h4 class="ctrl-title">灯光预设</h4></div>
+          <div class="swatch-grid" id="stLightSwatches" role="group" aria-label="灯光预设">
+            <button type="button" class="swatch-btn active" data-preset="elem">
+              <span class="swatch-dot" id="stElemSwatchDot" style="background:linear-gradient(135deg,#fff5d6,#60a5fa)"></span>跟随属性
+            </button>
+            <button type="button" class="swatch-btn" data-key="#fff5e0" data-rim="#5cd6ff">
+              <span class="swatch-dot" style="background:linear-gradient(135deg,#ffe7b3,#4dd2ff)"></span>圣辉冰蓝
+            </button>
+            <button type="button" class="swatch-btn" data-key="#ffd2a6" data-rim="#ff5533">
+              <span class="swatch-dot" style="background:linear-gradient(135deg,#ffd099,#ff4d2e)"></span>熔岩炽金
+            </button>
+            <button type="button" class="swatch-btn" data-key="#e6f2ff" data-rim="#c06bff">
+              <span class="swatch-dot" style="background:linear-gradient(135deg,#e6f3ff,#bd66ff)"></span>霓虹星穹
+            </button>
+            <button type="button" class="swatch-btn" data-key="#ffffff" data-rim="#d8e6ff">
+              <span class="swatch-dot" style="background:linear-gradient(135deg,#ffffff,#a8c2e8)"></span>棚拍纯白
+            </button>
+          </div>
+        </section>
+
+        <details class="panel-sec studio-fold" id="stLightingDetails">
+          <summary>灯位与材质微调</summary>
           <div class="sec-head">
-            <h4 class="ctrl-title">聚光灯</h4>
-            <div class="seg-mini" id="stLightModeSeg">
+            <h4 class="ctrl-title">灯光位置</h4>
+            <div class="seg-mini" id="stLightModeSeg" role="group" aria-label="灯光模式">
               <button type="button" class="active" data-lmode="follow">跟随</button>
               <button type="button" data-lmode="orbit">环绕</button>
               <button type="button" data-lmode="manual">手动</button>
@@ -390,99 +377,59 @@
             <div class="light-pad" id="stLightPad" role="group" tabindex="0" aria-label="聚光灯位置" aria-describedby="stLightPadHelp">
               <div class="light-orb" id="stLightOrb"></div>
             </div>
-            <div class="swatch-grid" id="stLightSwatches">
-              <button type="button" class="swatch-btn active" data-preset="elem">
-                <span class="swatch-dot" id="stElemSwatchDot" style="background:linear-gradient(135deg,#fff5d6,#60a5fa)"></span>随属性光
-              </button>
-              <button type="button" class="swatch-btn" data-key="#fff5e0" data-rim="#5cd6ff">
-                <span class="swatch-dot" style="background:linear-gradient(135deg,#ffe7b3,#4dd2ff)"></span>圣辉冰蓝
-              </button>
-              <button type="button" class="swatch-btn" data-key="#ffd2a6" data-rim="#ff5533">
-                <span class="swatch-dot" style="background:linear-gradient(135deg,#ffd099,#ff4d2e)"></span>熔岩炽金
-              </button>
-              <button type="button" class="swatch-btn" data-key="#e6f2ff" data-rim="#c06bff">
-                <span class="swatch-dot" style="background:linear-gradient(135deg,#e6f3ff,#bd66ff)"></span>霓虹星穹
-              </button>
-              <button type="button" class="swatch-btn" data-key="#ffffff" data-rim="#d8e6ff" style="grid-column:span 2">
-                <span class="swatch-dot" style="background:linear-gradient(135deg,#ffffff,#a8c2e8)"></span>棚拍纯白
-              </button>
-            </div>
+            <p class="studio-panel-note" id="stLightPadHelp">拖动光点或按方向键调整灯位，按 Home 键回到中心。</p>
           </div>
-          <p class="studio-panel-note" id="stLightPadHelp">在方格内拖动，或用方向键调整灯位。</p>
-        </section>
-
-        <!-- Rendering controls and diagnostic spacing -->
-        <section class="panel-sec">
-          <div class="sec-head">
-            <h4 class="ctrl-title">打光参数</h4>
-            <button type="button" class="sbtn" id="stBtnResetShader">↺ 恢复默认</button>
+          <div class="sec-head studio-fold-section">
+            <h4 class="ctrl-title">光影参数</h4>
+            <button type="button" class="sbtn" id="stBtnResetShader">恢复默认</button>
           </div>
           <div class="sl-grid">
             <div class="sl-row">
-              <div class="sl-head"><label for="stSlDepth">POM 裸眼纵深</label><strong id="stValDepth">0.036</strong></div>
-              <input type="range" id="stSlDepth" min="0" max="0.16" step="0.002" value="0.036">
-            </div>
-            <div class="sl-row">
-              <div class="sl-head"><label for="stSlSpread">诊断层间距</label><strong id="stValSpread">0.00×</strong></div>
-              <input type="range" id="stSlSpread" min="0" max="2.8" step="0.05" value="0" aria-describedby="stSpreadHelp" disabled>
-            </div>
-            <div class="sl-row">
-              <div class="sl-head"><label for="stSlNormal">法线立体凹凸</label><strong id="stValNormal">1.00</strong></div>
-              <input type="range" id="stSlNormal" min="0" max="2.2" step="0.02" value="1.00">
-            </div>
-            <div class="sl-row">
-              <div class="sl-head"><label for="stSlLight">聚光灯强度</label><strong id="stValLight">1.00</strong></div>
+              <div class="sl-head"><label for="stSlLight">灯光强度</label><strong id="stValLight">1.00</strong></div>
               <input type="range" id="stSlLight" min="0.2" max="2.2" step="0.02" value="1.00">
             </div>
             <div class="sl-row">
-              <div class="sl-head"><label for="stSlMetal">金属棱脊高光</label><strong id="stValMetal">0.52</strong></div>
-              <input type="range" id="stSlMetal" min="0" max="1.5" step="0.02" value="0.52">
-            </div>
-            <div class="sl-row">
-              <div class="sl-head"><label for="stSlFoil">全息镭射强度</label><strong id="stValFoil">0.46</strong></div>
-              <input type="range" id="stSlFoil" min="0" max="1.5" step="0.02" value="0.46">
-            </div>
-            <div class="sl-row">
-              <div class="sl-head"><label for="stSlEtch">SAR 微蚀刻肌理</label><strong id="stValEtch">0.10</strong></div>
-              <input type="range" id="stSlEtch" min="0" max="1.2" step="0.02" value="0.10">
-            </div>
-            <div class="sl-row">
-              <div class="sl-head"><label for="stSlShadow">浮雕自阴影</label><strong id="stValShadow">0.38</strong></div>
+              <div class="sl-head"><label for="stSlShadow">浮雕阴影</label><strong id="stValShadow">0.38</strong></div>
               <input type="range" id="stSlShadow" min="0" max="1.0" step="0.02" value="0.38">
             </div>
             <div class="sl-row">
-              <div class="sl-head"><label for="stSlTilt">悬停倾角幅度</label><strong id="stValTilt">18°</strong></div>
-              <input type="range" id="stSlTilt" min="10" max="45" step="1" value="18">
+              <div class="sl-head"><label for="stSlFoil">镭射强度</label><strong id="stValFoil">0.46</strong></div>
+              <input type="range" id="stSlFoil" min="0" max="1.5" step="0.02" value="0.46">
+            </div>
+            <div class="sl-row">
+              <div class="sl-head"><label for="stSlEtch">蚀刻纹理</label><strong id="stValEtch">0.10</strong></div>
+              <input type="range" id="stSlEtch" min="0" max="1.2" step="0.02" value="0.10">
+            </div>
+            <div class="sl-row">
+              <div class="sl-head"><label for="stSlDepth">卡面纵深</label><strong id="stValDepth">0.036</strong></div>
+              <input type="range" id="stSlDepth" min="0" max="0.16" step="0.002" value="0.036">
+            </div>
+            <div class="sl-row">
+              <div class="sl-head"><label for="stSlNormal">凹凸强度</label><strong id="stValNormal">1.00</strong></div>
+              <input type="range" id="stSlNormal" min="0" max="2.2" step="0.02" value="1.00">
+            </div>
+            <div class="sl-row">
+              <div class="sl-head"><label for="stSlMetal">金属高光</label><strong id="stValMetal">0.52</strong></div>
+              <input type="range" id="stSlMetal" min="0" max="1.5" step="0.02" value="0.52">
             </div>
           </div>
-          <p class="studio-panel-note" id="stSpreadHelp">仅在「分层诊断」中可调层间距。点击「3D 闪卡」返回合成预览。</p>
-        </section>
-
+        </details>
       </div>
 
-      <!-- TAB 2: True 6-Layer Split Inspector & Card Builder -->
       <div class="insp-pane" id="stPaneLayers" role="tabpanel" aria-labelledby="stTabLayers" tabindex="0" hidden>
-        <section class="panel-sec">
-          <div class="sec-head">
-            <h4 class="ctrl-title">图层可见性</h4>
-            <button type="button" class="sbtn" id="stBtnAllLayers">全部显示</button>
-          </div>
-          <div class="layer-grid" id="stLayerGrid"></div>
-        </section>
-
         <section class="panel-sec">
           <div class="sec-head"><h4 class="ctrl-title">卡片形态</h4></div>
           <div class="ctrl-grid-2">
-            <button type="button" class="sbtn active" id="stPresetMax">满配钻卡 (Lv.60)</button>
-            <button type="button" class="sbtn" id="stPresetNative">原生初始形态</button>
+            <button type="button" class="sbtn active" id="stPresetMax">满级钻卡</button>
+            <button type="button" class="sbtn" id="stPresetNative">初始形态</button>
           </div>
-          <div class="ctrl-grid-4" id="stTierGrid">
+          <div class="ctrl-grid-4" id="stTierGrid" role="group" aria-label="卡片品质">
             <button type="button" class="sbtn" data-tier="0">铜卡</button>
             <button type="button" class="sbtn" data-tier="1">银卡</button>
             <button type="button" class="sbtn" data-tier="2">金卡</button>
             <button type="button" class="sbtn active" data-tier="3">钻卡</button>
           </div>
-          <div class="ctrl-grid-4" id="stElemGrid">
+          <div class="ctrl-grid-4" id="stElemGrid" role="group" aria-label="卡片属性">
             <button type="button" class="sbtn active" data-elem="">原属性</button>
             <button type="button" class="sbtn" data-elem="light">光系</button>
             <button type="button" class="sbtn" data-elem="dark">暗系</button>
@@ -493,18 +440,18 @@
           </div>
         </section>
 
-        <section class="panel-sec">
-          <div class="sec-head"><h4 class="ctrl-title">养成进度</h4></div>
+        <details class="panel-sec studio-fold" id="stGrowthDetails">
+          <summary>养成进度与铭牌</summary>
           <div class="sl-row">
-            <div class="sl-head"><label for="stSlLvl">等级 (Level)</label><strong id="stValLvl">60</strong></div>
+            <div class="sl-head"><label for="stSlLvl">等级</label><strong id="stValLvl">60</strong></div>
             <input type="range" id="stSlLvl" min="1" max="60" value="60">
           </div>
           <div class="sl-row">
-            <div class="sl-head"><label for="stSlMA">特技 (Marquee)</label><strong id="stValMA">11 (+11%)</strong></div>
+            <div class="sl-head"><label for="stSlMA">特技</label><strong id="stValMA">11 (+11%)</strong></div>
             <input type="range" id="stSlMA" min="0" max="11" value="11">
           </div>
           <div class="sl-row">
-            <div class="sl-head"><label for="stSlPA">声望 (Prestige)</label><strong id="stValPA">100 (+11.8%)</strong></div>
+            <div class="sl-head"><label for="stSlPA">声望</label><strong id="stValPA">100 (+11.8%)</strong></div>
             <input type="range" id="stSlPA" min="0" max="100" value="100">
           </div>
           <div class="chk-row">
@@ -513,69 +460,139 @@
             <label><input type="checkbox" id="stChkZh" checked> 中文铭牌</label>
             <label><input type="checkbox" id="stChkBgColor" checked> 底纹随属性上色</label>
           </div>
-        </section>
-      </div>
-      <!-- TAB 3: Collectible Card Back Build Archive & Quick Editor -->
-      <div class="insp-pane" id="stPaneBack" role="tabpanel" aria-labelledby="stTabBack" tabindex="0" hidden>
-        <section class="panel-sec">
+        </details>
+
+        <details class="panel-sec studio-fold" id="stLayerDetails">
+          <summary>图层可见性</summary>
           <div class="sec-head">
-            <h4 class="ctrl-title">卡背配装档案</h4>
-            <div class="back-actions">
-              <button type="button" class="sbtn" id="stBtnFlipToBack" disabled>↻ 翻转看卡背</button>
-              <button type="button" class="sbtn" id="stBtnSyncOpt" disabled>↺ 读取优化器方案</button>
-            </div>
-            <p class="studio-panel-note">读取优化器方案不会改动原方案。</p>
+            <h4 class="ctrl-title">卡面部件</h4>
+            <button type="button" class="sbtn" id="stBtnAllLayers">全部显示</button>
           </div>
+          <div class="layer-grid" id="stLayerGrid"></div>
+        </details>
+      </div>
+
+      <div class="studio-docks">
+        <details class="panel-sec studio-fold" id="stAdvancedDetails">
+          <summary>进阶查看</summary>
+          <div id="stDebugDock">
+            <section aria-labelledby="stViewTitle">
+              <div class="sec-head"><h4 class="ctrl-title" id="stViewTitle">预览模式</h4></div>
+              <div class="studio-tool-grid">
+                <button type="button" class="sbtn active" data-debug="final">3D 闪卡</button>
+                <button type="button" class="sbtn" data-debug="compare">2D / 3D 对比</button>
+                <button type="button" class="sbtn" data-debug="albedo">2D 原图</button>
+              </div>
+            </section>
+
+            <section class="studio-fold-section" aria-labelledby="stMotionTitle">
+              <div class="sec-head"><h4 class="ctrl-title" id="stMotionTitle">动效与放大</h4></div>
+              <div class="studio-tool-grid">
+                <button type="button" class="sbtn viral" id="stBtnAwaken">播放 3D 觉醒</button>
+                <button type="button" class="sbtn" id="stBtnSpin">360° 自转</button>
+                <button type="button" class="sbtn" id="stBtnFloat">微摆</button>
+                <button type="button" class="sbtn" id="stBtnLoupe">2.4× 微距</button>
+                <button type="button" class="sbtn" id="stBtnGyro">陀螺仪</button>
+              </div>
+              <div class="sl-row">
+                <div class="sl-head"><label for="stSlTilt">悬停倾角</label><strong id="stValTilt">18°</strong></div>
+                <input type="range" id="stSlTilt" min="10" max="45" step="1" value="18">
+              </div>
+            </section>
+
+            <section class="studio-fold-section" aria-labelledby="stDiagnosticTitle">
+              <div class="sec-head"><h4 class="ctrl-title" id="stDiagnosticTitle">渲染诊断</h4></div>
+              <div class="studio-tool-grid">
+                <button type="button" class="sbtn" data-debug="depth">深度</button>
+                <button type="button" class="sbtn" data-debug="normal">法线</button>
+                <button type="button" class="sbtn" data-debug="mask">遮罩</button>
+                <button type="button" class="sbtn" data-debug="clay">白模打光</button>
+                <button type="button" class="sbtn" data-debug="quad">2×2 原表</button>
+                <button type="button" class="sbtn" id="stBtnExplode" aria-controls="studioRelight stSlSpread" aria-describedby="stSpreadHelp" disabled>分层诊断</button>
+              </div>
+              <div class="sl-row">
+                <div class="sl-head"><label for="stSlSpread">诊断层间距</label><strong id="stValSpread">0.00×</strong></div>
+                <input type="range" id="stSlSpread" min="0" max="2.8" step="0.05" value="0" aria-describedby="stSpreadHelp" disabled>
+              </div>
+              <p class="studio-panel-note" id="stSpreadHelp">开启分层诊断后可调节间距。选择「3D 闪卡」回到正常预览。</p>
+            </section>
+          </div>
+        </details>
+      </div>
+      </section>
+
+      <section class="studio-back insp-pane active" id="stPaneBack" aria-labelledby="stBackTitle">
+        <div class="studio-section-heading">
+          <h3 id="stBackTitle" tabindex="-1">卡背配装</h3>
+        </div>
+        <div class="back-actions" role="group" aria-label="卡背操作">
+          <button type="button" class="sbtn accent" id="stBtnFlipToBack" disabled>查看卡背</button>
+          <button type="button" class="sbtn" id="stBtnSaveBackQuick" disabled>导出卡背</button>
+        </div>
+        <div class="back-status-row">
           <div class="back-source-bar">
-            <span id="stBackSourceLabel" role="status">正在加载配装档案…</span>
+            <span id="stBackSourceLabel" role="status">正在加载配装…</span>
             <span id="stBackSummaryMini"></span>
           </div>
-          <div class="back-meta-grid">
-            <div class="back-field">
-              <label for="stBackWatermark">卡背水印</label>
-              <input type="text" id="stBackWatermark" maxlength="36" placeholder="SGM Build Optimizer">
-            </div>
-            <div class="back-field">
-              <label for="stBackSerial">收藏编号</label>
-              <input type="text" id="stBackSerial" maxlength="24" placeholder="NO. 001 / 311">
-            </div>
-            <div class="back-field full">
-              <label for="stBackEasterEgg">变种彩蛋（从图鉴资料读取）</label>
-              <input type="text" id="stBackEasterEgg" maxlength="60" placeholder="自动识别彩蛋出处">
-            </div>
-          </div>
-        </section>
-        <!-- 4 Collector Card Backs -->
-        <section class="panel-sec">
-          <div class="sec-head">
-            <h4 class="ctrl-title">卡背样式</h4>
-          </div>
-          <div class="ctrl-grid-4" id="stBackGrid">
-            <button type="button" class="sbtn active" data-back="gemini"><span class="back-dot" style="background:linear-gradient(135deg,#4796e3,#9177c7,#da6678)"></span>星芒</button>
-            <button type="button" class="sbtn" data-back="astrolabe"><span class="back-dot" style="background:linear-gradient(135deg,#fff0c2,#c8963e,#1b2848)"></span>星盘</button>
-            <button type="button" class="sbtn" data-back="cyber"><span class="back-dot" style="background:linear-gradient(135deg,#4ef2e8,#38bdf8,#c084fc)"></span>赛博</button>
-            <button type="button" class="sbtn" data-back="sakura"><span class="back-dot" style="background:linear-gradient(135deg,#ff9eb8,#f0be63,#4e1022)"></span>和纹</button>
-          </div>
-        </section>
-        <section class="panel-sec">
-          <div class="sec-head">
-            <h4 class="ctrl-title">招式与词条</h4>
-          </div>
-          <p class="studio-panel-note">五个招式槽和一个客串槽，每槽可设置三条副词条。</p>
+          <button type="button" class="sbtn" id="stBtnSyncOpt" disabled>读取方案</button>
+        </div>
+        <section class="panel-sec studio-back-moves" aria-labelledby="stBackMovesTitle">
+          <h4 class="ctrl-title" id="stBackMovesTitle">招式与词条</h4>
+          <p class="studio-panel-note">点开招式或客串可编辑词条，修改只保存到卡背。</p>
           <div class="back-slot-list" id="stBackSlotList"></div>
         </section>
-      </div>
-    </section>
+        <details class="studio-fold">
+          <summary>卡背样式与资料</summary>
+          <div class="studio-fold-content">
+            <div class="ctrl-grid-4" id="stBackGrid" role="group" aria-label="卡背样式">
+              <button type="button" class="sbtn active" data-back="gemini"><span class="back-dot" style="background:linear-gradient(135deg,#4796e3,#9177c7,#da6678)"></span>星芒</button>
+              <button type="button" class="sbtn" data-back="astrolabe"><span class="back-dot" style="background:linear-gradient(135deg,#fff0c2,#c8963e,#1b2848)"></span>星盘</button>
+              <button type="button" class="sbtn" data-back="cyber"><span class="back-dot" style="background:linear-gradient(135deg,#4ef2e8,#38bdf8,#c084fc)"></span>赛博</button>
+              <button type="button" class="sbtn" data-back="sakura"><span class="back-dot" style="background:linear-gradient(135deg,#ff9eb8,#f0be63,#4e1022)"></span>和纹</button>
+            </div>
+            <div class="back-meta-grid">
+              <div class="back-field">
+                <label for="stBackWatermark">卡背水印</label>
+                <input type="text" id="stBackWatermark" maxlength="36" placeholder="SGM Build Optimizer">
+              </div>
+              <div class="back-field">
+                <label for="stBackSerial">收藏编号</label>
+                <input type="text" id="stBackSerial" maxlength="24" placeholder="NO. 001">
+              </div>
+              <div class="back-field full">
+                <label for="stBackEasterEgg">变种彩蛋</label>
+                <input type="text" id="stBackEasterEgg" maxlength="60" placeholder="从图鉴资料读取">
+              </div>
+            </div>
+          </div>
+        </details>
+      </section>
+    </div>
   </div>
+  <nav class="studio-views" id="stWorkspaceViews" aria-label="工作台视图">
+    <button type="button" data-studio-view="preview" aria-controls="stWorkspacePreview" aria-pressed="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="3"/><path d="m8 15 2.5-3 1.5 1.5 2-2.5 2 4"/></svg>
+      <span>预览</span>
+    </button>
+    <button type="button" data-studio-view="back" aria-controls="stPaneBack" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01"/></svg>
+      <span>配装</span>
+    </button>
+    <button type="button" data-studio-view="tools" aria-controls="stWorkspaceTools" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h6m4 0h6M4 12h10m4 0h2M4 18h2m4 0h10M10 4v4m4 2v4M6 16v4"/></svg>
+      <span>工具</span>
+    </button>
+  </nav>
 </dialog>
 
-<script src="./data/variants.js?v=20261213-v131"></script>
-<script src="./src/locales.js?v=20261213-v131"></script>
-<script src="./src/site-nav.js?v=20261213-v131"></script>
-<script src="./src/native-card.js?v=20261213-v131"></script>
-<script src="./src/relight-card.js?v=20261213-v131"></script>
-<script src="./src/default-loadout.js?v=20261213-v131"></script>
-<script src="./src/card-back.js?v=20261213-v131"></script>
-<script src="./src/gallery.js?v=20261213-v131"></script>
+<script src="./data/variants.js?v=20261213-v132"></script>
+<script src="./src/locales.js?v=20261213-v132"></script>
+<script src="./src/site-nav.js?v=20261213-v132"></script>
+<script src="./src/native-card.js?v=20261213-v132"></script>
+<script src="./src/relight-card.js?v=20261213-v132"></script>
+<script src="./src/default-loadout.js?v=20261213-v132"></script>
+<script src="./src/card-back.js?v=20261213-v132"></script>
+<script src="./src/studio-workspace.js?v=20261213-v132"></script>
+<script src="./src/gallery.js?v=20261213-v132"></script>
 </body>
 </html>

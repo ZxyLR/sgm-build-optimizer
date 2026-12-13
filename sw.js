@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'sgm-optimizer-';
-const CACHE_NAME = CACHE_PREFIX + 'v131';
+const CACHE_NAME = CACHE_PREFIX + 'v132';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -12,6 +12,7 @@ const CORE_ASSETS = [
   './navigation.css',
   './page-headings.css',
   './holographic-studio.css',
+  './studio-mobile.css',
   './mobile-workspace.css',
   './mobile-skill-picker.css',
   './mobile-points-editor.css',
@@ -37,6 +38,7 @@ const CORE_ASSETS = [
   './src/site-nav.js',
   './src/native-card.js',
   './src/relight-card.js',
+  './src/studio-workspace.js',
   './src/gallery.js',
   './src/card-back.js',
   './data/i18n/es.js',

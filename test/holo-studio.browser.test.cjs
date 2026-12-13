@@ -22,17 +22,41 @@ async function serve(route) {
 
 async function assertBounded(page) {
   const issues = await page.locator(
-    '#studioDialog, .studio-body, .studio-stage, .studio-inspector, #stInspTabs, .insp-pane:visible'
+    '#studioDialog, #stWorkspaceViews, .studio-body, .studio-stage, .studio-inspector, #stInspTabs, .insp-pane, .studio-export-options'
   ).evaluateAll(nodes => nodes.filter(node => {
     const r = node.getBoundingClientRect();
-    return r.left < -1 || r.right > innerWidth + 1 || node.scrollWidth > node.clientWidth + 1;
+    return r.width && (r.left < -1 || r.right > innerWidth + 1 || node.scrollWidth > node.clientWidth + 1);
   }).map(node => [node.id || node.className, node.clientWidth, node.scrollWidth]));
   assert.deepEqual(issues, [], 'studio has horizontal overflow');
 }
 
+// Check before Playwright can scroll the target into view. In particular, a
+// button can be inside the viewport but covered by the fixed navigation bar.
+async function assertOnScreen(page, selector) {
+  const problems = await page.locator(selector).evaluateAll(nodes => nodes.flatMap(node => {
+    const { x, y, width, height, bottom } = node.getBoundingClientRect();
+    const hit = dy => node.contains(document.elementFromPoint(x + width / 2, y + dy));
+    return width && height && y >= -1 && bottom <= innerHeight + 1 && hit(2) && hit(height - 2)
+      ? [] : [[node.id || node.dataset.studioView, y, bottom]];
+  }));
+  assert.deepEqual(problems, [], 'controls or preview clipped');
+}
+
+async function assertView(page, name, mobile) {
+  const nav = page.locator('#stWorkspaceViews');
+  assert.equal(await nav.locator('button').count(), 3);
+  assert.equal(await nav.locator('[aria-pressed=true]').getAttribute('data-studio-view'), name);
+  assert.equal(await page.locator('#studioDialog').getAttribute('data-studio-view'), name);
+  assert.equal(await page.locator('#stWorkspacePreview').isVisible(), !mobile || name === 'preview');
+  assert.equal(await page.locator('#stPaneBack').isVisible(), name === 'back');
+  assert.equal(await page.locator('#stWorkspaceTools').isVisible(), mobile ? name === 'tools' : name !== 'back');
+  await assertOnScreen(page, '#stWorkspaceViews button');
+  await assertBounded(page);
+}
+
 async function assertTab(page, name) {
   const tabs = page.getByRole('tab');
-  assert.equal(await tabs.count(), 3);
+  assert.equal(await tabs.count(), 2);
   const selected = page.getByRole('tab', { selected: true });
   assert.equal(await selected.getAttribute('data-tab'), name);
   assert.equal(await selected.getAttribute('aria-controls'), await page.getByRole('tabpanel').getAttribute('id'));
@@ -62,17 +86,68 @@ async function backBytes(page) {
   return Buffer.from(url.split(',')[1], 'base64');
 }
 
+// Browser input, not synthetic pointer events: only a native swipe can reveal
+// whether the browser can claim vertical scrolling from the card.
+async function swipeCard(page, dx, dy) {
+  const card = page.locator('#studioRelight');
+  const box = await card.boundingBox();
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const session = await page.context().newCDPSession(page);
+  const send = (type, t) => session.send('Input.dispatchTouchEvent', {
+    type, touchPoints: type === 'touchEnd' ? [] : [{ id: 1, x: x + dx * t, y: y + dy * t }],
+  });
+  try {
+    await send('touchStart', 0);
+    for (let i = 1; i <= 8; i++) await send('touchMove', i / 8);
+    await send('touchEnd', 1);
+  } finally {
+    await session.detach();
+  }
+}
+
+async function assertPhoneGestures(page) {
+  // Add a scroll tail only for this gesture: the normal preview can fit in
+  // one screen. Do not change the card's CSS or the scroller's touch rules.
+  const body = page.locator('.studio-body');
+  await body.evaluate(el => {
+    const tail = document.createElement('div');
+    tail.id = 'testScrollTail';
+    tail.style.cssText = 'height:200px; flex:none';
+    el.append(tail);
+  });
+  await swipeCard(page, 0, -88);
+  await page.waitForFunction(() => document.querySelector('.studio-body').scrollTop > 24);
+  const card = page.locator('#studioRelight');
+  const pitch = await card.evaluate(el => el._orbit.basePitch);
+  assert.ok(Math.abs(pitch) < 1, 'scroll rotated card by ' + pitch + '°');
+  await body.evaluate(el => {
+    el.querySelector('#testScrollTail').remove();
+    el.scrollTop = 0;
+  });
+
+  await swipeCard(page, 44, 0);
+  // Losing the canvas' implicit capture while switching to the host must
+  // not stop the gesture after only the first 11px of travel.
+  const yaw = await card.evaluate(el => el._orbit.baseYaw);
+  assert.ok(yaw > 22 && yaw < 28, '44px swipe did not track to its end: ' + yaw + '°');
+  await page.waitForFunction(() => {
+    const el = document.querySelector('#studioRelight');
+    return !el.classList.contains('dragging') && el._orbit.curYaw > 20;
+  });
+}
+
 test('holographic workbench', { skip: process.env.SGM_BROWSER_TEST !== '1' }, async t => {
   const { chromium } = require('playwright');
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN || undefined });
   t.after(() => browser.close());
   const cases = [
     [1280, 820, 'light'], [1366, 768, 'dark'], [870, 768, 'light'],
-    [320, 568, 'light'], [390, 844, 'dark'], [844, 390, 'dark'],
+    [320, 568, 'light'], [390, 844, 'dark'], [844, 390, 'dark'], [980, 430, 'light'],
   ];
   for (const [width, height, colorScheme] of cases) {
     await t.test(width + '×' + height + ' ' + colorScheme, async t => {
-      const mobile = width <= 860;
+      const mobile = width <= 860 || (width <= 1024 && height <= 540);
       const context = await browser.newContext({
         viewport: { width, height }, colorScheme, isMobile: mobile, hasTouch: mobile, serviceWorkers: 'block',
       });
@@ -80,69 +155,110 @@ test('holographic workbench', { skip: process.env.SGM_BROWSER_TEST !== '1' }, as
       const page = await context.newPage();
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
-      page.setDefaultTimeout(15000);
+      page.setDefaultTimeout(30000);
       await page.route('**/*', serve);
       await page.goto(origin + '/gallery.html?lang=zh');
       assert.equal(await page.locator('html').getAttribute('data-theme'), colorScheme);
       await page.locator('#gallerySearch').fill('sShine');
       const tile = page.locator('.fighter-tile:only-child');
-      await tile.click();
-      await page.locator('#studioDialog[open] #stBtnSave2D:enabled').waitFor();
-      await assertTab(page, 'relight');
+      const press = loc => mobile ? loc.tap() : loc.click();
+      const click = selector => press(page.locator(selector));
+      const nav = name => page.locator('#stWorkspaceViews [data-studio-view=' + name + ']');
+      await press(tile);
+      // All export actions live inside a closed disclosure at startup.
+      await page.locator('#studioDialog[open] #stBtnSave3D:enabled').waitFor({ state: 'attached' });
+      await assertView(page, 'preview', mobile);
+      await assertOnScreen(page, '#studioRelight, #stBtnFlip, #stExportSummary');
       const first = await backBytes(page);
       const back = page.locator('#studioRelight [part="back-image"]');
       assert.equal(await back.evaluate(img => getComputedStyle(img).objectFit), 'contain');
       await waitFace(page, false);
-      await page.locator('#stBtnFlip').click();
-      await waitFace(page, true);
-      await page.locator('#stBtnFlip').click();
-      await waitFace(page, false);
-
       if (mobile) {
         const short = await page.locator(
-          '#stBtnFlip,#stBtnAwaken,#stJumpInspector,#stJumpPreview,#stBtnOptimize,#studioClose,#stBtnSaveBack,#stInspTabs button'
-        ).evaluateAll(nodes => nodes.filter(n => n.getBoundingClientRect().height < 44).map(n => n.id || n.dataset.tab));
+          '#stBtnFlip,#stExportSummary,#stBtnOptimize,#studioClose,#stWorkspaceViews button'
+        ).evaluateAll(nodes => nodes.filter(n => n.getBoundingClientRect().height < 44)
+          .map(n => n.id || n.dataset.studioView));
         assert.deepEqual(short, [], 'mobile primary actions must be at least 44px high');
-        await page.locator('#stJumpInspector').click();
-        assert.ok(await page.locator('#stInspectorTitle').evaluate(el => el.matches(':focus')));
+        await assertPhoneGestures(page);
       }
+      await click('#stBtnFlip');
+      await waitFace(page, true);
+      await click('#stBtnFlip');
+      await waitFace(page, false);
 
+      await nav('preview').press('End');
+      await assertView(page, 'tools', mobile);
+      assert.ok(await nav('tools').evaluate(button => button.matches(':focus')));
+      await nav('tools').press('Home');
+      await assertView(page, 'preview', mobile);
+      await press(nav('tools'));
+      await assertView(page, 'tools', mobile);
+      await assertTab(page, 'relight');
       const tabs = page.getByRole('tab', { selected: true });
       await tabs.press('End');
-      await assertTab(page, 'back');
+      await assertTab(page, 'layers');
       assert.ok(await tabs.evaluate(tab => tab.matches(':focus')));
+      await click('#stLayerDetails > summary');
+      assert.ok(await page.locator('#stLayerGrid button:visible').count() > 0);
       await tabs.press('Home');
       await assertTab(page, 'relight');
       assert.ok(await tabs.evaluate(tab => tab.matches(':focus')));
       const lightMode = page.locator('#stLightModeSeg [aria-pressed=true]');
+      await click('#stLightingDetails > summary');
       assert.equal(await lightMode.getAttribute('data-lmode'), 'follow');
       await page.locator('#stLightPad').press('ArrowRight');
       assert.equal(await lightMode.getAttribute('data-lmode'), 'manual');
-      await page.locator('[data-rstyle="fineart"]').click();
-      assert.equal(await page.locator('#studioRelight').getAttribute('render-style'), 'fineart');
-      await page.locator('[data-tab="layers"]').click();
-      await assertTab(page, 'layers');
-      assert.ok(await page.locator('#stLayerGrid button').count() > 0);
-      await page.locator('[data-tab="back"]').click();
-      await assertTab(page, 'back');
-      assert.equal(await page.locator('#stPaneBack [data-field=moveId]').count(), 6);
-      await page.locator('#stBackGrid [data-back="cyber"]').click();
+      assert.ok(await page.locator('#stLightPad').evaluate(el => el.matches(':focus')));
+      await click('[data-rstyle="dramatic"]');
+      assert.equal(await page.locator('#studioRelight').getAttribute('render-style'), 'dramatic');
+      await assertView(page, 'tools', mobile);
+      if (mobile) {
+        await page.keyboard.press('Escape');
+        await assertView(page, 'preview', mobile);
+      }
+      await press(nav('back'));
+      await assertView(page, 'back', mobile);
+      await assertOnScreen(page, '#stBtnFlipToBack, #stBtnSaveBackQuick');
+      const slots = page.locator('#stBackSlotList details');
+      assert.equal(await slots.count(), 6);
+      assert.equal(await slots.locator('[data-field=moveId]').count(), 6);
+      await press(slots.first().locator('summary'));
+      await slots.first().locator('[data-sub="0"][data-field="stat"]').selectOption('0');
+      const pct = slots.first().locator('[data-sub="0"][data-field="pct"]');
+      await pct.fill('17');
+      const edited = await backBytes(page);
+      assert.ok(!first.equals(edited), 'editing a stat must repaint the card');
+      assert.ok(await pct.evaluate(el => el.matches(':focus')));
+      assert.match(await slots.first().locator('summary').innerText(), /\+17%/);
+      await press(slots.nth(1).locator('summary'));
+      assert.equal(await slots.first().evaluate(el => el.open), false);
+      assert.equal(await slots.nth(1).evaluate(el => el.open), true);
+      await assertBounded(page);
+
+      await click('#stPaneBack details:has(#stBackGrid) > summary');
+      await click('#stBackGrid [data-back="cyber"]');
       assert.equal(await page.locator('#stBackGrid [aria-pressed=true]').getAttribute('data-back'), 'cyber');
       const styled = await backBytes(page);
-      assert.ok(!first.equals(styled), 'changing the card back style must repaint the preview');
-
-      if (mobile) {
-        await page.locator('#stJumpPreview').click();
-        assert.ok(await page.locator('#stPreviewTitle').evaluate(el => el.matches(':focus')));
-      }
-      await page.locator('#stBtnFlipToBack').click();
+      assert.ok(!edited.equals(styled), 'changing the card back style must repaint the preview');
+      await click('#stBtnFlipToBack');
       await waitFace(page, true);
-      const [file] = await Promise.all([page.waitForEvent('download'), page.locator('#stBtnSaveBack').click()]);
+      if (mobile) await assertView(page, 'preview', mobile);
+      await assertOnScreen(page, '#studioRelight');
+      await click('#stExportSummary');
+      await assertBounded(page);
+      const [file] = await Promise.all([page.waitForEvent('download'), click('#stBtnSaveBack')]);
       assert.equal(file.suggestedFilename(), 'sgm-card-back-sShine.png');
       const bytes = await fs.readFile(await file.path());
       assert.equal(bytes.toString('hex', 0, 8), '89504e470d0a1a0a');
       assert.ok(styled.equals(bytes), 'download should match the current preview byte for byte');
 
+      const menu = page.locator('#stExportMenu');
+      assert.equal(await menu.evaluate(el => el.open), false);
+      assert.ok(await page.locator('#stExportSummary').evaluate(el => el.matches(':focus')));
+      await click('#stExportSummary');
+      await page.keyboard.press('Escape');
+      assert.equal(await menu.evaluate(el => el.open), false);
+      assert.equal(await page.locator('#studioDialog').isVisible(), true);
       await page.keyboard.press('Escape');
       await page.locator('#studioDialog').waitFor({ state: 'hidden' });
       assert.ok(await tile.evaluate(el => el.matches(':focus')));

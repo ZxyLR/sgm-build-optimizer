@@ -839,3 +839,233 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   .studio-quick-actions { grid-column: 2; grid-row: 4; }
   .studio-docks { grid-row: 5; }
 }
+
+/* Workspace navigation. The canvas, card-back editor and tools are distinct
+   tasks; the desktop shows the canvas alongside the selected editor. */
+#studioDialog .studio-views {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: min(calc(100% - 32px), 400px);
+  margin: 0 auto 12px;
+  padding: 4px;
+  border: 1px solid var(--holo-line);
+  border-radius: var(--n-r-tile);
+  background: var(--holo-well);
+}
+#studioDialog .studio-views button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 5px 8px;
+  color: var(--holo-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--n-r-ribbon);
+  font: 650 14px/1.2 var(--n-font);
+  cursor: pointer;
+}
+#studioDialog .studio-views button[aria-pressed="true"] {
+  color: var(--holo-ink);
+  background: var(--holo-surface);
+  border-color: var(--holo-selected-line);
+}
+#studioDialog .studio-views button:focus-visible,
+#studioDialog .studio-export summary:focus-visible {
+  outline: 2px solid var(--holo-accent);
+  outline-offset: 2px;
+}
+#studioDialog .studio-views svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#studioDialog :is(.studio-stage, .studio-tools, .studio-back, .studio-inspector)[hidden] {
+  display: none;
+}
+#studioDialog :is(.studio-tools, .studio-back) {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+#studioDialog .studio-section-heading h3 {
+  margin: 0;
+  font: 700 18px/1.3 var(--n-font);
+}
+#studioDialog .studio-quick-actions { position: relative; }
+#studioDialog .studio-export { min-width: 0; }
+#studioDialog .studio-export > summary {
+  width: 100%;
+  list-style: none;
+  min-height: 44px;
+}
+#studioDialog .studio-export > summary::-webkit-details-marker { display: none; }
+#studioDialog .studio-export > summary::after { content: "⌄"; }
+#studioDialog .studio-export[open] > summary::after { content: "⌃"; }
+#studioDialog .studio-export-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  position: absolute;
+  z-index: 3;
+  inset: auto 0 calc(100% + 6px);
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--holo-line);
+  border-radius: var(--n-r-tile);
+  background: var(--holo-panel);
+  box-shadow: 0 12px 32px rgb(0 0 0 / .25);
+}
+#studioDialog .studio-export:not([open]) .studio-export-options { display: none; }
+#studioDialog .studio-export-options .sbtn { min-height: 44px; }
+#studioDialog .back-status-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+#studioDialog .back-actions .sbtn { min-height: 44px; }
+#studioDialog .studio-back-moves .studio-panel-note { margin: 0; }
+#studioDialog .studio-fold .back-meta-grid { margin-top: 8px; }
+/* One editable slot at a time. Keep summary rows useful when collapsed. */
+#stPaneBack .back-slot-card {
+  display: block;
+  padding: 0;
+  scroll-margin-block: 6px;
+}
+#stPaneBack .back-slot-card[open] {
+  border-color: var(--holo-selected-line);
+  background: var(--holo-selected);
+}
+#stPaneBack .back-slot-head {
+  grid-template-columns: auto minmax(0, 1fr) .75rem;
+  min-height: var(--n-touch-target);
+  padding: 8px 12px 8px 8px;
+  border-radius: inherit;
+  row-gap: 4px;
+  list-style: none;
+  cursor: pointer;
+}
+#stPaneBack .back-slot-head::-webkit-details-marker { display: none; }
+#stPaneBack .back-slot-head::after {
+  content: "";
+  grid-area: 1 / 3;
+  width: 8px;
+  height: 8px;
+  justify-self: center;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  color: var(--holo-muted);
+  transform: translateY(-2px) rotate(45deg);
+}
+#stPaneBack [open] > .back-slot-head::after {
+  color: var(--holo-accent);
+  transform: translateY(2px) rotate(225deg);
+}
+#stPaneBack .back-slot-head:focus-visible {
+  outline: 2px solid var(--holo-accent);
+  outline-offset: -2px;
+}
+#stPaneBack .back-slot-name {
+  min-width: 0;
+  font-weight: 650;
+  line-height: 1.35;
+}
+#stPaneBack .back-slot-stats {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  padding-inline-start: 4px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--holo-muted);
+}
+#stPaneBack .back-slot-stats:empty { display: none; }
+#stPaneBack .back-slot-stats span { white-space: nowrap; }
+#stPaneBack .back-slot-edit {
+  container: back-slot / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--back-gap);
+  padding: 0 var(--back-gap) var(--back-gap);
+}
+@media (hover: hover) {
+  #stPaneBack .back-slot-head:hover { color: var(--holo-accent); }
+}
+
+/* The tools pane uses native disclosures, so hiding a group also removes
+   its inner controls from keyboard navigation without extra JS. */
+.studio-dialog details.studio-fold { padding: 0 12px; }
+.studio-dialog details.studio-fold[open] { padding-bottom: 12px; }
+.studio-dialog .studio-fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: var(--n-touch-target);
+  margin-inline: -12px;
+  padding: 8px 12px;
+  color: var(--holo-ink);
+  font: 600 14px/1.4 var(--n-font);
+  list-style: none;
+  cursor: pointer;
+}
+.studio-dialog .studio-fold > summary::-webkit-details-marker { display: none; }
+.studio-dialog .studio-fold > summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 3px;
+  flex: none;
+  border: solid var(--holo-muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.studio-dialog .studio-fold[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+.studio-dialog .studio-fold[open] > summary {
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--holo-line);
+  color: var(--holo-accent);
+}
+.studio-dialog .studio-fold > summary:focus-visible {
+  outline: 2px solid var(--holo-accent);
+  outline-offset: -3px;
+  border-radius: var(--n-r-tile);
+}
+@media (hover: hover) {
+  .studio-dialog .studio-fold > summary:hover { color: var(--holo-accent); }
+}
+.studio-dialog .studio-fold-section {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--holo-line);
+}
+.studio-dialog .studio-tool-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.studio-dialog .studio-tool-grid .sbtn {
+  padding-inline: 4px;
+  font-size: 12px;
+  text-wrap: balance;
+}
+.studio-dialog .studio-tool-grid + .sl-row { margin-top: 10px; }
+.studio-dialog .studio-tool-grid #stBtnAwaken { grid-column: span 2; }
+.studio-dialog #stLightSwatches { --columns: 6; }
+.studio-dialog #stLightSwatches .swatch-btn { grid-column: span 2; }
+.studio-dialog #stLightSwatches .swatch-btn:nth-last-child(-n+2) { grid-column: span 3; }
+.studio-dialog #stLightingDetails .light-rig { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
+.studio-dialog #stLightPadHelp { margin: 0; }
+
+#studioDialog:not([data-studio-view="back"]) #stPaneBack,
+#studioDialog[data-studio-view="back"] #stWorkspaceTools { display: none; }
+#studioDialog #stInspTabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }

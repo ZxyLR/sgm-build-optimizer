@@ -2025,7 +2025,7 @@ class RelightCardElement extends HTMLElement {
       curYaw: 0,
       curPitch: 0,
     };
-    this._drag = { active: false, pointerId: null, lastX: 0, lastY: 0, moved: false };
+    this._drag = { active: false, pointerId: null, lastX: 0, lastY: 0, moved: false, touchAxis: null };
     this._light = { x: 0.45, y: 0.55, z: 1.25, tx: 0.45, ty: 0.55, manual: false };
     this._loupeState = { x: 0.5, y: 0.56, tx: 0.5, ty: 0.56, open: 0 };
     this._splitState = { pos: 0.5, target: 0.5 };
@@ -2716,8 +2716,9 @@ class RelightCardElement extends HTMLElement {
 
   _onPointerDown(e) {
     if (!this._state.interactive || e.button !== 0 || this._drag.active || !e.isPrimary) return;
+    const touchAxis = e.pointerType === 'touch' && this.hasAttribute('horizontal-touch') ? 'pending' : null;
     const rect = this.getBoundingClientRect();
-    if (rect.width && rect.height) {
+    if (!touchAxis && rect.width && rect.height) {
       const uvX = clamp01((e.clientX - rect.left) / rect.width);
       const uvY = clamp01(1 - (e.clientY - rect.top) / rect.height);
       this._loupeState.tx = uvX;
@@ -2731,15 +2732,31 @@ class RelightCardElement extends HTMLElement {
     this._drag.lastX = e.clientX;
     this._drag.lastY = e.clientY;
     this._drag.moved = false;
-    this.classList.add('dragging');
-    try { this.setPointerCapture(e.pointerId); } catch {}
-    this._markDirty();
+    this._drag.touchAxis = touchAxis;
+    if (!touchAxis) {
+      this.classList.add('dragging');
+      try { this.setPointerCapture(e.pointerId); } catch {}
+      this._markDirty();
+    }
   }
 
   _onPointerMove(e) {
     const drag = this._drag;
     if (!this._state.interactive || !e.isPrimary) return;
-    if (drag.active ? drag.pointerId !== e.pointerId : e.buttons) return;
+    if (drag.active ? drag.pointerId !== e.pointerId : e.buttons || e.pointerType === 'touch') return;
+    if (drag.touchAxis === 'vertical') return;
+    if (drag.touchAxis === 'pending') {
+      const x = Math.abs(e.clientX - drag.lastX);
+      const y = Math.abs(e.clientY - drag.lastY);
+      if (y >= 6 && y >= x) {
+        drag.touchAxis = 'vertical';
+        return; // Vertical scrolling must not move the orbit or the comparison slider.
+      }
+      if (x < 7 || x < y * 1.2) return;
+      drag.touchAxis = 'horizontal';
+      this.classList.add('dragging');
+      try { this.setPointerCapture(e.pointerId); } catch {}
+    }
     if (e.altKey !== this._altLoupe) {
       this._altLoupe = e.altKey;
       this._syncLoupeCursorClass();
@@ -2749,7 +2766,7 @@ class RelightCardElement extends HTMLElement {
     const inspect = this._state.debugMode === 7 || this._state.loupe || this._altLoupe;
     if (drag.active && !inspect) {
       const dx = e.clientX - drag.lastX;
-      const dy = e.clientY - drag.lastY;
+      const dy = drag.touchAxis === 'horizontal' ? 0 : e.clientY - drag.lastY;
       if (!drag.moved) {
         if (dx * dx + dy * dy < 9) return;
         // Take over the currently displayed tilt, not a stale animation target.
@@ -2788,12 +2805,17 @@ class RelightCardElement extends HTMLElement {
     const id = this._drag.pointerId;
     this._drag.active = false;
     this._drag.pointerId = null;
+    this._drag.touchAxis = null;
     this.classList.remove('dragging');
     if (id !== null && this.hasPointerCapture(id)) this.releasePointerCapture(id);
   }
 
   _onPointerUp(e) {
     if (e.pointerId !== this._drag.pointerId) return;
+    // Transferring implicit touch capture from the canvas to the host can
+    // bubble a lost event from the old target while our capture stays active.
+    if (e.type === 'lostpointercapture' && this._drag.touchAxis === 'horizontal' &&
+        (e.composedPath()[0] !== this || this.hasPointerCapture(e.pointerId))) return;
     this._releaseDrag();
     if (e.type !== 'pointerup' || e.pointerType === 'touch') this._onPointerLeave();
     this._markDirty();
