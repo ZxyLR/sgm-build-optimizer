@@ -62,6 +62,7 @@ uniform int   uRenderStyle;   // 0: Collector TCG (default), 1: Fine-Art Matte P
 uniform float uSplitPos;      // Live 2D|3D split X coordinate (0.08 .. 0.92) when uDebugMode == 7
 uniform vec3  uLoupe;         // (uvX, uvY, openProgress 0..1) for 2.38x Optical Jeweler's Loupe
 uniform int uProtectedDetail; // SGM Q4 green/blue detail masks; external grayscale sheets opt out.
+uniform int uTransparentFront; // Q1 alpha is an opt-in die-cut silhouette.
 uniform int uMaterialMap;    // SGM Q2 green foil coverage and blue roughness; depth stays in red.
 #ifdef RELIGHT_LAYER_DIAGNOSTIC
 uniform sampler2D uLayerAtlas;// 3x2 True Separated RGBA Layer Atlas (Bg, Top, Port / Bot, Badges, Text)
@@ -79,7 +80,16 @@ vec2 qUv(vec2 uv, vec2 q) {
   return (q + c) * 0.5;
 }
 
-vec3 sampleAlbedo(vec2 uv)    { return texture2D(uTex, qUv(uv, vec2(0.0, 1.0))).rgb; }
+vec4 sampleAlbedoTexel(vec2 uv) { return texture2D(uTex, qUv(uv, vec2(0.0, 1.0))); }
+vec3 unpackAlbedo(vec4 rgba) {
+  // The opted-in texture is uploaded premultiplied so scaling does not
+  // interpolate black from the transparent border into the colored ink.
+  return uTransparentFront == 1 ? rgba.rgb / max(rgba.a, 1.0 / 255.0) : rgba.rgb;
+}
+vec3 sampleAlbedo(vec2 uv) { return unpackAlbedo(sampleAlbedoTexel(uv)); }
+vec4 facePixel(vec3 color, float coverage) {
+  return vec4(clamp(color, 0.0, 1.0) * coverage, coverage);
+}
 float sampleDepth(vec2 uv)    { return texture2D(uTex, qUv(uv, vec2(1.0, 1.0))).r; }
 vec3 sampleNormalRaw(vec2 uv) { return texture2D(uTex, qUv(uv, vec2(0.0, 0.0))).rgb; }
 float sampleMask(vec2 uv)     { return texture2D(uTex, qUv(uv, vec2(1.0, 0.0))).r; }
@@ -297,6 +307,19 @@ void main() {
     baseUv = clamp(uLoupe.xy + (vUv - uLoupe.xy) * magInv, vec2(0.006), vec2(0.994));
   }
 
+  // Clip the physical face in its own space, not in parallax or loupe UVs.
+  // A moving light can change the ink without changing the card's outline.
+  vec4 outline = sampleAlbedoTexel(vUv);
+  float coverage = uTransparentFront == 1 ? outline.a : 1.0;
+  // Technical maps and exploded layers are inspection views, not card faces.
+  if (coverage <= 0.0 && (uDebugMode == 1
+#ifndef RELIGHT_LAYER_DIAGNOSTIC
+      || uDebugMode == 0 || uDebugMode == 7
+#endif
+      )) { gl_FragColor = vec4(0.0); return; }
+  if (uTransparentFront == 1 && inLens > 0.5 && coverage > 0.0 &&
+      sampleAlbedoTexel(baseUv).a < 0.7) baseUv = vUv;
+
   // Off-axis perspective view vector locked to physical 3D rotation
   vec2 centered = baseUv - 0.5;
   vec3 camPos = vec3(-uTilt.x * 1.05, uTilt.y * 1.05, 1.25);
@@ -308,7 +331,7 @@ void main() {
       float bRing = 1.0 - smoothstep(0.0012, 0.0045, abs(rLens - lensR));
       dbgCol = mix(dbgCol, vec3(0.75, 0.90, 1.0), bRing * 0.9);
     }
-    gl_FragColor = vec4(dbgCol, 1.0);
+    gl_FragColor = facePixel(dbgCol, coverage);
     return;
   }
   if (uDebugMode == 2) {
@@ -1029,6 +1052,12 @@ void main() {
   float printWeight = smoothstep(0.01, 0.70, protection.y);
   vec2 tiltRay = vec2(-uTilt.x / max(quadAspect, 0.5), uTilt.y);
   vec2 pomUv = parallaxOcclusion(baseUv, tiltRay, uDepth * rev, anchor);
+  if (uTransparentFront == 1) {
+    // Fade displacement where either endpoint approaches a cutout.
+    float sourceCoverage = min(coverage, sampleAlbedoTexel(pomUv).a);
+    pomUv = mix(baseUv, pomUv, smoothstep(0.88, 0.995, sourceCoverage));
+    if (sampleAlbedoTexel(pomUv).a < 0.7) pomUv = vUv;
+  }
   float hitDepth = sampleDepth(pomUv);
   vec3 albedo = sampleAlbedo(pomUv);
   float mask = sampleMask(pomUv);
@@ -1228,7 +1257,7 @@ void main() {
     finalColor += vec3(1.0, 0.97, 0.88) * innerLine * 0.32;
   }
 
-  gl_FragColor = vec4(clamp(finalColor, 0.0, 1.0), 1.0);
+  gl_FragColor = facePixel(finalColor, coverage);
 }
 `;
 
@@ -1816,7 +1845,7 @@ class RelightCardElement extends HTMLElement {
   static observedAttributes = [
     'src', 'front-src', 'back-src', 'back-style', 'render-style', 'depth', 'normal-scale', 'light-intensity',
     'light-color', 'rim-color', 'ambient', 'metallic', 'shadow', 'foil', 'foil-mode', 'etch',
-    'tilt-max', 'spin-mode', 'reveal', 'debug-mode', 'loupe', 'auto-smooth', 'auto-float', 'gyro', 'interactive', 'layer-spread', 'layer-diagnostic', 'protected-detail', 'material-map'
+    'tilt-max', 'spin-mode', 'reveal', 'debug-mode', 'loupe', 'auto-smooth', 'auto-float', 'gyro', 'interactive', 'layer-spread', 'layer-diagnostic', 'protected-detail', 'material-map', 'transparent-front'
   ];
 
   constructor() {
@@ -1919,6 +1948,22 @@ class RelightCardElement extends HTMLElement {
         }
         .face-front[data-gpu="ready"] .front-fallback,
         .front-fallback[hidden] { display: none; }
+        :host([transparent-front]:not([transparent-front="false"])) :is(.face-front, .front-fallback) {
+          background: transparent;
+        }
+        :host([transparent-front]:not([transparent-front="false"])) .face-front {
+          box-shadow: none;
+          border-radius: 0;
+        }
+        :host([transparent-front]:not([transparent-front="false"]):focus-visible) {
+          outline: 2px solid rgba(99, 216, 255, 0.85);
+          outline-offset: 3px;
+          border-radius: var(--relight-radius, 20px);
+        }
+        :host([transparent-front]:not([transparent-front="false"])) :is(.edge-slice, .face-front .rim-sheen, .face-front .material-edge),
+        :host([transparent-front]:not([transparent-front="false"])) .slab:not([data-edge-on]) .edge-side {
+          display: none;
+        }
         .rim-sheen {
           pointer-events: none;
           position: absolute;
@@ -2279,6 +2324,9 @@ class RelightCardElement extends HTMLElement {
         s.materialMap = val !== null && val !== 'false';
         if (!s.materialMap) this._materialEdge.style.opacity = '0';
         break;
+      case 'transparent-front':
+        if (this._lastSrcUrl) this.loadSheet(this._lastSrcUrl, { autoSmooth: this._lastAutoSmooth }).catch(() => {});
+        break;
     }
     this._markDirty();
   }
@@ -2567,7 +2615,7 @@ class RelightCardElement extends HTMLElement {
   async loadSheet(srcOrSource, { autoSmooth } = {}) {
     const seq = ++this._loadSeq;
     const doSmooth = Boolean(autoSmooth ?? this._state.autoSmooth) &&
-      !this._state.materialMap && !this._state.protectedDetail;
+      !this._state.materialMap && !this._state.protectedDetail && !this._hasTransparentFront();
     try {
       let source = srcOrSource;
       if (typeof srcOrSource === 'string') {
@@ -2609,7 +2657,8 @@ class RelightCardElement extends HTMLElement {
 
   _initWebGL() {
     const gl = this._canvas.getContext('webgl', {
-      alpha: false,
+      alpha: true,
+      premultipliedAlpha: true,
       antialias: true,
       powerPreference: 'high-performance',
       preserveDrawingBuffer: false,
@@ -2687,7 +2736,7 @@ class RelightCardElement extends HTMLElement {
       'uTex', 'uTexSize', 'uTilt', 'uLightPos', 'uLightColor', 'uRimColor',
       'uDepth', 'uNormalScale', 'uLightPower', 'uAmbient', 'uMetallic',
       'uShadowStr', 'uFoil', 'uFoilMode', 'uEtch', 'uReveal', 'uWavePos', 'uTime',
-      'uDebugMode', 'uRenderStyle', 'uSplitPos', 'uLoupe', 'uProtectedDetail', 'uMaterialMap',
+      'uDebugMode', 'uRenderStyle', 'uSplitPos', 'uLoupe', 'uProtectedDetail', 'uMaterialMap', 'uTransparentFront',
       'uLayerAtlas', 'uAtlasSize', 'uAtlasGrid', 'uUseLayers', 'uPopOver', 'uLayerSpread',
     ];
     const uniforms = Object.fromEntries(names.map(name => [name, gl.getUniformLocation(prog, name)]));
@@ -2720,6 +2769,10 @@ class RelightCardElement extends HTMLElement {
     this._ready = false;
   }
 
+  _hasTransparentFront() {
+    return this.hasAttribute('transparent-front') && this.getAttribute('transparent-front') !== 'false';
+  }
+
   _uploadTexture(source) {
     const gl = this._gl;
     if (!gl || !this._tex || gl.isContextLost()) return false;
@@ -2732,7 +2785,11 @@ class RelightCardElement extends HTMLElement {
     gl.bindTexture(gl.TEXTURE_2D, this._tex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    const transparentFront = this._hasTransparentFront();
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, transparentFront);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); // Atlas keeps its existing straight-alpha sampling.
+    this._uploadedTransparentFront = transparentFront;
     this._ready = true;
     this._markDirty();
     if (this._pageVisible && this._inViewport && !this._wasBackFacing) {
@@ -3099,6 +3156,11 @@ class RelightCardElement extends HTMLElement {
     if (this._dirty || motionActive) {
       this._slab.style.transform = `rotateX(${o.curPitch.toFixed(2)}deg) rotateY(${o.curYaw.toFixed(2)}deg)`;
 
+      if (this._hasTransparentFront()) {
+        const edgeOn = Math.abs(Math.abs(relYaw) - 90) <= 7;
+        if (this._slab.hasAttribute('data-edge-on') !== edgeOn) this._slab.toggleAttribute('data-edge-on', edgeOn);
+      }
+
       // Only update back-face glare/holo transforms when back face is actually near/in view (zero front-hover cost!)
       if (Math.abs(relYaw) > 86) {
         const backRelYaw = wrapYaw(o.curYaw - 180);
@@ -3206,6 +3268,7 @@ class RelightCardElement extends HTMLElement {
     gl.uniform1i(u.uRenderStyle, s.renderStyle);
     gl.uniform1i(u.uProtectedDetail, s.protectedDetail ? 1 : 0);
     gl.uniform1i(u.uMaterialMap, s.materialMap ? 1 : 0);
+    gl.uniform1i(u.uTransparentFront, this._uploadedTransparentFront ? 1 : 0);
     gl.uniform1f(u.uSplitPos, this._splitState.pos);
     gl.uniform3f(u.uLoupe, ls.x, ls.y, ls.open);
 

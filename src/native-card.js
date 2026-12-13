@@ -827,6 +827,7 @@
 
   /**
    * Q1: albedo, Q2.rgb: depth / foil coverage / roughness (material-map),
+   * Q1 alpha is the native cutout when transparentFront is set.
    * Q3: OpenGL normal. Q4.r: subject/foil mask,
    * Q4.g: fixed hardware and labels, Q4.b: lettering only. Use lossless PNG.
    * Default quadrant size: 720x960 (1440x1920 total — safe on 100% of mobile GPUs).
@@ -835,6 +836,7 @@
     qW = 720,
     qH = 960,
     visibleLayers = null,
+    transparentFront = false,
   } = {}) {
     const srcW = compositeCanvas.width;
     const srcH = compositeCanvas.height;
@@ -878,14 +880,17 @@
     const sText = sampleLayer(layers.text, vis.text);
     const matte = layers.matteParts?.length ? rasterize(layers.matteParts) : null;
 
-    // Q1 Albedo: die-cut modular card over obsidian velvet collector slab
+    // Reuse the painted silhouette, including antialiasing and any true holes.
+    // Black ink/linework is not a mask. Leave legacy sheets opaque by default.
     const q1Canvas = makeLayerCanvas(qW, qH);
     const q1Ctx = q1Canvas.getContext('2d');
-    const vg = q1Ctx.createRadialGradient(qW * 0.5, qH * 0.42, 18, qW * 0.5, qH * 0.5, qH * 0.62);
-    vg.addColorStop(0, '#171922');
-    vg.addColorStop(1, '#07080d');
-    q1Ctx.fillStyle = vg;
-    q1Ctx.fillRect(0, 0, qW, qH);
+    if (!transparentFront) {
+      const vg = q1Ctx.createRadialGradient(qW * 0.5, qH * 0.42, 18, qW * 0.5, qH * 0.5, qH * 0.62);
+      vg.addColorStop(0, '#171922');
+      vg.addColorStop(1, '#07080d');
+      q1Ctx.fillStyle = vg;
+      q1Ctx.fillRect(0, 0, qW, qH);
+    }
     q1Ctx.imageSmoothingQuality = 'high';
     q1Ctx.drawImage(compositeCanvas, ox, oy, dw, dh);
     const q1Data = q1Ctx.getImageData(0, 0, qW, qH).data;

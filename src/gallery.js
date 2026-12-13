@@ -605,7 +605,7 @@
     const useAtomic = Boolean(studio.targetTier === 3 && res.layers.atomicParts && typeof api.buildAtomicDiamondAtlas === 'function');
     studio.isAtomicDiamond = useAtomic;
     const built = api.buildModularCardGBuffer(res.canvas, res.layers, {
-      qW: 720, qH: 960, visibleLayers: studio.visibleLayers,
+      qW: 720, qH: 960, visibleLayers: studio.visibleLayers, transparentFront: true,
     });
     // Q4 has independent mask channels; JPEG chroma subsampling mixes them.
     const gbufUrl = built.gbufCanvas.toDataURL('image/png');

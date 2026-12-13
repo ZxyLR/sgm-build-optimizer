@@ -74,6 +74,67 @@ async function waitFace(page, back) {
   }, back);
 }
 
+async function assertTransparentFront(page) {
+  const result = await page.locator('#studioRelight').evaluate(async card => {
+    async function readPng(src) {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      const cn = document.createElement('canvas');
+      cn.width = img.width; cn.height = img.height;
+      const ctx = cn.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0);
+      return [ctx.getImageData(0, 0, cn.width, cn.height).data, cn.width, cn.height];
+    }
+    function summarize([rgba, w, h], textureSheet = false) {
+      let clear = 0, partial = 0, ink = 0, opaque = 0;
+      for (let y = 0; y < (textureSheet ? h / 2 : h); y++) {
+        for (let x = 0; x < (textureSheet ? w / 2 : w); x++) {
+          const i = (y * w + x) * 4;
+          const a = rgba[i + 3];
+          if (!a) clear++;
+          else if (a < 255) partial++;
+          else {
+            opaque++;
+            if (Math.max(rgba[i], rgba[i + 1], rgba[i + 2]) < 32) ink++;
+          }
+        }
+      }
+      return { clear, partial, opaque, ink, corner: rgba[3] };
+    }
+    const front = card.shadowRoot.querySelector('[part=front]');
+    const first = await readPng(card.captureSnapshot());
+    // Steep relief and active foil must not displace or fill the silhouette.
+    card._render(0, 1.1, -.65);
+    const tiltedURL = card.shadowRoot.querySelector('canvas').toDataURL('image/png');
+    const [tilted] = await readPng(tiltedURL);
+    const [base] = first;
+    let alphaChanges = 0;
+    for (let i = 3; i < base.length; i += 4) if (base[i] !== tilted[i]) alphaChanges++;
+    const gbuffer = await readPng(card.getAttribute('src'));
+    const [gb, gw, gh] = gbuffer;
+    const mapCornerAlphas = [gw / 2, gw * gh / 2, gw * gh / 2 + gw / 2].map(i => gb[4 * i + 3]);
+    return {
+      alphaChanges, mapCornerAlphas,
+      lit: summarize(first), flat: summarize(await readPng(card.getAttribute('front-src'))),
+      sheet: summarize(gbuffer, true),
+      frontBg: getComputedStyle(front).backgroundColor,
+      trim: getComputedStyle(front.querySelector('.material-edge')).display,
+    };
+  });
+  assert.equal(result.alphaChanges, 0, 'tilt changed the die-cut coverage');
+  assert.deepEqual(result.mapCornerAlphas, [255, 255, 255], 'depth, normals and masks must stay opaque');
+  assert.equal(result.frontBg, 'rgba(0, 0, 0, 0)');
+  assert.equal(result.trim, 'none');
+  for (const [name, { clear, partial, opaque, ink, corner }] of Object.entries({
+    lit: result.lit, flat: result.flat, sheet: result.sheet,
+  })) {
+    assert.equal(corner, 0, name + ': corner is not transparent');
+    assert.ok(clear > 100 && partial > 100 && opaque > 1000, name + ': incorrect pixel coverage');
+    assert.ok(ink > 10, name + ': opaque dark details were removed');
+  }
+}
+
 async function backBytes(page) {
   await page.waitForFunction(() => {
     const card = document.querySelector('#studioRelight');
@@ -164,6 +225,20 @@ test('holographic workbench', { skip: process.env.SGM_BROWSER_TEST !== '1' }, as
       const press = loc => mobile ? loc.tap() : loc.click();
       const click = selector => press(page.locator(selector));
       const nav = name => page.locator('#stWorkspaceViews [data-studio-view=' + name + ']');
+      const checkAlpha = width === 1280 || width === 320 || width === 390;
+      if (checkAlpha) {
+        for (const view of ['max', 'native', 'dual']) {
+          await click('#cardModeSeg [data-view=' + view + ']');
+          const canvases = tile.locator('canvas');
+          const expected = view === 'dual' ? 2 : 1;
+          await canvases.nth(expected - 1).waitFor();
+          assert.equal(await canvases.count(), expected);
+          assert.deepEqual(await canvases.evaluateAll(nodes => nodes.map(cv => [
+            getComputedStyle(cv.closest('.tile-canvas-wrap')).backgroundColor,
+            cv.getContext('2d').getImageData(0, 0, 1, 1).data[3],
+          ])), Array.from({ length: expected }, () => ['rgba(0, 0, 0, 0)', 0]));
+        }
+      }
       await press(tile);
       // All export actions live inside a closed disclosure at startup.
       await page.locator('#studioDialog[open] #stBtnSave3D:enabled').waitFor({ state: 'attached' });
@@ -173,6 +248,7 @@ test('holographic workbench', { skip: process.env.SGM_BROWSER_TEST !== '1' }, as
       const back = page.locator('#studioRelight [part="back-image"]');
       assert.equal(await back.evaluate(img => getComputedStyle(img).objectFit), 'contain');
       await waitFace(page, false);
+      if (checkAlpha) await assertTransparentFront(page);
       if (mobile) {
         const short = await page.locator(
           '#stBtnFlip,#stExportSummary,#stBtnOptimize,#studioClose,#stWorkspaceViews button'
