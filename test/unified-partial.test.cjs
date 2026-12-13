@@ -225,9 +225,14 @@ test('unified points-only: one numeric field among 18 works with the UI’s null
   const o={...defaults,mode:'fixed',retakeFullTargets:false,tree:true,pierceTarget:50,crTarget:100,reqAccuracy:12,maxOverflow:3};
   const r=solve(f.moves.map(ui),ui(f.guest),o);
   assert.equal(replay(f,o,r,!!r.overflowFallback),0);
-  // The final scored recommendation is constrained to the proposed point split.
-  // It must not advertise a global damage optimum over every missing roll.
-  assert.notEqual(r.objectiveCertified,true);
+  // Five ordinary rows contribute at most 5*54 and the guest adds 44.
+  // After 50 PIE, 80 CR and 12 ACC, 172 remain for ATK and CD.
+  // Their integer factors sum to at most 100+135+172=407.
+  assert.equal(r.objectiveCertified,true);
+  assert.equal(r.damage,203*204*0.75);
+  const limited=solve(f.moves.map(ui),ui(f.guest),{...o,freePointsWorkLimit:1});
+  assert.equal(replay(f,o,limited,!!limited.overflowFallback),0);
+  assert.equal(limited.objectiveCertified,false);
 });
 
 test('unified partial: completed point splits tie on entered cost, so the scored tier must prefer the better gear',()=>{

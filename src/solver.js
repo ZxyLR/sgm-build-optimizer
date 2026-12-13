@@ -507,6 +507,16 @@ function createSolverEngine() {
       else if (b + db <= c + dc) db += step;
       else dc += step;
     }
+    // In the three-factor case b is elemental damage. If the unconstrained
+    // product peaks above the cap, the best discrete split is on one of
+    // its two neighboring rolls. Return the surplus to ATK and crit damage.
+    if (!twoFactors && b + db > 100 + ELEMENT_CAP) {
+      const cap = 100 + ELEMENT_CAP;
+      const top = Math.max(0, Math.ceil((cap - b) / step)) * step;
+      const capped = cap * balance(a, c, Infinity, budget - top, step);
+      if (!top || b + top === cap) return capped;
+      return Math.max(capped, (b + top - step) * balance(a, c, Infinity, budget - top + step, step));
+    }
     return (a + da) * (b + db) * (twoFactors ? 1 : c + dc);
   }
 
@@ -1077,11 +1087,9 @@ function createSolverEngine() {
       [0,1,2].some(k => row.cur?.[k] == null || unknownPoint(row.pts[k])));
     const scope = enteredScope ? {costScope:'entered'} : {};
     const pointDomains = unified && !minPhase ? rows.map((row,i) => pointChoices(row,i===moves.length,true)) : null;
-    const jointFreeRetake = retake && unified && fullTargets && !minPhase &&
-      !!pointDomains?.some(domain => domain.length > 1);
-    const jointFreePoints = (!retake || jointFreeRetake) && !!pointDomains?.some(domain => domain.length > 1);
+    const jointFreePoints = (!retake || fullTargets) && !!pointDomains?.some(domain => domain.length > 1);
     let freeRetakeProof = null;
-    if (jointFreeRetake) {
+    if (retake && jointFreePoints) {
       // Preserve the primary ranking by verified reroll cost. Only optimize
       // within that cheapest tier, across all possible point allocations.
       freeRetakeProof = solve(moves,guest,{...opt,retakePhase:'minimum',
@@ -1092,15 +1100,16 @@ function createSolverEngine() {
     // objective proof. This cap is only for the new joint point search.
     const candidateLimit = Number.isSafeInteger(opt.freePointsWorkLimit)
       ? Math.max(1, Math.min(100_000_000, opt.freePointsWorkLimit)) : 32_000_000;
-    let candidatesLeft = jointFreePoints ? candidateLimit : Infinity;
+    let candidatesLeft = candidateLimit;
     let objectiveLimited = false;
-    function candidateCount(len) {
-      if (candidatesLeft >= len) { candidatesLeft -= len; return len; }
+    function takeCandidate() {
+      if (candidatesLeft > 0) { candidatesLeft--; return true; }
       objectiveLimited = true;
-      const remaining = candidatesLeft;
-      candidatesLeft = 0;
-      return remaining;
+      return false;
     }
+    // A free ordinary row with no affixes or locks is fully determined by its point budget.
+    // Reuse enumeration only within this solve. Each row sorts and scores its own copies.
+    const blankGroups = new Map();
     const groups = strict || minPhase ? rows.map(() => []) : rows.map((move, i) => {
       const isGuest = i === moves.length;
       const row = retake && isGuest && opt.keepGuest
@@ -1113,20 +1122,30 @@ function createSolverEngine() {
       }
       const rowPool = retake && !defense
         ? [...pool, ...(row.cur || []).filter(stat => stat != null && !canRoll(stat))] : pool;
+      // Keep clipped utility contributions on their actual grid so the search
+      // can bound the remaining rolls separately for each requested stat.
+      const step = isGuest ? 2 : 3;
+      const caps = defense ? null : [reqCooldownGear, reqMeter, reqAccuracy, reqTagCooldownGear]
+        .map(n => jointFreePoints ? Math.ceil(n / step) * step : n);
       const makeConfigs = pts => genConfigs({...row,pts}, rowPool, isGuest, active, metric, defense ? GUARD_DIMENSIONS : null,
-        defense ? null : [reqCooldownGear, reqMeter, reqAccuracy, reqTagCooldownGear], upperLimits);
+        caps, upperLimits);
       const domain = pointDomains?.[i];
       const symmetric = row.pts.every(unknownPoint) && (retake
         ? !row.cur?.some(id => id != null) && !row.locks?.some(Boolean)
         : !row.locks?.some(Number.isInteger));
       const variants = symmetric ? domain?.filter(p => p[0]>=p[1] && p[1]>=p[2]) : domain;
       if (!variants || variants.length === 1) return makeConfigs(variants?.[0] || row.pts);
+      const budget = symmetric && !isGuest ? variants[0].reduce((sum, n) => sum + n, 0) : null;
+      const cached = blankGroups.get(budget);
+      if (cached) return cached.map(cfg => ({ ...cfg }));
       const merged = new Map();
       for (const pts of variants) for (const cfg of makeConfigs(pts)) {
         const key = cfg.totals.join(','), previous = merged.get(key);
         if (!previous || cfg.cost < previous.cost) merged.set(key,cfg);
       }
-      return [...merged.values()];
+      const result = [...merged.values()];
+      if (budget !== null) blankGroups.set(budget, result);
+      return result;
     });
     if (!strict && !minPhase && groups.some(group => !group.length)) return null;
 
@@ -1306,10 +1325,10 @@ function createSolverEngine() {
       return waste < (cur.waste || 0) - EPSILON;
     }
 
-    function canBeatThreshold(i, a, p, d, c, e, q, m, r, tag, minCost, bounds, need, limits, incumbent) {
+    function canBeatThreshold(i, a, p, d, c, e, q, m, r, tag, minCost, bounds, need, limits, incumbent, quick = false) {
       const { min, max, budget } = bounds;
-      const [needDef, needP, , needCR, needAcc] = need;
-      const [limA, limP, , limCR, limE] = limits;
+      const needDef = need[0], needP = need[1], needCR = need[3], needAcc = need[4];
+      const limA = limits[0], limP = limits[1], limCR = limits[3], limE = limits[4];
       if (p + max[1] < needP || c + max[3] < needCR || a + max[0] < needDef || e + max[4] < needAcc) return false;
       if (q + max[5] < need[5] || m + max[6] < need[6] || r + max[7] < need[7] || tag + max[8] < need[8]) return false;
       if (a + min[0] > limA || p + min[1] > limP || c + min[3] > limCR || e + min[4] > limE) return false;
@@ -1321,21 +1340,26 @@ function createSolverEngine() {
       const req6 = need[6] - m > min[6] ? need[6] - m : min[6];
       const req7 = need[7] - r > min[7] ? need[7] - r : min[7];
       const req8 = need[8] - tag > min[8] ? need[8] - tag : min[8];
-      const reqUtil = req5 + req6 + req7 + req8;
+      // The guest is resolved first. Ordinary lines then cost multiples of 3%.
+      const step = i > 0 || !guestMove ? 3 : 1;
+      const reqUtil = jointFreePoints && step === 3
+        ? 3 * (Math.ceil(req5 / 3) + Math.ceil(req6 / 3) + Math.ceil(req7 / 3) + Math.ceil(req8 / 3))
+        : req5 + req6 + req7 + req8;
       if (reqUtil > bounds.max5678) return false;
       const effBudget = bounds.maxAll - reqUtil < budget ? bounds.maxAll - reqUtil : budget;
       if (req1 + req3 > bounds.max13 || req0 + req1 > bounds.max01 || req3 + req4 > bounds.max34 ||
           req0 + req3 + req4 > bounds.max034 || req0 + req1 + req3 + req4 > bounds.max0134 ||
           req0 + req1 + min[2] + req3 + req4 > effBudget) return false;
       if (!incumbent) return true;
-      const minWaste = pierceWaste(p + min[1]);
+      const minPierce = p + min[1];
+      const requiredPierce = !quick && needP > minPierce ? Math.ceil((needP - minPierce) / step) * step : 0;
+      const minWaste = pierceWaste(minPierce + requiredPierce);
       if (!isBetter(valueOf(a + max[0], p + max[1], d + max[2], c + max[3], e + max[4]), minCost, minWaste, incumbent)) {
         return false;
       }
+      if (quick) return true;
       const allowTie = minCost < incumbent.cost - EPSILON || minWaste < (incumbent.waste || 0) - EPSILON;
       const thresh = allowTie ? incumbent.value - EPSILON : incumbent.value + EPSILON;
-      // After resolving the guest, all remaining contributions use the 3% grid.
-      const step = i > 0 || !guestMove ? 3 : 1;
       if (defense) return defenseCanBeat(a, p, d, c, e, bounds, need, guard, step, incumbent.value, allowTie);
 
       const [aMin, pMin, dMin, cMin, eMin] = min;
@@ -1344,8 +1368,6 @@ function createSolverEngine() {
       const low = Math.max(0, Math.ceil((needCR - minRate) / step));
       const high = Math.max(low, Math.min((max[3] - cMin) / step,
         Math.ceil((ctx.critCap - ctx.baseCR - minRate) / step)));
-      const minPierce = p + pMin;
-      const requiredPierce = needP > minPierce ? Math.ceil((needP - minPierce) / step) * step : 0;
       const capDelta = ctx.pierceCap > minPierce ? ctx.pierceCap - minPierce : 0;
       const saturatedPierce = capDelta > 0 ? Math.ceil(capDelta / step) * step : 0;
       const maxPierce = Math.min(max[1] - pMin, saturatedPierce);
@@ -1492,8 +1514,11 @@ function createSolverEngine() {
       if (!mustMeetAll || dims.length < 3 || count > 64) return null;
       // Production affixes have small nonnegative integer rolls. Leave all
       // legacy paths alone for custom/imported unsupported numbers.
-      if (rows.some(row => !Array.isArray(row.pts) || row.pts.length !== 3 ||
-          row.pts.some(v => !Number.isSafeInteger(v) || v < 0 || v > 256))) return null;
+      const valid = v => Number.isSafeInteger(v) && v >= 0 && v <= 256;
+      if (rows.some((row, i) => {
+        if (pointDomains) return pointDomains[i].some(pts => !pts.every(valid));
+        return !Array.isArray(row.pts) || row.pts.length !== 3 || !row.pts.every(valid);
+      })) return null;
       const tables = Array.from({length: count + 1}, () => []);
       // Distinct stat IDs occupy distinct slots. Each new target ID assigned
       // to a different known slot also costs at least one retake (even with
@@ -1654,30 +1679,6 @@ function createSolverEngine() {
       const useFlat = !costKeyed && damageNumeric && utilNumeric && suffix[0].max[2] <= 0x7fffffff;
       const stamp = acquireMemo(order, arrayMemo, maxCost, useFlat);
 
-      function boxFeasible(bound, a, p, d, c, e, q, m, r, tag, minCost) {
-        const bmin = bound.min, bmax = bound.max;
-        if (p + bmax[1] < needP || c + bmax[3] < needCR || a + bmax[0] < needDef || e + bmax[4] < needAcc) return false;
-        if (q + bmax[5] < needQ || m + bmax[6] < needM || r + bmax[7] < needR || tag + bmax[8] < needT) return false;
-        if (a + bmin[0] > limA || p + bmin[1] > limP || c + bmin[3] > limCR || e + bmin[4] > limE) return false;
-        const req0 = needDef - a > bmin[0] ? needDef - a : bmin[0];
-        const req1 = needP - p > bmin[1] ? needP - p : bmin[1];
-        const req3 = needCR - c > bmin[3] ? needCR - c : bmin[3];
-        const req4 = needAcc - e > bmin[4] ? needAcc - e : bmin[4];
-        const req5 = needQ - q > bmin[5] ? needQ - q : bmin[5];
-        const req6 = needM - m > bmin[6] ? needM - m : bmin[6];
-        const req7 = needR - r > bmin[7] ? needR - r : bmin[7];
-        const req8 = needT - tag > bmin[8] ? needT - tag : bmin[8];
-        const reqUtil = req5 + req6 + req7 + req8;
-        if (reqUtil > bound.max5678) return false;
-        const effBudget = bound.maxAll - reqUtil < bound.budget ? bound.maxAll - reqUtil : bound.budget;
-        if (req1 + req3 > bound.max13 || req0 + req1 > bound.max01 || req3 + req4 > bound.max34 ||
-            req0 + req3 + req4 > bound.max034 || req0 + req1 + req3 + req4 > bound.max0134 ||
-            req0 + req1 + bmin[2] + req3 + req4 > effBudget) return false;
-        if (best && !isBetter(valueOf(a + bmax[0], p + bmax[1], d + bmax[2], c + bmax[3], e + bmax[4]),
-            minCost, pierceWaste(p + bmin[1]), best)) return false;
-        return true;
-      }
-
       function visit(i, a, p, d, c, e, q, m, r, tag, usedCost) {
         if (jointFreePoints && candidatesLeft === 0) { objectiveLimited = true; return; }
         let minCost = usedCost + suffixMinCost[i];
@@ -1696,7 +1697,7 @@ function createSolverEngine() {
           return;
         }
         const boundNow = retake ? suffixByCost[i][maxCost - usedCost] : suffix[i];
-        if (!boundNow || !boxFeasible(boundNow, a, p, d, c, e, q, m, r, tag, minCost)) return;
+        if (!boundNow || !canBeatThreshold(i, a, p, d, c, e, q, m, r, tag, minCost, boundNow, need, limits, best, true)) return;
         let free;
         if (slotsFit) {
           const projected = slotsFit(i,a,p,c,e,q,m,r,tag);
@@ -1729,7 +1730,7 @@ function createSolverEngine() {
           const ids = requiredIndex && requiredIndex(i,a,p,c,e,q,m,r,tag);
           const len = ids ? ids.length : grp.length;
           for (let j = 0; j < len; j++) {
-            if (jointFreePoints && !candidateCount(1)) break;
+            if (jointFreePoints && !takeCandidate()) break;
             const gi = ids ? ids[j] : j;
             const cCost = tcost[gi];
             if (retake && cCost > maxLocal) continue;
@@ -1766,13 +1767,17 @@ function createSolverEngine() {
         const ids = requiredIndex && requiredIndex(i,a,p,c,e,q,m,r,tag);
         const len = ids ? ids.length : grp.length;
         for (let j = 0; j < len; j++) {
-            if (jointFreePoints && !candidateCount(1)) break;
+          if (jointFreePoints && !takeCandidate()) break;
           const gi = ids ? ids[j] : j;
           const cCost = tcost[gi];
           if (retake && cCost > maxLocalCost) continue;
           path[i] = grp[gi];
+          const previous = best;
           visit(i + 1, a + ta[gi], p + tp[gi], d + td[gi], c + tc[gi], e + te[gi],
             q + tq[gi], m + tm[gi], r + tr[gi], tag + ttag[gi], usedCost + cCost);
+          // Once a better child reaches this branch's ceiling, its siblings cannot improve it.
+          if (jointFreePoints && previous !== best &&
+              !canBeatThreshold(i, a, p, d, c, e, q, m, r, tag, minCost, boundNow, need, limits, best)) break;
         }
       }
 
@@ -1851,29 +1856,7 @@ function createSolverEngine() {
           if (free < 0 || minCost > maxBudget) return;
           if (slotsFit.canBeat && !slotsFit.canBeat(i,free,a,p,d,c,e,minCost,bHi,bestAt[minCost])) return;
         }
-        {
-          const bmin = bHi.min, bmax = bHi.max;
-          if (p + bmax[1] < needP || c + bmax[3] < needCR || a + bmax[0] < needDef || e + bmax[4] < needAcc) return;
-          if (q + bmax[5] < needQ || m + bmax[6] < needM || r + bmax[7] < needR || tag + bmax[8] < needT) return;
-          if (a + bmin[0] > limA || p + bmin[1] > limP || c + bmin[3] > limCR || e + bmin[4] > limE) return;
-          const req0 = needDef - a > bmin[0] ? needDef - a : bmin[0];
-          const req1 = needP - p > bmin[1] ? needP - p : bmin[1];
-          const req3 = needCR - c > bmin[3] ? needCR - c : bmin[3];
-          const req4 = needAcc - e > bmin[4] ? needAcc - e : bmin[4];
-          const req5 = needQ - q > bmin[5] ? needQ - q : bmin[5];
-          const req6 = needM - m > bmin[6] ? needM - m : bmin[6];
-          const req7 = needR - r > bmin[7] ? needR - r : bmin[7];
-          const req8 = needT - tag > bmin[8] ? needT - tag : bmin[8];
-          const reqUtil = req5 + req6 + req7 + req8;
-          if (reqUtil > bHi.max5678) return;
-          const effBudget = bHi.maxAll - reqUtil < bHi.budget ? bHi.maxAll - reqUtil : bHi.budget;
-          if (req1 + req3 > bHi.max13 || req0 + req1 > bHi.max01 || req3 + req4 > bHi.max34 ||
-              req0 + req3 + req4 > bHi.max034 || req0 + req1 + req3 + req4 > bHi.max0134 ||
-              req0 + req1 + bmin[2] + req3 + req4 > effBudget) return;
-          const lowInc = bestAt[minCost];
-          if (lowInc && !isBetter(valueOf(a + bmax[0], p + bmax[1], d + bmax[2], c + bmax[3], e + bmax[4]),
-              minCost, pierceWaste(p + bmin[1]), lowInc)) return;
-        }
+        if (!canBeatThreshold(i, a, p, d, c, e, q, m, r, tag, minCost, bHi, need, limits, bestAt[minCost], true)) return;
 
         const cappedA = a < aCap ? a : aCap;
         const cappedP = p < pCap ? p : pCap;
@@ -2035,6 +2018,20 @@ function createSolverEngine() {
               r5 + t[5], r6 + t[6], r7 + t[7], r8 + t[8], restCost + cfg.cost);
           }
           grp.sort((a, b) => b._score - a._score);
+          if (jointFreePoints && !defense && order[i].index === moves.length) {
+            // Prefer guest splits that leave less unavoidable rounding on regular
+            // moves. Stable sort preserves rank within each tie. No splits are removed.
+            for (const cfg of grp) {
+              let lost = 0;
+              for (const k of [1, 3, 5, 6, 7, 8]) {
+                if (!need[k]) continue;
+                const gap = need[k] - cfg.totals[k];
+                lost += Math.max(0, Math.ceil(gap / 3)) * 3 - gap;
+              }
+              cfg._score = lost;
+            }
+            grp.sort((a, b) => a._score - b._score);
+          }
         }
         packGroupArrays(order);
       }
@@ -2050,7 +2047,7 @@ function createSolverEngine() {
       order.forEach(({ index }, i) => {
         const arr = result.configs[i].arr;
         const guest = index === moves.length;
-        plan[index] = arr;
+        plan[index] = jointFreePoints ? arr.map(pair => pair.slice()) : arr;
         for (const [stat, pts] of arr) {
           const dim = defense ? GUARD_DIMENSIONS.indexOf(stat) : stat === TAG_STAT ? 8 : stat < 8 ? stat : -1;
           if (dim >= 0 && dim < MODELED_STATS) totals[dim] += linePercent(stat, pts, guest);
