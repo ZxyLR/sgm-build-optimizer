@@ -7,7 +7,7 @@
  *
  * Consumes a single 2x2 G-Buffer image:
  *   Top-Left     (Q1): RGB Albedo
- *   Top-Right    (Q2): Metric Depth (near = white, far = black)
+ *   Top-Right    (Q2): Depth in red; material-map: green foil coverage, blue roughness.
  *   Bottom-Left  (Q3): OpenGL Tangent-Space 3D Normal Map
  *   Bottom-Right (Q4): Subject / Foil Mask; protected-detail: green anchors, blue inks.
  *
@@ -62,6 +62,8 @@ uniform int   uRenderStyle;   // 0: Collector TCG (default), 1: Fine-Art Matte P
 uniform float uSplitPos;      // Live 2D|3D split X coordinate (0.08 .. 0.92) when uDebugMode == 7
 uniform vec3  uLoupe;         // (uvX, uvY, openProgress 0..1) for 2.38x Optical Jeweler's Loupe
 uniform int uProtectedDetail; // SGM Q4 green/blue detail masks; external grayscale sheets opt out.
+uniform int uTransparentFront; // Q1 alpha is an opt-in die-cut silhouette.
+uniform int uMaterialMap;    // SGM Q2 green foil coverage and blue roughness; depth stays in red.
 #ifdef RELIGHT_LAYER_DIAGNOSTIC
 uniform sampler2D uLayerAtlas;// 3x2 True Separated RGBA Layer Atlas (Bg, Top, Port / Bot, Badges, Text)
 uniform vec2  uAtlasSize;     // Full layer atlas size in pixels
@@ -78,7 +80,16 @@ vec2 qUv(vec2 uv, vec2 q) {
   return (q + c) * 0.5;
 }
 
-vec3 sampleAlbedo(vec2 uv)    { return texture2D(uTex, qUv(uv, vec2(0.0, 1.0))).rgb; }
+vec4 sampleAlbedoTexel(vec2 uv) { return texture2D(uTex, qUv(uv, vec2(0.0, 1.0))); }
+vec3 unpackAlbedo(vec4 rgba) {
+  // The opted-in texture is uploaded premultiplied so scaling does not
+  // interpolate black from the transparent border into the colored ink.
+  return uTransparentFront == 1 ? rgba.rgb / max(rgba.a, 1.0 / 255.0) : rgba.rgb;
+}
+vec3 sampleAlbedo(vec2 uv) { return unpackAlbedo(sampleAlbedoTexel(uv)); }
+vec4 facePixel(vec3 color, float coverage) {
+  return vec4(clamp(color, 0.0, 1.0) * coverage, coverage);
+}
 float sampleDepth(vec2 uv)    { return texture2D(uTex, qUv(uv, vec2(1.0, 1.0))).r; }
 vec3 sampleNormalRaw(vec2 uv) { return texture2D(uTex, qUv(uv, vec2(0.0, 0.0))).rgb; }
 float sampleMask(vec2 uv)     { return texture2D(uTex, qUv(uv, vec2(1.0, 0.0))).r; }
@@ -296,6 +307,19 @@ void main() {
     baseUv = clamp(uLoupe.xy + (vUv - uLoupe.xy) * magInv, vec2(0.006), vec2(0.994));
   }
 
+  // Clip the physical face in its own space, not in parallax or loupe UVs.
+  // A moving light can change the ink without changing the card's outline.
+  vec4 outline = sampleAlbedoTexel(vUv);
+  float coverage = uTransparentFront == 1 ? outline.a : 1.0;
+  // Technical maps and exploded layers are inspection views, not card faces.
+  if (coverage <= 0.0 && (uDebugMode == 1
+#ifndef RELIGHT_LAYER_DIAGNOSTIC
+      || uDebugMode == 0 || uDebugMode == 7
+#endif
+      )) { gl_FragColor = vec4(0.0); return; }
+  if (uTransparentFront == 1 && inLens > 0.5 && coverage > 0.0 &&
+      sampleAlbedoTexel(baseUv).a < 0.7) baseUv = vUv;
+
   // Off-axis perspective view vector locked to physical 3D rotation
   vec2 centered = baseUv - 0.5;
   vec3 camPos = vec3(-uTilt.x * 1.05, uTilt.y * 1.05, 1.25);
@@ -307,7 +331,7 @@ void main() {
       float bRing = 1.0 - smoothstep(0.0012, 0.0045, abs(rLens - lensR));
       dbgCol = mix(dbgCol, vec3(0.75, 0.90, 1.0), bRing * 0.9);
     }
-    gl_FragColor = vec4(dbgCol, 1.0);
+    gl_FragColor = facePixel(dbgCol, coverage);
     return;
   }
   if (uDebugMode == 2) {
@@ -1028,6 +1052,12 @@ void main() {
   float printWeight = smoothstep(0.01, 0.70, protection.y);
   vec2 tiltRay = vec2(-uTilt.x / max(quadAspect, 0.5), uTilt.y);
   vec2 pomUv = parallaxOcclusion(baseUv, tiltRay, uDepth * rev, anchor);
+  if (uTransparentFront == 1) {
+    // Fade displacement where either endpoint approaches a cutout.
+    float sourceCoverage = min(coverage, sampleAlbedoTexel(pomUv).a);
+    pomUv = mix(baseUv, pomUv, smoothstep(0.88, 0.995, sourceCoverage));
+    if (sampleAlbedoTexel(pomUv).a < 0.7) pomUv = vUv;
+  }
   float hitDepth = sampleDepth(pomUv);
   vec3 albedo = sampleAlbedo(pomUv);
   float mask = sampleMask(pomUv);
@@ -1105,38 +1135,78 @@ void main() {
   float rim = fresnel * (0.18 + 0.82 * rimAlign) * (0.12 + 0.54 * bevelMask);
   vec3 finish = uLightColor * glint + uRimColor * rim;
 
-  // A single moving reflection lobe drives all finishes. No residual color
-  // from the coating or etching when foil is off or pure PBR is selected.
+  // The print and the foil are separate surfaces. Keep the reflection in
+  // card space and sample both coverages so displaced ink cannot pick up a
+  // second, stationary outline. Legacy grayscale sheets have no Q2.gb data.
+  vec3 film = vec3(0.0);
   if (uFoilMode != 3 && uFoil > 0.001) {
-    float diag = dot(baseUv - 0.5, vec2(0.72, 0.69));
-    float band = diag + uTilt.x * 0.48 - uTilt.y * 0.36;
-    // The matte print leaves only a narrow window of exposed backing. Keep
-    // the sweep over that window as the card turns, without lifting the ink.
-    float backing = matte ? wake * (1.0 - mask) * (1.0 - anchor) : 0.0;
-    float wideBand = diag - 0.08 + uTilt.x * 0.34 - uTilt.y * 0.27;
-    float beam = mix(exp(-band * band * 32.0), 1.75 * exp(-wideBand * wideBand * 15.0), backing);
-    float phase = diag * 1.60 + dot(N.xy, vec2(0.31, -0.22)) + uTilt.x * 1.10 - uTilt.y * 0.86;
-    float ridge = uEtch > 0.001 ? sarMicroEtch(pomUv, hitDepth, N.xy, mask, quadAspect, inLens, uTilt) * uEtch : 0.0;
-    float zone = mix(0.74, 0.08 + 0.32 * bevelMask, mask) + 0.30 * anchor;
-    float response = (beam * zone + metal * (0.64 * spec + 0.28 * fresnel)) * (1.0 + 0.55 * ridge);
-    vec3 coat = holoSpectrum(phase) * response;
-    if (uFoilMode == 1) {
-      float stars = cosmosSparkle(pomUv, uTilt, mask, quadAspect);
-      float orbs = cosmosOrbs(pomUv, uTilt, mask, quadAspect);
-      coat = mix(vec3(1.0, 0.98, 0.92), holoSpectrum(phase + 0.16), 0.48)
-           * (0.30 * response + stars + 0.46 * orbs);
-    } else if (uFoilMode == 2) {
-      vec3 gold = mix(vec3(1.0, 0.70, 0.19), vec3(1.0, 0.95, 0.68), spec * 2.0);
-      coat = gold * response * (0.95 + 0.05 * sin(pomUv.x * 112.0 - pomUv.y * 64.0));
-    } else if (uFoilMode == 4) {
-      vec3 pearl = mix(vec3(1.0, 0.96, 0.88), holoSpectrum(phase + ridge * 0.20), 0.54);
-      coat = pearl * response * (0.36 + 1.65 * ridge);
+    float coverage = mix(0.80, 0.04 + 0.20 * bevelMask, mask);
+    coverage = mix(coverage, 0.48 + 0.34 * bevelMask, anchor);
+    float roughness = mix(0.37, 0.25, anchor);
+    if (uMaterialMap == 1) {
+      vec2 stock = texture2D(uTex, qUv(baseUv, vec2(1.0, 1.0))).gb;
+      float moved = texture2D(uTex, qUv(pomUv, vec2(1.0, 1.0))).g;
+      coverage = min(stock.x, moved);
+      roughness = stock.y;
     }
-    finish += coat * uFoil * (0.05 + 0.95 * wake) * 0.69;
+    float polish = 1.0 - smoothstep(0.12, 0.82, roughness);
+    float safe = inkGuard * hiGuard * (1.0 - printWeight);
+    safe *= uMaterialMap == 1 ? 1.0 : specSafety;
+
+    // The reflected strip crosses the card with tilt. A softer diffraction
+    // order either side catches the small patches visible around the artwork.
+    vec2 plate = (baseUv - 0.5) * vec2(quadAspect, 1.0);
+    float turn = dot(uTilt, vec2(0.31, -0.24));
+    float lightShift = dot(uLightPos.xy - vec2(0.45, 0.55), vec2(0.036, -0.027));
+    float track = dot(plate, vec2(0.80, 0.60)) - 0.085 + turn + lightShift;
+    float side = abs(track) - 0.32;
+    float width = mix(80.0, 220.0, polish);
+    float ribbon = exp(-track * track * width) + 0.46 * exp(-side * side * width);
+    float specLine = exp(-track * track * width * 12.0);
+
+    // The grooves stay bonded to the foil; only their optical response
+    // changes with the angle. No clock-driven movement on a resting card.
+    float crossAxis = dot(plate, vec2(-0.60, 0.80));
+    float grooves = sin(crossAxis * 340.0 + sin(plate.x * 22.0) * 1.5 + turn * 13.0);
+    float etch = sqrt(clamp(uEtch / 1.2, 0.0, 1.0));
+    float grain = 1.0 + etch * (0.52 * grooves + 0.24 * sin(crossAxis * 174.0 - turn * 9.0));
+    float phase = track * 4.25 + turn * 1.70 + 0.035 * grooves * etch + 0.08 * dot(N.xy, vec2(0.7, -0.6));
+    vec3 tint = holoSpectrum(phase);
+    vec3 silver = mix(uLightColor, vec3(1.0), 0.72);
+    float reflection = ribbon * grain;
+    if (uFoilMode == 1) {
+      float stars = cosmosSparkle(baseUv, uTilt, mask, quadAspect);
+      float orbs = cosmosOrbs(baseUv, uTilt, mask, quadAspect);
+      tint = mix(silver, tint, 0.60);
+      reflection = 0.38 * reflection + 1.30 * stars + 0.70 * orbs;
+    } else if (uFoilMode == 2) {
+      tint = mix(vec3(1.0, 0.57, 0.10), vec3(1.0, 0.91, 0.55), 0.5 + 0.5 * cos(phase * 5.0));
+    } else if (uFoilMode == 4) {
+      float ridges = sarMicroEtch(baseUv, hitDepth, N.xy, mask, quadAspect, inLens, uTilt);
+      tint = mix(vec3(1.0, 0.93, 0.82), tint, 0.52);
+      reflection *= 0.42 + 2.25 * ridges * etch;
+    }
+
+    // A faint iridescent ground remains visible at rest. During tilt the
+    // broad color lobe crosses the stock ahead of the narrow silver line.
+    float strength = coverage * safe * uFoil * (matte ? 0.84 : 1.12);
+    vec3 undertone = vec3(0.0);
+    if (uFoilMode == 0) {
+      float lobe = exp(-track * track * 9.0);
+      float basePhase = dot(plate, vec2(1.78, 1.23)) + turn * 1.8 + lightShift + 0.02 * etch * grooves;
+      undertone = holoSpectrum(basePhase) * (0.34 + 0.36 * lobe);
+    }
+    strength *= 0.16 + 0.84 * wake;
+    float catchLight = specLine * polish * 0.34 + metal * (spec + 0.28 * fresnel);
+    film = strength * (tint * reflection * (0.90 + polish) + silver * catchLight + undertone);
+    // A small subtractive tint keeps spectral color on bright stock where
+    // additive reflection alone would bleach everything to white.
+    shadedColor *= 1.0 - (1.0 - tint) * min(0.16, 0.32 * strength * reflection);
   }
 
   // Add only into remaining headroom, never tone-map the original whites.
   finish *= (matte ? 0.44 : 1.0) * inkGuard * hiGuard * specSafety;
+  finish += film;
   shadedColor = clamp(shadedColor, 0.0, 1.0);
   shadedColor += (1.0 - shadedColor) * finish / (1.0 + finish);
 
@@ -1187,7 +1257,7 @@ void main() {
     finalColor += vec3(1.0, 0.97, 0.88) * innerLine * 0.32;
   }
 
-  gl_FragColor = vec4(clamp(finalColor, 0.0, 1.0), 1.0);
+  gl_FragColor = facePixel(finalColor, coverage);
 }
 `;
 
@@ -1775,7 +1845,7 @@ class RelightCardElement extends HTMLElement {
   static observedAttributes = [
     'src', 'front-src', 'back-src', 'back-style', 'render-style', 'depth', 'normal-scale', 'light-intensity',
     'light-color', 'rim-color', 'ambient', 'metallic', 'shadow', 'foil', 'foil-mode', 'etch',
-    'tilt-max', 'spin-mode', 'reveal', 'debug-mode', 'loupe', 'auto-smooth', 'auto-float', 'gyro', 'interactive', 'layer-spread', 'layer-diagnostic', 'protected-detail'
+    'tilt-max', 'spin-mode', 'reveal', 'debug-mode', 'loupe', 'auto-smooth', 'auto-float', 'gyro', 'interactive', 'layer-spread', 'layer-diagnostic', 'protected-detail', 'material-map', 'transparent-front'
   ];
 
   constructor() {
@@ -1878,6 +1948,22 @@ class RelightCardElement extends HTMLElement {
         }
         .face-front[data-gpu="ready"] .front-fallback,
         .front-fallback[hidden] { display: none; }
+        :host([transparent-front]:not([transparent-front="false"])) :is(.face-front, .front-fallback) {
+          background: transparent;
+        }
+        :host([transparent-front]:not([transparent-front="false"])) .face-front {
+          box-shadow: none;
+          border-radius: 0;
+        }
+        :host([transparent-front]:not([transparent-front="false"]):focus-visible) {
+          outline: 2px solid rgba(99, 216, 255, 0.85);
+          outline-offset: 3px;
+          border-radius: var(--relight-radius, 20px);
+        }
+        :host([transparent-front]:not([transparent-front="false"])) :is(.edge-slice, .face-front .rim-sheen, .face-front .material-edge),
+        :host([transparent-front]:not([transparent-front="false"])) .slab:not([data-edge-on]) .edge-side {
+          display: none;
+        }
         .rim-sheen {
           pointer-events: none;
           position: absolute;
@@ -1885,6 +1971,21 @@ class RelightCardElement extends HTMLElement {
           border-radius: inherit;
           border: 1px solid rgba(255, 255, 255, 0.16);
           opacity: 0.24;
+        }
+        /* A thin physical trim, independent of the printed face. */
+        .material-edge {
+          position: absolute;
+          inset: 0;
+          padding: 2px;
+          border-radius: inherit;
+          pointer-events: none;
+          opacity: 0;
+          background: linear-gradient(145deg, #fff2c7 2%, #73c8de 26%, transparent 44%, #8277d8 60%, #f1a4a5 80%, #f4d388 98%);
+          mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+          mask-composite: exclude;
+        }
+        @supports not (mask-composite: exclude) {
+          .material-edge { display: none; }
         }
         .face-front[data-render-style="fineart"] .rim-sheen {
           opacity: 0.12;
@@ -1903,6 +2004,14 @@ class RelightCardElement extends HTMLElement {
         }
         .back-custom-img[hidden] {
           display: none;
+        }
+        /* A built-in decorative back may take a full clearcoat; a build sheet
+           is a readable print. Keep its reflections out of the printed area. */
+        .face-back[data-build-print] :is(.back-holo,.back-glare) { display: none; }
+        .face-back[data-build-print] .rim-sheen {
+          border-color: rgba(244, 209, 148, .68);
+          opacity: .85;
+          box-shadow: inset 0 0 0 1px rgba(255,255,255,.20);
         }
         /* Oversized static gradient layers moved strictly via GPU transform/opacity (zero gradient repaint!) */
         .back-holo {
@@ -1966,6 +2075,7 @@ class RelightCardElement extends HTMLElement {
           <canvas part="canvas"></canvas>
           <img class="front-fallback" part="front-image" alt="卡面原画" hidden />
           <div class="rim-sheen"></div>
+          <div class="material-edge" aria-hidden="true"></div>
         </div>
 
         <div class="face face-back" part="back" data-back="gemini">
@@ -1981,6 +2091,7 @@ class RelightCardElement extends HTMLElement {
     this._slab = this.shadowRoot.querySelector('.slab');
     this._faceFront = this.shadowRoot.querySelector('.face-front');
     this._frontFallback = this.shadowRoot.querySelector('.front-fallback');
+    this._materialEdge = this.shadowRoot.querySelector('.material-edge');
     this._faceBack = this.shadowRoot.querySelector('.face-back');
     this._backHolo = this.shadowRoot.querySelector('.back-holo');
     this._backGlare = this.shadowRoot.querySelector('.back-glare');
@@ -2014,6 +2125,7 @@ class RelightCardElement extends HTMLElement {
       layerSpread: 1.15,
       layerDiagnostic: false,
       protectedDetail: false,
+      materialMap: false,
       interactive: true,
     };
 
@@ -2046,6 +2158,7 @@ class RelightCardElement extends HTMLElement {
     this._raf = 0;
     this._startTime = performance.now();
     this._lastTime = this._startTime;
+    this._reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     this._awakeningAnim = null;
 
     this._glResources = null;
@@ -2151,6 +2264,7 @@ class RelightCardElement extends HTMLElement {
         else this._frontFallback.removeAttribute('src');
         break;
       case 'back-src':
+        this._faceBack.toggleAttribute('data-build-print', Boolean(val));
         if (val) {
           this._backCustomImg.src = val;
           this._backCustomImg.hidden = false;
@@ -2206,6 +2320,13 @@ class RelightCardElement extends HTMLElement {
       case 'layer-spread': s.layerSpread = num(1.15); break;
       case 'layer-diagnostic': s.layerDiagnostic = val !== null && val !== 'false'; break;
       case 'protected-detail': s.protectedDetail = val !== null && val !== 'false'; break;
+      case 'material-map':
+        s.materialMap = val !== null && val !== 'false';
+        if (!s.materialMap) this._materialEdge.style.opacity = '0';
+        break;
+      case 'transparent-front':
+        if (this._lastSrcUrl) this.loadSheet(this._lastSrcUrl, { autoSmooth: this._lastAutoSmooth }).catch(() => {});
+        break;
     }
     this._markDirty();
   }
@@ -2307,6 +2428,7 @@ class RelightCardElement extends HTMLElement {
   }
 
   _setDebugMode(mode) {
+    if (this._awakeningAnim && mode !== this._state.debugMode) this.showFront();
     if (mode !== this._state.debugMode && (mode === 7 || this._state.debugMode === 7)) {
       this._clearTilt();
       this._splitState.pos = this._splitState.target = 0.5;
@@ -2368,7 +2490,8 @@ class RelightCardElement extends HTMLElement {
   showFront() { this._turnToFace(false); }
 
   flip() {
-    const back = Math.abs(wrapYaw(this._orbit.baseYaw + this._orbit.hoverYaw * this._tiltWeight())) <= 90;
+    const back = this._awakeningAnim ? !this.isShowingBack()
+      : Math.abs(wrapYaw(this._orbit.baseYaw + this._orbit.hoverYaw * this._tiltWeight())) <= 90;
     this._turnToFace(back);
     return back;
   }
@@ -2404,9 +2527,12 @@ class RelightCardElement extends HTMLElement {
     this._markDirty();
   }
 
-  playAwakenReveal({ holdFlatMs = 1500, sweepMs = 1150, showcaseTilt = true } = {}) {
+  playAwakenReveal({ holdFlatMs = 400, sweepMs = 1200, showcaseTilt = true } = {}) {
     this.resetView();
-    this._awakeningAnim = { start: performance.now(), holdFlatMs, sweepMs, showcaseTilt };
+    this._awakeningAnim = {
+      start: performance.now(), holdFlatMs, sweepMs, showcaseTilt,
+      reduced: this._reducedMotion.matches,
+    };
     this._state.reveal = 0;
     this._state.wavePos = -0.35;
     this._orbit.curYaw = this._orbit.baseYaw = 0;
@@ -2415,11 +2541,65 @@ class RelightCardElement extends HTMLElement {
   }
 
   stopAwakenReveal() {
+    // Hand off the displayed pose, not the next keyframe, to direct input.
+    if (this._awakeningAnim) {
+      this._orbit.baseYaw = this._orbit.curYaw;
+      this._orbit.basePitch = this._orbit.curPitch;
+    }
     this._awakeningAnim = null;
     this._clearTilt();
     this._state.reveal = 1.0;
     this._state.wavePos = 2.0;
     this._markDirty();
+  }
+
+  _advanceAwakening(now) {
+    const a = this._awakeningAnim;
+    const s = this._state;
+    const o = this._orbit;
+    const elapsed = Math.max(0, now - a.start);
+    const sweep = elapsed - a.holdFlatMs;
+    const post = sweep - a.sweepMs;
+    const tilt = Math.min(24, Math.max(0, s.tiltMax));
+    const ease = t => t * t * (3 - 2 * t);
+
+    if (a.reduced || this._reducedMotion.matches) {
+      // A short stationary dissolve instead of a moving scan or a turn.
+      s.wavePos = 2;
+      s.reveal = clamp01(elapsed / 180);
+      if (s.reveal < 1) return;
+    } else if (sweep < 0) {
+      return;
+    } else if (post < 0) {
+      // Traverse the full diagonal at constant speed. Fade up the material
+      // early so the leading half of the existing scan is actually visible.
+      const p = sweep / a.sweepMs;
+      s.wavePos = -0.08 + 1.24 * p;
+      s.reveal = ease(clamp01(p * 3));
+      if (a.showcaseTilt) {
+        o.baseYaw = -tilt * ease(p);
+        o.basePitch = tilt * 0.4 * ease(p);
+      }
+      return;
+    } else if (a.showcaseTilt) {
+      const poseMs = 860, turnMs = 840, pauseMs = 420;
+      const returnAt = poseMs + turnMs + pauseMs;
+      if (post < returnAt + turnMs) {
+        s.wavePos = 2;
+        s.reveal = 1;
+        const pose = ease(clamp01(post / poseMs));
+        const back = ease(clamp01((post - poseMs) / turnMs));
+        const front = ease(clamp01((post - returnAt) / turnMs));
+        o.baseYaw = tilt * (2 * pose - 1) + (180 - tilt) * back + 180 * front;
+        o.basePitch = tilt * 0.4 * (1 - 2 * pose) * (1 - back);
+        return;
+      }
+    }
+
+    this.stopAwakenReveal();
+    // A full turn is the same front face. Settle without rewinding 360°.
+    o.curYaw = wrapYaw(o.curYaw);
+    o.baseYaw = o.basePitch = 0;
   }
 
   async requestGyro() {
@@ -2434,7 +2614,8 @@ class RelightCardElement extends HTMLElement {
 
   async loadSheet(srcOrSource, { autoSmooth } = {}) {
     const seq = ++this._loadSeq;
-    const doSmooth = autoSmooth ?? this._state.autoSmooth;
+    const doSmooth = Boolean(autoSmooth ?? this._state.autoSmooth) &&
+      !this._state.materialMap && !this._state.protectedDetail && !this._hasTransparentFront();
     try {
       let source = srcOrSource;
       if (typeof srcOrSource === 'string') {
@@ -2476,7 +2657,8 @@ class RelightCardElement extends HTMLElement {
 
   _initWebGL() {
     const gl = this._canvas.getContext('webgl', {
-      alpha: false,
+      alpha: true,
+      premultipliedAlpha: true,
       antialias: true,
       powerPreference: 'high-performance',
       preserveDrawingBuffer: false,
@@ -2554,7 +2736,7 @@ class RelightCardElement extends HTMLElement {
       'uTex', 'uTexSize', 'uTilt', 'uLightPos', 'uLightColor', 'uRimColor',
       'uDepth', 'uNormalScale', 'uLightPower', 'uAmbient', 'uMetallic',
       'uShadowStr', 'uFoil', 'uFoilMode', 'uEtch', 'uReveal', 'uWavePos', 'uTime',
-      'uDebugMode', 'uRenderStyle', 'uSplitPos', 'uLoupe', 'uProtectedDetail',
+      'uDebugMode', 'uRenderStyle', 'uSplitPos', 'uLoupe', 'uProtectedDetail', 'uMaterialMap', 'uTransparentFront',
       'uLayerAtlas', 'uAtlasSize', 'uAtlasGrid', 'uUseLayers', 'uPopOver', 'uLayerSpread',
     ];
     const uniforms = Object.fromEntries(names.map(name => [name, gl.getUniformLocation(prog, name)]));
@@ -2587,6 +2769,10 @@ class RelightCardElement extends HTMLElement {
     this._ready = false;
   }
 
+  _hasTransparentFront() {
+    return this.hasAttribute('transparent-front') && this.getAttribute('transparent-front') !== 'false';
+  }
+
   _uploadTexture(source) {
     const gl = this._gl;
     if (!gl || !this._tex || gl.isContextLost()) return false;
@@ -2599,7 +2785,11 @@ class RelightCardElement extends HTMLElement {
     gl.bindTexture(gl.TEXTURE_2D, this._tex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    const transparentFront = this._hasTransparentFront();
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, transparentFront);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); // Atlas keeps its existing straight-alpha sampling.
+    this._uploadedTransparentFront = transparentFront;
     this._ready = true;
     this._markDirty();
     if (this._pageVisible && this._inViewport && !this._wasBackFacing) {
@@ -2790,6 +2980,7 @@ class RelightCardElement extends HTMLElement {
     this._loupeState.tx = u;
     this._loupeState.ty = 1 - v;
     if (inspect) {
+      if (drag.active && this._awakeningAnim) this.stopAwakenReveal();
       drag.lastX = e.clientX;
       drag.lastY = e.clientY;
       if (this._state.debugMode === 7) this._splitState.target = Math.max(0.08, Math.min(0.92, u));
@@ -2799,6 +2990,7 @@ class RelightCardElement extends HTMLElement {
     if (this._state.spinMode === 'turntable' || this._awakeningAnim) return;
     this._pointerHover = true;
     this.setTilt(u * 2 - 1, v * 2 - 1);
+    if (this._reducedMotion.matches) this._orbit.hoverYaw = this._orbit.hoverPitch = 0;
   }
 
   _releaseDrag() {
@@ -2862,43 +3054,18 @@ class RelightCardElement extends HTMLElement {
     const s = this._state;
     const o = this._orbit;
 
-    // Scripted 2D -> 3D Awakening Reveal
+    const reduced = this._reducedMotion.matches;
     if (this._awakeningAnim) {
-      const a = this._awakeningAnim;
-      const ms = now - a.start;
-      if (ms < a.holdFlatMs) {
-        s.reveal = 0.0;
-        s.wavePos = -0.35;
-        o.hoverYaw = 0;
-        o.hoverPitch = 0;
-      } else if (ms < a.holdFlatMs + a.sweepMs) {
-        const p = (ms - a.holdFlatMs) / a.sweepMs;
-        const ease = p * p * (3 - 2 * p);
-        s.reveal = Math.min(1.0, ease * 1.35);
-        s.wavePos = -0.25 + ease * 1.6;
-        if (a.showcaseTilt) {
-          o.hoverYaw = Math.sin(ease * Math.PI * 1.15) * 34;
-          o.hoverPitch = Math.sin(ease * Math.PI * 0.75) * 14;
-        }
-      } else {
-        s.reveal = 1.0;
-        s.wavePos = 2.0;
-        const post = (ms - a.holdFlatMs - a.sweepMs) / 1000;
-        if (a.showcaseTilt && !this._pointerHover && !this._drag.active && post < 4.5) {
-          o.hoverYaw = Math.sin(post * 1.6) * 32;
-          o.hoverPitch = Math.cos(post * 1.1) * 14;
-        } else if (post >= 4.5) {
-          this._awakeningAnim = null;
-          this._clearTilt();
-        }
-      }
+      this._advanceAwakening(now);
     } else if (!this._drag.active) {
+      // These continuous modes run only when explicitly selected.
       if (s.spinMode === 'turntable') {
-        o.baseYaw += 46 * dt;
-        o.hoverPitch = Math.sin(elapsed * 0.9) * 10;
+        o.baseYaw += (reduced ? 24 : 46) * dt;
+        o.hoverPitch = reduced ? 0 : Math.sin(elapsed * 0.9) * 10;
       } else if (s.spinMode === 'float' && !this._pointerHover) {
-        o.hoverYaw = Math.sin(elapsed * 1.15) * s.tiltMax * 0.35;
-        o.hoverPitch = Math.cos(elapsed * 0.85) * s.tiltMax * 0.20;
+        const amount = s.tiltMax * (reduced ? 0.2 : 1);
+        o.hoverYaw = Math.sin(elapsed * 1.15) * amount * 0.35;
+        o.hoverPitch = Math.cos(elapsed * 0.85) * amount * 0.20;
       }
     }
 
@@ -2907,8 +3074,8 @@ class RelightCardElement extends HTMLElement {
     const tiltWeight = this._tiltWeight();
     const targetYaw = o.baseYaw + o.hoverYaw * tiltWeight;
     const targetPitch = Math.max(-62, Math.min(62, o.basePitch + o.hoverPitch * tiltWeight));
-    const smooth = 1 - Math.exp(-(this._drag.active ? 30 : 10.5) * dt);
-    const fastSmooth = 1 - Math.exp(-16.0 * dt);
+    const smooth = reduced ? 1 : 1 - Math.exp(-(this._drag.active ? 30 : 10.5) * dt);
+    const fastSmooth = reduced ? 1 : 1 - Math.exp(-16.0 * dt);
     const prevCurYaw = o.curYaw;
     const prevCurPitch = o.curPitch;
     o.curYaw += (targetYaw - o.curYaw) * smooth;
@@ -2984,10 +3151,15 @@ class RelightCardElement extends HTMLElement {
       (s.debugMode === 0 || s.debugMode === 7) &&
       s.reveal > 0.01 &&
       !isBackFacing &&
-      (motionActive || this._pointerHover);
+      (motionActive || (this._pointerHover && !reduced));
 
     if (this._dirty || motionActive) {
       this._slab.style.transform = `rotateX(${o.curPitch.toFixed(2)}deg) rotateY(${o.curYaw.toFixed(2)}deg)`;
+
+      if (this._hasTransparentFront()) {
+        const edgeOn = Math.abs(Math.abs(relYaw) - 90) <= 7;
+        if (this._slab.hasAttribute('data-edge-on') !== edgeOn) this._slab.toggleAttribute('data-edge-on', edgeOn);
+      }
 
       // Only update back-face glare/holo transforms when back face is actually near/in view (zero front-hover cost!)
       if (Math.abs(relYaw) > 86) {
@@ -3095,6 +3267,8 @@ class RelightCardElement extends HTMLElement {
     gl.uniform1i(u.uDebugMode, s.debugMode);
     gl.uniform1i(u.uRenderStyle, s.renderStyle);
     gl.uniform1i(u.uProtectedDetail, s.protectedDetail ? 1 : 0);
+    gl.uniform1i(u.uMaterialMap, s.materialMap ? 1 : 0);
+    gl.uniform1i(u.uTransparentFront, this._uploadedTransparentFront ? 1 : 0);
     gl.uniform1f(u.uSplitPos, this._splitState.pos);
     gl.uniform3f(u.uLoupe, ls.x, ls.y, ls.open);
 
@@ -3111,6 +3285,13 @@ class RelightCardElement extends HTMLElement {
 
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (this._faceFront.dataset.gpu !== 'ready') this._faceFront.dataset.gpu = 'ready';
+    if (s.materialMap) {
+      const tilt = Math.min(1, Math.hypot(tiltX, tiltY) * .72);
+      const strength = s.debugMode !== 0 || s.foilMode === FOIL_MAP.pbr ? 0 : Math.min(1, s.foil) *
+        (s.renderStyle === 1 ? .35 : .68) * (.12 + .88 * tilt) * s.reveal;
+      const opacity = strength.toFixed(2);
+      if (this._materialEdge.style.opacity !== opacity) this._materialEdge.style.opacity = opacity;
+    }
   }
 }
 

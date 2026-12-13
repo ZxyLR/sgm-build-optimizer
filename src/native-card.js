@@ -36,6 +36,12 @@
     'lvl_plate', 'lvl_bezel',
   ];
 
+  // Paper inserts and printed emblems have no foil, even inside a metal bezel.
+  const MATTE_PARTS = new Set([
+    'bot_var_plate', 'bot_char_plate', 'elem_score_plate', 'lvl_plate',
+    'elem_disc', 'elem_icon', 'bot_skulls',
+  ]);
+
   const ATOMIC_DIAMOND_PARTS = [
     { key: 'bg_holo',          group: '背景与立绘', label: '全息底纹',     z: -0.88, plane: 0 },
     { key: 'portrait',         group: '背景与立绘', label: '角色立绘',     z:  0.56, plane: 3 },
@@ -746,13 +752,16 @@
       portrait: visibleParts.portrait !== false,
       text: visibleParts.txt_all !== false,
     } : null;
+    const matteParts = [];
     if (atomicVisibility) {
       const composeParts = (layer, keys) => {
         const cx = layer.getContext('2d');
         cx.resetTransform();
         cx.clearRect(0, 0, W, H);
         for (const key of keys) {
-          if (visibleParts[key] !== false) cx.drawImage(atomicParts[key], 0, 0);
+          if (visibleParts[key] === false) continue;
+          cx.drawImage(atomicParts[key], 0, 0);
+          if (MATTE_PARTS.has(key)) matteParts.push(atomicParts[key]);
         }
       };
       composeParts(layerTopFrame, ['top_sockets', 'top_rail', 'top_left_pillar', 'top_right_pillar']);
@@ -784,7 +793,7 @@
         bg: layerBg, portrait: layerPortrait,
         topFrame: layerTopFrame, bottomFrame: layerBottomFrame,
         badges: layerBadges, skulls: layerSkulls, text: layerText,
-        atomicParts, atomicVisibility,
+        atomicParts, atomicVisibility, matteParts,
       },
       stats,
     };
@@ -817,7 +826,9 @@
   }
 
   /**
-   * Q1: albedo, Q2: depth, Q3: OpenGL normal. Q4.r: subject/foil mask,
+   * Q1: albedo, Q2.rgb: depth / foil coverage / roughness (material-map),
+   * Q1 alpha is the native cutout when transparentFront is set.
+   * Q3: OpenGL normal. Q4.r: subject/foil mask,
    * Q4.g: fixed hardware and labels, Q4.b: lettering only. Use lossless PNG.
    * Default quadrant size: 720x960 (1440x1920 total — safe on 100% of mobile GPUs).
    */
@@ -825,6 +836,7 @@
     qW = 720,
     qH = 960,
     visibleLayers = null,
+    transparentFront = false,
   } = {}) {
     const srcW = compositeCanvas.width;
     const srcH = compositeCanvas.height;
@@ -836,17 +848,23 @@
 
     const vis = layers.atomicVisibility || visibleLayers || {};
 
+    function rasterize(surfaces) {
+      const c = makeLayerCanvas(qW, qH);
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      for (const surface of surfaces) ctx.drawImage(surface, ox, oy, dw, dh);
+      const pixels = ctx.getImageData(0, 0, qW, qH).data;
+      c.width = c.height = 0;
+      return pixels;
+    }
+
     function sampleLayer(layerCanvas, enabled) {
       const len = qW * qH;
       const alpha = new Float32Array(len);
       const luma = new Float32Array(len);
       if (enabled === false || !layerCanvas) return { alpha, luma };
-      const c = makeLayerCanvas(qW, qH);
-      const ctx = c.getContext('2d');
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(layerCanvas, ox, oy, dw, dh);
-      const d = ctx.getImageData(0, 0, qW, qH).data;
+      const d = rasterize([layerCanvas]);
       for (let i = 0, p = 0; i < len; i++, p += 4) {
         alpha[i] = d[p + 3] / 255;
         luma[i] = (0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2]) / 255;
@@ -860,15 +878,19 @@
     const sBotFrame = sampleLayer(layers.bottomFrame || layers.frame, vis.bottomFrame);
     const sBadges = sampleLayer(layers.badges, vis.badges);
     const sText = sampleLayer(layers.text, vis.text);
+    const matte = layers.matteParts?.length ? rasterize(layers.matteParts) : null;
 
-    // Q1 Albedo: die-cut modular card over obsidian velvet collector slab
+    // Reuse the painted silhouette, including antialiasing and any true holes.
+    // Black ink/linework is not a mask. Leave legacy sheets opaque by default.
     const q1Canvas = makeLayerCanvas(qW, qH);
     const q1Ctx = q1Canvas.getContext('2d');
-    const vg = q1Ctx.createRadialGradient(qW * 0.5, qH * 0.42, 18, qW * 0.5, qH * 0.5, qH * 0.62);
-    vg.addColorStop(0, '#171922');
-    vg.addColorStop(1, '#07080d');
-    q1Ctx.fillStyle = vg;
-    q1Ctx.fillRect(0, 0, qW, qH);
+    if (!transparentFront) {
+      const vg = q1Ctx.createRadialGradient(qW * 0.5, qH * 0.42, 18, qW * 0.5, qH * 0.5, qH * 0.62);
+      vg.addColorStop(0, '#171922');
+      vg.addColorStop(1, '#07080d');
+      q1Ctx.fillStyle = vg;
+      q1Ctx.fillRect(0, 0, qW, qH);
+    }
     q1Ctx.imageSmoothingQuality = 'high';
     q1Ctx.drawImage(compositeCanvas, ox, oy, dw, dh);
     const q1Data = q1Ctx.getImageData(0, 0, qW, qH).data;
@@ -879,19 +901,21 @@
 
     // Smooth volumetric pillow domes for sculptural 3D relief & metallic bevels
     const portDome = boxBlurFloat(sPort.alpha, qW, qH, 16);
+    // A broad value field gives the illustration volume without treating
+    // high-contrast facial lines as sharp steps in physical depth.
+    const portTone = boxBlurFloat(sPort.luma, qW, qH, 5);
     const botDome = boxBlurFloat(sBotFrame.alpha, qW, qH, 5);
     const badgeDome = boxBlurFloat(sBadges.alpha, qW, qH, 4);
 
     const depth = new Float32Array(qW * qH);
     const heroMask = new Float32Array(qW * qH);
-    const micro = new Float32Array(qW * qH);
+    const visiblePort = new Float32Array(qW * qH);
     const cardCoverage = new Uint8Array(qW * qH);
     const anchor = new Float32Array(qW * qH);
 
     // Studio backdrop slab sits far back (0.04) with mask=0 (recessed)
     depth.fill(0.04);
     heroMask.fill(0.0);
-    micro.fill(0.0);
 
     const popOver = Boolean(layers.portraitOverFrame);
     for (let i = 0; i < depth.length; i++) {
@@ -906,22 +930,21 @@
       const frontGap = (1 - aBot) * (1 - aBadge) * (1 - aText);
       const exposedTop = popOver ? aTop * (1 - aPort) : aTop;
       anchor[i] = 1 - frontGap * (1 - exposedTop);
+      visiblePort[i] = frontGap * aPort * (popOver ? 1 : 1 - aTop);
       cardCoverage[i] = 1 - frontGap * (1 - aTop) * (1 - aPort) * (1 - aBg) > 0.15;
 
       // Z1: Recessed diamond-chevron holographic background (mask = 0.0 -> FULL Prism / Cosmos / SAR Etch!)
       if (aBg > 0.05) {
         depth[i] = depth[i] * (1 - aBg) + (0.14 + sBg.luma[i] * 0.08) * aBg;
         heroMask[i] = heroMask[i] * (1 - aBg);
-        micro[i] = Math.max(micro[i], aBg * 0.85);
       }
 
       // Z2 (framed cards): Portrait tucked inside diorama window with hero mask = 0.96
       if (!popOver && aPort > 0.05) {
-        const lum = sPort.luma[i];
+        const lum = portTone[i];
         const h = 0.34 + portDome[i] * 0.20 + lum * 0.05;
         depth[i] = depth[i] * (1 - aPort) + h * aPort;
         heroMask[i] = heroMask[i] * (1 - aPort) + 0.96 * aPort;
-        micro[i] = Math.max(micro[i], aPort * 0.95);
       }
 
       // Z2/Z3: Top & side metallic frame rails (beveled GGX metallic catch)
@@ -930,16 +953,14 @@
         const baseTopD = popOver ? 0.44 : 0.62;
         depth[i] = depth[i] * (1 - aTop) + (baseTopD + lum * 0.08) * aTop;
         heroMask[i] = heroMask[i] * (1 - aTop) + 0.88 * aTop;
-        micro[i] = Math.max(micro[i], aTop * 1.15);
       }
 
       // Z3 (pop-out cards): Hero character floats dramatically ABOVE holo background & top/side rails!
       if (popOver && aPort > 0.05) {
-        const lum = sPort.luma[i];
+        const lum = portTone[i];
         const h = 0.60 + portDome[i] * 0.20 + lum * 0.05;
         depth[i] = depth[i] * (1 - aPort) + h * aPort;
         heroMask[i] = heroMask[i] * (1 - aPort) + 0.96 * aPort;
-        micro[i] = Math.max(micro[i], aPort * 1.00);
       }
 
       // Z4: Bottom metallic nameplate + official 1..4 sculpted skulls
@@ -947,7 +968,6 @@
         const lum = sBotFrame.luma[i];
         depth[i] = depth[i] * (1 - aBot) + (0.78 + botDome[i] * 0.06 + lum * 0.06) * aBot;
         heroMask[i] = heroMask[i] * (1 - aBot) + 0.94 * aBot;
-        micro[i] = Math.max(micro[i], aBot * 1.15);
       }
 
       // Z5: Element icon, dynamic 9-slice score pill & level octagon badge (highest metallic hardware)
@@ -955,14 +975,12 @@
         const lum = sBadges.luma[i];
         depth[i] = depth[i] * (1 - aBadge) + (0.84 + badgeDome[i] * 0.07 + lum * 0.05) * aBadge;
         heroMask[i] = heroMask[i] * (1 - aBadge) + 1.0 * aBadge;
-        micro[i] = Math.max(micro[i], aBadge * 1.25);
       }
 
       // Z6: Embossed top typography
       if (aText > 0.05) {
         depth[i] = depth[i] * (1 - aText) + 0.95 * aText;
         heroMask[i] = heroMask[i] * (1 - aText) + 1.0 * aText;
-        micro[i] = Math.max(micro[i], aText * 0.65);
       }
     }
 
@@ -978,8 +996,16 @@
     const q4Img = gCtx.createImageData(qW, qH);
     const q2D = q2Img.data, q3D = q3Img.data, q4D = q4Img.data;
 
-    const macroStr = 6.4;
-    const microStr = 2.6;
+    // Preserve narrow strokes and give bilinear samples a soft 3px guard
+    // outside the ink. Uint8ClampedArray saturates the solid interior.
+    function writeProtection(channel, alpha) {
+      const guard = boxBlurFloat(alpha, qW, qH, 3);
+      for (let i = 0; i < alpha.length; i++) {
+        q4D[i * 4 + channel] = 255 * Math.max(alpha[i], guard[i] * 2.5);
+      }
+    }
+    writeProtection(1, anchor);
+    writeProtection(2, sText.alpha);
 
     for (let y = 0; y < qH; y++) {
       const ym = Math.max(0, y - 1);
@@ -1002,18 +1028,49 @@
         const gxL = (lTR + 2 * lR + lBR) - (lTL + 2 * lL + lBL);
         const gyL = (lBL + 2 * lB + lBR) - (lTL + 2 * lT + lTR);
 
-        const mw = micro[idx];
+        // Resolve only visible materials, not the albedo or a guessed depth
+        // threshold. The slab and portrait must never inherit backing foil.
         const inside = cardCoverage[idx];
-        let nx = inside ? -(gxM * macroStr + gxL * microStr * mw) : 0;
-        let ny = inside ?  (gyM * macroStr + gyL * microStr * mw) : 0;
-        let nz = 1.0;
-        const inv = 1 / Math.hypot(nx, ny, nz);
-        nx *= inv; ny *= inv; nz *= inv;
+        const art = visiblePort[idx];
+        const backing = Math.max(0, 1 - anchor[idx] - art) * sBg.alpha[idx];
+        const frame = Math.max(0, anchor[idx] - sText.alpha[idx]);
+        const ink = q4D[p4 + 2] / 255;
+        const lum = q1Luma[idx];
+        const facet = Math.min(1, (Math.abs(gxL) + Math.abs(gyL)) * 0.9);
+        // Subtract (rather than multiply) the plate's fractional coverage so
+        // that its antialiased edges do not become a second reflective rim.
+        // Other tiers have a single frame sprite: favor its bright facets.
+        const exposedMetal = matte ? Math.max(0, frame - matte[p4 + 3] / 255) : frame;
+        const polish = exposedMetal * (layers.atomicVisibility
+          ? Math.min(1, Math.max(0, (lum - 0.075) * 5))
+          : Math.min(1, Math.max(0, (lum - 0.38) * 3 + 0.30 * facet)));
+        const edgeGuard = Math.max(art, visiblePort[y * qW + xm], visiblePort[y * qW + xp],
+          visiblePort[ym * qW + x], visiblePort[yp * qW + x]);
+        const unprinted = Math.max(0, 1 - Math.max(edgeGuard, ink) * 1.5);
+        const foil = backing * (0.78 + 0.20 * lum) + polish * (0.40 + 0.18 * lum + 0.32 * facet);
+        const gloss = art * 0.25 + backing * (0.60 + 0.10 * lum)
+          + frame * 0.14 + polish * (0.54 + 0.12 * facet);
+
+        // Keep the metal facets crisp but bound steep Sobel ridges. A white
+        // print stroke is flat ink, not a vertical wall that catches a light.
+        const micro = 0.18 * art + 0.52 * backing + 0.24 * frame + 1.15 * polish;
+        const strength = inside ? 1 - ink : 0;
+        let nx = -(gxM * 4.6 + gxL * micro) * strength;
+        let ny =  (gyM * 4.6 + gyL * micro) * strength;
+        const limit = 0.82 + 0.95 * polish;
+        const slope2 = nx * nx + ny * ny;
+        const nz2 = 1 + slope2 / (limit * limit);
+        const inv = 1 / Math.sqrt(slope2 + nz2);
+        nx *= inv; ny *= inv;
+        const nz = Math.sqrt(nz2) * inv;
 
         const dByte = Math.max(0, Math.min(255, Math.round((inside ? smoothDepth[idx] : 0.04) * 255)));
         const mByte = Math.max(0, Math.min(255, Math.round(heroMask[idx] * 255)));
 
-        q2D[p4] = q2D[p4 + 1] = q2D[p4 + 2] = dByte; q2D[p4 + 3] = 255;
+        q2D[p4] = dByte;
+        q2D[p4 + 1] = inside ? 255 * foil * unprinted : 0;
+        q2D[p4 + 2] = inside ? 255 * (1 - gloss * (1 - ink)) : 255;
+        q2D[p4 + 3] = 255;
         q3D[p4] = Math.round((nx * 0.5 + 0.5) * 255);
         q3D[p4 + 1] = Math.round((ny * 0.5 + 0.5) * 255);
         q3D[p4 + 2] = Math.round((nz * 0.5 + 0.5) * 255);
@@ -1021,17 +1078,6 @@
         q4D[p4] = mByte; q4D[p4 + 3] = 255;
       }
     }
-
-    // Preserve narrow strokes and give bilinear samples a soft 3px guard
-    // outside the ink. Uint8ClampedArray saturates the solid interior.
-    function writeProtection(channel, alpha) {
-      const guard = boxBlurFloat(alpha, qW, qH, 3);
-      for (let i = 0; i < alpha.length; i++) {
-        q4D[i * 4 + channel] = 255 * Math.max(alpha[i], guard[i] * 2.5);
-      }
-    }
-    writeProtection(1, anchor);
-    writeProtection(2, sText.alpha);
 
     gCtx.putImageData(q2Img, qW, 0);
     gCtx.putImageData(q3Img, 0, qH);

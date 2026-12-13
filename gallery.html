@@ -10,9 +10,9 @@
 <title>角色图鉴 · 6 层真拆分 2D→3D 全息工坊 · SGM 招式配点优化器</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 7l7 4v6c0 5-3 7-7 8-4-1-7-3-7-8v-6z' fill='%23111113'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./tokens.css?v=20261213-v133">
-<link rel="stylesheet" href="./styles.css?v=20261213-v133">
-<link rel="stylesheet" href="./navigation.css?v=20261213-v133">
+<link rel="stylesheet" href="./tokens.css?v=20261213-v134">
+<link rel="stylesheet" href="./styles.css?v=20261213-v134">
+<link rel="stylesheet" href="./navigation.css?v=20261213-v134">
 <style>
   @font-face {
     font-family: 'Washington';
@@ -141,12 +141,13 @@
   .tile-canvas-wrap {
     position: relative; width: 100%; aspect-ratio: 395 / 504;
     border-radius: 10px; overflow: hidden;
-    background: #111214;
+    /* The native canvas already has a die-cut alpha contour. */
+    background: transparent;
     display: flex; align-items: center; justify-content: center;
   }
   .tile-canvas-wrap canvas { width: 100%; height: 100%; display: block; object-fit: contain; }
   .tile-canvas-wrap .dual-split {
-    position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px;
+    position: absolute; inset: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px;
   }
   .tile-canvas-wrap .dual-split canvas { width: 100%; height: 100%; object-fit: contain; }
   .tile-info { display: flex; flex-direction: column; gap: 2px; }
@@ -165,10 +166,19 @@
   .tile-fs { color: var(--n-tint); font-weight: 700; font-variant-numeric: tabular-nums; }
   .tile-tag { color: var(--n-ink-2); font-size: 12px; }
 
+  /* Keep front-face presets available on phones without opening Tools. */
+  #studioDialog .look-caption { min-width: 0; }
+  #studioDialog #stStatusPill { text-align: start; }
+  #studioDialog #stPreviewLook { flex: none; }
+  #studioDialog #stPreviewLook button { min-height: var(--n-touch-target); padding-inline: 7px; }
+  #studioDialog #stPreviewLook [data-look="dramatic"]::before {
+    content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 5px;
+    border-radius: 50%; background: linear-gradient(120deg,#ef8eaa,#9576dc,#53c7c5,#e1ca71);
+  }
 </style>
-<link rel="stylesheet" href="./page-headings.css?v=20261213-v133">
-<link rel="stylesheet" href="./holographic-studio.css?v=20261213-v133">
-<link rel="stylesheet" href="./studio-mobile.css?v=20261213-v133">
+<link rel="stylesheet" href="./page-headings.css?v=20261213-v134">
+<link rel="stylesheet" href="./holographic-studio.css?v=20261213-v134">
+<link rel="stylesheet" href="./studio-mobile.css?v=20261213-v134">
 </head>
 <body class="gallery-page notranslate" translate="no">
 <div class="wrap">
@@ -262,8 +272,14 @@
     <!-- Left Main Stage -->
     <section class="studio-stage" id="stWorkspacePreview" aria-labelledby="stPreviewTitle">
       <div class="studio-stage-head">
-        <h3 id="stPreviewTitle" tabindex="-1">卡面预览</h3>
-        <div class="stage-pill" id="stStatusPill" role="status">准备预览…</div>
+        <div class="look-caption">
+          <h3 id="stPreviewTitle" tabindex="-1">卡面预览</h3>
+          <div class="stage-pill" id="stStatusPill" role="status">准备预览…</div>
+        </div>
+        <div class="seg-mini" id="stPreviewLook" role="group" aria-label="正面光效预设">
+          <button type="button" class="active" data-look="dramatic" aria-controls="studioRelight">收藏级 Prism</button>
+          <button type="button" data-look="fineart" aria-controls="studioRelight">清透原画</button>
+        </div>
       </div>
       <div class="studio-stats">
         <div class="studio-stat"><span>战斗力</span><strong id="stFS">—</strong></div>
@@ -276,18 +292,20 @@
           id="studioRelight"
           horizontal-touch
           back-style="gemini"
-          render-style="fineart"
+          render-style="dramatic"
           foil-mode="prism"
-          depth="0.036"
+          depth="0.044"
           layer-spread="0"
           protected-detail
-          normal-scale="1.00"
-          light-intensity="1.00"
-          metallic="0.52"
-          shadow="0.38"
-          foil="0.46"
+          transparent-front
+          material-map
+          normal-scale="1.35"
+          light-intensity="1.44"
+          metallic="0.96"
+          shadow="0.60"
+          foil="0.88"
           etch="0.10"
-          tilt-max="18"
+          tilt-max="28"
           light-color="#fff5e0"
           rim-color="#5cd6ff"
           reveal="1"
@@ -328,9 +346,9 @@
         <section class="panel-sec">
           <div class="sec-head">
             <h4 class="ctrl-title">卡面材质</h4>
-            <div class="seg-mini" id="stRenderStyleSeg" role="group" aria-label="画面风格">
-              <button type="button" data-rstyle="dramatic">浓郁光影</button>
-              <button type="button" class="active" data-rstyle="fineart">清透原画</button>
+            <div class="seg-mini" id="stRenderStyleSeg" role="group" aria-label="正面光效预设">
+              <button type="button" class="active" data-rstyle="dramatic">收藏级 Prism</button>
+              <button type="button" data-rstyle="fineart">清透原画</button>
             </div>
           </div>
           <div class="ctrl-grid-5" id="stFoilGrid" role="group" aria-label="材质预设">
@@ -345,10 +363,10 @@
         <section class="panel-sec">
           <div class="sec-head"><h4 class="ctrl-title">灯光预设</h4></div>
           <div class="swatch-grid" id="stLightSwatches" role="group" aria-label="灯光预设">
-            <button type="button" class="swatch-btn active" data-preset="elem">
+            <button type="button" class="swatch-btn" data-preset="elem">
               <span class="swatch-dot" id="stElemSwatchDot" style="background:linear-gradient(135deg,#fff5d6,#60a5fa)"></span>跟随属性
             </button>
-            <button type="button" class="swatch-btn" data-key="#fff5e0" data-rim="#5cd6ff">
+            <button type="button" class="swatch-btn active" data-key="#fff5e0" data-rim="#5cd6ff">
               <span class="swatch-dot" style="background:linear-gradient(135deg,#ffe7b3,#4dd2ff)"></span>圣辉冰蓝
             </button>
             <button type="button" class="swatch-btn" data-key="#ffd2a6" data-rim="#ff5533">
@@ -385,32 +403,32 @@
           </div>
           <div class="sl-grid">
             <div class="sl-row">
-              <div class="sl-head"><label for="stSlLight">灯光强度</label><strong id="stValLight">1.00</strong></div>
-              <input type="range" id="stSlLight" min="0.2" max="2.2" step="0.02" value="1.00">
+              <div class="sl-head"><label for="stSlLight">灯光强度</label><strong id="stValLight">1.44</strong></div>
+              <input type="range" id="stSlLight" min="0.2" max="2.2" step="0.02" value="1.44">
             </div>
             <div class="sl-row">
-              <div class="sl-head"><label for="stSlShadow">浮雕阴影</label><strong id="stValShadow">0.38</strong></div>
-              <input type="range" id="stSlShadow" min="0" max="1.0" step="0.02" value="0.38">
+              <div class="sl-head"><label for="stSlShadow">浮雕阴影</label><strong id="stValShadow">0.60</strong></div>
+              <input type="range" id="stSlShadow" min="0" max="1.0" step="0.02" value="0.60">
             </div>
             <div class="sl-row">
-              <div class="sl-head"><label for="stSlFoil">镭射强度</label><strong id="stValFoil">0.46</strong></div>
-              <input type="range" id="stSlFoil" min="0" max="1.5" step="0.02" value="0.46">
+              <div class="sl-head"><label for="stSlFoil">镭射强度</label><strong id="stValFoil">0.88</strong></div>
+              <input type="range" id="stSlFoil" min="0" max="1.5" step="0.02" value="0.88">
             </div>
             <div class="sl-row">
               <div class="sl-head"><label for="stSlEtch">蚀刻纹理</label><strong id="stValEtch">0.10</strong></div>
               <input type="range" id="stSlEtch" min="0" max="1.2" step="0.02" value="0.10">
             </div>
             <div class="sl-row">
-              <div class="sl-head"><label for="stSlDepth">卡面纵深</label><strong id="stValDepth">0.036</strong></div>
-              <input type="range" id="stSlDepth" min="0" max="0.16" step="0.002" value="0.036">
+              <div class="sl-head"><label for="stSlDepth">卡面纵深</label><strong id="stValDepth">0.044</strong></div>
+              <input type="range" id="stSlDepth" min="0" max="0.16" step="0.002" value="0.044">
             </div>
             <div class="sl-row">
-              <div class="sl-head"><label for="stSlNormal">凹凸强度</label><strong id="stValNormal">1.00</strong></div>
-              <input type="range" id="stSlNormal" min="0" max="2.2" step="0.02" value="1.00">
+              <div class="sl-head"><label for="stSlNormal">凹凸强度</label><strong id="stValNormal">1.35</strong></div>
+              <input type="range" id="stSlNormal" min="0" max="2.2" step="0.01" value="1.35">
             </div>
             <div class="sl-row">
-              <div class="sl-head"><label for="stSlMetal">金属高光</label><strong id="stValMetal">0.52</strong></div>
-              <input type="range" id="stSlMetal" min="0" max="1.5" step="0.02" value="0.52">
+              <div class="sl-head"><label for="stSlMetal">金属高光</label><strong id="stValMetal">0.96</strong></div>
+              <input type="range" id="stSlMetal" min="0" max="1.5" step="0.02" value="0.96">
             </div>
           </div>
         </details>
@@ -495,8 +513,8 @@
                 <button type="button" class="sbtn" id="stBtnGyro">陀螺仪</button>
               </div>
               <div class="sl-row">
-                <div class="sl-head"><label for="stSlTilt">悬停倾角</label><strong id="stValTilt">18°</strong></div>
-                <input type="range" id="stSlTilt" min="10" max="45" step="1" value="18">
+                <div class="sl-head"><label for="stSlTilt">悬停倾角</label><strong id="stValTilt">28°</strong></div>
+                <input type="range" id="stSlTilt" min="10" max="45" step="1" value="28">
               </div>
             </section>
 
@@ -585,14 +603,14 @@
   </nav>
 </dialog>
 
-<script src="./data/variants.js?v=20261213-v133"></script>
-<script src="./src/locales.js?v=20261213-v133"></script>
-<script src="./src/site-nav.js?v=20261213-v133"></script>
-<script src="./src/native-card.js?v=20261213-v133"></script>
-<script src="./src/relight-card.js?v=20261213-v133"></script>
-<script src="./src/default-loadout.js?v=20261213-v133"></script>
-<script src="./src/card-back.js?v=20261213-v133"></script>
-<script src="./src/studio-workspace.js?v=20261213-v133"></script>
-<script src="./src/gallery.js?v=20261213-v133"></script>
+<script src="./data/variants.js?v=20261213-v134"></script>
+<script src="./src/locales.js?v=20261213-v134"></script>
+<script src="./src/site-nav.js?v=20261213-v134"></script>
+<script src="./src/native-card.js?v=20261213-v134"></script>
+<script src="./src/relight-card.js?v=20261213-v134"></script>
+<script src="./src/default-loadout.js?v=20261213-v134"></script>
+<script src="./src/card-back.js?v=20261213-v134"></script>
+<script src="./src/studio-workspace.js?v=20261213-v134"></script>
+<script src="./src/gallery.js?v=20261213-v134"></script>
 </body>
 </html>
