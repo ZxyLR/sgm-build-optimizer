@@ -2,15 +2,18 @@
 /**
  * <relight-card> — Zero-Dependency Single-File WebGL G-Buffer 3D Parallax & Holographic Relighting Web Component
  *
- * Consumes a single 2x2 Gemini Nano Banana 3 G-Buffer image:
+ * Based on banana-relight-card, Copyright (c) 2026 BlacksoilShi (Potebo), MIT.
+ * See ../docs/licenses/banana-relight-card-MIT.txt.
+ *
+ * Consumes a single 2x2 G-Buffer image:
  *   Top-Left     (Q1): RGB Albedo
  *   Top-Right    (Q2): Metric Depth (near = white, far = black)
  *   Bottom-Left  (Q3): OpenGL Tangent-Space 3D Normal Map
- *   Bottom-Right (Q4): Subject / Foil Mask
+ *   Bottom-Right (Q4): Subject / Foil Mask; protected-detail: green anchors, blue inks.
  *
  * Features:
- *   - Parallax Occlusion Mapping (POM) with 32-step raymarch + 6-step binary refinement + edge anti-tear guard
- *   - Glare-free sRGB-preserving sculptural relighting + 16-step clamped penumbra relief self-shadowing
+ *   - Parallax Occlusion Mapping (POM) with bounded raymarch and an edge anti-tear guard
+ *   - Glare-free sRGB-preserving sculptural relighting + short penumbra relief self-shadowing
  *   - Black-ink overprint protection, highlight roll-off shoulder, and bevel-gated chroma-tinted GGX specular
  *   - Tactile SAR fingerprint / guilloché micro-etch grooves (`etch`) + Spot-UV crystal dispersion
  *   - 5 collector Holographic Foil finishes (`prism`, `cosmos` w/ vintage orbs, `gold`, `pbr`, `etch` SAR texture)
@@ -58,12 +61,15 @@ uniform int   uDebugMode;     // 0: Final, 1: Albedo, 2: Depth, 3: Normal, 4: Ma
 uniform int   uRenderStyle;   // 0: Collector TCG (default), 1: Fine-Art Matte Portrait
 uniform float uSplitPos;      // Live 2D|3D split X coordinate (0.08 .. 0.92) when uDebugMode == 7
 uniform vec3  uLoupe;         // (uvX, uvY, openProgress 0..1) for 2.38x Optical Jeweler's Loupe
+uniform int uProtectedDetail; // SGM Q4 green/blue detail masks; external grayscale sheets opt out.
+#ifdef RELIGHT_LAYER_DIAGNOSTIC
 uniform sampler2D uLayerAtlas;// 3x2 True Separated RGBA Layer Atlas (Bg, Top, Port / Bot, Badges, Text)
 uniform vec2  uAtlasSize;     // Full layer atlas size in pixels
 uniform vec2  uAtlasGrid;     // Grid cells (3,2) for 6-layer, (4,3) for 11-plane Atomic Diamond
 uniform int   uUseLayers;     // 2 = 11-Plane Atomic Diamond, 1 = 6-Layer, 0 = 2x2 G-Buffer POM
 uniform int   uPopOver;       // 1 = Pop-out character floats above TopFrame, 0 = Framed inside window
 uniform float uLayerSpread;   // 3D shadowbox layer separation multiplier (0.0 .. 2.5, default 1.15)
+#endif
 
 // Half-texel guarded 2x2 quadrant sampler (prevents cross-quadrant bilinear bleeding)
 vec2 qUv(vec2 uv, vec2 q) {
@@ -87,33 +93,44 @@ vec3 holoSpectrum(float t) {
   return 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67)));
 }
 
-// 100% Branchless 12-step Parallax Occlusion Mapping (mobile WebGL 1.0 safe, zero dynamic break)
-vec2 parallaxOcclusion(vec2 uv, vec3 V, float depthScale, out float hitDepth) {
+// Resolve the first surface along an orthographic tilt ray. Perspective belongs
+// to lighting and the outer card transform, not to the print at neutral tilt.
+vec2 parallaxOcclusion(vec2 uv, vec2 tilt, float depthScale, float anchor) {
   float edgeDist = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
-  float amp = depthScale * smoothstep(0.0, 0.045, edgeDist);
-  vec2 maxShift = (V.xy / max(abs(V.z), 0.48)) * amp;
-  vec2 startUv = uv + maxShift * 0.55;
-  vec2 endUv   = uv - maxShift * 0.45;
-  vec2 deltaUv = (endUv - startUv) / 12.0;
+  vec2 ray = tilt * (depthScale * 0.84) * smoothstep(0.0, 0.07, edgeDist);
+  // Soft-limit large rotations on the single sheet: no hidden texels to reveal.
+  float rayLimit = uProtectedDetail == 1 ? 0.036 : 0.052;
+  ray *= (1.0 - anchor) * inversesqrt(1.0 + dot(ray, ray) / (rayLimit * rayLimit));
+  if (dot(ray, ray) < 1e-10) return uv;
 
-  float curLayer = 1.0;
-  float layerStep = 1.0 / 12.0;
-  vec2 curUv = startUv;
-  vec2 hitUv = endUv;
+  // Fixed loop bounds for WebGL 1; refine the bracket instead of snapping to
+  // the same fraction of each step as a tilt crosses a height boundary.
+  const float plane = 0.45;
+  const float stride = 1.0 / 12.0;
+  float low = 0.0;
   float found = 0.0;
-
-  for (int i = 0; i < 12; i++) {
-    float h = sampleDepth(clamp(curUv, 0.002, 0.998));
-    float isHit = step(curLayer, h) * (1.0 - found);
-    hitUv = mix(hitUv, curUv, isHit);
-    found = max(found, isHit);
-    curUv += deltaUv;
-    curLayer -= layerStep;
+  for (int i = 1; i <= 12; i++) {
+    float h = 1.0 - float(i) * stride;
+    float hit = step(h, sampleDepth(uv + ray * (h - plane))) * (1.0 - found);
+    low = mix(low, h, hit);
+    found += hit;
   }
-  vec2 prevUv = clamp(hitUv - deltaUv, 0.002, 0.998);
-  vec2 finalUv = clamp(mix(prevUv, hitUv, 0.55), 0.002, 0.998);
-  hitDepth = sampleDepth(finalUv);
-  return finalUv;
+  float high = low + stride;
+  for (int i = 0; i < 3; i++) {
+    float h = 0.5 * (low + high);
+    float hit = step(h, sampleDepth(uv + ray * (h - plane)));
+    low = mix(low, h, hit);
+    high = mix(h, high, hit);
+  }
+  vec2 displaced = uv + ray * (0.5 * (low + high) - plane);
+  if (uProtectedDetail == 1) {
+    // Guard the source as well as the destination to avoid ghosting the print
+    // into adjacent unprotected portrait or background pixels.
+    float src = texture2D(uTex, qUv(displaced, vec2(1.0, 0.0))).g;
+    float mid = texture2D(uTex, qUv(mix(uv, displaced, 0.5), vec2(1.0, 0.0))).g;
+    displaced = mix(displaced, uv, smoothstep(0.0, 0.15, max(src, mid)));
+  }
+  return displaced;
 }
 
 // 100% Branchless 6-step Penumbra Relief Self-Shadow toward dynamic key spotlight
@@ -135,6 +152,7 @@ float reliefShadow(vec2 uv, float startDepth, vec3 L, float depthScale) {
   return clamp(1.0 - softOcc * uShadowStr, 0.32, 1.0);
 }
 
+#ifdef RELIGHT_LAYER_DIAGNOSTIC
 // Half-texel guarded multi-grid Layer Atlas sampler (3x2 or 4x3 Atomic Diamond -> ZERO edge smear)
 vec4 sampleLayerCell(vec2 uv, vec2 cell) {
   float inside = step(0.002, uv.x) * step(uv.x, 0.998) * step(0.002, uv.y) * step(uv.y, 0.998);
@@ -182,6 +200,8 @@ float castLayerShadow(vec2 uvLower, vec2 cellUpper, vec2 shOff) {
   return 1.0 - occ * uShadowStr * 0.68;
 }
 
+#endif
+
 // Cook-Torrance GGX Microfacet Specular BRDF
 float ggxSpecular(vec3 N, vec3 V, vec3 L, float roughness) {
   vec3 H = normalize(V + L);
@@ -214,7 +234,7 @@ float cosmosSparkle(vec2 uv, vec2 tilt, float mask, float aspect) {
     float d = length(p);
     float crossFlare = exp(-abs(p.x) * 30.0) * exp(-abs(p.y) * 6.0)
                      + exp(-abs(p.y) * 30.0) * exp(-abs(p.x) * 6.0);
-    float core = smoothstep(0.15, 0.0, d);
+    float core = 1.0 - smoothstep(0.0, 0.15, d);
     float twinkle = pow(0.5 + 0.5 * sin(rnd * 25.0 + tilt.x * 11.0 - tilt.y * 9.0 + uTime * 1.4), 5.0);
     stars += step(0.74, rnd) * (core + crossFlare * 0.62) * twinkle;
   }
@@ -231,7 +251,7 @@ float cosmosOrbs(vec2 uv, vec2 tilt, float mask, float aspect) {
   vec2 off = (vec2(hash21(id * 2.1 + 1.3), hash21(id * 1.4 + 8.9)) - 0.5) * 0.40;
   float rad = 0.14 + 0.16 * hash21(id + 9.2);
   float d = length(f - off);
-  float disc = smoothstep(rad, rad - 0.035, d);
+  float disc = 1.0 - smoothstep(rad - 0.035, rad, d);
   float catchAng = pow(0.5 + 0.5 * sin(rnd * 19.0 + tilt.x * 9.5 - tilt.y * 8.0), 3.2);
   return step(0.58, rnd) * disc * catchAng * (1.0 - mask * 0.80);
 }
@@ -252,8 +272,8 @@ float sarMicroEtch(vec2 uv, float depth, vec2 nXY, float mask, float aspect, flo
 void main() {
   if (uDebugMode == 5) {
     vec3 col = texture2D(uTex, vUv).rgb;
-    float gx = smoothstep(0.003, 0.0, abs(vUv.x - 0.5));
-    float gy = smoothstep(0.003, 0.0, abs(vUv.y - 0.5));
+    float gx = 1.0 - smoothstep(0.0, 0.003, abs(vUv.x - 0.5));
+    float gy = 1.0 - smoothstep(0.0, 0.003, abs(vUv.y - 0.5));
     col = mix(col, vec3(0.45, 0.85, 1.0), max(gx, gy) * 0.85);
     gl_FragColor = vec4(col, 1.0);
     return;
@@ -281,17 +301,10 @@ void main() {
   vec3 camPos = vec3(-uTilt.x * 1.05, uTilt.y * 1.05, 1.25);
   vec3 V = normalize(camPos - vec3(centered.x * 0.42 * quadAspect, centered.y * 0.42, 0.0));
 
-  float hitDepth = 0.0;
-  vec2 pomUv = parallaxOcclusion(baseUv, V, uDepth * rev, hitDepth);
-
-  vec3 albedo = sampleAlbedo(pomUv);
-  vec3 rawN   = sampleNormalRaw(pomUv);
-  float mask  = sampleMask(pomUv);
-
   if (uDebugMode == 1) {
     vec3 dbgCol = sampleAlbedo(baseUv);
     if (lensOpen > 0.005) {
-      float bRing = smoothstep(0.0045, 0.0012, abs(rLens - lensR));
+      float bRing = 1.0 - smoothstep(0.0012, 0.0045, abs(rLens - lensR));
       dbgCol = mix(dbgCol, vec3(0.75, 0.90, 1.0), bRing * 0.9);
     }
     gl_FragColor = vec4(dbgCol, 1.0);
@@ -307,6 +320,7 @@ void main() {
   if (uDebugMode == 3) { gl_FragColor = vec4(sampleNormalRaw(baseUv), 1.0); return; }
   if (uDebugMode == 4) { gl_FragColor = vec4(vec3(sampleMask(baseUv)), 1.0); return; }
 
+#ifdef RELIGHT_LAYER_DIAGNOSTIC
   // === 11-PLANE ATOMIC DIAMOND + 6-LAYER MULTI-PLANE WEBGL HOLOGRAPHIC ENGINE ===
   if (uUseLayers >= 1 && (uDebugMode == 0 || uDebugMode == 6 || uDebugMode == 7)) {
     if (uUseLayers == 2) {
@@ -1004,12 +1018,25 @@ void main() {
     return;
   }
 
-  vec3 N = normalize(vec3((rawN.xy * 2.0 - 1.0) * uNormalScale, max(rawN.z * 2.0 - 1.0, 0.15)));
+#endif
 
-  // Evaluate SAR tactile etched ridges only when explicitly enabled (never perturbs base diffuse normal at rest)
-  float microRidge = (uEtch > 0.001 || uFoilMode == 4)
-    ? sarMicroEtch(pomUv, hitDepth, N.xy, mask, quadAspect, inLens, uTilt)
-    : 0.0;
+  // SGM packs rigid frame/badges and print coverage into Q4.gb. Do not
+  // infer these channels from external grayscale material masks.
+  vec2 protection = uProtectedDetail == 1
+    ? texture2D(uTex, qUv(baseUv, vec2(1.0, 0.0))).gb : vec2(0.0);
+  float anchor = smoothstep(0.02, 0.80, max(protection.x, protection.y));
+  float printWeight = smoothstep(0.01, 0.70, protection.y);
+  vec2 tiltRay = vec2(-uTilt.x / max(quadAspect, 0.5), uTilt.y);
+  vec2 pomUv = parallaxOcclusion(baseUv, tiltRay, uDepth * rev, anchor);
+  float hitDepth = sampleDepth(pomUv);
+  vec3 albedo = sampleAlbedo(pomUv);
+  float mask = sampleMask(pomUv);
+
+  // Roll off extreme Sobel gradients without reversing Q3's OpenGL Y axis.
+  vec3 rawN = sampleNormalRaw(pomUv) * 2.0 - 1.0;
+  vec2 slope = rawN.xy * uNormalScale / max(rawN.z, 0.42);
+  slope *= inversesqrt(1.0 + dot(slope, slope) * mix(1.25, 0.65, anchor));
+  vec3 N = normalize(vec3(slope * (1.0 - printWeight), 1.0));
 
   vec3 surfPos = vec3(centered.x * 2.0 * quadAspect, centered.y * 2.0, (hitDepth - 0.45) * 0.42);
   vec3 toLight = uLightPos - surfPos;
@@ -1017,21 +1044,17 @@ void main() {
   vec3 L = toLight / max(dist, 0.001);
 
   float atten = 1.0 / (1.0 + 0.22 * dist * dist);
-  float spotBeam = smoothstep(2.45, 0.15, dist) * 0.65 + 0.35;
+  float spotBeam = 1.0 - smoothstep(0.15, 2.45, dist) * 0.65;
 
   float NdotL = max(dot(N, L), 0.0);
   float wrapDiff = clamp((dot(N, L) + 0.28) / 1.28, 0.0, 1.0);
-  float shadow = reliefShadow(pomUv, hitDepth, L, uDepth * rev);
+  float shadow = mix(reliefShadow(pomUv, hitDepth, L, uDepth * rev), 1.0, anchor * 0.72);
 
   float luma = dot(albedo, vec3(0.299, 0.587, 0.114));
-  float maxC = max(albedo.r, max(albedo.g, albedo.b));
-  float minC = min(albedo.r, min(albedo.g, albedo.b));
-  float sat  = (maxC - minC) / (maxC + 0.001);
-
   float slopeMag  = length(N.xy);
   float bevelMask = smoothstep(0.14, 0.68, slopeMag);
-  float inkGuard  = smoothstep(0.05, 0.24, luma);                   // Black-ink overprint stays jet-black
-  float hiGuard   = 1.0 - smoothstep(0.79, 0.97, luma) * 0.80;      // Protects bright whites/yellows from clipping
+  float inkGuard  = smoothstep(0.05, 0.24, luma);
+  float hiGuard   = 1.0 - smoothstep(0.79, 0.97, luma) * 0.80;
 
   // Porcelain skin detector prevents plastic oil spots on smooth character faces/cheeks
   float skinHue = step(albedo.g, albedo.r) * step(albedo.b, albedo.g)
@@ -1042,7 +1065,7 @@ void main() {
 
   vec3 rimDir   = normalize(vec3(-uLightPos.x, -uLightPos.y * 0.6, 0.65));
   float rimAlign = clamp(dot(N, rimDir) * 0.5 + 0.5, 0.0, 1.0);
-  float fresnel  = pow(1.0 - max(dot(N, V), 0.0), 3.2);
+  float fresnel  = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.2);
 
   if (uDebugMode == 6) {
     float clayMetal = clamp(mask * (0.35 + 0.65 * bevelMask) * uMetallic, 0.0, 1.0);
@@ -1055,199 +1078,92 @@ void main() {
     clay = clay / (clay + vec3(0.68));
     vec3 clayOut = pow(clay, vec3(0.95));
     if (lensOpen > 0.005) {
-      float bRing = smoothstep(0.0045, 0.0012, abs(rLens - lensR));
+      float bRing = 1.0 - smoothstep(0.0012, 0.0045, abs(rLens - lensR));
       clayOut = mix(clayOut, vec3(0.85, 0.92, 1.0), bRing * 0.9);
     }
     gl_FragColor = vec4(clayOut, 1.0);
     return;
   }
 
-  vec3 H = normalize(V + L);
-  float ndh = max(dot(N, H), 0.0);
-  float diag = dot(pomUv, vec2(0.72, 0.69));
-  float normalWarp = dot(N.xy, vec2(0.72, -0.58));
-  float phase = diag * 1.55 + normalWarp * 0.80 + uTilt.x * 1.48 - uTilt.y * 1.18;
+  // Preserve the source artwork as the diffuse print. Only the lighting
+  // contrast and finish strength differ between collector and matte stock.
+  bool matte = uRenderStyle == 1;
+  float wake = smoothstep(0.03, 0.60, length(uTilt) + 0.4 * length(uLightPos.xy - vec2(0.45, 0.55)));
+  float fill = clamp(0.66 + 0.32 * uAmbient, 0.60, 0.98);
+  float key = clamp(0.94 + 0.19 * uLightPower * atten * spotBeam, 0.88, 1.14);
+  float sculpt = mix(fill, key, smoothstep(-0.22, 0.92, dot(N, L)));
+  sculpt *= mix(0.955, 1.025, smoothstep(0.08, 0.82, hitDepth)) * mix(1.0, shadow, 0.42);
+  float contrast = (matte ? 0.48 : 0.86) * mix(1.0, 0.5, anchor);
+  vec3 shadedColor = albedo * mix(1.0, sculpt, contrast * hiGuard);
 
-  // Angle-awakened factor: calm, crystal-clear artwork at 0° rest; ignites smoothly on tilt or light move
-  float tiltMag = length(uTilt);
-  float lightShift = length(uLightPos.xy - vec2(0.45, 0.55));
-  float motionShift = tiltMag + lightShift * 0.52;
-  float angleWake = smoothstep(0.02, 0.52, motionShift);
+  // One bounded specular response, not independent overlaid glass, varnish
+  // and metal highlights. Give the rigid frame more polish than the portrait.
+  float metal = clamp(mask * (0.08 + 0.92 * bevelMask) * uMetallic * mix(0.42, 1.0, anchor), 0.0, 1.0);
+  float spec = ggxSpecular(N, V, L, mix(0.43, 0.23, metal));
+  spec = spec / (1.0 + 2.5 * spec);
+  float glint = spec * NdotL * uLightPower * atten * shadow * (0.14 + metal);
+  float rim = fresnel * (0.18 + 0.82 * rimAlign) * (0.12 + 0.54 * bevelMask);
+  vec3 finish = uLightColor * glint + uRimColor * rim;
 
-  vec3 shadedColor = vec3(0.0);
-
-  if (uRenderStyle == 1) {
-    // Fine-Art Matte Portrait Mode: satin 3D relief & depth separation, ultra-gentle highlights
-    float relDot = dot(N, L);
-    float sculptDiff = smoothstep(-0.28, 0.84, relDot);
-    float shadeFloor = mix(0.78, 0.66, clamp(uLightPower * 0.58, 0.0, 1.0));
-    float sculptShade = mix(shadeFloor, 1.03, mix(0.46 + 0.54 * sculptDiff, sculptDiff, mask));
-
-    float reliefCast = mix(1.0, shadow, mix(0.34, 0.72, mask));
-    vec3 shadowTint = mix(vec3(0.93, 0.95, 0.99), vec3(1.0), reliefCast);
-    float depthPop = mix(0.87, 1.03, smoothstep(0.08, 0.82, hitDepth));
-    float bgRecede = mix(0.91, 1.0, smoothstep(0.15, 0.85, mask));
-
-    shadedColor = albedo * sculptShade * reliefCast * shadowTint * mix(1.0, depthPop * bgRecede, 0.68);
-
-    float ridgeOnly = smoothstep(0.34, 0.78, slopeMag);
-    float metalCatch = clamp(mask * ridgeOnly * uMetallic, 0.0, 1.0);
-    float softSpec = ggxSpecular(N, V, L, 0.28) * metalCatch * NdotL * 0.20 * uLightPower * shadow;
-    shadedColor += mix(vec3(1.0), uLightColor, 0.5) * min(softSpec, 0.16) * hiGuard * specSafety
-                 + uRimColor * fresnel * ridgeOnly * mask * (0.35 + 0.65 * rimAlign) * 0.16 * hiGuard * specSafety;
-
-    if (uEtch > 0.001) {
-      float etchSweep = exp(-pow((diag - 0.50 + uTilt.x * 0.42 - uTilt.y * 0.30), 2.0) * 28.0);
-      float etchGlint = microRidge * (etchSweep * 0.55 + pow(ndh, 10.0) * 0.45) * (1.0 - mask * 0.68);
-      shadedColor += mix(vec3(1.0, 0.97, 0.90), holoSpectrum(phase), 0.32) * etchGlint * uEtch * angleWake * 0.14 * inkGuard * hiGuard;
+  // A single moving reflection lobe drives all finishes. No residual color
+  // from the coating or etching when foil is off or pure PBR is selected.
+  if (uFoilMode != 3 && uFoil > 0.001) {
+    float diag = dot(baseUv - 0.5, vec2(0.72, 0.69));
+    float band = diag + uTilt.x * 0.48 - uTilt.y * 0.36;
+    // The matte print leaves only a narrow window of exposed backing. Keep
+    // the sweep over that window as the card turns, without lifting the ink.
+    float backing = matte ? wake * (1.0 - mask) * (1.0 - anchor) : 0.0;
+    float wideBand = diag - 0.08 + uTilt.x * 0.34 - uTilt.y * 0.27;
+    float beam = mix(exp(-band * band * 32.0), 1.75 * exp(-wideBand * wideBand * 15.0), backing);
+    float phase = diag * 1.60 + dot(N.xy, vec2(0.31, -0.22)) + uTilt.x * 1.10 - uTilt.y * 0.86;
+    float ridge = uEtch > 0.001 ? sarMicroEtch(pomUv, hitDepth, N.xy, mask, quadAspect, inLens, uTilt) * uEtch : 0.0;
+    float zone = mix(0.74, 0.08 + 0.32 * bevelMask, mask) + 0.30 * anchor;
+    float response = (beam * zone + metal * (0.64 * spec + 0.28 * fresnel)) * (1.0 + 0.55 * ridge);
+    vec3 coat = holoSpectrum(phase) * response;
+    if (uFoilMode == 1) {
+      float stars = cosmosSparkle(pomUv, uTilt, mask, quadAspect);
+      float orbs = cosmosOrbs(pomUv, uTilt, mask, quadAspect);
+      coat = mix(vec3(1.0, 0.98, 0.92), holoSpectrum(phase + 0.16), 0.48)
+           * (0.30 * response + stars + 0.46 * orbs);
+    } else if (uFoilMode == 2) {
+      vec3 gold = mix(vec3(1.0, 0.70, 0.19), vec3(1.0, 0.95, 0.68), spec * 2.0);
+      coat = gold * response * (0.95 + 0.05 * sin(pomUv.x * 112.0 - pomUv.y * 64.0));
+    } else if (uFoilMode == 4) {
+      vec3 pearl = mix(vec3(1.0, 0.96, 0.88), holoSpectrum(phase + ridge * 0.20), 0.54);
+      coat = pearl * response * (0.36 + 1.65 * ridge);
     }
-
-    if (uFoil > 0.001 && uFoilMode != 3) {
-      vec3 subtleFoil = vec3(0.0);
-      float bgZone = 1.0 - mask * 0.86;
-      float beam = exp(-pow((diag - 0.50 + uTilt.x * 0.40 - uTilt.y * 0.28), 2.0) * 32.0);
-      if (uFoilMode == 0) {
-        vec3 rainbow = mix(vec3(1.0), holoSpectrum(phase), 0.65);
-        subtleFoil = rainbow * (beam * bgZone * 0.22 + pow(ndh, 14.0) * metalCatch * 0.30);
-      } else if (uFoilMode == 1) {
-        float stars = cosmosSparkle(pomUv, uTilt, mask * 0.85, quadAspect);
-        float orbs  = cosmosOrbs(pomUv, uTilt, mask, quadAspect);
-        vec3 opal   = mix(vec3(1.0, 0.99, 0.95), holoSpectrum(phase * 0.8 + 0.15), 0.42);
-        subtleFoil = opal * (stars * 0.38 + orbs * 0.18 + beam * bgZone * 0.10);
-      } else if (uFoilMode == 2) {
-        vec3 gold = mix(vec3(1.0, 0.84, 0.44), vec3(1.0, 0.96, 0.82), pow(ndh, 6.0));
-        subtleFoil = gold * (beam * bgZone * 0.18 + pow(ndh, 12.0) * metalCatch * 0.34);
-      } else if (uFoilMode == 4) {
-        vec3 pearl = mix(vec3(1.0, 0.95, 0.86), holoSpectrum(phase + microRidge * 0.25), 0.48);
-        subtleFoil = pearl * microRidge * (beam * 0.65 + pow(ndh, 8.0) * 0.45) * (bgZone + ridgeOnly * mask * 0.45) * 0.32;
-      }
-      shadedColor += subtleFoil * uFoil * (0.06 + 0.94 * angleWake) * inkGuard * hiGuard * specSafety;
-    }
-  } else {
-    // Collector TCG Mode (default): deep true darks, crisp bevel-gated chroma metallic GGX, tactile SAR craft
-    float relDot = dot(N, L);
-    float diffCurve = smoothstep(-0.32, 0.86, relDot);
-    float shadowMix = mix(1.0, shadow, mix(0.30, 0.82, mask));
-    float baseFloor = clamp(uAmbient + 0.28, 0.46, 0.84);
-    float lightGain = clamp(0.90 + 0.15 * uLightPower * atten * spotBeam, 0.90, 1.12);
-    float sculpt = mix(baseFloor, lightGain, mix(0.54 + 0.46 * diffCurve, diffCurve, mask));
-
-    // Figure-ground 3D atmospheric depth separation (background stays deep & rich, hero pops forward)
-    float depthSep = mix(0.91, 1.04, smoothstep(0.08, 0.86, hitDepth));
-    float bgCalm   = mix(0.94, 1.0, mask);
-    vec3 shadowTint = mix(vec3(0.92, 0.94, 1.0), vec3(1.0), shadowMix * (0.4 + 0.6 * diffCurve));
-
-    shadedColor = albedo * sculpt * shadowMix * depthSep * bgCalm * shadowTint;
-
-    // Bevel-gated, chroma-tinted GGX metallic specular (ZERO white fog on mask=0 sky/eclipse/moon!)
-    float metalMask = clamp(mask * (0.14 + 0.86 * bevelMask) * (0.35 + 0.65 * smoothstep(0.14, 0.74, luma)) * uMetallic, 0.0, 1.0);
-    float roughness = mix(0.36, 0.12, metalMask);
-    float specBroad = ggxSpecular(N, V, L, roughness) * metalMask;
-    float specSharp = ggxSpecular(N, V, L, 0.082) * metalMask * bevelMask * 0.58;
-    vec3 metalTint  = mix(uLightColor, albedo * 1.32 + vec3(0.10), 0.62);
-    vec3 specContrib = (specBroad * 0.36 + specSharp * 0.44) * metalTint * NdotL * shadow * atten * uLightPower;
-    shadedColor += min(specContrib, vec3(0.44)) * inkGuard * hiGuard * specSafety;
-
-    // Sculpted silhouette Fresnel rim light (confined to hero bevels, zero flat wash)
-    vec3 rimContrib = uRimColor * fresnel * mask * (0.22 + 0.78 * bevelMask) * (0.28 + 0.72 * rimAlign)
-                    * min(uLightPower, 1.65) * 0.26 * hiGuard * specSafety;
-    shadedColor += rimContrib;
-
-    // Spot-UV Selective Gloss & Chromatic Crystal Dispersion on saturated gems, eyes, fire & lightning
-    float spotUvMask = smoothstep(0.44, 0.80, sat) * smoothstep(0.30, 0.86, luma) * mask * (1.0 - skinGuard);
-    if (spotUvMask > 0.01) {
-      vec3 prismGlint = holoSpectrum(phase + 0.22);
-      float crystalCatch = pow(ndh, 16.0) * (0.30 + 0.70 * angleWake);
-      shadedColor += mix(vec3(1.0), prismGlint, 0.65) * crystalCatch * spotUvMask * 0.34 * hiGuard;
-    }
-
-    // Tactile SAR Micro-Etched Ridge Shimmer (subtle physical groove catch when tilted)
-    if (uEtch > 0.001) {
-      float etchBand1 = exp(-pow((diag - 0.50 + uTilt.x * 0.44 - uTilt.y * 0.32), 2.0) * 24.0);
-      float etchBand2 = exp(-pow((diag - 0.16 + uTilt.x * 0.34 - uTilt.y * 0.24), 2.0) * 34.0) * 0.55;
-      float etchZone  = (1.0 - mask * 0.62) + bevelMask * mask * 0.55;
-      float ridgeCatch = microRidge * (etchBand1 + etchBand2 + pow(ndh, 11.0) * 0.45) * etchZone;
-      vec3 etchTint = mix(vec3(1.0, 0.95, 0.84), holoSpectrum(phase + microRidge * 0.18), 0.38);
-      shadedColor += etchTint * ridgeCatch * uEtch * (0.08 + 0.92 * angleWake) * 0.22 * inkGuard * hiGuard * specSafety;
-    }
-
-    // Collector Holographic Foil Finishes (angle-awakened, black-ink protected, background-first)
-    if (uFoil > 0.001 && uFoilMode != 3) {
-      vec3 foilGlow = vec3(0.0);
-      float bgFoilZone = 1.0 - mask * 0.80;
-      float beam1 = exp(-pow((diag - 0.50 + uTilt.x * 0.42 - uTilt.y * 0.32), 2.0) * 28.0);
-      float beam2 = exp(-pow((diag - 0.16 + uTilt.x * 0.32 - uTilt.y * 0.22), 2.0) * 40.0) * 0.55;
-
-      if (uFoilMode == 0) {
-        // Prism Diffraction: crisp spectral bands on recessed foil + razor bevels on hero armor
-        vec3 rainbow = holoSpectrum(phase);
-        rainbow = mix(vec3(dot(rainbow, vec3(0.333))), rainbow, 1.22);
-        float bgRibbon = bgFoilZone * (beam1 + beam2) * 0.58;
-        float heroBevelFoil = mask * bevelMask * (pow(ndh, 11.0) * 0.98 + fresnel * 0.40) * (0.35 + 0.65 * metalMask);
-        vec3 tintMix = mix(vec3(1.0), albedo * 1.35 + vec3(0.20), 0.35);
-        foilGlow = rainbow * (bgRibbon + heroBevelFoil * 0.74) * tintMix;
-      } else if (uFoilMode == 1) {
-        // Vintage Cosmos Holo: 2-plane 4-point starlight + classic WotC circular holo bokeh discs
-        vec3 opal = holoSpectrum(phase * 0.85 + 0.16);
-        float stars = cosmosSparkle(pomUv, uTilt, mask * 0.65, quadAspect);
-        float orbs  = cosmosOrbs(pomUv, uTilt, mask, quadAspect);
-        foilGlow = mix(vec3(1.0, 0.98, 0.92), opal, 0.48) * stars * 1.15
-                 + mix(opal, vec3(0.75, 0.94, 1.0), 0.32) * orbs * 0.52
-                 + opal * (beam1 * bgFoilZone * 0.26 + fresnel * mask * bevelMask * 0.32);
-      } else if (uFoilMode == 2) {
-        // 24K Gilded Etch: Nyquist-safe anisotropic brushed liquid gold on armor ridges & warm reliefs
-        float fineBrushed = 0.92 + 0.08 * sin((pomUv.x * 112.0 - pomUv.y * 64.0) + N.x * 8.0);
-        vec3 gold = mix(vec3(1.0, 0.78, 0.28), vec3(1.0, 0.96, 0.76), pow(ndh, 5.0));
-        float goldZone = bgFoilZone * 0.42 + mask * (0.22 + 0.78 * bevelMask) * 0.88;
-        foilGlow = gold * ((beam1 * 0.58 + pow(ndh, 10.0) * 0.95) * fineBrushed + fresnel * bevelMask * 0.32) * goldZone;
-      } else if (uFoilMode == 4) {
-        // SAR Textured Etch: Japanese full-art topographic silk relief with champagne-opal sheen
-        vec3 sarRainbow = mix(vec3(1.0, 0.96, 0.88), holoSpectrum(phase + microRidge * 0.20), 0.54);
-        float sarSweep  = beam1 * 0.85 + beam2 * 0.58 + pow(ndh, 9.0) * 0.50;
-        float sarZone   = bgFoilZone * 0.72 + mask * (0.18 + 0.82 * bevelMask) * 0.75;
-        foilGlow = sarRainbow * (0.18 + 0.82 * microRidge) * sarSweep * sarZone * 0.58;
-      }
-
-      shadedColor += foilGlow * uFoil * (0.06 + 0.94 * angleWake) * 0.62 * inkGuard * hiGuard * specSafety;
-    }
-
-    // Narrow diagonal UV-varnish clear-coat glint ONLY while tilting (zero stationary center fog!)
-    float clearCoatBand = exp(-pow((diag - 0.50 + uTilt.x * 0.52 - uTilt.y * 0.38) * 9.5, 2.0));
-    shadedColor += mix(vec3(1.0), holoSpectrum(uTilt.x + baseUv.y), uFoil * 0.24) * clearCoatBand * angleWake * 0.11 * hiGuard;
-
-    // Ultra-thin directional diamond-cut chamfer glint strictly on the tilted light-facing border
-    vec2 edgeVec = baseUv - 0.5;
-    float edgeAlign = clamp(dot(normalize(edgeVec + vec2(1e-4)), vec2(-uTilt.x, uTilt.y) + L.xy * 0.25), 0.0, 1.0);
-    float thinChamfer = smoothstep(0.0085, 0.0012, min(min(baseUv.x, 1.0 - baseUv.x), min(baseUv.y, 1.0 - baseUv.y)));
-    shadedColor += mix(vec3(1.0, 0.92, 0.74), uRimColor, 0.42) * thinChamfer * edgeAlign * angleWake * 0.30 * rev;
+    finish += coat * uFoil * (0.05 + 0.95 * wake) * 0.69;
   }
 
-  // Saturation-preserving soft highlight shoulder above 0.84 (1:1 true darks & rich midtones, zero chalkiness)
-  shadedColor = max(vec3(0.0), shadedColor);
-  vec3 hiPeak = max(shadedColor - vec3(0.84), vec3(0.0));
-  shadedColor = min(shadedColor, vec3(0.84)) + hiPeak / (1.0 + hiPeak * 2.4);
+  // Add only into remaining headroom, never tone-map the original whites.
+  finish *= (matte ? 0.44 : 1.0) * inkGuard * hiGuard * specSafety;
+  shadedColor = clamp(shadedColor, 0.0, 1.0);
+  shadedColor += (1.0 - shadedColor) * finish / (1.0 + finish);
 
   // Flat 2D reference (for 2D->3D awakening wave & live 2D|3D split comparison)
   vec3 flat2D = sampleAlbedo(baseUv);
+  shadedColor = mix(shadedColor, flat2D, printWeight);
   float diagCoord = vUv.x * 0.55 + (1.0 - vUv.y) * 0.45;
   float waveEdge = smoothstep(uWavePos - 0.14, uWavePos + 0.02, diagCoord);
   float localReveal = (uWavePos > -0.35 && uWavePos < 1.45) ? (1.0 - waveEdge) * rev : rev;
+  float scanDist = (diagCoord - uWavePos) * 26.0;
   float scanGlow = (uWavePos > -0.35 && uWavePos < 1.45)
-    ? exp(-pow((diagCoord - uWavePos) * 26.0, 2.0)) * rev
+    ? exp(-scanDist * scanDist) * rev
     : 0.0;
 
   vec3 finalColor = mix(flat2D, shadedColor, localReveal);
-  finalColor += mix(vec3(0.45, 0.92, 1.0), vec3(1.0, 0.88, 0.55), 0.45) * scanGlow * 0.88;
+  finalColor += mix(vec3(0.45, 0.92, 1.0), vec3(1.0, 0.88, 0.55), 0.45)
+              * scanGlow * 0.58 * (1.0 - finalColor) * (1.0 - printWeight);
 
   // Live 2D | 3D Split-Screen Compare Mode (uDebugMode == 7)
   if (uDebugMode == 7) {
     float splitSide = smoothstep(uSplitPos - 0.0018, uSplitPos + 0.0018, vUv.x);
     finalColor = mix(flat2D, shadedColor, splitSide);
     float lineGlow = exp(-abs(vUv.x - uSplitPos) * 260.0);
-    float lineCore = smoothstep(0.0022, 0.0005, abs(vUv.x - uSplitPos));
+    float lineCore = 1.0 - smoothstep(0.0005, 0.0022, abs(vUv.x - uSplitPos));
     vec2 knobD = vec2((vUv.x - uSplitPos) * quadAspect, vUv.y - 0.5);
-    float diamond = smoothstep(0.021, 0.017, abs(knobD.x) + abs(knobD.y));
-    float diamondIn = smoothstep(0.011, 0.008, abs(knobD.x) + abs(knobD.y));
+    float diamond = 1.0 - smoothstep(0.017, 0.021, abs(knobD.x) + abs(knobD.y));
+    float diamondIn = 1.0 - smoothstep(0.008, 0.011, abs(knobD.x) + abs(knobD.y));
     finalColor += mix(vec3(0.45, 0.88, 1.0), vec3(1.0, 0.88, 0.58), 0.5) * lineGlow * 0.38;
     finalColor = mix(finalColor, vec3(1.0, 0.96, 0.86), clamp(max(lineCore, diamond - diamondIn * 0.78), 0.0, 1.0));
   }
@@ -1263,8 +1179,8 @@ void main() {
       finalColor += vec3(0.86, 0.94, 1.0) * glassArc * 0.14;
     }
     float ringDist = abs(rLens - lensR);
-    float outerBezel = smoothstep(0.0045, 0.0012, ringDist);
-    float innerLine  = smoothstep(0.0022, 0.0004, abs(rLens - (lensR - 0.0055)));
+    float outerBezel = 1.0 - smoothstep(0.0012, 0.0045, ringDist);
+    float innerLine  = 1.0 - smoothstep(0.0004, 0.0022, abs(rLens - (lensR - 0.0055)));
     float bezelAng   = 0.5 + 0.5 * cos(atan(dLensVec.y, dLensVec.x) * 2.0 - 1.1 + uTilt.x * 2.0);
     vec3 bezelCol    = mix(vec3(0.48, 0.86, 1.0), vec3(1.0, 0.88, 0.56), bezelAng);
     finalColor = mix(finalColor, bezelCol, outerBezel * 0.92);
@@ -1491,7 +1407,7 @@ const CARD_BACKS = {
 
   <g text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
     <text x="200" y="72" font-size="11" font-weight="700" letter-spacing="4" fill="#6ff7ef">G-BUFFER // PRISM MATRIX</text>
-    <text x="200" y="92" font-size="8.5" letter-spacing="2.6" fill="#7ec8f8" opacity="0.8">POM-32+6 · GGX-BRDF · 2×2 ATLAS</text>
+    <text x="200" y="92" font-size="8.5" letter-spacing="2.6" fill="#7ec8f8" opacity="0.8">POM · GGX-BRDF · 2×2 G-BUFFER</text>
     <text x="200" y="502" font-size="11.5" font-weight="700" letter-spacing="3.5" fill="#e2f8ff">GEMINI NANO BANANA 3</text>
     <text x="200" y="522" font-size="8.5" letter-spacing="2.8" fill="#c79dff" opacity="0.85">WEBGL SHADER · ZERO DEPENDENCIES</text>
   </g>
@@ -1850,11 +1766,16 @@ function browserAntiTearProcess(img) {
   return outCanvas;
 }
 
+// Signed displacement from the closest front-facing full turn.
+function wrapYaw(degrees) {
+  return degrees - 360 * Math.round(degrees / 360);
+}
+
 class RelightCardElement extends HTMLElement {
   static observedAttributes = [
-    'src', 'back-src', 'back-style', 'render-style', 'depth', 'normal-scale', 'light-intensity',
+    'src', 'front-src', 'back-src', 'back-style', 'render-style', 'depth', 'normal-scale', 'light-intensity',
     'light-color', 'rim-color', 'ambient', 'metallic', 'shadow', 'foil', 'foil-mode', 'etch',
-    'tilt-max', 'spin-mode', 'reveal', 'debug-mode', 'loupe', 'auto-smooth', 'auto-float', 'gyro', 'interactive', 'layer-spread'
+    'tilt-max', 'spin-mode', 'reveal', 'debug-mode', 'loupe', 'auto-smooth', 'auto-float', 'gyro', 'interactive', 'layer-spread', 'layer-diagnostic', 'protected-detail'
   ];
 
   constructor() {
@@ -1907,6 +1828,21 @@ class RelightCardElement extends HTMLElement {
           box-shadow: 0 24px 48px -6px rgba(0, 0, 0, 0.65);
         }
         .edge-s3 { transform: translateZ(2.2px); }
+        /* A perpendicular edge remains visible between the front and back.
+           The older stack of parallel plates vanished when exactly edge-on. */
+        .edge-side {
+          position: absolute;
+          inset-block: 4%;
+          width: 6.8px;
+          border-radius: 2px;
+          background: linear-gradient(90deg, #3f322a, #bd9462 27%, #eed198 47%, #8e6962 67%, #292a33);
+          box-shadow: inset 0 0 0 1px rgba(244, 209, 151, .24);
+          backface-visibility: hidden;
+          -webkit-backface-visibility: hidden;
+          pointer-events: none;
+        }
+        .edge-left { left: 0; transform: translateX(-50%) rotateY(-90deg); }
+        .edge-right { right: 0; transform: translateX(50%) rotateY(90deg); }
 
         .face {
           position: absolute;
@@ -1931,6 +1867,17 @@ class RelightCardElement extends HTMLElement {
           height: 100%;
           border-radius: inherit;
         }
+        .front-fallback {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: contain;
+          background: #080b14;
+          pointer-events: none;
+        }
+        .face-front[data-gpu="ready"] .front-fallback,
+        .front-fallback[hidden] { display: none; }
         .rim-sheen {
           pointer-events: none;
           position: absolute;
@@ -2012,15 +1959,18 @@ class RelightCardElement extends HTMLElement {
         <div class="edge-slice edge-s1"></div>
         <div class="edge-slice edge-s2"></div>
         <div class="edge-slice edge-s3"></div>
+        <div class="edge-side edge-left" aria-hidden="true"></div>
+        <div class="edge-side edge-right" aria-hidden="true"></div>
 
         <div class="face face-front" part="front" data-render-style="dramatic">
           <canvas part="canvas"></canvas>
+          <img class="front-fallback" part="front-image" alt="卡面原画" hidden />
           <div class="rim-sheen"></div>
         </div>
 
         <div class="face face-back" part="back" data-back="gemini">
           <div class="back-art-slot">${CARD_BACKS.gemini}</div>
-          <img class="back-custom-img" part="back-image" alt="卡背配装" hidden />
+          <img class="back-custom-img" part="back-image" draggable="false" alt="卡背配装" hidden />
           <div class="back-holo"></div>
           <div class="back-glare"></div>
           <div class="rim-sheen"></div>
@@ -2030,6 +1980,7 @@ class RelightCardElement extends HTMLElement {
 
     this._slab = this.shadowRoot.querySelector('.slab');
     this._faceFront = this.shadowRoot.querySelector('.face-front');
+    this._frontFallback = this.shadowRoot.querySelector('.front-fallback');
     this._faceBack = this.shadowRoot.querySelector('.face-back');
     this._backHolo = this.shadowRoot.querySelector('.back-holo');
     this._backGlare = this.shadowRoot.querySelector('.back-glare');
@@ -2061,6 +2012,8 @@ class RelightCardElement extends HTMLElement {
       spinMode: 'none',
       gyroEnabled: false,
       layerSpread: 1.15,
+      layerDiagnostic: false,
+      protectedDetail: false,
       interactive: true,
     };
 
@@ -2071,8 +2024,6 @@ class RelightCardElement extends HTMLElement {
       hoverPitch: 0,
       curYaw: 0,
       curPitch: 0,
-      velYaw: 0,
-      velPitch: 0,
     };
     this._drag = { active: false, pointerId: null, lastX: 0, lastY: 0, moved: false };
     this._light = { x: 0.45, y: 0.55, z: 1.25, tx: 0.45, ty: 0.55, manual: false };
@@ -2092,14 +2043,12 @@ class RelightCardElement extends HTMLElement {
     this._loadSeq = 0;
     this._lastSrcUrl = null;
     this._lastAutoSmooth = false;
-    this._cachedRect = null;
     this._raf = 0;
     this._startTime = performance.now();
     this._lastTime = this._startTime;
     this._awakeningAnim = null;
 
     this._glResources = null;
-    this._onPointerEnter = this._onPointerEnter.bind(this);
     this._onPointerDown = this._onPointerDown.bind(this);
     this._onPointerMove = this._onPointerMove.bind(this);
     this._onPointerUp = this._onPointerUp.bind(this);
@@ -2148,6 +2097,7 @@ class RelightCardElement extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._onPointerLeave();
     if (this._raf) {
       cancelAnimationFrame(this._raf);
       this._raf = 0;
@@ -2195,6 +2145,11 @@ class RelightCardElement extends HTMLElement {
     const s = this._state;
     const num = (fallback) => (val === null || val === '' || Number.isNaN(Number(val)) ? fallback : Number(val));
     switch (name) {
+      case 'front-src':
+        this._frontFallback.hidden = !val;
+        if (val) this._frontFallback.src = val;
+        else this._frontFallback.removeAttribute('src');
+        break;
       case 'back-src':
         if (val) {
           this._backCustomImg.src = val;
@@ -2226,13 +2181,13 @@ class RelightCardElement extends HTMLElement {
         break;
       case 'etch': s.etch = num(0.0); break;
       case 'tilt-max': s.tiltMax = num(28); break;
-      case 'spin-mode': s.spinMode = val || 'none'; break;
+      case 'spin-mode': this._setSpinMode(val || 'none'); break;
       case 'reveal':
         s.reveal = s.targetReveal = Math.max(0, Math.min(1, num(1.0)));
         s.wavePos = 2.0;
         break;
       case 'debug-mode':
-        s.debugMode = typeof val === 'string' && val in DEBUG_MAP ? DEBUG_MAP[val] : num(0);
+        this._setDebugMode(typeof val === 'string' && val in DEBUG_MAP ? DEBUG_MAP[val] : num(0));
         break;
       case 'loupe':
         s.loupe = val !== null && val !== 'false';
@@ -2240,12 +2195,17 @@ class RelightCardElement extends HTMLElement {
         break;
       case 'auto-smooth': s.autoSmooth = val !== null && val !== 'false'; break;
       case 'auto-float':
-        if (val !== null && val !== 'false') s.spinMode = 'float';
-        else if (s.spinMode === 'float') s.spinMode = 'none';
+        if (val !== null && val !== 'false') this._setSpinMode('float');
+        else if (s.spinMode === 'float') this._setSpinMode('none');
         break;
       case 'gyro': s.gyroEnabled = val !== null && val !== 'false'; break;
-      case 'interactive': s.interactive = val !== 'false'; break;
+      case 'interactive':
+        s.interactive = val !== 'false';
+        if (!s.interactive) this._onPointerLeave();
+        break;
       case 'layer-spread': s.layerSpread = num(1.15); break;
+      case 'layer-diagnostic': s.layerDiagnostic = val !== null && val !== 'false'; break;
+      case 'protected-detail': s.protectedDetail = val !== null && val !== 'false'; break;
     }
     this._markDirty();
   }
@@ -2271,7 +2231,7 @@ class RelightCardElement extends HTMLElement {
     if ('etch' in patch) s.etch = Number(patch.etch);
     if ('tiltMax' in patch) s.tiltMax = Number(patch.tiltMax);
     if ('reveal' in patch) { s.reveal = s.targetReveal = Number(patch.reveal); s.wavePos = 2.0; }
-    if ('debugMode' in patch) s.debugMode = typeof patch.debugMode === 'string' ? (DEBUG_MAP[patch.debugMode] ?? 0) : Number(patch.debugMode);
+    if ('debugMode' in patch) this._setDebugMode(typeof patch.debugMode === 'string' ? (DEBUG_MAP[patch.debugMode] ?? 0) : Number(patch.debugMode));
     if ('loupe' in patch) {
       s.loupe = Boolean(patch.loupe);
       this._syncLoupeCursorClass();
@@ -2283,8 +2243,8 @@ class RelightCardElement extends HTMLElement {
     if ('splitPos' in patch) {
       this._splitState.target = Math.max(0.08, Math.min(0.92, Number(patch.splitPos)));
     }
-    if ('spinMode' in patch) s.spinMode = patch.spinMode || 'none';
-    if ('autoFloat' in patch) s.spinMode = patch.autoFloat ? 'float' : (s.spinMode === 'float' ? 'none' : s.spinMode);
+    if ('spinMode' in patch) this._setSpinMode(patch.spinMode || 'none');
+    if ('autoFloat' in patch && (patch.autoFloat || s.spinMode === 'float')) this._setSpinMode(patch.autoFloat ? 'float' : 'none');
     if ('autoSmooth' in patch) s.autoSmooth = Boolean(patch.autoSmooth);
     this._markDirty();
   }
@@ -2326,21 +2286,53 @@ class RelightCardElement extends HTMLElement {
     return this._state.loupe;
   }
 
+  get canRelight() {
+    return Boolean(this._gl && this._prog && !this._gl.isContextLost());
+  }
+
   /** Force a synchronous render and capture the WebGL canvas as a data URL (safe with preserveDrawingBuffer: false). */
   captureSnapshot(type = 'image/png', quality) {
-    if (this._gl && this._ready) {
-      const elapsed = (performance.now() - this._startTime) / 1000;
-      this._render(elapsed, this._lastTiltX, this._lastTiltY);
-    }
+    if (!this._gl || !this._ready || this._gl.isContextLost()) return null;
+    const elapsed = (performance.now() - this._startTime) / 1000;
+    this._render(elapsed, this._lastTiltX, this._lastTiltY);
     return this._canvas.toDataURL(type, quality);
   }
 
-  /** Set absolute orbit angle in degrees (yaw: unlimited 360°, pitch: -58°..58°). */
+  _clearTilt() {
+    this._orbit.hoverYaw = this._orbit.hoverPitch = 0;
+    if (!this._light.manual) {
+      this._light.tx = 0.45;
+      this._light.ty = 0.55;
+    }
+  }
+
+  _setDebugMode(mode) {
+    if (mode !== this._state.debugMode && (mode === 7 || this._state.debugMode === 7)) {
+      this._clearTilt();
+      this._splitState.pos = this._splitState.target = 0.5;
+    }
+    this._state.debugMode = mode;
+  }
+
+  _setSpinMode(mode) {
+    if (mode === this._state.spinMode) return;
+    if (this._awakeningAnim) this.stopAwakenReveal();
+    this._state.spinMode = mode;
+    this._clearTilt();
+    this.dispatchEvent(new CustomEvent('motionchange', { detail: { spinMode: mode } }));
+  }
+
+  /** An explicit orbit command takes control from automatic motion. */
   setOrbit(yawDeg, pitchDeg = 0) {
+    if (this._state.spinMode !== 'none') {
+      this._setSpinMode('none');
+      this.removeAttribute('auto-float');
+      this.setAttribute('spin-mode', 'none');
+    }
+    if (this._awakeningAnim) this.stopAwakenReveal();
+    this._clearTilt();
     this._orbit.baseYaw = yawDeg;
     this._orbit.basePitch = Math.max(-58, Math.min(58, pitchDeg));
-    this._orbit.velYaw = 0;
-    this._orbit.velPitch = 0;
     this._markDirty();
   }
 
@@ -2364,54 +2356,32 @@ class RelightCardElement extends HTMLElement {
     return this.setBackStyle(BACK_STYLE_KEYS[(idx + 1) % BACK_STYLE_KEYS.length]);
   }
 
-  /** Flip smoothly to show the collector card back (180°). */
-  showBack() {
-    const mod = (((this._orbit.baseYaw % 360) + 540) % 360) - 180;
-    if (Math.abs(mod) <= 90) {
-      const baseTurn = Math.round(this._orbit.baseYaw / 360) * 360;
-      this._orbit.baseYaw = baseTurn + 180;
-      this._orbit.basePitch = 0;
-      this._orbit.velYaw = 0;
-      this._markDirty();
-    }
+  // Pick the nearest equivalent face to the *visible* pose. Repeated taps
+  // toggle the intended face without queuing whole revolutions.
+  _turnToFace(back) {
+    const offset = back ? 180 : 0;
+    this.setOrbit(offset + 360 * Math.round((this._orbit.curYaw - offset) / 360));
   }
 
-  /** Flip smoothly back to show the front face (0°). */
-  showFront() {
-    const baseTurn = Math.round(this._orbit.baseYaw / 360) * 360;
-    this._orbit.baseYaw = baseTurn;
-    this._orbit.basePitch = 0;
-    this._orbit.velYaw = 0;
-    this._markDirty();
-  }
+  showBack() { this._turnToFace(true); }
 
-  /** Flip smoothly between front face (0°) and collector card back (180°). */
+  showFront() { this._turnToFace(false); }
+
   flip() {
-    const mod = (((this._orbit.baseYaw % 360) + 540) % 360) - 180;
-    const isBack = Math.abs(mod) > 90;
-    const baseTurn = Math.round(this._orbit.baseYaw / 360) * 360;
-    this._orbit.baseYaw = isBack ? baseTurn : baseTurn + 180;
-    this._orbit.basePitch = 0;
-    this._orbit.velYaw = 0;
-    this._markDirty();
-    return !isBack;
+    const back = Math.abs(wrapYaw(this._orbit.baseYaw + this._orbit.hoverYaw * this._tiltWeight())) <= 90;
+    this._turnToFace(back);
+    return back;
   }
 
-  /** Smoothly reset camera orientation back to front center (0°, 0°). */
-  resetView() {
-    const nearestFront = Math.round(this._orbit.baseYaw / 360) * 360;
-    this._orbit.baseYaw = nearestFront;
-    this._orbit.basePitch = 0;
-    this._orbit.hoverYaw = 0;
-    this._orbit.hoverPitch = 0;
-    this._orbit.velYaw = 0;
-    this._orbit.velPitch = 0;
-    this._markDirty();
-  }
+  resetView() { this.showFront(); }
 
   isShowingBack() {
-    const mod = (((this._orbit.curYaw % 360) + 540) % 360) - 180;
-    return Math.abs(mod) > 90;
+    return Math.abs(wrapYaw(this._orbit.curYaw)) > 90;
+  }
+
+  _tiltWeight() {
+    const s = this._state;
+    return s.debugMode === 1 || s.debugMode === 5 ? 0 : s.reveal;
   }
 
   setTilt(nx, ny) {
@@ -2428,25 +2398,25 @@ class RelightCardElement extends HTMLElement {
 
   setLightPosition(x, y, z = 1.25, manual = true) {
     this._light.manual = manual;
-    this._light.tx = x;
-    this._light.ty = y;
+    this._light.tx = x ?? 0.45;
+    this._light.ty = y ?? 0.55;
     this._light.z = z;
     this._markDirty();
   }
 
   playAwakenReveal({ holdFlatMs = 1500, sweepMs = 1150, showcaseTilt = true } = {}) {
     this.resetView();
-    this._state.spinMode = 'none';
     this._awakeningAnim = { start: performance.now(), holdFlatMs, sweepMs, showcaseTilt };
     this._state.reveal = 0;
     this._state.wavePos = -0.35;
-    this._orbit.curYaw = this._orbit.baseYaw;
+    this._orbit.curYaw = this._orbit.baseYaw = 0;
     this._orbit.curPitch = 0;
     this._markDirty();
   }
 
   stopAwakenReveal() {
     this._awakeningAnim = null;
+    this._clearTilt();
     this._state.reveal = 1.0;
     this._state.wavePos = 2.0;
     this._markDirty();
@@ -2487,12 +2457,13 @@ class RelightCardElement extends HTMLElement {
         }
         return false;
       }
-      this._uploadTexture(uploadSource);
+      const uploaded = this._uploadTexture(uploadSource);
       // Free temporary 11+ MB Canvas2D RAM buffer immediately after uploading texture to WebGL VRAM
       if (doSmooth && uploadSource instanceof HTMLCanvasElement) {
         uploadSource.width = 0;
         uploadSource.height = 0;
       }
+      if (!uploaded) return false;
       this.dispatchEvent(new CustomEvent('load', { detail: { width: this._texSize[0], height: this._texSize[1] } }));
       return true;
     } catch (err) {
@@ -2510,56 +2481,28 @@ class RelightCardElement extends HTMLElement {
       powerPreference: 'high-performance',
       preserveDrawingBuffer: false,
     });
-    if (!gl) {
-      console.error('<relight-card> WebGL context unavailable');
+    if (!gl) return;
+    this._gl = gl;
+    let vs;
+    let stable;
+    try {
+      vs = this._compileShader(gl.VERTEX_SHADER, VERT_SRC);
+      stable = this._linkProgram(vs, FRAG_SRC);
+    } catch (error) {
+      if (vs) gl.deleteShader(vs);
+      this._gl = null;
+      this.dispatchEvent(new CustomEvent('webglerror', { detail: { error } }));
       return;
     }
-    this._gl = gl;
-
-    const compile = (type, src) => {
-      const sh = gl.createShader(type);
-      gl.shaderSource(sh, src);
-      gl.compileShader(sh);
-      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-        const log = gl.getShaderInfoLog(sh) || 'Shader compile error';
-        gl.deleteShader(sh);
-        throw new Error(log);
-      }
-      return sh;
-    };
-
-    const vs = compile(gl.VERTEX_SHADER, VERT_SRC);
-    const fs = compile(gl.FRAGMENT_SHADER, FRAG_SRC);
-    const prog = gl.createProgram();
-    gl.attachShader(prog, vs);
-    gl.attachShader(prog, fs);
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-      const log = gl.getProgramInfoLog(prog) || 'Program link error';
-      gl.deleteProgram(prog);
-      gl.deleteShader(vs);
-      gl.deleteShader(fs);
-      throw new Error(log);
-    }
-    gl.useProgram(prog);
+    const { prog, fs, uniforms } = stable;
     this._prog = prog;
+    this._u = uniforms;
 
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(prog, 'aPos');
-    gl.enableVertexAttribArray(loc);
-    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-
-    const uNames = [
-      'uTex', 'uTexSize', 'uTilt', 'uLightPos', 'uLightColor', 'uRimColor',
-      'uDepth', 'uNormalScale', 'uLightPower', 'uAmbient', 'uMetallic',
-      'uShadowStr', 'uFoil', 'uFoilMode', 'uEtch', 'uReveal', 'uWavePos', 'uTime',
-      'uDebugMode', 'uRenderStyle', 'uSplitPos', 'uLoupe',
-      'uLayerAtlas', 'uAtlasSize', 'uAtlasGrid', 'uUseLayers', 'uPopOver', 'uLayerSpread'
-    ];
-    this._u = {};
-    for (const name of uNames) this._u[name] = gl.getUniformLocation(prog, name);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
     const tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -2569,22 +2512,53 @@ class RelightCardElement extends HTMLElement {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     this._tex = tex;
 
-    const layerTex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, layerTex);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 0]));
-    this._layerTex = layerTex;
-    this._atlasSize = [1536, 1360];
+    this._layerTex = null;
+    this._layerProgram = null;
+    this._atlasSize = null;
+    this._atlasGrid = null;
     this._useLayers = 0;
     this._popOver = 1;
-    if (this._pendingAtlas) {
-      this._uploadLayerAtlas(this._pendingAtlas.canvas, this._pendingAtlas);
+    this._glResources = { vs, fs, prog, buf, tex };
+    if (this._pendingAtlas) this._uploadLayerAtlas(this._pendingAtlas.canvas, this._pendingAtlas);
+  }
+
+  _compileShader(type, source) {
+    const gl = this._gl;
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      const log = gl.getShaderInfoLog(shader) || 'Shader compile error';
+      gl.deleteShader(shader);
+      throw new Error(log);
+    }
+    return shader;
+  }
+
+  _linkProgram(vs, fragment) {
+    const gl = this._gl;
+    const fs = this._compileShader(gl.FRAGMENT_SHADER, fragment);
+    const prog = gl.createProgram();
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.bindAttribLocation(prog, 0, 'aPos');
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      const log = gl.getProgramInfoLog(prog) || 'Program link error';
+      gl.deleteProgram(prog);
+      gl.deleteShader(fs);
+      throw new Error(log);
     }
 
-    this._glResources = { vs, fs, prog, buf, tex, layerTex };
+    const names = [
+      'uTex', 'uTexSize', 'uTilt', 'uLightPos', 'uLightColor', 'uRimColor',
+      'uDepth', 'uNormalScale', 'uLightPower', 'uAmbient', 'uMetallic',
+      'uShadowStr', 'uFoil', 'uFoilMode', 'uEtch', 'uReveal', 'uWavePos', 'uTime',
+      'uDebugMode', 'uRenderStyle', 'uSplitPos', 'uLoupe', 'uProtectedDetail',
+      'uLayerAtlas', 'uAtlasSize', 'uAtlasGrid', 'uUseLayers', 'uPopOver', 'uLayerSpread',
+    ];
+    const uniforms = Object.fromEntries(names.map(name => [name, gl.getUniformLocation(prog, name)]));
+    return { prog, fs, uniforms };
   }
 
   _cleanupWebGL() {
@@ -2592,13 +2566,20 @@ class RelightCardElement extends HTMLElement {
     const r = this._glResources;
     if (gl && r) {
       if (r.tex) gl.deleteTexture(r.tex);
-      if (r.layerTex) gl.deleteTexture(r.layerTex);
+      if (this._layerTex) gl.deleteTexture(this._layerTex);
+      if (this._layerProgram) {
+        gl.deleteProgram(this._layerProgram.prog);
+        gl.deleteShader(this._layerProgram.fs);
+      }
       if (r.buf) gl.deleteBuffer(r.buf);
       if (r.prog) gl.deleteProgram(r.prog);
       if (r.vs) gl.deleteShader(r.vs);
       if (r.fs) gl.deleteShader(r.fs);
     }
     this._glResources = null;
+    this._layerProgram = null;
+    this._layerTex = null;
+    this._faceFront.removeAttribute('data-gpu');
     this._prog = null;
     this._tex = null;
     this._u = null;
@@ -2608,12 +2589,16 @@ class RelightCardElement extends HTMLElement {
 
   _uploadTexture(source) {
     const gl = this._gl;
-    if (!gl || !this._tex) return;
+    if (!gl || !this._tex || gl.isContextLost()) return false;
     const w = source.naturalWidth || source.width;
     const h = source.naturalHeight || source.height;
+    const limit = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    if (!w || !h || w > limit || h > limit) return false;
     this._texSize = [w, h];
+    gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this._tex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
     this._ready = true;
     this._markDirty();
@@ -2622,12 +2607,12 @@ class RelightCardElement extends HTMLElement {
       this._render(elapsed, this._lastTiltX, this._lastTiltY);
       this._dirty = false;
     }
+    return true;
   }
 
   _resize() {
     const rect = this.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    this._cachedRect = rect;
     // Cap DPR at 1.65: matches ~600x900 native quadrant texel density while saving 32% Retina fragment fill-rate
     const dpr = Math.min(window.devicePixelRatio || 1, 1.65);
     const w = Math.max(1, Math.round(rect.width * dpr));
@@ -2645,7 +2630,8 @@ class RelightCardElement extends HTMLElement {
   }
 
   _bindEvents() {
-    this.addEventListener('pointerenter', this._onPointerEnter);
+    this.addEventListener('lostpointercapture', this._onPointerUp);
+    window.addEventListener('blur', this._onPointerLeave);
     this.addEventListener('pointerdown', this._onPointerDown);
     this.addEventListener('pointermove', this._onPointerMove);
     this.addEventListener('pointerup', this._onPointerUp);
@@ -2660,7 +2646,8 @@ class RelightCardElement extends HTMLElement {
   }
 
   _unbindEvents() {
-    this.removeEventListener('pointerenter', this._onPointerEnter);
+    this.removeEventListener('lostpointercapture', this._onPointerUp);
+    window.removeEventListener('blur', this._onPointerLeave);
     this.removeEventListener('pointerdown', this._onPointerDown);
     this.removeEventListener('pointermove', this._onPointerMove);
     this.removeEventListener('pointerup', this._onPointerUp);
@@ -2674,12 +2661,9 @@ class RelightCardElement extends HTMLElement {
     document.removeEventListener('visibilitychange', this._onVisibilityChange);
   }
 
-  _onPointerEnter() {
-    this._cachedRect = this.getBoundingClientRect();
-  }
-
   _onVisibilityChange() {
     this._pageVisible = document.visibilityState !== 'hidden';
+    if (!this._pageVisible) this._onPointerLeave();
     if (this._pageVisible) {
       this._markDirty();
       this._ensureTicking();
@@ -2689,6 +2673,7 @@ class RelightCardElement extends HTMLElement {
   _onContextLost(e) {
     e.preventDefault();
     this._ready = false;
+    this._faceFront.removeAttribute('data-gpu');
   }
 
   _onContextRestored() {
@@ -2702,7 +2687,8 @@ class RelightCardElement extends HTMLElement {
   }
 
   _onKeyDown(e) {
-    if (!this._state.interactive) return;
+    if (!this._state.interactive || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.repeat && !e.key.startsWith('Arrow')) return;
     if (e.key === 'ArrowLeft') {
       e.preventDefault();
       this.setOrbit(this._orbit.baseYaw - 15, this._orbit.basePitch);
@@ -2729,9 +2715,8 @@ class RelightCardElement extends HTMLElement {
   }
 
   _onPointerDown(e) {
-    if (!this._state.interactive || e.button !== 0) return;
+    if (!this._state.interactive || e.button !== 0 || this._drag.active || !e.isPrimary) return;
     const rect = this.getBoundingClientRect();
-    this._cachedRect = rect;
     if (rect.width && rect.height) {
       const uvX = clamp01((e.clientX - rect.left) / rect.width);
       const uvY = clamp01(1 - (e.clientY - rect.top) / rect.height);
@@ -2746,98 +2731,88 @@ class RelightCardElement extends HTMLElement {
     this._drag.lastX = e.clientX;
     this._drag.lastY = e.clientY;
     this._drag.moved = false;
-    this._orbit.velYaw = 0;
-    this._orbit.velPitch = 0;
     this.classList.add('dragging');
     try { this.setPointerCapture(e.pointerId); } catch {}
     this._markDirty();
   }
 
   _onPointerMove(e) {
-    if (!this._state.interactive) return;
-
-    const wantAltLoupe = Boolean(e.altKey) && !this._drag.active;
-    if (wantAltLoupe !== this._altLoupe) {
-      this._altLoupe = wantAltLoupe;
+    const drag = this._drag;
+    if (!this._state.interactive || !e.isPrimary) return;
+    if (drag.active ? drag.pointerId !== e.pointerId : e.buttons) return;
+    if (e.altKey !== this._altLoupe) {
+      this._altLoupe = e.altKey;
       this._syncLoupeCursorClass();
       this._markDirty();
     }
 
-    const rect = this._cachedRect || (this._cachedRect = this.getBoundingClientRect());
-    if (rect.width && rect.height) {
-      const uvX = clamp01((e.clientX - rect.left) / rect.width);
-      const uvY = clamp01(1 - (e.clientY - rect.top) / rect.height);
-      this._loupeState.tx = uvX;
-      this._loupeState.ty = uvY;
-      if (this._state.debugMode === 7) {
-        this._splitState.target = Math.max(0.08, Math.min(0.92, uvX));
-        this._markDirty();
+    const inspect = this._state.debugMode === 7 || this._state.loupe || this._altLoupe;
+    if (drag.active && !inspect) {
+      const dx = e.clientX - drag.lastX;
+      const dy = e.clientY - drag.lastY;
+      if (!drag.moved) {
+        if (dx * dx + dy * dy < 9) return;
+        // Take over the currently displayed tilt, not a stale animation target.
+        this.setOrbit(this._orbit.curYaw, this._orbit.curPitch);
+        drag.moved = true;
       }
-    }
-
-    if (this._drag.active) {
-      // When dragging inside Split Compare or Loupe mode, slide the loupe/split smoothly without spinning 360° away
-      if (this._state.debugMode === 7 || this._state.loupe) {
-        if (rect.width && rect.height) {
-          const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-          const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-          this.setTilt(nx, ny);
-        }
-        return;
-      }
-
-      const dx = e.clientX - this._drag.lastX;
-      const dy = e.clientY - this._drag.lastY;
-      this._drag.lastX = e.clientX;
-      this._drag.lastY = e.clientY;
-      if (Math.abs(dx) + Math.abs(dy) > 1.5) this._drag.moved = true;
-
-      const dYaw = dx * 0.58;
-      const dPitch = -dy * 0.42;
-      this._orbit.baseYaw += dYaw;
-      this._orbit.basePitch = Math.max(-58, Math.min(58, this._orbit.basePitch + dPitch));
-      this._orbit.hoverYaw = 0;
-      this._orbit.hoverPitch = 0;
-      this._orbit.velYaw = dYaw * 16;
-      this._orbit.velPitch = dPitch * 10;
-      if (this._state.spinMode === 'turntable') this._state.spinMode = 'none';
+      drag.lastX = e.clientX;
+      drag.lastY = e.clientY;
+      this._orbit.baseYaw += dx * 0.58;
+      this._orbit.basePitch = Math.max(-58, Math.min(58, this._orbit.basePitch - dy * 0.42));
       this._markDirty();
       return;
     }
 
+    // Do not add an absolute hover tilt immediately after releasing an orbit.
+    if (drag.moved && !inspect) return;
+    const rect = this.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+    const u = clamp01((e.clientX - rect.left) / rect.width);
+    const v = clamp01((e.clientY - rect.top) / rect.height);
+    this._loupeState.tx = u;
+    this._loupeState.ty = 1 - v;
+    if (inspect) {
+      drag.lastX = e.clientX;
+      drag.lastY = e.clientY;
+      if (this._state.debugMode === 7) this._splitState.target = Math.max(0.08, Math.min(0.92, u));
+      this._markDirty();
+      return;
+    }
+    if (this._state.spinMode === 'turntable' || this._awakeningAnim) return;
     this._pointerHover = true;
-    this.setTilt(nx, ny);
+    this.setTilt(u * 2 - 1, v * 2 - 1);
+  }
+
+  _releaseDrag() {
+    const id = this._drag.pointerId;
+    this._drag.active = false;
+    this._drag.pointerId = null;
+    this.classList.remove('dragging');
+    if (id !== null && this.hasPointerCapture(id)) this.releasePointerCapture(id);
   }
 
   _onPointerUp(e) {
-    if (!this._drag.active) return;
-    this._drag.active = false;
-    this.classList.remove('dragging');
-    try { this.releasePointerCapture(e.pointerId); } catch {}
+    if (e.pointerId !== this._drag.pointerId) return;
+    this._releaseDrag();
+    if (e.type !== 'pointerup' || e.pointerType === 'touch') this._onPointerLeave();
     this._markDirty();
   }
 
-  _onPointerLeave() {
+  _onPointerLeave(e) {
+    if (e?.pointerId != null) {
+      if (!e.isPrimary || (this._drag.active && (e.pointerId !== this._drag.pointerId || this.hasPointerCapture(e.pointerId)))) return;
+    }
+    if (this._drag.active) this._releaseDrag();
+    this._drag.moved = false;
     this._pointerHover = false;
     if (this._altLoupe) {
       this._altLoupe = false;
       this._syncLoupeCursorClass();
     }
-    if (!this._drag.active) {
-      this._orbit.hoverYaw = 0;
-      this._orbit.hoverPitch = 0;
-      if (!this._light.manual) {
-        this._light.tx = 0.45;
-        this._light.ty = 0.55;
-      }
-      if (this._state.debugMode === 7) {
-        this._splitState.target = 0.5;
-      }
-      this._markDirty();
-    }
+    this._clearTilt();
+    this._splitState.target = 0.5;
+    this._markDirty();
   }
 
   _onDblClick() {
@@ -2847,7 +2822,9 @@ class RelightCardElement extends HTMLElement {
   }
 
   _onDeviceOrientation(e) {
-    if (!this._state.gyroEnabled || e.gamma === null || e.beta === null) return;
+    if (!this._state.gyroEnabled || !this._state.interactive || !this._pageVisible || !this._inViewport ||
+        this._drag.active || this._pointerHover ||
+        this._awakeningAnim || this._state.spinMode !== 'none' || e.gamma == null || e.beta == null) return;
     const nx = Math.max(-1, Math.min(1, e.gamma / 26));
     const ny = Math.max(-1, Math.min(1, (e.beta - 45) / 26));
     this.setTilt(nx, ny);
@@ -2857,7 +2834,7 @@ class RelightCardElement extends HTMLElement {
     this._raf = 0;
     if (!this.isConnected || !this._pageVisible || !this._inViewport) return;
 
-    const dt = Math.min(0.05, (now - this._lastTime) / 1000);
+    const dt = Math.max(0, Math.min(0.05, (now - this._lastTime) / 1000));
     this._lastTime = now;
     const elapsed = (now - this._startTime) / 1000;
     const s = this._state;
@@ -2890,47 +2867,41 @@ class RelightCardElement extends HTMLElement {
           o.hoverPitch = Math.cos(post * 1.1) * 14;
         } else if (post >= 4.5) {
           this._awakeningAnim = null;
+          this._clearTilt();
         }
       }
     } else if (!this._drag.active) {
-      if (Math.abs(o.velYaw) > 0.2 || Math.abs(o.velPitch) > 0.2) {
-        o.baseYaw += o.velYaw * dt;
-        o.basePitch = Math.max(-58, Math.min(58, o.basePitch + o.velPitch * dt));
-        const decay = Math.exp(-5.2 * dt);
-        o.velYaw *= decay;
-        o.velPitch *= decay;
-      }
       if (s.spinMode === 'turntable') {
         o.baseYaw += 46 * dt;
         o.hoverPitch = Math.sin(elapsed * 0.9) * 10;
-      } else if ((s.spinMode === 'float' || s.debugMode === 7) && !this._pointerHover) {
-        // Gentle automatic tilt sway in Float mode and hands-free Split Compare mode so 3D half stays alive
-        const amp = s.debugMode === 7 && s.spinMode !== 'float' ? 0.42 : 0.95;
-        o.hoverYaw = Math.sin(elapsed * 1.15) * (s.tiltMax * amp);
-        o.hoverPitch = Math.cos(elapsed * 0.85) * (s.tiltMax * amp * 0.58);
+      } else if (s.spinMode === 'float' && !this._pointerHover) {
+        o.hoverYaw = Math.sin(elapsed * 1.15) * s.tiltMax * 0.35;
+        o.hoverPitch = Math.cos(elapsed * 0.85) * s.tiltMax * 0.20;
       }
     }
 
-    const targetYaw = o.baseYaw + o.hoverYaw;
-    const targetPitch = Math.max(-62, Math.min(62, o.basePitch + o.hoverPitch));
-    const smooth = 1 - Math.exp(-10.5 * dt);
+    // Only the decorative tilt fades in. A flat texture can still flip, and
+    // a reveal must never multiply accumulated full turns into the pose.
+    const tiltWeight = this._tiltWeight();
+    const targetYaw = o.baseYaw + o.hoverYaw * tiltWeight;
+    const targetPitch = Math.max(-62, Math.min(62, o.basePitch + o.hoverPitch * tiltWeight));
+    const smooth = 1 - Math.exp(-(this._drag.active ? 30 : 10.5) * dt);
     const fastSmooth = 1 - Math.exp(-16.0 * dt);
     const prevCurYaw = o.curYaw;
     const prevCurPitch = o.curPitch;
     o.curYaw += (targetYaw - o.curYaw) * smooth;
     o.curPitch += (targetPitch - o.curPitch) * smooth;
 
-    const relYaw = (((o.curYaw % 360) + 540) % 360) - 180;
+    const relYaw = wrapYaw(o.curYaw);
     const clampedYaw = Math.max(-72, Math.min(72, relYaw));
     const clampedPitch = Math.max(-58, Math.min(58, o.curPitch));
-    const effReveal = s.debugMode === 1 || s.debugMode === 5 ? 0 : s.reveal;
 
     const shaderTiltX = Math.sin((clampedYaw * Math.PI) / 180) * 1.48;
     const shaderTiltY = -Math.sin((clampedPitch * Math.PI) / 180) * 1.38;
     this._lastTiltX = shaderTiltX;
     this._lastTiltY = shaderTiltY;
 
-    if (!this._light.manual && (this._drag.active || s.spinMode !== 'none' || s.debugMode === 7 || Math.abs(o.baseYaw) > 1)) {
+    if (!this._light.manual && (s.spinMode !== 'none' || Math.abs(wrapYaw(o.baseYaw)) > 1 || Math.abs(o.basePitch) > 1)) {
       this._light.tx = shaderTiltX * 1.25;
       this._light.ty = -shaderTiltY * 1.25;
     }
@@ -2966,20 +2937,16 @@ class RelightCardElement extends HTMLElement {
       }));
     }
 
-    const isBackFacing = Math.abs(relYaw) > 94 && effReveal > 0.5;
+    const isBackFacing = Math.abs(relYaw) > 94;
     const turnedToFront = this._wasBackFacing && !isBackFacing;
     this._wasBackFacing = isBackFacing;
 
+    // A stationary grip does not need a GPU loop. Movement wakes it via _markDirty().
     const motionActive =
       Boolean(this._awakeningAnim) ||
-      this._drag.active ||
-      s.spinMode === 'turntable' ||
-      s.spinMode === 'float' ||
-      s.debugMode === 7 ||
+      (!this._drag.active && (s.spinMode === 'turntable' || (s.spinMode === 'float' && !this._pointerHover))) ||
       loupeAnimating ||
       splitAnimating ||
-      Math.abs(o.velYaw) > 0.2 ||
-      Math.abs(o.velPitch) > 0.2 ||
       Math.abs(targetYaw - o.curYaw) > 0.01 ||
       Math.abs(targetPitch - o.curPitch) > 0.01 ||
       Math.abs(o.curYaw - prevCurYaw) > 0.005 ||
@@ -2998,13 +2965,11 @@ class RelightCardElement extends HTMLElement {
       (motionActive || this._pointerHover);
 
     if (this._dirty || motionActive) {
-      const rx = o.curPitch * effReveal;
-      const ry = o.curYaw * effReveal;
-      this._slab.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+      this._slab.style.transform = `rotateX(${o.curPitch.toFixed(2)}deg) rotateY(${o.curYaw.toFixed(2)}deg)`;
 
       // Only update back-face glare/holo transforms when back face is actually near/in view (zero front-hover cost!)
       if (Math.abs(relYaw) > 86) {
-        const backRelYaw = ((((o.curYaw - 180) % 360) + 540) % 360) - 180;
+        const backRelYaw = wrapYaw(o.curYaw - 180);
         const gx = Math.sin((backRelYaw * Math.PI) / 180) * 22;
         const gy = -Math.sin((clampedPitch * Math.PI) / 180) * 19;
         const hRot = (backRelYaw * 0.75 - clampedPitch * 0.5).toFixed(1);
@@ -3022,7 +2987,7 @@ class RelightCardElement extends HTMLElement {
       this._dirty = false;
     }
 
-    if (motionActive || cosmosTwinkleActive) {
+    if (!this._raf && (motionActive || cosmosTwinkleActive)) {
       this._raf = requestAnimationFrame(this._tick);
     }
   }
@@ -3031,40 +2996,60 @@ class RelightCardElement extends HTMLElement {
     if (!canvas) {
       this._useLayers = 0;
       this._pendingAtlas = null;
+      if (this._gl && this._layerTex) this._gl.deleteTexture(this._layerTex);
+      this._layerTex = null;
       this._markDirty();
-      return;
+      return true;
     }
     const opts = { canvas, popOver: Boolean(popOver), cols: cols || 3, rows: rows || 2, isAtomic: Boolean(isAtomic) };
-    this._pendingAtlas = opts;
-    this._uploadLayerAtlas(canvas, opts);
+    const loaded = this._uploadLayerAtlas(canvas, opts);
+    this._pendingAtlas = loaded ? opts : null;
+    return loaded;
   }
 
   _uploadLayerAtlas(canvas, opts) {
     const gl = this._gl;
-    if (!gl || !this._layerTex || !canvas) return;
-    const popOver = typeof opts === 'object' ? opts.popOver : Boolean(opts);
-    const cols = (typeof opts === 'object' && opts.cols) || 3;
-    const rows = (typeof opts === 'object' && opts.rows) || 2;
-    const isAtomic = Boolean(typeof opts === 'object' && opts.isAtomic);
+    if (!gl || !canvas || !this._glResources || gl.isContextLost()) return false;
+    const limit = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    if (!canvas.width || !canvas.height || canvas.width > limit || canvas.height > limit) return false;
+    if (!this._layerProgram) {
+      try {
+        this._layerProgram = this._linkProgram(this._glResources.vs, FRAG_SRC.replace('#version 100', '#version 100\n#define RELIGHT_LAYER_DIAGNOSTIC 1'));
+      } catch (error) {
+        this.dispatchEvent(new CustomEvent('webglerror', { detail: { error, layerDiagnostic: true } }));
+        return false;
+      }
+    }
+    if (!this._layerTex) {
+      this._layerTex = gl.createTexture();
+      if (!this._layerTex) return false;
+    }
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this._layerTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
-    this._atlasSize = [canvas.width || 1536, canvas.height || 1360];
-    this._atlasGrid = [cols, rows];
-    this._useLayers = isAtomic ? 2 : 1;
-    this._popOver = popOver ? 1 : 0;
+    this._atlasSize = [canvas.width, canvas.height];
+    this._atlasGrid = [opts.cols, opts.rows];
+    this._useLayers = opts.isAtomic ? 2 : 1;
+    this._popOver = opts.popOver ? 1 : 0;
     this._markDirty();
+    return true;
   }
 
   _render(elapsed, tiltX, tiltY) {
     const gl = this._gl;
-    if (!gl || !this._ready || !this._prog) return;
-    const u = this._u;
+    if (!gl || !this._ready || !this._prog || gl.isContextLost()) return;
     const s = this._state;
+    const diag = s.layerDiagnostic && this._layerTex && this._layerProgram;
+    const u = diag ? diag.uniforms : this._u;
     const ls = this._loupeState;
 
-    gl.useProgram(this._prog);
+    gl.useProgram(diag ? diag.prog : this._prog);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this._tex);
     gl.uniform1i(u.uTex, 0);
@@ -3087,10 +3072,11 @@ class RelightCardElement extends HTMLElement {
     gl.uniform1f(u.uTime, elapsed);
     gl.uniform1i(u.uDebugMode, s.debugMode);
     gl.uniform1i(u.uRenderStyle, s.renderStyle);
+    gl.uniform1i(u.uProtectedDetail, s.protectedDetail ? 1 : 0);
     gl.uniform1f(u.uSplitPos, this._splitState.pos);
     gl.uniform3f(u.uLoupe, ls.x, ls.y, ls.open);
 
-    if (this._layerTex && u.uLayerAtlas) {
+    if (diag) {
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, this._layerTex);
       gl.uniform1i(u.uLayerAtlas, 1);
@@ -3098,10 +3084,11 @@ class RelightCardElement extends HTMLElement {
       gl.uniform2f(u.uAtlasGrid, this._atlasGrid ? this._atlasGrid[0] : 3, this._atlasGrid ? this._atlasGrid[1] : 2);
       gl.uniform1i(u.uUseLayers, this._useLayers || 0);
       gl.uniform1i(u.uPopOver, this._popOver ? 1 : 0);
-      gl.uniform1f(u.uLayerSpread, s.layerSpread || 1.15);
+      gl.uniform1f(u.uLayerSpread, s.layerSpread);
     }
 
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (this._faceFront.dataset.gpu !== 'ready') this._faceFront.dataset.gpu = 'ready';
   }
 }
 

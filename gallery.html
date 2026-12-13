@@ -10,9 +10,9 @@
 <title>角色图鉴 · 6 层真拆分 2D→3D 全息工坊 · SGM 招式配点优化器</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 7l7 4v6c0 5-3 7-7 8-4-1-7-3-7-8v-6z' fill='%23111113'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./tokens.css?v=20261213-v130">
-<link rel="stylesheet" href="./styles.css?v=20261213-v130">
-<link rel="stylesheet" href="./navigation.css?v=20261213-v130">
+<link rel="stylesheet" href="./tokens.css?v=20261213-v131">
+<link rel="stylesheet" href="./styles.css?v=20261213-v131">
+<link rel="stylesheet" href="./navigation.css?v=20261213-v131">
 <style>
   @font-face {
     font-family: 'Washington';
@@ -166,8 +166,8 @@
   .tile-tag { color: var(--n-ink-2); font-size: 12px; }
 
 </style>
-<link rel="stylesheet" href="./page-headings.css?v=20261213-v130">
-<link rel="stylesheet" href="./holographic-studio.css?v=20261213-v130">
+<link rel="stylesheet" href="./page-headings.css?v=20261213-v131">
+<link rel="stylesheet" href="./holographic-studio.css?v=20261213-v131">
 </head>
 <body class="gallery-page notranslate" translate="no">
 <div class="wrap">
@@ -262,7 +262,7 @@
     <section class="studio-stage" aria-labelledby="stPreviewTitle">
       <div class="studio-stage-head">
         <h3 id="stPreviewTitle" tabindex="-1">卡面预览</h3>
-        <div class="stage-pill" id="stStatusPill">准备预览…</div>
+        <div class="stage-pill" id="stStatusPill" role="status">准备预览…</div>
       </div>
       <div class="studio-stats">
         <div class="studio-stat"><span>战斗力</span><strong id="stFS">—</strong></div>
@@ -274,17 +274,18 @@
         <relight-card
           id="studioRelight"
           back-style="gemini"
-          render-style="dramatic"
+          render-style="fineart"
           foil-mode="prism"
-          depth="0.082"
-          layer-spread="1.35"
-          normal-scale="1.38"
-          light-intensity="1.12"
-          metallic="0.86"
-          shadow="0.64"
-          foil="0.82"
-          etch="0.26"
-          tilt-max="28"
+          depth="0.036"
+          layer-spread="0"
+          protected-detail
+          normal-scale="1.00"
+          light-intensity="1.00"
+          metallic="0.52"
+          shadow="0.38"
+          foil="0.46"
+          etch="0.10"
+          tilt-max="18"
           light-color="#fff5e0"
           rim-color="#5cd6ff"
           reveal="1"
@@ -324,7 +325,7 @@
           <div class="dock-bar">
             <button type="button" class="sbtn" id="stBtnSpin">360° 自转</button>
             <button type="button" class="sbtn" id="stBtnFloat">微摆</button>
-            <button type="button" class="sbtn" id="stBtnExplode">3D 拆层</button>
+            <button type="button" class="sbtn" id="stBtnExplode" aria-controls="studioRelight stSlSpread" aria-describedby="stSpreadHelp" disabled>分层诊断</button>
             <button type="button" class="sbtn" id="stBtnLoupe">2.4× 微距</button>
             <button type="button" class="sbtn" id="stBtnGyro">陀螺仪</button>
           </div>
@@ -362,8 +363,8 @@
           <div class="sec-head">
             <h4 class="ctrl-title">光效与材质</h4>
             <div class="seg-mini" id="stRenderStyleSeg">
-              <button type="button" class="active" data-rstyle="dramatic">暗黑鎏金</button>
-              <button type="button" data-rstyle="fineart">清透原画</button>
+              <button type="button" data-rstyle="dramatic">暗黑鎏金</button>
+              <button type="button" class="active" data-rstyle="fineart">清透原画</button>
             </div>
           </div>
           <div class="ctrl-grid-5" id="stFoilGrid">
@@ -410,7 +411,7 @@
           <p class="studio-panel-note" id="stLightPadHelp">在方格内拖动，或用方向键调整灯位。</p>
         </section>
 
-        <!-- 8 Physical Shader Sliders -->
+        <!-- Rendering controls and diagnostic spacing -->
         <section class="panel-sec">
           <div class="sec-head">
             <h4 class="ctrl-title">打光参数</h4>
@@ -418,42 +419,43 @@
           </div>
           <div class="sl-grid">
             <div class="sl-row">
-              <div class="sl-head"><label for="stSlDepth">POM 裸眼纵深</label><strong id="stValDepth">0.082</strong></div>
-              <input type="range" id="stSlDepth" min="0" max="0.16" step="0.002" value="0.082">
+              <div class="sl-head"><label for="stSlDepth">POM 裸眼纵深</label><strong id="stValDepth">0.036</strong></div>
+              <input type="range" id="stSlDepth" min="0" max="0.16" step="0.002" value="0.036">
             </div>
             <div class="sl-row">
-              <div class="sl-head"><label for="stSlSpread">立体图层间距</label><strong id="stValSpread">1.35×</strong></div>
-              <input type="range" id="stSlSpread" min="0" max="2.8" step="0.05" value="1.35">
+              <div class="sl-head"><label for="stSlSpread">诊断层间距</label><strong id="stValSpread">0.00×</strong></div>
+              <input type="range" id="stSlSpread" min="0" max="2.8" step="0.05" value="0" aria-describedby="stSpreadHelp" disabled>
             </div>
             <div class="sl-row">
-              <div class="sl-head"><label for="stSlNormal">法线立体凹凸</label><strong id="stValNormal">1.38</strong></div>
-              <input type="range" id="stSlNormal" min="0" max="2.2" step="0.02" value="1.38">
+              <div class="sl-head"><label for="stSlNormal">法线立体凹凸</label><strong id="stValNormal">1.00</strong></div>
+              <input type="range" id="stSlNormal" min="0" max="2.2" step="0.02" value="1.00">
             </div>
             <div class="sl-row">
-              <div class="sl-head"><label for="stSlLight">聚光灯强度</label><strong id="stValLight">1.12</strong></div>
-              <input type="range" id="stSlLight" min="0.2" max="2.2" step="0.02" value="1.12">
+              <div class="sl-head"><label for="stSlLight">聚光灯强度</label><strong id="stValLight">1.00</strong></div>
+              <input type="range" id="stSlLight" min="0.2" max="2.2" step="0.02" value="1.00">
             </div>
             <div class="sl-row">
-              <div class="sl-head"><label for="stSlMetal">金属棱脊高光</label><strong id="stValMetal">0.86</strong></div>
-              <input type="range" id="stSlMetal" min="0" max="1.5" step="0.02" value="0.86">
+              <div class="sl-head"><label for="stSlMetal">金属棱脊高光</label><strong id="stValMetal">0.52</strong></div>
+              <input type="range" id="stSlMetal" min="0" max="1.5" step="0.02" value="0.52">
             </div>
             <div class="sl-row">
-              <div class="sl-head"><label for="stSlFoil">全息镭射强度</label><strong id="stValFoil">0.82</strong></div>
-              <input type="range" id="stSlFoil" min="0" max="1.5" step="0.02" value="0.82">
+              <div class="sl-head"><label for="stSlFoil">全息镭射强度</label><strong id="stValFoil">0.46</strong></div>
+              <input type="range" id="stSlFoil" min="0" max="1.5" step="0.02" value="0.46">
             </div>
             <div class="sl-row">
-              <div class="sl-head"><label for="stSlEtch">SAR 微蚀刻肌理</label><strong id="stValEtch">0.26</strong></div>
-              <input type="range" id="stSlEtch" min="0" max="1.2" step="0.02" value="0.26">
+              <div class="sl-head"><label for="stSlEtch">SAR 微蚀刻肌理</label><strong id="stValEtch">0.10</strong></div>
+              <input type="range" id="stSlEtch" min="0" max="1.2" step="0.02" value="0.10">
             </div>
             <div class="sl-row">
-              <div class="sl-head"><label for="stSlShadow">浮雕自阴影</label><strong id="stValShadow">0.64</strong></div>
-              <input type="range" id="stSlShadow" min="0" max="1.0" step="0.02" value="0.64">
+              <div class="sl-head"><label for="stSlShadow">浮雕自阴影</label><strong id="stValShadow">0.38</strong></div>
+              <input type="range" id="stSlShadow" min="0" max="1.0" step="0.02" value="0.38">
             </div>
             <div class="sl-row">
-              <div class="sl-head"><label for="stSlTilt">悬停倾角幅度</label><strong id="stValTilt">28°</strong></div>
-              <input type="range" id="stSlTilt" min="10" max="45" step="1" value="28">
+              <div class="sl-head"><label for="stSlTilt">悬停倾角幅度</label><strong id="stValTilt">18°</strong></div>
+              <input type="range" id="stSlTilt" min="10" max="45" step="1" value="18">
             </div>
           </div>
+          <p class="studio-panel-note" id="stSpreadHelp">仅在「分层诊断」中可调层间距。点击「3D 闪卡」返回合成预览。</p>
         </section>
 
       </div>
@@ -567,13 +569,13 @@
   </div>
 </dialog>
 
-<script src="./data/variants.js?v=20261213-v130"></script>
-<script src="./src/locales.js?v=20261213-v130"></script>
-<script src="./src/site-nav.js?v=20261213-v130"></script>
-<script src="./src/native-card.js?v=20261213-v130"></script>
-<script src="./src/relight-card.js?v=20261213-v130"></script>
-<script src="./src/default-loadout.js?v=20261213-v130"></script>
-<script src="./src/card-back.js?v=20261213-v130"></script>
-<script src="./src/gallery.js?v=20261213-v130"></script>
+<script src="./data/variants.js?v=20261213-v131"></script>
+<script src="./src/locales.js?v=20261213-v131"></script>
+<script src="./src/site-nav.js?v=20261213-v131"></script>
+<script src="./src/native-card.js?v=20261213-v131"></script>
+<script src="./src/relight-card.js?v=20261213-v131"></script>
+<script src="./src/default-loadout.js?v=20261213-v131"></script>
+<script src="./src/card-back.js?v=20261213-v131"></script>
+<script src="./src/gallery.js?v=20261213-v131"></script>
 </body>
 </html>

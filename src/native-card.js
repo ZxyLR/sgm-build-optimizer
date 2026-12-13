@@ -6,7 +6,7 @@
  *   - computeFighterStats(variant, opts)
  *   - formatFighterScore(fs, compact)
  *   - renderModularNativeCard(opts) -> Promise<{ canvas, layers, stats }>
- *   - buildModularCardGBuffer(layers, opts) -> { gbufCanvas, clayCanvas, albedoCanvas }
+ *   - buildModularCardGBuffer(compositeCanvas, layers, opts) -> { gbufCanvas, albedoCanvas }
  */
 (function (globalScope) {
   'use strict';
@@ -738,58 +738,44 @@
       };
     }
 
-    // Composite final 2D Albedo respecting per-layer visibility toggles
-    const vis = {
-      bg: visibleLayers?.bg !== false,
-      topFrame: visibleLayers?.topFrame !== false,
-      portrait: visibleLayers?.portrait !== false,
-      bottomFrame: visibleLayers?.bottomFrame !== false,
-      badges: visibleLayers?.badges !== false,
-      text: visibleLayers?.text !== false,
-    };
+    // Use the very same visible surfaces for the 2D image and all G-buffer
+    // channels. Diamond parts have independent switches, not the six generic
+    // toggles left over from another tier. Keep the original part thumbnails.
+    const atomicVisibility = atomicParts && visibleParts ? {
+      bg: visibleParts.bg_holo !== false,
+      portrait: visibleParts.portrait !== false,
+      text: visibleParts.txt_all !== false,
+    } : null;
+    if (atomicVisibility) {
+      const composeParts = (layer, keys) => {
+        const cx = layer.getContext('2d');
+        cx.resetTransform();
+        cx.clearRect(0, 0, W, H);
+        for (const key of keys) {
+          if (visibleParts[key] !== false) cx.drawImage(atomicParts[key], 0, 0);
+        }
+      };
+      composeParts(layerTopFrame, ['top_sockets', 'top_rail', 'top_left_pillar', 'top_right_pillar']);
+      composeParts(layerBottomFrame, [
+        'bot_base', 'bot_right_pillar', 'bot_var_plate', 'bot_var_bezel',
+        'bot_skull_bar', 'bot_char_plate', 'bot_char_bezel', 'bot_skulls',
+      ]);
+      composeParts(layerBadges, [
+        'elem_score_plate', 'elem_score_bezel', 'elem_disc', 'elem_bezel', 'elem_icon',
+        'lvl_plate', 'lvl_bezel',
+      ]);
+    }
+
+    const vis = atomicVisibility || visibleLayers || {};
     const canvas = makeLayerCanvas(W, H);
     const ctx = canvas.getContext('2d');
-    if (vis.bg) ctx.drawImage(layerBg, 0, 0);
-    if (portraitOverFrame) {
-      if (vis.topFrame) ctx.drawImage(layerTopFrame, 0, 0);
-      if (vis.portrait) ctx.drawImage(layerPortrait, 0, 0);
-      if (vis.bottomFrame) ctx.drawImage(layerBottomFrame, 0, 0);
-      if (vis.badges) ctx.drawImage(layerBadges, 0, 0);
-    } else {
-      if (vis.portrait) ctx.drawImage(layerPortrait, 0, 0);
-      if (vis.topFrame) ctx.drawImage(layerTopFrame, 0, 0);
-      if (vis.bottomFrame) ctx.drawImage(layerBottomFrame, 0, 0);
-      if (vis.badges) ctx.drawImage(layerBadges, 0, 0);
-    }
-    if (vis.text) ctx.drawImage(layerText, 0, 0);
-
-    if (isDiamond && atomicParts && visibleParts) {
-      const vp = (k) => visibleParts[k] !== false;
-      ctx.clearRect(0, 0, W, H);
-      if (vp('bg_holo')) ctx.drawImage(atomicParts.bg_holo, 0, 0);
-      if (!portraitOverFrame && vp('portrait')) ctx.drawImage(atomicParts.portrait, 0, 0);
-      if (vp('top_sockets')) ctx.drawImage(atomicParts.top_sockets, 0, 0);
-      if (vp('top_rail')) ctx.drawImage(atomicParts.top_rail, 0, 0);
-      if (vp('top_left_pillar')) ctx.drawImage(atomicParts.top_left_pillar, 0, 0);
-      if (vp('top_right_pillar')) ctx.drawImage(atomicParts.top_right_pillar, 0, 0);
-      if (portraitOverFrame && vp('portrait')) ctx.drawImage(atomicParts.portrait, 0, 0);
-      if (vp('bot_base')) ctx.drawImage(atomicParts.bot_base, 0, 0);
-      if (vp('bot_right_pillar')) ctx.drawImage(atomicParts.bot_right_pillar, 0, 0);
-      if (vp('bot_var_plate')) ctx.drawImage(atomicParts.bot_var_plate, 0, 0);
-      if (vp('bot_var_bezel')) ctx.drawImage(atomicParts.bot_var_bezel, 0, 0);
-      if (vp('bot_skull_bar')) ctx.drawImage(atomicParts.bot_skull_bar, 0, 0);
-      if (vp('bot_char_plate')) ctx.drawImage(atomicParts.bot_char_plate, 0, 0);
-      if (vp('bot_char_bezel')) ctx.drawImage(atomicParts.bot_char_bezel, 0, 0);
-      if (vp('bot_skulls')) ctx.drawImage(atomicParts.bot_skulls, 0, 0);
-      if (vp('elem_score_plate')) ctx.drawImage(atomicParts.elem_score_plate, 0, 0);
-      if (vp('elem_score_bezel')) ctx.drawImage(atomicParts.elem_score_bezel, 0, 0);
-      if (vp('elem_disc')) ctx.drawImage(atomicParts.elem_disc, 0, 0);
-      if (vp('elem_bezel')) ctx.drawImage(atomicParts.elem_bezel, 0, 0);
-      if (vp('elem_icon')) ctx.drawImage(atomicParts.elem_icon, 0, 0);
-      if (vp('lvl_plate')) ctx.drawImage(atomicParts.lvl_plate, 0, 0);
-      if (vp('lvl_bezel')) ctx.drawImage(atomicParts.lvl_bezel, 0, 0);
-      if (vp('txt_all')) ctx.drawImage(atomicParts.txt_all, 0, 0);
-    }
+    if (vis.bg !== false) ctx.drawImage(layerBg, 0, 0);
+    if (!portraitOverFrame && vis.portrait !== false) ctx.drawImage(layerPortrait, 0, 0);
+    if (vis.topFrame !== false) ctx.drawImage(layerTopFrame, 0, 0);
+    if (portraitOverFrame && vis.portrait !== false) ctx.drawImage(layerPortrait, 0, 0);
+    if (vis.bottomFrame !== false) ctx.drawImage(layerBottomFrame, 0, 0);
+    if (vis.badges !== false) ctx.drawImage(layerBadges, 0, 0);
+    if (vis.text !== false) ctx.drawImage(layerText, 0, 0);
 
     return {
       canvas,
@@ -798,7 +784,7 @@
         bg: layerBg, portrait: layerPortrait,
         topFrame: layerTopFrame, bottomFrame: layerBottomFrame,
         badges: layerBadges, skulls: layerSkulls, text: layerText,
-        atomicParts,
+        atomicParts, atomicVisibility,
       },
       stats,
     };
@@ -831,7 +817,8 @@
   }
 
   /**
-   * Builds a zero-halo, pixel-exact 2x2 G-Buffer directly from the 7 separated layers.
+   * Q1: albedo, Q2: depth, Q3: OpenGL normal. Q4.r: subject/foil mask,
+   * Q4.g: fixed hardware and labels, Q4.b: lettering only. Use lossless PNG.
    * Default quadrant size: 720x960 (1440x1920 total — safe on 100% of mobile GPUs).
    */
   function buildModularCardGBuffer(compositeCanvas, layers, {
@@ -847,20 +834,13 @@
     const ox = Math.floor((qW - dw) / 2);
     const oy = Math.floor((qH - dh) / 2);
 
-    const vis = {
-      bg: visibleLayers?.bg !== false,
-      topFrame: visibleLayers?.topFrame !== false,
-      portrait: visibleLayers?.portrait !== false,
-      bottomFrame: visibleLayers?.bottomFrame !== false,
-      badges: visibleLayers?.badges !== false,
-      text: visibleLayers?.text !== false,
-    };
+    const vis = layers.atomicVisibility || visibleLayers || {};
 
     function sampleLayer(layerCanvas, enabled) {
       const len = qW * qH;
       const alpha = new Float32Array(len);
       const luma = new Float32Array(len);
-      if (!enabled || !layerCanvas) return { alpha, luma };
+      if (enabled === false || !layerCanvas) return { alpha, luma };
       const c = makeLayerCanvas(qW, qH);
       const ctx = c.getContext('2d');
       ctx.imageSmoothingEnabled = true;
@@ -889,6 +869,7 @@
     vg.addColorStop(1, '#07080d');
     q1Ctx.fillStyle = vg;
     q1Ctx.fillRect(0, 0, qW, qH);
+    q1Ctx.imageSmoothingQuality = 'high';
     q1Ctx.drawImage(compositeCanvas, ox, oy, dw, dh);
     const q1Data = q1Ctx.getImageData(0, 0, qW, qH).data;
     const q1Luma = new Float32Array(qW * qH);
@@ -904,7 +885,8 @@
     const depth = new Float32Array(qW * qH);
     const heroMask = new Float32Array(qW * qH);
     const micro = new Float32Array(qW * qH);
-    const cardAlpha = new Float32Array(qW * qH);
+    const cardCoverage = new Uint8Array(qW * qH);
+    const anchor = new Float32Array(qW * qH);
 
     // Studio backdrop slab sits far back (0.04) with mask=0 (recessed)
     depth.fill(0.04);
@@ -919,8 +901,12 @@
       const aBot = sBotFrame.alpha[i];
       const aBadge = sBadges.alpha[i];
       const aText = sText.alpha[i];
-      const ca = Math.min(1, aBg + aPort + aTop + aBot + aBadge + aText);
-      cardAlpha[i] = ca;
+      // Source-over coverage, including the portrait obscuring the top rails.
+      // Do not anchor any frame hidden behind a pop-out portrait.
+      const frontGap = (1 - aBot) * (1 - aBadge) * (1 - aText);
+      const exposedTop = popOver ? aTop * (1 - aPort) : aTop;
+      anchor[i] = 1 - frontGap * (1 - exposedTop);
+      cardCoverage[i] = 1 - frontGap * (1 - aTop) * (1 - aPort) * (1 - aBg) > 0.15;
 
       // Z1: Recessed diamond-chevron holographic background (mask = 0.0 -> FULL Prism / Cosmos / SAR Etch!)
       if (aBg > 0.05) {
@@ -1017,7 +1003,7 @@
         const gyL = (lBL + 2 * lB + lBR) - (lTL + 2 * lT + lTR);
 
         const mw = micro[idx];
-        const inside = cardAlpha[idx] > 0.15;
+        const inside = cardCoverage[idx];
         let nx = inside ? -(gxM * macroStr + gxL * microStr * mw) : 0;
         let ny = inside ?  (gyM * macroStr + gyL * microStr * mw) : 0;
         let nz = 1.0;
@@ -1032,9 +1018,20 @@
         q3D[p4 + 1] = Math.round((ny * 0.5 + 0.5) * 255);
         q3D[p4 + 2] = Math.round((nz * 0.5 + 0.5) * 255);
         q3D[p4 + 3] = 255;
-        q4D[p4] = q4D[p4 + 1] = q4D[p4 + 2] = mByte; q4D[p4 + 3] = 255;
+        q4D[p4] = mByte; q4D[p4 + 3] = 255;
       }
     }
+
+    // Preserve narrow strokes and give bilinear samples a soft 3px guard
+    // outside the ink. Uint8ClampedArray saturates the solid interior.
+    function writeProtection(channel, alpha) {
+      const guard = boxBlurFloat(alpha, qW, qH, 3);
+      for (let i = 0; i < alpha.length; i++) {
+        q4D[i * 4 + channel] = 255 * Math.max(alpha[i], guard[i] * 2.5);
+      }
+    }
+    writeProtection(1, anchor);
+    writeProtection(2, sText.alpha);
 
     gCtx.putImageData(q2Img, qW, 0);
     gCtx.putImageData(q3Img, 0, qH);

@@ -22,17 +22,17 @@
   };
 
   const SHADER_DEFAULTS = {
-    depth: 0.082,
-    layerSpread: 1.35,
-    normalScale: 1.38,
-    lightPower: 1.12,
-    metallic: 0.86,
-    foil: 0.82,
-    etch: 0.26,
-    shadow: 0.64,
-    tiltMax: 28,
+    depth: 0.036,
+    layerSpread: 0,
+    normalScale: 1,
+    lightPower: 1,
+    metallic: 0.52,
+    foil: 0.46,
+    etch: 0.10,
+    shadow: 0.38,
+    tiltMax: 18,
     foilMode: 'prism',
-    renderStyle: 'dramatic',
+    renderStyle: 'fineart',
     backStyle: 'gemini',
     backBuild: null,
     backCanvas: null,
@@ -323,6 +323,8 @@
   const lightPad = document.getElementById('stLightPad');
   const lightOrb = document.getElementById('stLightOrb');
   const layerGrid = document.getElementById('stLayerGrid');
+  const diagnosticButton = document.getElementById('stBtnExplode');
+  const spreadSlider = document.getElementById('stSlSpread');
   const studioNarrow = matchMedia('(max-width: 860px)');
   const studioFrontExports = ['stBtnSave2D', 'stBtnSaveGbuf'].map(id => document.getElementById(id));
   const studio3DExport = document.getElementById('stBtnSave3D');
@@ -351,18 +353,33 @@
   document.getElementById('stJumpInspector').addEventListener('click', () => jumpStudioSection('stInspectorTitle'));
   document.getElementById('stJumpPreview').addEventListener('click', () => jumpStudioSection('stPreviewTitle'));
 
+  relightEl.addEventListener('motionchange', ({detail}) => {
+    setStudioPressed(document.getElementById('stBtnSpin'), detail.spinMode === 'turntable');
+    setStudioPressed(document.getElementById('stBtnFloat'), detail.spinMode === 'float');
+  });
   relightEl.addEventListener('facechange', ({detail}) => {
     studioFlip.textContent = detail?.showingBack ? '翻回正面' : '翻转卡片';
   });
   let loadedStudioSource = null;
+  relightEl.shadowRoot?.querySelector('canvas')?.addEventListener('webglcontextlost', () => {
+    loadedStudioSource = null;
+    studio3DExport.disabled = true;
+    setLayerDiagnostic(false);
+  });
   relightEl.addEventListener('load', () => {
     loadedStudioSource = relightEl.getAttribute('src');
-    if (dialog.open && studio.latest) studio3DExport.disabled = false;
+    if (dialog.open && studio.latest) {
+      studio3DExport.disabled = false;
+      diagnosticButton.disabled = false;
+      updateStatusPill();
+    }
   });
 
   function invalidateFrontPreview() {
     ++studio.seq;
     studio.latest = null;
+    diagnosticButton.disabled = !studio.layerDiagnostic;
+    releaseLayerAtlas();
     for (const button of [...studioFrontExports, studio3DExport]) button.disabled = true;
   }
 
@@ -380,6 +397,7 @@
     visibleLayers: { bg: true, topFrame: true, portrait: true, bottomFrame: true, badges: true, text: true },
     visibleParts: {},
     isAtomicDiamond: false,
+    layerDiagnostic: false,
     debugMode: 'final',
     lightMode: 'follow', // 'follow' | 'orbit' | 'manual'
     lightPreset: 'elem',
@@ -405,19 +423,24 @@
 
   function updateStatusPill() {
     if (!statusPill) return;
+    if (studio.latest && !relightEl.canRelight) {
+      statusPill.textContent = '当前设备暂未启用 WebGL · 显示原画';
+      return;
+    }
     const modeMap = {
       final: '3D 全息闪卡', compare: '2D｜3D 实时分屏', albedo: '2D 原生卡面',
       clay: '白模浮雕打光', quad: '2×2 G-Buffer 原表', depth: 'Depth 高度热图',
       normal: 'Normal 3D 法线', mask: 'Mask 主体/全息遮罩',
     };
     const foilName = document.querySelector('#stFoilGrid .sbtn.active')?.textContent || '幻彩全息';
+    const mode = studio.layerDiagnostic ? '分层诊断' : modeMap[studio.debugMode];
     if (studio.isAtomicDiamond && Array.isArray(api.ATOMIC_DIAMOND_PARTS)) {
       const total = api.ATOMIC_DIAMOND_PARTS.length;
       const activeCount = api.ATOMIC_DIAMOND_PARTS.filter(d => studio.visibleParts[d.key] !== false).length;
-      statusPill.textContent = `${modeMap[studio.debugMode] || '3D 全息闪卡'} · ${foilName} · ${activeCount}/${total} 原子零件 · 11 平面`;
+      statusPill.textContent = `${mode} · ${foilName} · ${activeCount}/${total} 部件`;
     } else {
       const activeCount = LAYER_DEFS.filter(d => studio.visibleLayers[d.key]).length;
-      statusPill.textContent = `${modeMap[studio.debugMode] || '3D 全息闪卡'} · ${foilName} · ${activeCount}/6 图层`;
+      statusPill.textContent = `${mode} · ${foilName} · ${activeCount}/6 图层`;
     }
   }
 
@@ -503,6 +526,53 @@
     updateStatusPill();
   }
 
+  // Composited artwork is the normal render path. Only the diagnostic
+  // control can opt in to relative motion between the individual planes.
+  function releaseLayerAtlas() {
+    if (!relightEl.hasAttribute('layer-diagnostic')) return;
+    relightEl.removeAttribute('layer-diagnostic');
+    relightEl.setLayerAtlas(null);
+  }
+
+  function setLayerDiagnostic(on) {
+    studio.layerDiagnostic = on;
+    setStudioPressed(diagnosticButton, on);
+    if (!on) releaseLayerAtlas();
+    const value = on ? 1.35 : SHADER_DEFAULTS.layerSpread;
+    spreadSlider.disabled = !on;
+    spreadSlider.value = String(value);
+    document.getElementById('stValSpread').textContent = `${value.toFixed(2)}×`;
+    relightEl.setAttribute('layer-spread', String(value));
+    updateStatusPill();
+  }
+
+  function selectPreviewMode(mode, keepLayers = false) {
+    studio.debugMode = mode;
+    relightEl.setAttribute('debug-mode', mode);
+    document.querySelectorAll('#stDebugDock button[data-debug]').forEach(b => setStudioPressed(b, b.dataset.debug === mode));
+    if (!keepLayers) setLayerDiagnostic(false);
+  }
+
+  function uploadDiagnosticAtlas(layers) {
+    try {
+      const atlas = studio.isAtomicDiamond
+        ? api.buildAtomicDiamondAtlas(layers, { cellW: 384, cellH: 510, visibleParts: studio.visibleParts })
+        : api.buildModularLayerAtlas(layers, { cellW: 512, cellH: 680, visibleLayers: studio.visibleLayers });
+      const ready = relightEl.setLayerAtlas(atlas.atlasCanvas, {
+        popOver: atlas.popOver, cols: atlas.cols || 3, rows: atlas.rows || 2, isAtomic: Boolean(atlas.isAtomic),
+      });
+      if (!ready) throw new Error('Diagnostic shader unavailable');
+      relightEl.setAttribute('layer-diagnostic', '');
+      selectPreviewMode('final', true);
+      relightEl.showFront?.();
+    } catch {
+      // A failed diagnostic must not disable the composed preview or exports.
+      relightEl.setLayerAtlas(null);
+      setLayerDiagnostic(false);
+      statusPill.textContent = '此设备无法显示分层诊断。';
+    }
+  }
+
   async function rebuildStudio() {
     if (!studio.variant || !dialog.open) return;
     const seq = ++studio.seq;
@@ -527,24 +597,18 @@
     const built = api.buildModularCardGBuffer(res.canvas, res.layers, {
       qW: 720, qH: 960, visibleLayers: studio.visibleLayers,
     });
-    const atlas = useAtomic
-      ? api.buildAtomicDiamondAtlas(res.layers, { cellW: 384, cellH: 510, visibleParts: studio.visibleParts })
-      : api.buildModularLayerAtlas(res.layers, { cellW: 512, cellH: 680, visibleLayers: studio.visibleLayers });
-    const gbufUrl = built.gbufCanvas.toDataURL('image/jpeg', 0.93);
+    // Q4 has independent mask channels; JPEG chroma subsampling mixes them.
+    const gbufUrl = built.gbufCanvas.toDataURL('image/png');
     const png2dUrl = res.canvas.toDataURL('image/png');
-    studio.latest = { gbufUrl, png2dUrl };
+    // Avoid pinning dozens of full-resolution canvases just for diagnostics.
+    const layersRef = typeof WeakRef === 'function' ? new WeakRef(res.layers) : null;
+    studio.latest = { gbufUrl, png2dUrl, layersRef };
     for (const button of studioFrontExports) button.disabled = false;
+    diagnosticButton.disabled = !relightEl.canRelight;
 
+    relightEl.setAttribute('front-src', png2dUrl);
     if (relightEl.getAttribute('src') === gbufUrl && loadedStudioSource === gbufUrl) studio3DExport.disabled = false;
     else relightEl.setAttribute('src', gbufUrl);
-    if (typeof relightEl.setLayerAtlas === 'function') {
-      relightEl.setLayerAtlas(atlas.atlasCanvas, {
-        popOver: atlas.popOver,
-        cols: atlas.cols || 3,
-        rows: atlas.rows || 2,
-        isAtomic: Boolean(atlas.isAtomic),
-      });
-    }
     const focusedLayer = layerGrid.contains(document.activeElement) ? document.activeElement : null;
     const layerId = focusedLayer?.dataset.layer;
     const partId = focusedLayer?.dataset.part;
@@ -557,6 +621,7 @@
     document.getElementById('stATK').textContent = res.stats.atk.toLocaleString('en-US');
     document.getElementById('stHP').textContent = res.stats.hp.toLocaleString('en-US');
     updateStatusPill();
+    if (studio.layerDiagnostic) uploadDiagnosticAtlas(res.layers);
   }
 
   let stTimer = null;
@@ -564,6 +629,7 @@
     const request = studio.seq + 1;
     rebuildStudio().catch(() => {
       if (studio.seq !== request || !dialog.open) return;
+      setLayerDiagnostic(false);
       invalidateFrontPreview();
       statusPill.textContent = '预览加载失败，请重新打开卡片或调整设置后重试。';
     });
@@ -598,7 +664,6 @@
 
   function resetShaderParams() {
     relightEl.setAttribute('depth', String(SHADER_DEFAULTS.depth));
-    relightEl.setAttribute('layer-spread', String(SHADER_DEFAULTS.layerSpread));
     relightEl.setAttribute('normal-scale', String(SHADER_DEFAULTS.normalScale));
     relightEl.setAttribute('light-intensity', String(SHADER_DEFAULTS.lightPower));
     relightEl.setAttribute('metallic', String(SHADER_DEFAULTS.metallic));
@@ -611,10 +676,9 @@
     studio.backStyle = SHADER_DEFAULTS.backStyle;
     relightEl.setAttribute('back-style', studio.backStyle);
     scheduleBackRender();
-    relightEl.setAttribute('debug-mode', 'final');
+    selectPreviewMode('final');
     relightEl.setAttribute('spin-mode', 'none');
     relightEl.setAttribute('loupe', 'false');
-    studio.debugMode = 'final';
     studio.lightMode = 'follow';
     studio.lightPreset = 'elem';
     stopOrbitLight();
@@ -622,9 +686,6 @@
 
     document.getElementById('stSlDepth').value = String(SHADER_DEFAULTS.depth);
     document.getElementById('stValDepth').textContent = SHADER_DEFAULTS.depth.toFixed(3);
-    document.getElementById('stSlSpread').value = String(SHADER_DEFAULTS.layerSpread);
-    document.getElementById('stValSpread').textContent = `${SHADER_DEFAULTS.layerSpread.toFixed(2)}×`;
-    setStudioPressed(document.getElementById('stBtnExplode'), false);
     document.getElementById('stSlNormal').value = String(SHADER_DEFAULTS.normalScale);
     document.getElementById('stValNormal').textContent = SHADER_DEFAULTS.normalScale.toFixed(2);
     document.getElementById('stSlLight').value = String(SHADER_DEFAULTS.lightPower);
@@ -640,10 +701,9 @@
     document.getElementById('stSlTilt').value = String(SHADER_DEFAULTS.tiltMax);
     document.getElementById('stValTilt').textContent = `${SHADER_DEFAULTS.tiltMax}°`;
 
-    document.querySelectorAll('#stFoilGrid .sbtn').forEach(b => setStudioPressed(b, b.dataset.foil === 'prism'));
-    document.querySelectorAll('#stRenderStyleSeg button').forEach(b => setStudioPressed(b, b.dataset.rstyle === 'dramatic'));
-    document.querySelectorAll('#stBackGrid .sbtn').forEach(b => setStudioPressed(b, b.dataset.back === 'gemini'));
-    document.querySelectorAll('#stDebugDock button[data-debug]').forEach(b => setStudioPressed(b, b.dataset.debug === 'final'));
+    document.querySelectorAll('#stFoilGrid .sbtn').forEach(b => setStudioPressed(b, b.dataset.foil === SHADER_DEFAULTS.foilMode));
+    document.querySelectorAll('#stRenderStyleSeg button').forEach(b => setStudioPressed(b, b.dataset.rstyle === SHADER_DEFAULTS.renderStyle));
+    document.querySelectorAll('#stBackGrid .sbtn').forEach(b => setStudioPressed(b, b.dataset.back === SHADER_DEFAULTS.backStyle));
     document.querySelectorAll('#stLightModeSeg button').forEach(b => setStudioPressed(b, b.dataset.lmode === 'follow'));
     document.querySelectorAll('#stLightSwatches .swatch-btn').forEach(b => setStudioPressed(b, b.dataset.preset === 'elem'));
     setStudioPressed(document.getElementById('stBtnSpin'), false);
@@ -655,6 +715,7 @@
   }
 
   function openStudio(variant) {
+    selectPreviewMode('final');
     invalidateFrontPreview();
     clearTimeout(stTimer);
     studio.variant = variant;
@@ -699,6 +760,7 @@
   dialog?.addEventListener('close', () => {
     stopOrbitLight();
     clearTimeout(stTimer);
+    setLayerDiagnostic(false);
     invalidateFrontPreview();
     resetStudioBack();
   });
@@ -766,12 +828,10 @@
 
   // 2D->3D Awakening & 8 Native GPU Debug Modes
   document.getElementById('stBtnAwaken')?.addEventListener('click', () => {
-    studio.debugMode = 'final';
-    relightEl.setAttribute('debug-mode', 'final');
+    selectPreviewMode('final');
     relightEl.setAttribute('spin-mode', 'none');
     setStudioPressed(document.getElementById('stBtnSpin'), false);
     setStudioPressed(document.getElementById('stBtnFloat'), false);
-    document.querySelectorAll('#stDebugDock button[data-debug]').forEach(b => setStudioPressed(b, b.dataset.debug === 'final'));
     if (typeof relightEl.showFront === 'function') relightEl.showFront();
     if (typeof relightEl.playAwakenReveal === 'function') {
       relightEl.playAwakenReveal({ holdFlatMs: 1100, sweepMs: 1150, showcaseTilt: true });
@@ -781,10 +841,7 @@
   document.getElementById('stDebugDock')?.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-debug]');
     if (!btn) return;
-    studio.debugMode = btn.dataset.debug;
-    document.querySelectorAll('#stDebugDock button[data-debug]').forEach(b => setStudioPressed(b, b === btn));
-    relightEl.setAttribute('debug-mode', studio.debugMode);
-    updateStatusPill();
+    selectPreviewMode(btn.dataset.debug);
   });
 
   // Stage Motion Controls
@@ -919,13 +976,13 @@
   }
   bindShaderSlider('stSlDepth',  'stValDepth',  'depth',           v => v.toFixed(3));
   bindShaderSlider('stSlSpread', 'stValSpread', 'layer-spread',    v => `${v.toFixed(2)}×`);
-  document.getElementById('stBtnExplode')?.addEventListener('click', (e) => {
-    const on = !e.currentTarget.classList.contains('active');
-    setStudioPressed(e.currentTarget, on);
-    const val = on ? 2.40 : SHADER_DEFAULTS.layerSpread;
-    document.getElementById('stSlSpread').value = String(val);
-    document.getElementById('stValSpread').textContent = `${val.toFixed(2)}×`;
-    relightEl.setAttribute('layer-spread', String(val));
+  diagnosticButton.addEventListener('click', () => {
+    if (studio.layerDiagnostic) return setLayerDiagnostic(false);
+    if (!studio.latest) return;
+    setLayerDiagnostic(true);
+    const layers = studio.latest.layersRef?.deref();
+    if (layers) uploadDiagnosticAtlas(layers);
+    else scheduleStudio();
   });
   bindShaderSlider('stSlNormal', 'stValNormal', 'normal-scale',    v => v.toFixed(2));
   bindShaderSlider('stSlLight',  'stValLight',  'light-intensity', v => v.toFixed(2));
@@ -1008,7 +1065,7 @@
   });
   document.getElementById('stBtnSaveGbuf')?.addEventListener('click', () => {
     if (!studio.latest || !studio.variant) return;
-    triggerDownload(studio.latest.gbufUrl, `sgm-gbuffer-2x2-${studio.variant.id}.jpg`);
+    triggerDownload(studio.latest.gbufUrl, `sgm-gbuffer-2x2-${studio.variant.id}.png`);
   });
 
 
