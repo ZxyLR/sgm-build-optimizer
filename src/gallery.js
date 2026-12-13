@@ -246,6 +246,8 @@
     lang: 'zh',
     colorizeBg: true,
     visibleLayers: { bg: true, topFrame: true, portrait: true, bottomFrame: true, badges: true, text: true },
+    visibleParts: {},
+    isAtomicDiamond: false,
     debugMode: 'final',
     lightMode: 'follow', // 'follow' | 'orbit' | 'manual'
     lightPreset: 'elem',
@@ -271,19 +273,53 @@
 
   function updateStatusPill() {
     if (!statusPill) return;
-    const activeCount = LAYER_DEFS.filter(d => studio.visibleLayers[d.key]).length;
     const modeMap = {
       final: '3D 全息闪卡', compare: '2D｜3D 实时分屏', albedo: '2D 原生卡面',
       clay: '白模浮雕打光', quad: '2×2 G-Buffer 原表', depth: 'Depth 高度热图',
       normal: 'Normal 3D 法线', mask: 'Mask 主体/全息遮罩',
     };
     const foilName = document.querySelector('#stFoilGrid .sbtn.active')?.textContent || '幻彩全息';
-    statusPill.textContent = `${modeMap[studio.debugMode] || '3D 全息闪卡'} · ${foilName} · ${activeCount}/6 图层`;
+    if (studio.isAtomicDiamond && Array.isArray(api.ATOMIC_DIAMOND_PARTS)) {
+      const total = api.ATOMIC_DIAMOND_PARTS.length;
+      const activeCount = api.ATOMIC_DIAMOND_PARTS.filter(d => studio.visibleParts[d.key] !== false).length;
+      statusPill.textContent = `${modeMap[studio.debugMode] || '3D 全息闪卡'} · ${foilName} · ${activeCount}/${total} 原子零件 · 11 平面`;
+    } else {
+      const activeCount = LAYER_DEFS.filter(d => studio.visibleLayers[d.key]).length;
+      statusPill.textContent = `${modeMap[studio.debugMode] || '3D 全息闪卡'} · ${foilName} · ${activeCount}/6 图层`;
+    }
   }
 
   function renderLayerStrip(layers) {
     if (!layerGrid || !layers) return;
     layerGrid.innerHTML = '';
+    if (studio.isAtomicDiamond && layers.atomicParts && Array.isArray(api.ATOMIC_DIAMOND_PARTS)) {
+      for (const def of api.ATOMIC_DIAMOND_PARTS) {
+        const on = studio.visibleParts[def.key] !== false;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'layer-card' + (on ? '' : ' off');
+        btn.dataset.part = def.key;
+        btn.title = `点击${on ? '隐藏' : '显示'}「${def.group} · ${def.label}」`;
+
+        const thumbWrap = document.createElement('div');
+        thumbWrap.className = 'layer-thumb';
+        const srcC = layers.atomicParts[def.key];
+        if (srcC) {
+          const tc = document.createElement('canvas');
+          tc.width = 118;
+          tc.height = 151;
+          tc.getContext('2d').drawImage(srcC, 0, 0, tc.width, tc.height);
+          thumbWrap.appendChild(tc);
+        }
+        const meta = document.createElement('div');
+        meta.className = 'layer-meta';
+        const zStr = (def.z >= 0 ? '+' : '') + def.z.toFixed(2);
+        meta.innerHTML = `<span>${on ? '●' : '○'} ${def.label}</span><span class="layer-z">Z${zStr}</span>`;
+        btn.append(thumbWrap, meta);
+        layerGrid.appendChild(btn);
+      }
+      return;
+    }
     for (const def of LAYER_DEFS) {
       const on = studio.visibleLayers[def.key] !== false;
       const btn = document.createElement('button');
@@ -348,22 +384,30 @@
       lang: studio.lang,
       colorizeBg: studio.colorizeBg,
       visibleLayers: studio.visibleLayers,
+      visibleParts: studio.targetTier === 3 ? studio.visibleParts : null,
       scale: 2,
     });
     if (seq !== studio.seq) return;
+    const useAtomic = Boolean(studio.targetTier === 3 && res.layers.atomicParts && typeof api.buildAtomicDiamondAtlas === 'function');
+    studio.isAtomicDiamond = useAtomic;
     const built = api.buildModularCardGBuffer(res.canvas, res.layers, {
       qW: 720, qH: 960, visibleLayers: studio.visibleLayers,
     });
-    const atlas = api.buildModularLayerAtlas(res.layers, {
-      cellW: 512, cellH: 680, visibleLayers: studio.visibleLayers,
-    });
+    const atlas = useAtomic
+      ? api.buildAtomicDiamondAtlas(res.layers, { cellW: 384, cellH: 510, visibleParts: studio.visibleParts })
+      : api.buildModularLayerAtlas(res.layers, { cellW: 512, cellH: 680, visibleLayers: studio.visibleLayers });
     const gbufUrl = built.gbufCanvas.toDataURL('image/jpeg', 0.93);
     const png2dUrl = res.canvas.toDataURL('image/png');
     studio.latest = { gbufUrl, png2dUrl };
 
     relightEl.setAttribute('src', gbufUrl);
     if (typeof relightEl.setLayerAtlas === 'function') {
-      relightEl.setLayerAtlas(atlas.atlasCanvas, { popOver: atlas.popOver });
+      relightEl.setLayerAtlas(atlas.atlasCanvas, {
+        popOver: atlas.popOver,
+        cols: atlas.cols || 3,
+        rows: atlas.rows || 2,
+        isAtomic: Boolean(atlas.isAtomic),
+      });
     }
     renderLayerStrip(res.layers);
 
@@ -466,6 +510,7 @@
     studio.marqueeLevel = isNativeView ? 0 : 11;
     studio.prestigeLevel = isNativeView ? 0 : 100;
     studio.visibleLayers = { bg: true, topFrame: true, portrait: true, bottomFrame: true, badges: true, text: true };
+    studio.visibleParts = {};
 
     document.getElementById('studioTitle').textContent = `${variant.chCN} · ${variant.cn} (${variant.en})`;
     document.getElementById('studioSub').textContent = `原生品级：${TIER_ZH[variant.tier]}卡 · ${ELEM_ZH[variant.element] || ''}系 · 6 层官方真拆分 2D→3D 全息打光台`;
@@ -494,14 +539,21 @@
 
   // 6-Layer Split Toggles
   layerGrid?.addEventListener('click', (e) => {
-    const card = e.target.closest('button[data-layer]');
+    const card = e.target.closest('button[data-part], button[data-layer]');
     if (!card) return;
+    if (card.dataset.part) {
+      const pk = card.dataset.part;
+      studio.visibleParts[pk] = studio.visibleParts[pk] === false ? true : false;
+      scheduleStudio();
+      return;
+    }
     const key = card.dataset.layer;
     studio.visibleLayers[key] = !studio.visibleLayers[key];
     scheduleStudio();
   });
   document.getElementById('stBtnAllLayers')?.addEventListener('click', () => {
     studio.visibleLayers = { bg: true, topFrame: true, portrait: true, bottomFrame: true, badges: true, text: true };
+    studio.visibleParts = {};
     scheduleStudio();
   });
 

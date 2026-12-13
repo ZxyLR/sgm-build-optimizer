@@ -59,8 +59,9 @@ uniform int   uRenderStyle;   // 0: Collector TCG (default), 1: Fine-Art Matte P
 uniform float uSplitPos;      // Live 2D|3D split X coordinate (0.08 .. 0.92) when uDebugMode == 7
 uniform vec3  uLoupe;         // (uvX, uvY, openProgress 0..1) for 2.38x Optical Jeweler's Loupe
 uniform sampler2D uLayerAtlas;// 3x2 True Separated RGBA Layer Atlas (Bg, Top, Port / Bot, Badges, Text)
-uniform vec2  uAtlasSize;     // Full 3x2 layer atlas size in pixels
-uniform int   uUseLayers;     // 1 = True 6-Layer Multi-Plane WebGL Engine, 0 = 2x2 G-Buffer POM
+uniform vec2  uAtlasSize;     // Full layer atlas size in pixels
+uniform vec2  uAtlasGrid;     // Grid cells (3,2) for 6-layer, (4,3) for 11-plane Atomic Diamond
+uniform int   uUseLayers;     // 2 = 11-Plane Atomic Diamond, 1 = 6-Layer, 0 = 2x2 G-Buffer POM
 uniform int   uPopOver;       // 1 = Pop-out character floats above TopFrame, 0 = Framed inside window
 uniform float uLayerSpread;   // 3D shadowbox layer separation multiplier (0.0 .. 2.5, default 1.15)
 
@@ -134,17 +135,19 @@ float reliefShadow(vec2 uv, float startDepth, vec3 L, float depthScale) {
   return clamp(1.0 - softOcc * uShadowStr, 0.32, 1.0);
 }
 
-// Half-texel guarded 3x2 Layer Atlas sampler (returns transparent outside card bounds -> ZERO edge smear)
+// Half-texel guarded multi-grid Layer Atlas sampler (3x2 or 4x3 Atomic Diamond -> ZERO edge smear)
 vec4 sampleLayerCell(vec2 uv, vec2 cell) {
   float inside = step(0.002, uv.x) * step(uv.x, 0.998) * step(0.002, uv.y) * step(uv.y, 0.998);
-  vec2 pad = vec2(2.0 / max(uAtlasSize.x / 3.0, 64.0), 2.0 / max(uAtlasSize.y / 2.0, 64.0));
+  vec2 grid = max(uAtlasGrid, vec2(1.0));
+  vec2 pad = vec2(2.0 / max(uAtlasSize.x / grid.x, 64.0), 2.0 / max(uAtlasSize.y / grid.y, 64.0));
   vec2 c = clamp(uv, pad, 1.0 - pad);
-  vec2 aUv = vec2((cell.x + c.x) / 3.0, (cell.y + c.y) * 0.5);
+  vec2 aUv = (cell + c) / grid;
   return texture2D(uLayerAtlas, aUv) * inside;
 }
 
 vec3 computeLayerNormal(vec2 uv, vec2 cell, float edgeStr, float lumaStr, float domeStr) {
-  vec2 texel = vec2(1.0 / max(uAtlasSize.x / 3.0, 64.0), 1.0 / max(uAtlasSize.y / 2.0, 64.0));
+  vec2 grid = max(uAtlasGrid, vec2(1.0));
+  vec2 texel = vec2(1.0 / max(uAtlasSize.x / grid.x, 64.0), 1.0 / max(uAtlasSize.y / grid.y, 64.0));
   vec2 p1 = texel * 1.5;
   vec4 sL = sampleLayerCell(uv - vec2(p1.x, 0.0), cell);
   vec4 sR = sampleLayerCell(uv + vec2(p1.x, 0.0), cell);
@@ -304,8 +307,363 @@ void main() {
   if (uDebugMode == 3) { gl_FragColor = vec4(sampleNormalRaw(baseUv), 1.0); return; }
   if (uDebugMode == 4) { gl_FragColor = vec4(vec3(sampleMask(baseUv)), 1.0); return; }
 
-  // === TRUE 6-LAYER MULTI-PLANE WEBGL HOLOGRAPHIC ENGINE (Zero Disocclusion Tearing + Real Inter-Layer Shadows) ===
-  if (uUseLayers == 1 && (uDebugMode == 0 || uDebugMode == 6 || uDebugMode == 7)) {
+  // === 11-PLANE ATOMIC DIAMOND + 6-LAYER MULTI-PLANE WEBGL HOLOGRAPHIC ENGINE ===
+  if (uUseLayers >= 1 && (uDebugMode == 0 || uDebugMode == 6 || uDebugMode == 7)) {
+    if (uUseLayers == 2) {
+      // === 11-PLANE ATOMIC DIAMOND ENGINE (20 Atomic Parts, 4x3 Atlas, Individual Z & PBR Materials) ===
+      float spreadA = clamp(uLayerSpread, 0.0, 2.8);
+      float depthAmpA = uDepth * rev * spreadA;
+      vec2 pDirA = (V.xy / max(abs(V.z), 0.48)) * depthAmpA * 2.25;
+      vec2 pDirPortA = pDirA * vec2(1.0, 0.48);
+
+      // 11 Physical Z-Planes pivoted at the solid card chassis (zChassis = 0.0)
+      float zBgA      = -0.88;
+      float zChassisA =  0.00;
+      float zPillarsA =  0.09;
+      float zPortA    = (uPopOver == 1) ? 0.56 : -0.36;
+      float zPlates1A =  0.12;
+      float zBezels1A =  0.19;
+      float zPlates2A =  0.25;
+      float zBezels2A =  0.32;
+      float zEmblemsA =  0.39;
+      float zTxt1A    =  0.20;
+      float zTxt2A    =  0.33;
+
+      vec2 uvBgA      = baseUv - pDirA     * zBgA;
+      vec2 uvChassisA = baseUv - pDirA     * zChassisA;
+      vec2 uvPillarsA = baseUv - pDirA     * zPillarsA;
+      vec2 uvPortA    = baseUv - pDirPortA * zPortA;
+      vec2 uvPlates1A = baseUv - pDirA     * zPlates1A;
+      vec2 uvBezels1A = baseUv - pDirA     * zBezels1A;
+      vec2 uvPlates2A = baseUv - pDirA     * zPlates2A;
+      vec2 uvBezels2A = baseUv - pDirA     * zBezels2A;
+      vec2 uvEmblemsA = baseUv - pDirA     * zEmblemsA;
+      vec2 uvTxt1A    = baseUv - pDirA     * zTxt1A;
+      vec2 uvTxt2A    = baseUv - pDirA     * zTxt2A;
+
+      vec2 cBgA      = vec2(0.0, 2.0);
+      vec2 cChassisA = vec2(1.0, 2.0);
+      vec2 cPillarsA = vec2(2.0, 2.0);
+      vec2 cPortA    = vec2(3.0, 2.0);
+      vec2 cPlates1A = vec2(0.0, 1.0);
+      vec2 cBezels1A = vec2(1.0, 1.0);
+      vec2 cPlates2A = vec2(2.0, 1.0);
+      vec2 cBezels2A = vec2(3.0, 1.0);
+      vec2 cEmblemsA = vec2(0.0, 0.0);
+      vec2 cTxt1A    = vec2(1.0, 0.0);
+      vec2 cTxt2A    = vec2(2.0, 0.0);
+
+      float winMaskA = smoothstep(0.118, 0.128, uvChassisA.x) * smoothstep(0.882, 0.872, uvChassisA.x)
+                     * smoothstep(0.286, 0.298, uvChassisA.y) * smoothstep(0.908, 0.896, uvChassisA.y);
+
+      vec4 sBgA      = sampleLayerCell(uvBgA,      cBgA);      sBgA.a *= winMaskA;
+      vec4 sChassisA = sampleLayerCell(uvChassisA, cChassisA);
+      vec4 sPillarsA = sampleLayerCell(uvPillarsA, cPillarsA);
+      vec4 sPortA    = sampleLayerCell(uvPortA,    cPortA);    if (uPopOver == 0) sPortA.a *= winMaskA;
+      vec4 sPlates1A = sampleLayerCell(uvPlates1A, cPlates1A);
+      vec4 sBezels1A = sampleLayerCell(uvBezels1A, cBezels1A);
+      vec4 sPlates2A = sampleLayerCell(uvPlates2A, cPlates2A);
+      vec4 sBezels2A = sampleLayerCell(uvBezels2A, cBezels2A);
+      vec4 sEmblemsA = sampleLayerCell(uvEmblemsA, cEmblemsA);
+      vec4 sTxt1A    = sampleLayerCell(uvTxt1A,    cTxt1A);
+      vec4 sTxt2A    = sampleLayerCell(uvTxt2A,    cTxt2A);
+
+      vec3 surfPosA = vec3(centered.x * 2.0 * quadAspect, centered.y * 2.0, 0.0);
+      vec3 toLA = uLightPos - surfPosA;
+      float distA = length(toLA);
+      vec3 LA = toLA / max(distA, 0.001);
+      float attenA = 1.0 / (1.0 + 0.20 * distA * distA);
+      vec3 HA = normalize(V + LA);
+      vec3 rimDirA = normalize(vec3(-uLightPos.x, -uLightPos.y * 0.6, 0.65));
+
+      float tiltMagA = length(uTilt);
+      float lightShiftA = length(uLightPos.xy - vec2(0.45, 0.55));
+      float wakeA = smoothstep(0.015, 0.44, tiltMagA + lightShiftA * 0.52);
+      float isClayA = (uDebugMode == 6) ? 1.0 : 0.0;
+      float isFineA = (uRenderStyle == 1) ? 1.0 : 0.0;
+      vec2 shVecA = (LA.xy / max(LA.z, 0.44)) * max(depthAmpA, 0.026) * 1.15;
+
+      float slabDistA = length(centered * vec2(quadAspect, 1.0));
+      vec3 accA = mix(vec3(0.095, 0.105, 0.145), vec3(0.032, 0.036, 0.055), smoothstep(0.08, 0.72, slabDistA));
+      float cardShadowA = clamp(
+        sampleLayerCell(uvChassisA + shVecA * 0.50, cChassisA).a +
+        sampleLayerCell(uvPillarsA + shVecA * 0.60, cPillarsA).a +
+        sampleLayerCell(uvPortA + shVecA * 0.75, cPortA).a, 0.0, 1.0
+      );
+      accA *= (1.0 - cardShadowA * 0.55);
+
+      if (sBgA.a > 0.01) {
+        vec3 nBgA = computeLayerNormal(uvBgA, cBgA, 0.9, 2.3, 0.0);
+        float ndhB = max(dot(nBgA, HA), 0.0);
+        float wrapB = clamp((dot(nBgA, LA) + 0.35) / 1.35, 0.0, 1.0);
+        vec3 baseBgA = mix(sBgA.rgb, vec3(0.46, 0.50, 0.58), isClayA);
+        vec3 colBgA = baseBgA * mix(0.60, 1.08, wrapB) * (0.86 + 0.18 * uLightPower * attenA);
+        if (isClayA < 0.5 && uFoil > 0.001 && uFoilMode != 3) {
+          float diagB = dot(uvBgA, vec2(0.72, 0.69));
+          float phB = diagB * 2.55 + uTilt.x * 2.35 - uTilt.y * 1.85 + dot(nBgA.xy, vec2(0.48, -0.42));
+          float beamW = exp(-pow((diagB - 0.50 + uTilt.x * 0.50 - uTilt.y * 0.38), 2.0) * 6.5);
+          float beamC = exp(-pow((diagB - 0.50 + uTilt.x * 0.50 - uTilt.y * 0.38), 2.0) * 28.0);
+          float beam2 = exp(-pow((dot(uvBgA, vec2(-0.62, 0.78)) - 0.14 - uTilt.x * 0.44 - uTilt.y * 0.40), 2.0) * 14.0);
+          float etchB = (uEtch > 0.001 || uFoilMode == 4) ? sarMicroEtch(uvBgA, zBgA, nBgA.xy, 0.0, quadAspect, inLens, uTilt) : 0.0;
+          vec3 holoA = vec3(0.0);
+          if (uFoilMode == 0) {
+            holoA = holoSpectrum(phB) * (0.30 + beamW * 0.85 + beamC * 0.95 + beam2 * 0.55)
+                  + holoSpectrum(phB + 0.34) * pow(ndhB, 7.0) * 0.85;
+            holoA *= (0.72 + 0.65 * etchB * uEtch + 0.35 * hash21(floor(uvBgA * 110.0 + uTilt * 2.0)));
+          } else if (uFoilMode == 1) {
+            float orb1 = cosmosOrbs(uvBgA, uTilt, 0.0, quadAspect);
+            float orb2 = cosmosOrbs(uvBgA * 1.18 + vec2(0.31, 0.17), uTilt * 1.35, 0.0, quadAspect);
+            float glt = cosmosSparkle(uvBgA, uTilt, 0.0, quadAspect);
+            holoA = holoSpectrum(phB * 0.85) * (0.20 + beamW * 0.55)
+                  + holoSpectrum(phB + 0.25) * (orb1 * 1.10 + orb2 * 0.85)
+                  + mix(vec3(1.0, 0.97, 0.90), holoSpectrum(phB + 0.52), 0.58) * glt * 2.15;
+          } else if (uFoilMode == 2) {
+            vec3 gCol = mix(vec3(0.96, 0.72, 0.22), vec3(1.0, 0.96, 0.76), pow(ndhB, 3.0));
+            holoA = gCol * (0.32 + beamW * 0.95 + beamC * 1.05 + beam2 * 0.55) + vec3(1.0, 0.94, 0.78) * pow(ndhB, 14.0) * 0.95;
+          } else {
+            holoA = mix(vec3(0.92, 0.96, 1.0), holoSpectrum(phB), 0.72) * (0.18 + etchB * (0.75 + beamW * 1.25 + beamC * 1.35 + beam2 * 0.85));
+          }
+          colBgA += holoA * uFoil * mix(0.38, 1.0, wakeA) * mix(1.05, 0.52, isFineA);
+        }
+        float shPortBg = castLayerShadow(uvBgA, cPortA, shVecA * (zPortA - zBgA) * 1.45);
+        float shChasBg = castLayerShadow(uvBgA, cChassisA, shVecA * (zChassisA - zBgA) * 1.15);
+        float shPilBg  = castLayerShadow(uvBgA, cPillarsA, shVecA * (zPillarsA - zBgA) * 1.15);
+        colBgA *= min(shPortBg, min(shChasBg, shPilBg));
+        accA = mix(accA, colBgA, sBgA.a);
+      }
+
+      if (uPopOver == 0 && sPortA.a > 0.01) {
+        vec3 nP = computeLayerNormal(uvPortA, cPortA, 1.8, 1.35, 1.65);
+        float wrap = clamp((dot(nP, LA) + 0.32) / 1.32, 0.0, 1.0);
+        float fres = pow(1.0 - max(dot(nP, V), 0.0), 2.8);
+        float rimA = clamp(dot(nP, rimDirA) * 0.5 + 0.5, 0.0, 1.0);
+        float pL = dot(sPortA.rgb, vec3(0.299, 0.587, 0.114));
+        float pHi = 1.0 - smoothstep(0.80, 0.97, pL) * 0.78;
+        vec3 colP = mix(sPortA.rgb, vec3(0.76, 0.79, 0.86), isClayA) * mix(0.68, 1.10, wrap) * (0.88 + 0.16 * uLightPower * attenA);
+        colP += uRimColor * fres * (0.28 + 0.72 * rimA) * 0.44 * pHi * (0.45 + 0.55 * uLightPower);
+        colP *= min(castLayerShadow(uvPortA, cChassisA, shVecA * (zChassisA - zPortA) * 1.25),
+                    castLayerShadow(uvPortA, cPillarsA, shVecA * (zPillarsA - zPortA) * 1.25));
+        accA = mix(accA, colP, sPortA.a);
+      }
+
+      if (sChassisA.a > 0.01) {
+        vec3 nC = computeLayerNormal(uvChassisA, cChassisA, 2.4, 1.8, 1.05);
+        float ndl = max(dot(nC, LA), 0.0);
+        float ndh = max(dot(nC, HA), 0.0);
+        float wrap = clamp((dot(nC, LA) + 0.28) / 1.28, 0.0, 1.0);
+        float bev = smoothstep(0.08, 0.55, length(nC.xy));
+        float cL = dot(sChassisA.rgb, vec3(0.299, 0.587, 0.114));
+        float cInk = smoothstep(0.05, 0.22, cL);
+        float cHi = 1.0 - smoothstep(0.84, 0.98, cL) * 0.72;
+        vec3 baseC = mix(sChassisA.rgb, vec3(0.66, 0.70, 0.77), isClayA);
+        vec3 colC = baseC * mix(0.64, 1.12, wrap) * (0.86 + 0.20 * uLightPower * attenA);
+        float metC = clamp((0.40 + 0.60 * bev) * uMetallic, 0.0, 1.0);
+        float spC = ggxSpecular(nC, V, LA, mix(0.26, 0.09, metC)) * 0.52 + ggxSpecular(nC, V, LA, 0.07) * bev * 0.55;
+        colC += min(spC * mix(uLightColor, baseC * 1.35 + vec3(0.12), 0.50) * ndl * attenA * uLightPower * metC, vec3(0.58)) * cInk * cHi;
+        if (isClayA < 0.5 && uFoil > 0.001 && uFoilMode != 3) {
+          float dC = dot(uvChassisA, vec2(0.72, 0.69));
+          vec3 fColC = (uFoilMode == 2) ? vec3(1.0, 0.86, 0.42) : holoSpectrum(dC * 2.0 + uTilt.x * 1.85 - uTilt.y * 1.45);
+          colC += fColC * (bev * pow(ndh, 8.0) * 0.75 + exp(-pow((dC - 0.50 + uTilt.x * 0.45 - uTilt.y * 0.34), 2.0) * 10.0) * 0.38) * uFoil * mix(0.30, 1.0, wakeA) * 0.52 * cInk * cHi;
+        }
+        float shC = min(
+          castLayerShadow(uvChassisA, cPillarsA, shVecA * 0.30),
+          castLayerShadow(uvChassisA, cPlates1A, shVecA * 0.36)
+        );
+        if (uPopOver == 1) shC = min(shC, castLayerShadow(uvChassisA, cPortA, shVecA * (zPortA - zChassisA) * 1.45));
+        colC *= shC;
+        accA = mix(accA, colC, sChassisA.a);
+      }
+
+      if (sPillarsA.a > 0.01) {
+        vec3 nK = computeLayerNormal(uvPillarsA, cPillarsA, 3.0, 2.2, 1.45);
+        float ndl = max(dot(nK, LA), 0.0);
+        float ndh = max(dot(nK, HA), 0.0);
+        float wrap = clamp((dot(nK, LA) + 0.25) / 1.25, 0.0, 1.0);
+        float fres = pow(1.0 - max(dot(nK, V), 0.0), 2.4);
+        float bev = smoothstep(0.06, 0.52, length(nK.xy));
+        float kL = dot(sPillarsA.rgb, vec3(0.299, 0.587, 0.114));
+        float kInk = smoothstep(0.05, 0.20, kL);
+        float kHi = 1.0 - smoothstep(0.86, 0.98, kL) * 0.65;
+        vec3 baseK = mix(sPillarsA.rgb, vec3(0.74, 0.79, 0.88), isClayA);
+        vec3 colK = baseK * mix(0.66, 1.16, wrap) * (0.88 + 0.22 * uLightPower * attenA);
+        float spK = ggxSpecular(nK, V, LA, 0.08) * 0.85 + pow(ndh, 18.0) * 0.65;
+        colK += min(spK * mix(uLightColor, baseK * 1.45 + vec3(0.18), 0.45) * ndl * attenA * uLightPower, vec3(0.75)) * kInk * kHi;
+        if (isClayA < 0.5 && uFoil > 0.001) {
+          float prismPh = dot(uvPillarsA, vec2(0.8, 0.6)) * 3.2 + uTilt.x * 2.6 - uTilt.y * 2.0 + dot(nK.xy, vec2(0.8, -0.6));
+          colK += holoSpectrum(prismPh) * (fres * 0.55 + bev * pow(ndh, 6.0) * 0.95) * uFoil * mix(0.38, 1.0, wakeA) * 0.72 * kInk * kHi;
+        }
+        if (uPopOver == 1) {
+          colK *= castLayerShadow(uvPillarsA, cPortA, shVecA * (zPortA - zPillarsA) * 1.45);
+        }
+        accA = mix(accA, colK, sPillarsA.a);
+      }
+
+      if (uPopOver == 1 && sPortA.a > 0.01) {
+        vec3 nP = computeLayerNormal(uvPortA, cPortA, 1.9, 1.40, 1.75);
+        float ndh = max(dot(nP, HA), 0.0);
+        float wrap = clamp((dot(nP, LA) + 0.34) / 1.34, 0.0, 1.0);
+        float fres = pow(1.0 - max(dot(nP, V), 0.0), 2.8);
+        float rimA = clamp(dot(nP, rimDirA) * 0.5 + 0.5, 0.0, 1.0);
+        float pL = dot(sPortA.rgb, vec3(0.299, 0.587, 0.114));
+        float pInk = smoothstep(0.05, 0.24, pL);
+        float pHi = 1.0 - smoothstep(0.80, 0.97, pL) * 0.78;
+        float pMax = max(sPortA.r, max(sPortA.g, sPortA.b));
+        float pMin = min(sPortA.r, min(sPortA.g, sPortA.b));
+        float pSat = (pMax - pMin) / (pMax + 0.001);
+        vec3 colP = mix(sPortA.rgb, vec3(0.80, 0.83, 0.90), isClayA) * mix(0.72, 1.12, wrap) * (0.90 + 0.16 * uLightPower * attenA);
+        colP += uRimColor * fres * (0.30 + 0.70 * rimA) * 0.48 * pHi * (0.45 + 0.55 * uLightPower);
+        float spotUv = smoothstep(0.40, 0.75, pSat) * smoothstep(0.26, 0.86, pL) * (1.0 - isClayA);
+        colP += mix(vec3(1.0), holoSpectrum(dot(uvPortA, vec2(0.72, 0.69)) * 1.9 + uTilt.x * 1.75), 0.68)
+              * pow(ndh, 10.0) * spotUv * mix(0.35, 1.0, wakeA) * 0.52 * pHi * pInk;
+        accA = mix(accA, colP, sPortA.a);
+      }
+
+      if (sPlates1A.a > 0.01) {
+        vec3 nM1 = computeLayerNormal(uvPlates1A, cPlates1A, 1.1, 0.8, 0.4);
+        float wrap = clamp((dot(nM1, LA) + 0.40) / 1.40, 0.0, 1.0);
+        vec3 colM1 = mix(sPlates1A.rgb, vec3(0.42, 0.46, 0.54), isClayA) * mix(0.76, 1.08, wrap) * (0.90 + 0.14 * uLightPower * attenA);
+        float shM1 = min(
+          castLayerShadow(uvPlates1A, cBezels1A, shVecA * 0.24),
+          castLayerShadow(uvPlates1A, cTxt1A, shVecA * 0.22)
+        );
+        colM1 *= shM1;
+        accA = mix(accA, colM1, sPlates1A.a);
+      }
+
+      if (sBezels1A.a > 0.01) {
+        vec3 nB1 = computeLayerNormal(uvBezels1A, cBezels1A, 2.8, 2.0, 1.25);
+        float ndl = max(dot(nB1, LA), 0.0);
+        float ndh = max(dot(nB1, HA), 0.0);
+        float wrap = clamp((dot(nB1, LA) + 0.26) / 1.26, 0.0, 1.0);
+        float bev = smoothstep(0.06, 0.52, length(nB1.xy));
+        float bL = dot(sBezels1A.rgb, vec3(0.299, 0.587, 0.114));
+        float bInk = smoothstep(0.05, 0.22, bL);
+        float bHi = 1.0 - smoothstep(0.85, 0.98, bL) * 0.70;
+        vec3 baseB1 = mix(sBezels1A.rgb, vec3(0.75, 0.79, 0.86), isClayA);
+        vec3 colB1 = baseB1 * mix(0.66, 1.14, wrap) * (0.88 + 0.20 * uLightPower * attenA);
+        float metB1 = clamp((0.46 + 0.54 * bev) * uMetallic, 0.0, 1.0);
+        float spB1 = ggxSpecular(nB1, V, LA, mix(0.22, 0.08, metB1)) * 0.58 + ggxSpecular(nB1, V, LA, 0.06) * bev * 0.60;
+        colB1 += min(spB1 * mix(uLightColor, baseB1 * 1.40 + vec3(0.14), 0.48) * ndl * attenA * uLightPower * metB1, vec3(0.65)) * bInk * bHi;
+        if (isClayA < 0.5 && uFoil > 0.001 && uFoilMode != 3) {
+          float dB1 = dot(uvBezels1A, vec2(0.72, 0.69));
+          vec3 fB1 = (uFoilMode == 2) ? vec3(1.0, 0.88, 0.45) : holoSpectrum(dB1 * 2.1 + uTilt.x * 1.9 - uTilt.y * 1.5);
+          colB1 += fB1 * (bev * pow(ndh, 7.0) * 0.82 + exp(-pow((dB1 - 0.50 + uTilt.x * 0.45 - uTilt.y * 0.34), 2.0) * 11.0) * 0.40) * uFoil * mix(0.34, 1.0, wakeA) * 0.60 * bInk * bHi;
+        }
+        float shB1 = min(
+          castLayerShadow(uvBezels1A, cPlates2A, shVecA * 0.26),
+          castLayerShadow(uvBezels1A, cEmblemsA, shVecA * 0.42)
+        );
+        colB1 *= shB1;
+        accA = mix(accA, colB1, sBezels1A.a);
+      }
+
+      if (sTxt1A.a > 0.01) {
+        float t1Sh = sampleLayerCell(uvTxt1A + shVecA * 0.14, cTxt1A).a;
+        accA *= (1.0 - t1Sh * uShadowStr * 0.38);
+        vec3 colX1 = mix(sTxt1A.rgb, vec3(0.94, 0.96, 1.0), isClayA) * (0.95 + 0.10 * uLightPower);
+        accA = mix(accA, colX1, sTxt1A.a);
+      }
+
+      if (sPlates2A.a > 0.01) {
+        vec3 nM2 = computeLayerNormal(uvPlates2A, cPlates2A, 1.3, 0.9, 0.6);
+        float wrap = clamp((dot(nM2, LA) + 0.38) / 1.38, 0.0, 1.0);
+        vec3 colM2 = mix(sPlates2A.rgb, vec3(0.56, 0.60, 0.68), isClayA) * mix(0.76, 1.10, wrap) * (0.90 + 0.15 * uLightPower * attenA);
+        float shM2 = min(
+          castLayerShadow(uvPlates2A, cBezels2A, shVecA * 0.24),
+          min(castLayerShadow(uvPlates2A, cEmblemsA, shVecA * 0.34), castLayerShadow(uvPlates2A, cTxt2A, shVecA * 0.22))
+        );
+        colM2 *= shM2;
+        accA = mix(accA, colM2, sPlates2A.a);
+      }
+
+      if (sBezels2A.a > 0.01) {
+        vec3 nB2 = computeLayerNormal(uvBezels2A, cBezels2A, 3.0, 2.2, 1.40);
+        float ndl = max(dot(nB2, LA), 0.0);
+        float ndh = max(dot(nB2, HA), 0.0);
+        float wrap = clamp((dot(nB2, LA) + 0.25) / 1.25, 0.0, 1.0);
+        float fres = pow(1.0 - max(dot(nB2, V), 0.0), 2.6);
+        float bev = smoothstep(0.06, 0.50, length(nB2.xy));
+        float bL = dot(sBezels2A.rgb, vec3(0.299, 0.587, 0.114));
+        float bInk = smoothstep(0.05, 0.22, bL);
+        float bHi = 1.0 - smoothstep(0.85, 0.98, bL) * 0.68;
+        vec3 baseB2 = mix(sBezels2A.rgb, vec3(0.80, 0.84, 0.90), isClayA);
+        vec3 colB2 = baseB2 * mix(0.68, 1.16, wrap) * (0.88 + 0.22 * uLightPower * attenA);
+        float metB2 = clamp((0.50 + 0.50 * bev) * uMetallic, 0.0, 1.0);
+        float spB2 = ggxSpecular(nB2, V, LA, mix(0.20, 0.07, metB2)) * 0.65 + ggxSpecular(nB2, V, LA, 0.05) * bev * 0.68;
+        colB2 += min(spB2 * mix(uLightColor, baseB2 * 1.45 + vec3(0.16), 0.45) * ndl * attenA * uLightPower * metB2, vec3(0.72)) * bInk * bHi;
+        colB2 += uRimColor * fres * (0.35 + 0.65 * bev) * 0.36 * bHi;
+        if (isClayA < 0.5 && uFoil > 0.001 && uFoilMode != 3) {
+          float dB2 = dot(uvBezels2A, vec2(0.72, 0.69));
+          vec3 fB2 = (uFoilMode == 2) ? vec3(1.0, 0.90, 0.48) : holoSpectrum(dB2 * 2.2 + uTilt.x * 2.1 - uTilt.y * 1.6);
+          colB2 += fB2 * (bev * pow(ndh, 6.5) * 0.90 + fres * 0.38) * uFoil * mix(0.36, 1.0, wakeA) * 0.65 * bInk * bHi;
+        }
+        colB2 *= castLayerShadow(uvBezels2A, cEmblemsA, shVecA * 0.26);
+        accA = mix(accA, colB2, sBezels2A.a);
+      }
+
+      if (sTxt2A.a > 0.01) {
+        float t2Sh = sampleLayerCell(uvTxt2A + shVecA * 0.14, cTxt2A).a;
+        accA *= (1.0 - t2Sh * uShadowStr * 0.38);
+        vec3 colX2 = mix(sTxt2A.rgb, vec3(0.95, 0.97, 1.0), isClayA) * (0.95 + 0.10 * uLightPower);
+        accA = mix(accA, colX2, sTxt2A.a);
+      }
+
+      if (sEmblemsA.a > 0.01) {
+        vec3 nE = computeLayerNormal(uvEmblemsA, cEmblemsA, 2.4, 1.8, 2.10);
+        float ndl = max(dot(nE, LA), 0.0);
+        float ndh = max(dot(nE, HA), 0.0);
+        float wrap = clamp((dot(nE, LA) + 0.32) / 1.32, 0.0, 1.0);
+        float fres = pow(1.0 - max(dot(nE, V), 0.0), 2.5);
+        float eL = dot(sEmblemsA.rgb, vec3(0.299, 0.587, 0.114));
+        float eInk = smoothstep(0.05, 0.22, eL);
+        vec3 baseE = mix(sEmblemsA.rgb, vec3(0.88, 0.90, 0.95), isClayA);
+        vec3 colE = baseE * mix(0.72, 1.16, wrap) * (0.90 + 0.18 * uLightPower * attenA);
+        float glaze = ggxSpecular(nE, V, LA, 0.09) * 0.72 + pow(ndh, 22.0) * 0.55;
+        colE += min(glaze * uLightColor * ndl * attenA * uLightPower, vec3(0.68)) * eInk;
+        colE += uRimColor * fres * 0.42 * eInk;
+        accA = mix(accA, colE, sEmblemsA.a);
+      }
+
+      if (isClayA < 0.5) {
+        float diagG = dot(baseUv, vec2(0.72, 0.69));
+        float clearBand = exp(-pow((diagG - 0.50 + uTilt.x * 0.52 - uTilt.y * 0.38) * 9.0, 2.0));
+        accA += mix(vec3(1.0), holoSpectrum(uTilt.x + baseUv.y), uFoil * 0.28) * clearBand * wakeA * 0.12;
+        vec2 eVec = baseUv - 0.5;
+        float eAlign = clamp(dot(normalize(eVec + vec2(1e-4)), vec2(-uTilt.x, uTilt.y) + LA.xy * 0.25), 0.0, 1.0);
+        float chamfer = smoothstep(0.0085, 0.0012, min(min(baseUv.x, 1.0 - baseUv.x), min(baseUv.y, 1.0 - baseUv.y)));
+        accA += mix(vec3(1.0, 0.92, 0.74), uRimColor, 0.42) * chamfer * eAlign * wakeA * 0.32 * rev;
+      }
+
+      accA = max(vec3(0.0), accA);
+      vec3 hiA = max(accA - vec3(0.86), vec3(0.0));
+      vec3 atomicShaded = min(accA, vec3(0.86)) + hiA / (1.0 + hiA * 2.3);
+
+      vec3 flat2DA = sampleAlbedo(baseUv);
+      float diagCA = vUv.x * 0.55 + (1.0 - vUv.y) * 0.45;
+      float waveEA = smoothstep(uWavePos - 0.14, uWavePos + 0.02, diagCA);
+      float locRevA = (uWavePos > -0.35 && uWavePos < 1.45) ? (1.0 - waveEA) * rev : rev;
+      float scanGA = (uWavePos > -0.35 && uWavePos < 1.45) ? exp(-pow((diagCA - uWavePos) * 26.0, 2.0)) * rev : 0.0;
+      vec3 outColA = mix(flat2DA, atomicShaded, locRevA);
+      outColA += mix(vec3(0.45, 0.92, 1.0), vec3(1.0, 0.88, 0.55), 0.45) * scanGA * 0.88;
+
+      if (uDebugMode == 7) {
+        float splitS = smoothstep(uSplitPos - 0.0018, uSplitPos + 0.0018, vUv.x);
+        outColA = mix(flat2DA, atomicShaded, splitS);
+        float lGlow = exp(-abs(vUv.x - uSplitPos) * 260.0);
+        float lCore = smoothstep(0.0022, 0.0005, abs(vUv.x - uSplitPos));
+        outColA += mix(vec3(0.45, 0.88, 1.0), vec3(1.0, 0.88, 0.58), 0.5) * lGlow * 0.38;
+        outColA = mix(outColA, vec3(1.0), lCore * 0.92);
+      }
+      if (lensOpen > 0.005) {
+        float ringD = abs(rLens - lensR);
+        float ringGold = smoothstep(0.009, 0.0025, ringD) * lensOpen;
+        float ringOut = smoothstep(0.026, 0.004, ringD) * (1.0 - inLens) * lensOpen;
+        outColA *= (1.0 - ringOut * 0.45);
+        outColA = mix(outColA, vec3(0.98, 0.86, 0.56), ringGold * 0.92);
+      }
+      gl_FragColor = vec4(clamp(outColA, 0.0, 1.0), 1.0);
+      return;
+    }
     float spread = clamp(uLayerSpread, 0.0, 2.8);
     float depthAmp = uDepth * rev * spread;
     // Anchored-frame true-3D shadowbox parallax: card chassis stays locked to slab edges while
@@ -2198,7 +2556,7 @@ class RelightCardElement extends HTMLElement {
       'uDepth', 'uNormalScale', 'uLightPower', 'uAmbient', 'uMetallic',
       'uShadowStr', 'uFoil', 'uFoilMode', 'uEtch', 'uReveal', 'uWavePos', 'uTime',
       'uDebugMode', 'uRenderStyle', 'uSplitPos', 'uLoupe',
-      'uLayerAtlas', 'uAtlasSize', 'uUseLayers', 'uPopOver', 'uLayerSpread'
+      'uLayerAtlas', 'uAtlasSize', 'uAtlasGrid', 'uUseLayers', 'uPopOver', 'uLayerSpread'
     ];
     this._u = {};
     for (const name of uNames) this._u[name] = gl.getUniformLocation(prog, name);
@@ -2223,7 +2581,7 @@ class RelightCardElement extends HTMLElement {
     this._useLayers = 0;
     this._popOver = 1;
     if (this._pendingAtlas) {
-      this._uploadLayerAtlas(this._pendingAtlas.canvas, this._pendingAtlas.popOver);
+      this._uploadLayerAtlas(this._pendingAtlas.canvas, this._pendingAtlas);
     }
 
     this._glResources = { vs, fs, prog, buf, tex, layerTex };
@@ -2669,26 +3027,32 @@ class RelightCardElement extends HTMLElement {
     }
   }
 
-  setLayerAtlas(canvas, { popOver = true } = {}) {
+  setLayerAtlas(canvas, { popOver = true, cols = 3, rows = 2, isAtomic = false } = {}) {
     if (!canvas) {
       this._useLayers = 0;
       this._pendingAtlas = null;
       this._markDirty();
       return;
     }
-    this._pendingAtlas = { canvas, popOver: Boolean(popOver) };
-    this._uploadLayerAtlas(canvas, Boolean(popOver));
+    const opts = { canvas, popOver: Boolean(popOver), cols: cols || 3, rows: rows || 2, isAtomic: Boolean(isAtomic) };
+    this._pendingAtlas = opts;
+    this._uploadLayerAtlas(canvas, opts);
   }
 
-  _uploadLayerAtlas(canvas, popOver) {
+  _uploadLayerAtlas(canvas, opts) {
     const gl = this._gl;
     if (!gl || !this._layerTex || !canvas) return;
+    const popOver = typeof opts === 'object' ? opts.popOver : Boolean(opts);
+    const cols = (typeof opts === 'object' && opts.cols) || 3;
+    const rows = (typeof opts === 'object' && opts.rows) || 2;
+    const isAtomic = Boolean(typeof opts === 'object' && opts.isAtomic);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this._layerTex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
     this._atlasSize = [canvas.width || 1536, canvas.height || 1360];
-    this._useLayers = 1;
+    this._atlasGrid = [cols, rows];
+    this._useLayers = isAtomic ? 2 : 1;
     this._popOver = popOver ? 1 : 0;
     this._markDirty();
   }
@@ -2731,6 +3095,7 @@ class RelightCardElement extends HTMLElement {
       gl.bindTexture(gl.TEXTURE_2D, this._layerTex);
       gl.uniform1i(u.uLayerAtlas, 1);
       gl.uniform2f(u.uAtlasSize, this._atlasSize ? this._atlasSize[0] : 1536, this._atlasSize ? this._atlasSize[1] : 1360);
+      gl.uniform2f(u.uAtlasGrid, this._atlasGrid ? this._atlasGrid[0] : 3, this._atlasGrid ? this._atlasGrid[1] : 2);
       gl.uniform1i(u.uUseLayers, this._useLayers || 0);
       gl.uniform1i(u.uPopOver, this._popOver ? 1 : 0);
       gl.uniform1f(u.uLayerSpread, s.layerSpread || 1.15);
