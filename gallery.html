@@ -10,9 +10,9 @@
 <title>角色图鉴 · 6 层真拆分 2D→3D 全息工坊 · SGM 招式配点优化器</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 7l7 4v6c0 5-3 7-7 8-4-1-7-3-7-8v-6z' fill='%23111113'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./tokens.css?v=20261213-v128">
-<link rel="stylesheet" href="./styles.css?v=20261213-v128">
-<link rel="stylesheet" href="./navigation.css?v=20261213-v128">
+<link rel="stylesheet" href="./tokens.css?v=20261213-v129">
+<link rel="stylesheet" href="./styles.css?v=20261213-v129">
+<link rel="stylesheet" href="./navigation.css?v=20261213-v129">
 <style>
   @font-face {
     font-family: 'Washington';
@@ -215,7 +215,7 @@
     .studio-head h2 { white-space: normal; font-size: 14px; overflow-wrap: anywhere; }
     .studio-head-actions { gap: 4px; }
     .studio-head-actions :is(#stBtnOptimize,.studio-close) { min-height: var(--n-touch-target); min-width: var(--n-touch-target); }
-    .studio-stage :is(#stBtnAwaken,#stBtnFlip,#stBtnSpin,#stBtnFloat,#stBtnExplode,#stBtnLoupe,#stBtnGyro,#stBtnSave2D,#stBtnSave3D,#stBtnSaveGbuf) {
+    .studio-stage :is(#stBtnAwaken,#stBtnFlip,#stBtnSpin,#stBtnFloat,#stBtnExplode,#stBtnLoupe,#stBtnGyro,#stBtnSave2D,#stBtnSave3D,#stBtnSaveBack,#stBtnSaveGbuf) {
       min-height: var(--n-touch-target);
     }
   }
@@ -393,8 +393,68 @@
 
   .chk-row { display: flex; flex-wrap: wrap; gap: 8px 12px; font-size: 11.5px; color: #dbe4f4; margin-top: 6px; }
   .chk-row label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  /* Tab 3: Card Back Build Archive Editor */
+  .back-meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 7px; }
+  .back-field { display: flex; flex-direction: column; gap: 3px; }
+  .back-field.full { grid-column: 1 / -1; }
+  .back-field label { font-size: 11px; color: #9aa7bd; font-weight: 700; }
+  .studio-dialog .back-field input,
+  .studio-dialog .back-slot-card select,
+  .studio-dialog .back-slot-card input {
+    background: rgba(8, 12, 22, 0.94) !important; color: #eef2fa !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important; border-radius: 7px !important;
+    padding: 5px 8px !important; font-size: 12px !important; font-family: inherit !important;
+    outline: none !important; height: auto !important; min-height: 28px !important;
+    box-shadow: none !important; width: 100%; box-sizing: border-box;
+  }
+  .back-field input:focus, .back-slot-card select:focus, .back-slot-card input:focus {
+    border-color: rgba(245, 204, 98, 0.72);
+  }
+  .back-source-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 6px 9px; border-radius: 9px; margin-bottom: 8px;
+    background: rgba(56, 189, 248, 0.10); border: 1px solid rgba(56, 189, 248, 0.30);
+    font-size: 11.5px; color: #bae6fd;
+  }
+  .back-slot-list { display: flex; flex-direction: column; gap: 7px; max-height: 360px; overflow-y: auto; padding-right: 2px; }
+  .back-slot-card {
+    background: rgba(14, 20, 34, 0.85); border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 10px; padding: 7px 8px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .back-slot-card.is-guest {
+    border-color: rgba(245, 204, 98, 0.45); background: rgba(28, 22, 14, 0.72);
+  }
+  .back-slot-head { display: flex; align-items: center; gap: 6px; }
+  .back-slot-badge {
+    font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 5px;
+    background: rgba(255,255,255,0.08); color: #cbd5e1; white-space: nowrap;
+  }
+  .back-slot-card.is-guest .back-slot-badge { background: rgba(245,204,98,0.2); color: #fde68a; }
+  .back-slot-head select { flex: 1; min-width: 0; }
+  .back-sub-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .back-sub-cell { display: flex; align-items: center; gap: 3px; }
+  .studio-dialog .back-sub-cell select { flex: 1 1 56%; min-width: 48px; padding: 4px 3px !important; font-size: 11px !important; }
+  .studio-dialog .back-sub-cell input { flex: 0 0 42px; width: 42px !important; text-align: right; padding: 4px 4px !important; font-size: 11px !important; font-variant-numeric: tabular-nums; }
+
+  .insp-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .insp-tab { padding-inline: 4px; min-height: 44px; }
+  .studio-dialog :is(.back-field input, .back-slot-card select, .back-slot-card input):focus-visible {
+    outline: 2px solid #f6d57c !important; outline-offset: 1px !important;
+  }
+  .back-slot-list { max-height: none; overflow: visible; }
+  .back-source-bar, #stPaneBack .sec-head { flex-wrap: wrap; }
+  .back-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+  .studio-dialog #stPaneBack .sbtn { min-height: 44px; }
+  @media (max-width: 540px) {
+    .back-meta-grid { grid-template-columns: 1fr; }
+    .back-sub-grid { grid-template-columns: minmax(0, 1fr); }
+    .studio-dialog :is(.back-field input, .back-slot-card select, .back-slot-card input) {
+      min-height: 44px !important; font-size: 16px !important;
+    }
+    .studio-dialog .back-sub-cell input { flex-basis: 70px; width: 70px !important; }
+  }
 </style>
-<link rel="stylesheet" href="./page-headings.css?v=20261213-v128">
+<link rel="stylesheet" href="./page-headings.css?v=20261213-v129">
 </head>
 <body class="gallery-page notranslate" translate="no">
 <div class="wrap">
@@ -542,6 +602,7 @@
         <button type="button" class="sbtn" id="stBtnGyro">📱 陀螺仪</button>
         <button type="button" class="sbtn" id="stBtnSave2D">导出 2D</button>
         <button type="button" class="sbtn" id="stBtnSave3D">导出 3D</button>
+        <button type="button" class="sbtn" id="stBtnSaveBack" disabled>导出卡背</button>
         <button type="button" class="sbtn" id="stBtnSaveGbuf">导出 2×2 表</button>
       </div>
     </div>
@@ -551,6 +612,7 @@
       <div class="insp-tabs" id="stInspTabs" role="tablist">
         <button type="button" class="insp-tab active" data-tab="relight">✦ 全息打光台</button>
         <button type="button" class="insp-tab" data-tab="layers">◫ 图层拆解与养成</button>
+        <button type="button" class="insp-tab" data-tab="back">卡背配装</button>
       </div>
 
       <!-- TAB 1: Physical Relight Studio -->
@@ -722,15 +784,53 @@
           </div>
         </section>
       </div>
+      <!-- TAB 3: Collectible Card Back Build Archive & Quick Editor -->
+      <div class="insp-pane" id="stPaneBack">
+        <section class="panel-sec">
+          <div class="sec-head">
+            <span class="ctrl-title">3D 收藏卡背 · 实战配装档案</span>
+            <div class="back-actions">
+              <button type="button" class="sbtn" id="stBtnFlipToBack" disabled>↻ 翻转看卡背</button>
+              <button type="button" class="sbtn" id="stBtnSyncOpt" disabled>↺ 读取优化器方案</button>
+            </div>
+          </div>
+          <div class="back-source-bar">
+            <span id="stBackSourceLabel" role="status">正在加载配装档案…</span>
+            <span id="stBackSummaryMini" style="font-weight:700;color:#fde68a"></span>
+          </div>
+          <div class="back-meta-grid">
+            <div class="back-field">
+              <label for="stBackWatermark">卡背水印</label>
+              <input type="text" id="stBackWatermark" maxlength="36" placeholder="SGM Build Optimizer">
+            </div>
+            <div class="back-field">
+              <label for="stBackSerial">收藏编号</label>
+              <input type="text" id="stBackSerial" maxlength="24" placeholder="NO. 001 / 311">
+            </div>
+            <div class="back-field full">
+              <label for="stBackEasterEgg">变种彩蛋（从图鉴资料读取）</label>
+              <input type="text" id="stBackEasterEgg" maxlength="60" placeholder="自动识别彩蛋出处">
+            </div>
+          </div>
+        </section>
+        <section class="panel-sec">
+          <div class="sec-head">
+            <span class="ctrl-title">5 招式 + 1 客串角色（每槽 3 条副词条 %）</span>
+          </div>
+          <div class="back-slot-list" id="stBackSlotList"></div>
+        </section>
+      </div>
     </div>
   </div>
 </dialog>
 
-<script src="./data/variants.js?v=20261213-v128"></script>
-<script src="./src/locales.js?v=20261213-v128"></script>
-<script src="./src/site-nav.js?v=20261213-v128"></script>
-<script src="./src/native-card.js?v=20261213-v128"></script>
-<script src="./src/relight-card.js?v=20261213-v128"></script>
-<script src="./src/gallery.js?v=20261213-v128"></script>
+<script src="./data/variants.js?v=20261213-v129"></script>
+<script src="./src/locales.js?v=20261213-v129"></script>
+<script src="./src/site-nav.js?v=20261213-v129"></script>
+<script src="./src/native-card.js?v=20261213-v129"></script>
+<script src="./src/relight-card.js?v=20261213-v129"></script>
+<script src="./src/default-loadout.js?v=20261213-v129"></script>
+<script src="./src/card-back.js?v=20261213-v129"></script>
+<script src="./src/gallery.js?v=20261213-v129"></script>
 </body>
 </html>

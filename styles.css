@@ -704,8 +704,10 @@ dialog[open]::backdrop{animation:n-fade 200ms ease-out both}
   .n-toast{bottom:calc(74px + env(safe-area-inset-bottom));font-size:13px;padding:9px 16px}
 }
 
-/* Respect user Reduced Motion preference */
+/* Reduced motion must not briefly move a modal or its focus target. */
 @media(prefers-reduced-motion:reduce){
+  .optimizer-sheet[open],#exportDialog[open],#iconDialog[open],.intro-dialog[open],
+  dialog[open]::backdrop{animation:none!important}
   *,*::before,*::after{
     animation-duration:0.01ms!important;
     animation-iteration-count:1!important;

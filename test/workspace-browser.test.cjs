@@ -82,6 +82,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       await page.locator('#' + trigger).click();
       const shell = page.locator('#' + id + '[open]');
       await shell.waitFor();
+      assert.equal(await shell.evaluate(el => getComputedStyle(el).animationName), 'none');
       const frame = await shell.boundingBox();
       const head = await shell.locator('.sheet-head').boundingBox();
       positions.push({top:frame.y, height:frame.height, header:head.height});
@@ -122,6 +123,51 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.locator('#resetFilters').click();
     assert.equal(await status.inputValue(), '');
     await page.locator('#fx-armor').waitFor();
+  });
+
+  await t.test('holographic card back reads a saved build, edits independently and exports a PNG on mobile', async t => {
+    const page = await workspace(t, 390);
+    const base = 'http://127.0.0.1:' + server.address().port;
+    const slots = ['bd_death_pendulum', null, null, null, null];
+    await page.evaluate(slots => {
+      const move = {cur: [0, null, 8], pts: [5, null, 4]};
+      localStorage.setItem('sgm_loadouts_v1', JSON.stringify({bd: {active: 0, groups: [{slots, guest: null}]}}));
+      localStorage.setItem('sgm_saved_builds_v1', JSON.stringify({unholy: [
+        {name: 'Browser smoke', savedAt: 1, guestOn: false, loadout: {slots, guest: null}, moves: [move]},
+      ]}));
+    }, slots);
+    const loadouts = await page.evaluate(() => localStorage.getItem('sgm_loadouts_v1'));
+    await page.goto(base + '/gallery.html');
+    await page.locator('#gallerySearch').fill('Unholy Host');
+    await page.locator('.fighter-tile').filter({hasText:'Unholy Host'}).click();
+    await page.locator('[data-tab="back"]').click();
+    await page.waitForFunction(() => document.querySelector('#stBackSourceLabel').textContent.includes('Browser smoke'));
+    const panel = page.locator('#stPaneBack');
+    assert.equal(await panel.locator('[data-field="moveId"]').count(), 6);
+    assert.equal(await panel.locator('[data-slot="5"][data-field="moveId"]').inputValue(), '');
+    assert.equal(await panel.locator('[data-slot="0"][data-sub="0"][data-field="pct"]').inputValue(), '21');
+    assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'card back editor overflows');
+    await panel.locator('#stBackWatermark').fill('Card only');
+    await panel.locator('#stBtnFlipToBack').click();
+    await page.waitForFunction(() => {
+      const img = document.querySelector('relight-card').shadowRoot.querySelector('.back-custom-img');
+      return img.complete && img.naturalWidth === 780 && img.naturalHeight === 1170;
+    });
+    const [file] = await Promise.all([page.waitForEvent('download'), page.locator('#stBtnSaveBack').click()]);
+    assert.equal(file.suggestedFilename(), 'sgm-card-back-unholy.png');
+    assert.equal(await page.evaluate(() => localStorage.getItem('sgm_loadouts_v1')), loadouts);
+    page.once('dialog', d => d.dismiss());
+    await panel.locator('#stBtnSyncOpt').click();
+    assert.equal(await panel.locator('#stBackWatermark').inputValue(), 'Card only');
+    page.once('dialog', d => d.accept());
+    await panel.locator('#stBtnSyncOpt').click();
+    await page.waitForFunction(() => document.querySelector('#stBackSourceLabel').textContent.includes('Browser smoke'));
+    assert.notEqual(await panel.locator('#stBackWatermark').inputValue(), 'Card only');
+    await page.locator('#studioClose').click();
+    await page.locator('#gallerySearch').fill('Love Crafted');
+    await page.locator('.fighter-tile').filter({hasText:'Love Crafted'}).click();
+    await page.locator('[data-tab="back"]').click();
+    await page.waitForFunction(() => document.querySelector('#stBackSourceLabel').textContent.includes('图鉴推荐'));
   });
 
   await t.test('explicit gallery variant links take priority over a navigation draft', async t => {
