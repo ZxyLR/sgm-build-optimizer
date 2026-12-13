@@ -309,87 +309,67 @@
     return `./data/art/official/${file}`;
   }
 
-  function roundRect(ctx, x, y, w, h, r) {
-    const rr = Math.min(r, w / 2, h / 2);
+  // Companion to src/card.js' lacquer panels, not a miniature copy of the
+  // front. Keep the exact export-card print palette and a single elemental tint.
+  const PRINT = {
+    ink: '#eff2fa', soft: '#c1cddd', quiet: '#8fa2bb', gain: '#7df268',
+    gold: '#eed398', line: 'rgba(127,159,198,0.22)',
+  };
+  const MATERIALS = {
+    water:   { base: ['#1c4562', '#0d304c', '#092133'], ledger: ['#142c42', '#081321'], name: ['#e6f6ff', '#54bfff'] },
+    fire:    { base: ['#473029', '#311a1c', '#250e15'], ledger: ['#2b2023', '#100d15'], name: ['#ffe8dc', '#fb7185'] },
+    wind:    { base: ['#214842', '#133b32', '#102824'], ledger: ['#182f30', '#0b151c'], name: ['#e3fce9', '#4ade80'] },
+    light:   { base: ['#514235', '#3c321e', '#2c2416'], ledger: ['#333024', '#151316'], name: ['#fefce8', '#facc15'] },
+    dark:    { base: ['#362d51', '#231c3b', '#171225'], ledger: ['#261f38', '#100e1d'], name: ['#f3ddfa', '#ba87de'] },
+    neutral: { base: ['#4b4f61', '#303444', '#1e212e'], ledger: ['#323544', '#141720'], name: ['#f8fafc', '#cbd5e1'] },
+  };
+  // Old finish keys stay valid. Their finish changes only the hairline trim,
+  // never the element palette nor the readability of the data.
+  const FINISHES = {
+    gemini: '#cad5ed', astrolabe: '#ddbd86', cyber: '#8cd8de', sakura: '#e4a9bb',
+  };
+  const LEDGER_ORDER = [0, 9, 1, 10, 3, 2, 7, 12, 4, 13, 5, 6, 11];
+  const LEDGER_LABELS = {
+    3: '暴击率', 2: '暴击伤害', 4: '元素增益', 13: '换人冷却',
+    5: '特招冷却', 6: '充条率', 11: '暴击抗性',
+  };
+
+  function chamfer(ctx, x, y, w, h, cut) {
+    const c = Math.min(cut, w / 2, h / 2);
     ctx.beginPath();
-    ctx.moveTo(x + rr, y);
-    ctx.arcTo(x + w, y, x + w, y + h, rr);
-    ctx.arcTo(x + w, y + h, x, y + h, rr);
-    ctx.arcTo(x, y + h, x, y, rr);
-    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.moveTo(x + c, y);
+    ctx.lineTo(x + w - c, y); ctx.lineTo(x + w, y + c);
+    ctx.lineTo(x + w, y + h - c); ctx.lineTo(x + w - c, y + h);
+    ctx.lineTo(x + c, y + h); ctx.lineTo(x, y + h - c);
+    ctx.lineTo(x, y + c);
     ctx.closePath();
   }
 
-  const FINISHES = {
-    gemini:    { top: '#293167', base: '#15152e', line: '#96c8ff', foil: '#f3cfff' },
-    astrolabe: { top: '#28405b', base: '#13203c', line: '#e8ae59', foil: '#ffe1a1' },
-    cyber:     { top: '#10484f', base: '#1c1441', line: '#5fe5f4', foil: '#acffed' },
-    sakura:    { top: '#602739', base: '#2a1021', line: '#ffa2b1', foil: '#ffdc99' },
-  };
-
-  function drawFiligreeBackground(ctx, style, finish, contour) {
+  function drawPrintStock(ctx, material, edgeInk, contour) {
     const w = BACK_W, h = BACK_H;
-    const g = ctx.createLinearGradient(0, 0, w * .6, h);
-    g.addColorStop(0, finish.top);
-    g.addColorStop(.53, '#0b1120');
-    g.addColorStop(1, finish.base);
+    const g = ctx.createLinearGradient(w * .12, 0, w * .86, h);
+    g.addColorStop(0, material.base[0]);
+    g.addColorStop(.46, material.base[1]);
+    g.addColorStop(1, material.base[2]);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
+    if (!contour) return;
 
+    // Just one satin rim on the actual die-cut. No orbit, lattice or faux frame.
+    const edge = document.createElement('canvas');
+    edge.width = w; edge.height = h;
+    const ec = edge.getContext('2d');
+    ec.fillStyle = edgeInk;
+    ec.fillRect(0, 0, w, h);
+    ec.globalCompositeOperation = 'destination-out';
+    ec.drawImage(contour, 0, 0);
     ctx.save();
-    ctx.strokeStyle = finish.line + '35';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    if (style === 'astrolabe') {
-      const cx = w / 2, cy = h * .43;
-      for (let r = 90; r <= 510; r += 34) {
-        ctx.moveTo(cx + r, cy);
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      }
-      for (let i = 0; i < 24; i++) {
-        const a = i * Math.PI / 12;
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(cx + 570 * Math.cos(a), cy + 570 * Math.sin(a));
-      }
-    } else if (style === 'cyber') {
-      for (let x = 0; x < w; x += 36) {
-        ctx.moveTo(x, 0); ctx.lineTo(x, h);
-      }
-      for (let y = 12; y < h; y += 36) {
-        ctx.moveTo(0, y); ctx.lineTo(w, y);
-      }
-    } else if (style === 'sakura') {
-      for (let y = 0; y < h + 48; y += 36) {
-        for (let x = y % 72 ? -42 : 0; x < w + 42; x += 84) {
-          for (const r of [14, 28, 42]) {
-            ctx.moveTo(x - r, y);
-            ctx.arc(x, y, r, Math.PI, Math.PI * 2);
-          }
-        }
-      }
-    } else {
-      for (let x = -h; x < w + h; x += 64) {
-        ctx.moveTo(x, 0); ctx.lineTo(x + h, h);
-        ctx.moveTo(x, 0); ctx.lineTo(x - h, h);
-      }
-    }
-    ctx.stroke();
-
-    // A metallic glint on the actual cut edge, never a second rectangular plate.
-    if (contour) {
-      const edge = document.createElement('canvas');
-      edge.width = w; edge.height = h;
-      const ec = edge.getContext('2d');
-      ec.fillStyle = finish.foil;
-      ec.fillRect(0, 0, w, h);
-      ec.globalCompositeOperation = 'destination-out';
-      ec.drawImage(contour, 0, 0);
-      ctx.shadowColor = finish.line;
-      ctx.shadowBlur = 6;
-      ctx.drawImage(edge, 0, 0);
-      edge.width = edge.height = 0;
-    }
+    ctx.globalAlpha = .72;
+    ctx.shadowColor = edgeInk;
+    ctx.shadowBlur = 3;
+    ctx.drawImage(edge, 0, 0);
     ctx.restore();
+    edge.width = edge.height = 0;
   }
 
   async function renderCardBackCanvas({
@@ -406,34 +386,57 @@
     const ctx = canvas.getContext('2d');
     const vEl = variant.element || variant.el || 'neutral';
     const elem = ELEM_META[vEl] || ELEM_META.neutral;
-    const finish = FINISHES[backStyle] || FINISHES.gemini;
+    const material = MATERIALS[vEl] || MATERIALS.neutral;
+    const edgeInk = FINISHES[backStyle] || FINISHES.gemini;
 
     // Keep the guest in row six even when a saved loadout has gaps.
     const slots = Array.from({ length: 6 }, (_, i) =>
       (i === 5 ? build.guest : build.moves?.[i]) || {});
     const [emblem, ...icons] = await Promise.all([
       loadImg(resolveElemIconUrl(vEl)),
-      ...slots.map(s => loadImg(resolveIconUrl(moves[s.moveId]?.icon))),
+      ...slots.map(async (slot, i) => {
+        const move = moves[slot.moveId];
+        const iconSrc = resolveIconUrl(move?.icon);
+        if (move && typeof globalScope.renderSkillSlotBadge === 'function') {
+          const badge = document.createElement('canvas');
+          try {
+            await globalScope.renderSkillSlotBadge(badge, {
+              move: { ...move, id: slot.moveId }, guest: i === 5, iconSrc,
+              fallbackIconSrc: move.icon ? './data/icons/' + move.icon : null,
+              size: 90,
+            });
+            return { framed: true, image: badge };
+          } catch { /* Still print the original icon if the frame fails. */ }
+        }
+        return { framed: false, image: await loadImg(iconSrc) };
+      }),
     ]);
 
-    drawFiligreeBackground(ctx, backStyle, finish, contour);
+    drawPrintStock(ctx, material, edgeInk, contour);
 
     // The shoulders, badges and nameplate project past this protected print area.
     const left = 116, right = BACK_W - left, width = right - left;
     const font = '"Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
-    const ink = '#f8fafc', soft = '#cbd5e1', muted = '#a9b9cf';
+    const { ink, soft, quiet, gain: gainColor, gold } = PRINT;
     const number = n => n.toLocaleString('en-US');
-    function panel(x, y, w, h, color, radius = 10) {
-      roundRect(ctx, x, y, w, h, radius);
-      ctx.fillStyle = color;
-      ctx.fill();
+    const percent = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2, useGrouping: false });
+    function rule(x1, y1, x2, y2, color = PRINT.line) {
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+      ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.stroke();
+    }
+    function panel(x, y, w, h, top, bottom, cut = 8) {
+      const grad = ctx.createLinearGradient(x, y, x, y + h);
+      grad.addColorStop(0, top); grad.addColorStop(1, bottom);
+      chamfer(ctx, x, y, w, h, cut);
+      ctx.fillStyle = grad; ctx.fill();
+      ctx.strokeStyle = PRINT.line; ctx.lineWidth = 1; ctx.stroke();
     }
     // Keep all print in its column, including long names and custom credits.
-    function text(value, x, y, maxWidth, size, weight, color, align = 'left') {
+    function text(value, x, y, maxWidth, size, weight, color, align = 'left', keepValue = false) {
       let s = String(value ?? '').trim();
       if (!s) return;
       ctx.font = weight + ' ' + size + 'px ' + font;
-      if (ctx.measureText(s).width > maxWidth) {
+      if (!keepValue && ctx.measureText(s).width > maxWidth) {
         const chars = Array.from(s);
         do { chars.pop(); s = chars.join('') + '…'; }
         while (chars.length && ctx.measureText(s).width > maxWidth);
@@ -441,29 +444,20 @@
       ctx.textAlign = align;
       ctx.textBaseline = 'middle';
       ctx.fillStyle = color;
-      ctx.fillText(s, x, y);
+      ctx.fillText(s, x, y, maxWidth);
     }
 
-    // The seal and two short rails stay above the type, clear of the contour.
     const mid = BACK_W / 2;
-    ctx.fillStyle = finish.foil;
-    ctx.fillRect(left + 28, 86, width / 2 - 56, 2);
-    ctx.fillRect(mid + 28, 86, width / 2 - 56, 2);
-    ctx.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const r = i % 2 ? 5 : 17;
-      ctx.lineTo(mid + r * Math.cos(i * Math.PI / 4), 87 + r * Math.sin(i * Math.PI / 4));
-    }
-    ctx.closePath();
-    ctx.fill();
-
-    panel(left, 109, width, 75, '#0b1223e8', 14);
-    if (emblem) ctx.drawImage(emblem, left + 9, 117, 58, 58);
-    else text(elem.cn, left + 38, 146, 56, 34, 800, elem.foil, 'center');
-    const titleX = left + 77;
-    text(variant.cn || variant.en, titleX, 132, width - 88, 35, 850, ink);
-    text([charCn || variant.chCN || variant.ch, elem.cn + '属性', variant.en].filter(Boolean).join(' · '),
-      titleX, 166, width - 88, 19, 550, soft);
+    panel(left, 97, width, 93, material.ledger[0], material.ledger[1]);
+    if (emblem) ctx.drawImage(emblem, left + 10, 119, 55, 55);
+    else text(elem.cn, left + 37, 147, 54, 30, 750, material.name[0], 'center');
+    const titleX = left + 79;
+    const titleTint = ctx.createLinearGradient(titleX, 131, titleX, 167);
+    titleTint.addColorStop(0, material.name[0]); titleTint.addColorStop(1, material.name[1]);
+    text(charCn || variant.chCN || variant.ch, titleX, 114, width - 94, 20, 650, soft);
+    text(variant.cn || variant.en, titleX, 146, width - 95, 36, 850, titleTint);
+    const subtitle = variant.cn && variant.cn !== variant.en ? variant.en : '';
+    text(subtitle ? subtitle.toUpperCase() : elem.cn + '属性', titleX, 175, width - 95, 17, 650, gold);
 
     const totals = summarizeTotals(build);
     const lv60 = globalScope.SGM_NATIVE_CARD?.computeFighterStats?.(variant, {
@@ -471,89 +465,101 @@
     });
     const baseAtk = Math.round(lv60?.atk || variant.dAtk || variant.atk || 0);
     const baseHp = Math.round(lv60?.hp || variant.dHp || variant.hp || 0);
-    const statWidth = (width - 8) / 2;
+    const statWidth = width / 2;
+    panel(left, 199, width, 66, '#242839', '#141927');
+    rule(mid, 207, mid, 257);
     function core(x, label, base, pct) {
-      panel(x, 193, statWidth, 78, '#111b2c');
       const equipped = Math.round(base * (1 + pct / 100));
       const gain = equipped - base;
       const xRight = x + statWidth - 12;
-      const gainInk = gain > 0 ? '#86efac' : muted;
-      text(label, x + 12, 211, 112, 18, 750, soft);
-      text('+' + number(gain), xRight, 215, 105, 25, 850, gainInk, 'right');
-      text(number(base), x + 12, 239, 110, 27, 850, ink);
-      text('合计 ' + number(equipped), xRight, 242, 113, 17, 650, soft, 'right');
+      text(label, x + 12, 215, 102, 17, 700, soft);
+      text('+' + number(gain), xRight, 242, 112, 23, 850, gain > 0 ? gainColor : quiet, 'right', true);
+      text(number(base), x + 12, 242, 111, 26, 850, ink, 'left', true);
+      text('合计 ' + number(equipped), xRight, 215, 112, 16, 650, soft, 'right', true);
     }
     core(left, '基础 ATK', baseAtk, totals.atkPct);
-    core(left + statWidth + 8, '基础 HP', baseHp, totals.hpPct);
+    core(mid, '基础 HP', baseHp, totals.hpPct);
 
-    // Show the complete 13-stat overview, including explicitly unraised
-    // stats. Core numbers above are absolute values; this table is percent.
-    text('属性总览', left + 3, 287, 230, 19, 800, finish.foil);
-    text('钻卡 Lv.60 满树 · 词条合计', right - 3, 287, 240, 17, 600, soft, 'right');
+    // A single two-column ledger: fixed alignment, no colored pills.
+    text('属性总览', left + 3, 282, 230, 19, 800, gold);
+    text('钻卡 Lv.60 满树 · 词条合计', right - 3, 282, 240, 17, 650, soft, 'right');
+    panel(left, 294, width, 130, material.ledger[0], material.ledger[1]);
+    rule(mid, 299, mid, 419);
     const totalsById = new Map(totals.items.map(item => [item.id, item.raw]));
-    let statIndex = 0;
-    [5, 4, 4].forEach((columns, row) => {
-      const cellW = width / columns;
-      for (let col = 0; col < columns; col++) {
-        const def = STAT_DEFS[statIndex++];
-        const raw = totalsById.get(def.id) || 0;
-        const x = left + col * cellW;
-        const y = 301 + row * 28;
-        panel(x + 1, y, cellW - 3, 25, '#101a2d', 6);
-        text(def.short, x + 7, y + 13, 36, 16, 650, soft);
-        const value = raw ? (def.neg ? '−' : '+') + raw + '%' : '0%';
-        text(value, x + cellW - 8, y + 13, cellW - 50, 16, 800, raw ? def.color : muted, 'right');
-      }
+    LEDGER_ORDER.forEach((id, i) => {
+      const def = STAT_BY_ID[id];
+      const raw = totalsById.get(id) || 0;
+      const row = Math.floor(i / 2), x = i % 2 ? mid : left;
+      const y = 305 + row * 18;
+      if (row && i % 2 === 0) rule(left + 9, y - 8, right - 9, y - 8);
+      text(LEDGER_LABELS[id] || def.short, x + 12, y, 139, 16, 650, raw ? soft : quiet);
+      const value = raw ? (def.neg ? '−' : '+') + percent(raw) + '%' : '0%';
+      text(value, x + statWidth - 12, y, 75, 16, 800, raw ? ink : quiet, 'right', true);
     });
-    text('配装槽位', left + 3, 399, 230, 19, 800, finish.foil);
-    text('5 招式 · 1 客串', right - 3, 399, 230, 17, 650, soft, 'right');
+    text('配装槽位', left + 3, 437, 230, 19, 800, gold);
+    text('5 招式 · 1 客串', right - 3, 437, 230, 17, 650, soft, 'right');
 
-    const rowsTop = 414;
-    const rowStep = (819 - rowsTop) / 6;
+    const rowsTop = 450, rowsEnd = 821;
+    panel(left, rowsTop, width, rowsEnd - rowsTop, '#201d32', '#111625');
+    const rowStep = (rowsEnd - rowsTop) / 6;
     slots.forEach((slot, i) => {
       const top = Math.round(rowsTop + rowStep * i);
-      const bottom = Math.round(rowsTop + rowStep * (i + 1)) - 5;
+      const bottom = Math.round(rowsTop + rowStep * (i + 1));
       const cy = (top + bottom) / 2;
       const guest = i === 5;
       const move = moves[slot.moveId];
       const label = guest ? guestDisplayName(move, slot.moveId)
         : move?.cn || move?.en || '未选择招式';
-      const border = guest ? (ELEM_META[guestElementKey(move, slot.moveId)] || elem).foil : finish.foil;
+      const tagInk = guest ? (MATERIALS[guestElementKey(move, slot.moveId)] || material).name[0] : gold;
       const statLines = Array.from({ length: 3 }, (_, j) => slot.substats?.[j]);
-      panel(left, top, width, bottom - top, guest ? finish.base : '#0e1729f7');
+      if (i) rule(left + 8, top, right - 8, top);
       if (guest) {
-        ctx.strokeStyle = border + 'b3';
-        ctx.lineWidth = 2;
-        ctx.stroke();
+        ctx.fillStyle = tagInk + '12';
+        chamfer(ctx, left + 2, top + 1, width - 4, bottom - top - 3, 6);
+        ctx.fill();
+        rule(left + 3, top + 8, left + 3, bottom - 8, tagInk);
       }
-      const iconSize = Math.min(bottom - top - 10, 58);
-      const ix = left + 8, iy = cy - iconSize / 2;
-      if (icons[i]) ctx.drawImage(icons[i], ix, iy, iconSize, iconSize);
-      else text(guest ? '客' : '0' + (i + 1), ix + iconSize / 2, cy, iconSize, 24, 700, muted, 'center');
 
-      const tx = left + 76;
-      const titleY = cy - 14;
-      text(label, tx, titleY, width - (guest ? 207 : 187), 24, 750, move ? ink : muted);
+      const iconCenter = left + 35;
+      const graphic = icons[i];
+      if (graphic.framed) {
+        ctx.drawImage(graphic.image, iconCenter - 32, cy - 32, 64, 64);
+      } else {
+        const iconSize = 47, ix = iconCenter - iconSize / 2, iy = cy - iconSize / 2;
+        panel(ix, iy, iconSize, iconSize, '#343344', '#171923', 6);
+        if (graphic.image) {
+          const icon = graphic.image;
+          const scale = (iconSize - 6) / Math.max(icon.naturalWidth || 1, icon.naturalHeight || 1);
+          const iw = (icon.naturalWidth || 1) * scale, ih = (icon.naturalHeight || 1) * scale;
+          ctx.drawImage(icon, iconCenter - iw / 2, cy - ih / 2, iw, ih);
+        } else text(guest ? '客' : '0' + (i + 1), iconCenter, cy, iconSize, 22, 700, quiet, 'center');
+      }
+
+      const tx = left + 74;
+      const titleY = cy - 13;
+      text(label, tx, titleY, width - (guest ? 202 : 178), 25, 750, move ? ink : soft);
       const tag = guest ? 'Guest Star' : (move?.type || '槽位') + ' · ' + (i + 1);
-      text(tag, right - 12, titleY, guest ? 112 : 93, 18, 700, border, 'right');
+      text(tag, right - 12, titleY, guest ? 112 : 93, 17, 700, tagInk, 'right');
       statLines.forEach((s, j) => {
         const d = s && STAT_BY_ID[s.stat];
-        const x = tx + j * 134;
+        const x = tx + j * 133;
         if (!d) {
-          text('—', x, cy + 14, 46, 20, 550, muted);
+          text('—', x, cy + 14, 45, 19, 550, quiet);
           return;
         }
-        const value = (d.neg ? '−' : '+') + Math.round(s.pct || 0) + '%';
-        text(d.short, x, cy + 14, 46, 20, 600, soft);
-        text(value, x + 48, cy + 14, 81, 20, 750, d.color);
+        const value = (d.neg ? '−' : '+') + percent(s.pct) + '%';
+        text(d.short, x, cy + 14, 43, 19, 650, soft);
+        text(value, x + 47, cy + 14, 78, 20, 800, '#c9e4dc', 'left', true);
       });
     });
 
-    // Credits and serial share the last baseline, independent of the optional note.
-    if (build.easterEgg) text('致敬 · ' + build.easterEgg, mid, 833, width - 6, 17, 550, soft, 'center');
-    const footY = build.easterEgg ? 862 : 848;
-    text(build.watermark || 'SGM Build Optimizer', left + 3, footY, 258, 18, 600, ink);
-    text(build.serial || 'NO. —', right - 3, footY, 210, 18, 700, finish.foil, 'right');
+    // Restrained footer: optional reference on a separate line; user
+    // watermark and serial always get their own predictable columns.
+    if (build.easterEgg) text('致敬 · ' + build.easterEgg, mid, 835, width - 6, 17, 550, soft, 'center');
+    const footY = build.easterEgg ? 865 : 848;
+    rule(left, footY - 14, right, footY - 14, edgeInk + '66');
+    text(build.watermark || 'SGM Build Optimizer', left + 3, footY, 258, 18, 650, soft);
+    text(build.serial || 'NO. —', right - 3, footY, 210, 18, 700, gold, 'right');
 
     if (contour) {
       // The caller has already mirrored the front's exact Q1 alpha plane.

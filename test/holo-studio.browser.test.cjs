@@ -402,3 +402,63 @@ test('holographic workbench', { skip: process.env.SGM_BROWSER_TEST !== '1' }, as
     });
   }
 });
+
+test('reference export uses official framed moves and the same readable card-back print system', { skip: process.env.SGM_BROWSER_TEST !== '1' }, async t => {
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN || undefined });
+  t.after(() => browser.close());
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block',
+  });
+  const page = await context.newPage();
+  await page.route('**/*', serve);
+  await page.addInitScript(() => {
+    const sample = {
+      name: '参考配装', savedAt: 1, guestOn: true,
+      loadout: {
+        slots: ['bd_last_call', 'bd_burst', 'bd_girls_night', 'bd_see_you_around', 'bd_death_pendulum'],
+        guest: 'bdrain_psyjumble_w1',
+      },
+      moves: [
+        {cur:[2,3,0],pts:[5,5,4]}, {cur:[2,3,0],pts:[5,5,4]},
+        {cur:[1,3,0],pts:[5,5,4]}, {cur:[1,2,0],pts:[5,5,4]},
+        {cur:[0,2,3],pts:[5,5,4]}, {cur:[0,1,3],pts:[8,6,5]},
+      ],
+    };
+    localStorage.setItem('sgm_saved_builds_v1', JSON.stringify({unholy:[sample]}));
+    window.printAssertions = [];
+    window.badgeAssertions = [];
+    const fill = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
+      if (this.canvas.width === 720 && this.canvas.height === 960) window.printAssertions.push([text, this.fillStyle]);
+      return fill.call(this, text, ...args);
+    };
+    let drawBadge;
+    Object.defineProperty(window, 'renderSkillSlotBadge', {
+      get: () => drawBadge,
+      set: fn => { drawBadge = (canvas, spec) => {
+        window.badgeAssertions.push([spec.move.id, spec.guest, spec.iconSrc]);
+        return fn(canvas, spec);
+      }; },
+    });
+  });
+  await page.goto(origin + '/gallery.html?lang=zh');
+  await page.locator('#gallerySearch').fill('Unholy Host');
+  await page.locator('.fighter-tile:only-child').tap();
+  const expectedPng = await backBytes(page);
+  const { print, badges } = await page.evaluate(() => ({ print: window.printAssertions, badges: window.badgeAssertions }));
+  assert.ok(print.some(([s, color]) => s === '+11,104' && color === '#7df268'));
+  assert.ok(print.some(([s, color]) => s === '+0' && color !== '#7df268'));
+  for (const s of ['10,004', '88,052', '+111%', '+50%', '+81%', '+72%', '水·精神杂烩', 'Guest Star']) {
+    assert.ok(print.some(([v]) => v === s), s);
+  }
+  assert.equal(new Set(badges.filter(([, g, icon]) => !g && icon).map(([id]) => id)).size, 5);
+  assert.ok(badges.some(([id, g, icon]) => id === 'bdrain_psyjumble_w1' && g && icon));
+  await assertAlignedFaces(page);
+  await page.locator('#stBtnFlip').tap();
+  await waitFace(page, true);
+  assert.match(await page.locator('#stTouchHint').innerText(), /配装/);
+  await page.locator('#stExportSummary').tap();
+  const [file] = await Promise.all([page.waitForEvent('download'), page.locator('#stBtnSaveBack').tap()]);
+  assert.ok(expectedPng.equals(await fs.readFile(await file.path())));
+});

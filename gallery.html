@@ -10,9 +10,9 @@
 <title>角色图鉴 · 6 层真拆分 2D→3D 全息工坊 · SGM 招式配点优化器</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 7l7 4v6c0 5-3 7-7 8-4-1-7-3-7-8v-6z' fill='%23111113'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./tokens.css?v=20261213-v136">
-<link rel="stylesheet" href="./styles.css?v=20261213-v136">
-<link rel="stylesheet" href="./navigation.css?v=20261213-v136">
+<link rel="stylesheet" href="./tokens.css?v=20261213-v137">
+<link rel="stylesheet" href="./styles.css?v=20261213-v137">
+<link rel="stylesheet" href="./navigation.css?v=20261213-v137">
 <style>
   @font-face {
     font-family: 'Washington';
@@ -176,9 +176,9 @@
     border-radius: 50%; background: linear-gradient(120deg,#ef8eaa,#9576dc,#53c7c5,#e1ca71);
   }
 </style>
-<link rel="stylesheet" href="./page-headings.css?v=20261213-v136">
-<link rel="stylesheet" href="./holographic-studio.css?v=20261213-v136">
-<link rel="stylesheet" href="./studio-mobile.css?v=20261213-v136">
+<link rel="stylesheet" href="./page-headings.css?v=20261213-v137">
+<link rel="stylesheet" href="./holographic-studio.css?v=20261213-v137">
+<link rel="stylesheet" href="./studio-mobile.css?v=20261213-v137">
 </head>
 <body class="gallery-page notranslate" translate="no">
 <div class="wrap">
@@ -314,7 +314,7 @@
         ></relight-card>
       </div>
 
-      <p class="stage-hint studio-touch-note">左右拖动旋转 · 双击复位</p>
+      <p id="stTouchHint" class="stage-hint studio-touch-note">左右拖动旋转 · 双击复位</p>
 
       <div class="studio-quick-actions" role="group" aria-label="卡面操作">
         <button type="button" class="sbtn" id="stBtnFlip">翻转卡片</button>
@@ -563,11 +563,11 @@
         <details class="studio-fold">
           <summary>卡背样式与资料</summary>
           <div class="studio-fold-content">
-            <div class="ctrl-grid-4" id="stBackGrid" role="group" aria-label="卡背样式">
-              <button type="button" class="sbtn active" data-back="gemini"><span class="back-dot" style="background:linear-gradient(135deg,#4796e3,#9177c7,#da6678)"></span>星芒</button>
-              <button type="button" class="sbtn" data-back="astrolabe"><span class="back-dot" style="background:linear-gradient(135deg,#fff0c2,#c8963e,#1b2848)"></span>星盘</button>
-              <button type="button" class="sbtn" data-back="cyber"><span class="back-dot" style="background:linear-gradient(135deg,#4ef2e8,#38bdf8,#c084fc)"></span>赛博</button>
-              <button type="button" class="sbtn" data-back="sakura"><span class="back-dot" style="background:linear-gradient(135deg,#ff9eb8,#f0be63,#4e1022)"></span>和纹</button>
+            <div class="ctrl-grid-4" id="stBackGrid" role="group" aria-label="卡背边缘色">
+              <button type="button" class="sbtn active" data-back="gemini"><span class="back-dot" style="background:#cad5ed"></span>雾银</button>
+              <button type="button" class="sbtn" data-back="astrolabe"><span class="back-dot" style="background:#ddbd86"></span>鎏金</button>
+              <button type="button" class="sbtn" data-back="cyber"><span class="back-dot" style="background:#8cd8de"></span>青钛</button>
+              <button type="button" class="sbtn" data-back="sakura"><span class="back-dot" style="background:#e4a9bb"></span>玫瑰</button>
             </div>
             <div class="back-meta-grid">
               <div class="back-field">
@@ -604,14 +604,15 @@
   </nav>
 </dialog>
 
-<script src="./data/variants.js?v=20261213-v136"></script>
-<script src="./src/locales.js?v=20261213-v136"></script>
-<script src="./src/site-nav.js?v=20261213-v136"></script>
-<script src="./src/native-card.js?v=20261213-v136"></script>
-<script src="./src/relight-card.js?v=20261213-v136"></script>
-<script src="./src/default-loadout.js?v=20261213-v136"></script>
-<script src="./src/card-back.js?v=20261213-v136"></script>
-<script src="./src/studio-workspace.js?v=20261213-v136"></script>
-<script src="./src/gallery.js?v=20261213-v136"></script>
+<script src="./data/variants.js?v=20261213-v137"></script>
+<script src="./src/locales.js?v=20261213-v137"></script>
+<script src="./src/site-nav.js?v=20261213-v137"></script>
+<script src="./src/native-card.js?v=20261213-v137"></script>
+<script src="./src/relight-card.js?v=20261213-v137"></script>
+<script src="./src/default-loadout.js?v=20261213-v137"></script>
+<script src="./src/skill-badge.js?v=20261213-v137"></script>
+<script src="./src/card-back.js?v=20261213-v137"></script>
+<script src="./src/studio-workspace.js?v=20261213-v137"></script>
+<script src="./src/gallery.js?v=20261213-v137"></script>
 </body>
 </html>

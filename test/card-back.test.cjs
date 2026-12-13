@@ -75,16 +75,18 @@ test('print shows absolute green gains, the whole overview, and fixed slots with
   const fake = { id: 'unholy', cn: '变种测试', ch: 'bd', chCN: '黑色大丽花', element: 'dark', dAtk: 1000, dHp: 2000 };
   const out = await back.renderCardBackCanvas({ variant: fake, build, moves, contour });
   assert.deepEqual([out.width, out.height], [720, 960]);
-  const rows = drawn.filter(row => row.y > 300 && row.y < 385);
-  for (const stat of back.STAT_DEFS) assert.ok(rows.some(row => row.text === stat.short), stat.short);
+  const rows = drawn.filter(row => row.y >= 305 && row.y <= 413);
+  for (const label of ['攻击', '生命', '穿透', '防御', '暴击率', '暴击伤害', '准度', '抗性', '元素增益', '换人冷却', '特招冷却', '充条率', '暴击抗性']) {
+    assert.ok(rows.some(row => row.text === label), label);
+  }
   assert.equal(rows.filter(row => row.text === '0%').length, 9);
-  for (const gain of ['+120', '+300']) assert.equal(drawn.find(row => row.text === gain).color, '#86efac');
+  for (const gain of ['+120', '+300']) assert.equal(drawn.find(row => row.text === gain).color, '#7df268');
   for (const label of ['变种测试', '基础 ATK', '基础 HP', 'Guest Star', '自定义落款', 'NO. 10 / 311']) {
     assert.ok(drawn.some(row => row.text === label), label);
   }
   const guestName = back.guestDisplayName(moves.bdrain_gphantasm_d1, 'bdrain_gphantasm_d1');
   assert.ok(drawn.some(row => row.text === guestName));
-  const cooldown = drawn.find(row => row.y > 414 && row.text === '−9%');
+  const cooldown = drawn.find(row => row.y > 446 && row.text === '−9%');
   const gap = drawn.find(row => row.y === cooldown.y && row.text === '—');
   assert.ok(gap.x < cooldown.x, 'an empty second column must not move the third affix');
   assert.ok(images.some(row => row.image.url?.endsWith(moves.bd_death_pendulum.icon)));

@@ -362,8 +362,11 @@
     setStudioPressed(document.getElementById('stBtnSpin'), detail.spinMode === 'turntable');
     setStudioPressed(document.getElementById('stBtnFloat'), detail.spinMode === 'float');
   });
+  const touchHint = document.getElementById('stTouchHint');
+  const frontHint = touchHint.textContent;
   relightEl.addEventListener('facechange', ({detail}) => {
     studioFlip.textContent = detail?.showingBack ? '翻回正面' : '翻转卡片';
+    touchHint.textContent = detail?.showingBack ? '点「配装」查看招式和词条明细' : frontHint;
   });
   let loadedStudioSource = null;
   relightEl.shadowRoot?.querySelector('canvas')?.addEventListener('webglcontextlost', () => {
@@ -407,6 +410,7 @@
     debugMode: 'final',
     lightMode: 'follow', // 'follow' | 'orbit' | 'manual'
     lightPreset: 'collector',
+    backStyle: SHADER_DEFAULTS.backStyle,
     orbitRaf: 0,
     latest: null,
     seq: 0,
@@ -742,6 +746,7 @@
     studio.variant = variant;
     studio.isAtomicDiamond = false;
     studioFlip.textContent = '翻转卡片';
+    touchHint.textContent = frontHint;
     for (const id of ['stFS', 'stATK', 'stHP']) document.getElementById(id).textContent = '—';
     layerGrid.replaceChildren();
     const isNativeView = filter.view === 'native';
