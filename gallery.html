@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="zh-CN" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<meta name="theme-color" content="#F6F6F4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B0B0D" media="(prefers-color-scheme: dark)">
+<meta name="description" content="SGM 角色图鉴：全部 311 个变体的原生卡面、满配钻级卡面（精确战斗力）与 6 层真拆分 2D→3D 全息物理打光工坊。">
+<title>角色图鉴 · 6 层真拆分 2D→3D 全息工坊 · SGM 招式配点优化器</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 7l7 4v6c0 5-3 7-7 8-4-1-7-3-7-8v-6z' fill='%23111113'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./tokens.css?v=20261213-v125">
+<link rel="stylesheet" href="./styles.css?v=20261213-v125">
+<link rel="stylesheet" href="./navigation.css?v=20261213-v125">
+<style>
+  @font-face {
+    font-family: 'Washington';
+    src: url('./data/art/native-kit/font/WashingtonBoldDynamic.otf') format('opentype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: block;
+  }
+  @font-face {
+    font-family: 'Washington';
+    src: url('./data/art/native-kit/font/WashingtonBoldDynamic.otf') format('opentype');
+    font-weight: 700;
+    font-style: normal;
+    font-display: block;
+  }
+
+  .gallery-page > .wrap { max-width: 1240px; padding-bottom: 84px; }
+  .gallery-toolbar {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 14px 16px; margin-bottom: 14px;
+    border: 1px solid var(--n-rim); border-radius: var(--n-r-card);
+    background: var(--n-glass); box-shadow: var(--n-shadow);
+  }
+  .toolbar-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .gallery-search {
+    flex: 1 1 220px; min-width: 180px;
+    padding: 9px 13px; border-radius: var(--n-r-full);
+    border: 1px solid var(--n-rim); background: var(--n-well);
+    color: var(--ink); font: inherit; font-size: 13.5px;
+  }
+  .gallery-search:focus { outline: 2px solid var(--n-tint); outline-offset: 1px; }
+  .mode-seg {
+    display: inline-flex; padding: 3px; gap: 3px;
+    border-radius: var(--n-r-full); border: 1px solid var(--n-rim);
+    background: var(--n-well);
+  }
+  .mode-seg button {
+    border: 0; background: transparent; color: var(--ink2);
+    font: inherit; font-size: 12.5px; font-weight: 600;
+    padding: 6px 12px; border-radius: var(--n-r-full); cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .mode-seg button.active {
+    background: var(--n-seg-active); color: var(--n-tint);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-tint) 42%, transparent);
+  }
+  .filter-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .chip-row {
+    display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;
+    scrollbar-width: thin; max-width: 100%;
+  }
+  .chip {
+    flex: none; border: 1px solid var(--n-rim); background: var(--n-well);
+    color: var(--ink2); font: inherit; font-size: 12px; font-weight: 600;
+    padding: 5px 11px; border-radius: var(--n-r-full); cursor: pointer;
+    white-space: nowrap;
+  }
+  .chip.active {
+    border-color: var(--n-tint); color: var(--n-tint);
+    background: color-mix(in srgb, var(--n-tint) 14%, var(--n-seg-active));
+  }
+  .gallery-meta {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; color: var(--ink3); padding: 0 2px 8px;
+  }
+
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    gap: 14px;
+  }
+  @media (max-width: 520px) {
+    .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  }
+  .fighter-tile {
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 10px; border-radius: var(--n-r-card);
+    border: 1px solid var(--n-rim); background: var(--n-glass);
+    box-shadow: var(--n-shadow); cursor: pointer;
+    transition: transform .16s ease, border-color .16s ease;
+  }
+  .fighter-tile:hover { transform: translateY(-2px); border-color: var(--n-tint); }
+  .tile-canvas-wrap {
+    position: relative; width: 100%; aspect-ratio: 395 / 504;
+    border-radius: 10px; overflow: hidden;
+    background: #111214;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .tile-canvas-wrap canvas { width: 100%; height: 100%; display: block; object-fit: contain; }
+  .tile-canvas-wrap .dual-split {
+    position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px;
+  }
+  .tile-canvas-wrap .dual-split canvas { width: 100%; height: 100%; object-fit: contain; }
+  .tile-badges {
+    position: absolute; top: 6px; right: 6px;
+    display: flex; gap: 4px; pointer-events: none;
+  }
+  .tile-tag {
+    font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px;
+    background: rgba(8, 12, 20, 0.78); color: #f6d57c;
+    border: 1px solid rgba(246, 213, 124, 0.36);
+  }
+  .tile-info { display: flex; flex-direction: column; gap: 2px; }
+  .tile-name {
+    font-size: 13.5px; font-weight: 700; color: var(--ink);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .tile-sub {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11.5px; color: var(--ink3);
+  }
+  .tile-fs { color: var(--n-tint); font-weight: 700; }
+
+  /* === 2D->3D Physical Relight Studio Workbench (Surpasses banana-relight-card) === */
+  dialog.studio-dialog {
+    width: min(1160px, 97vw); max-width: 1160px; max-height: 95vh;
+    padding: 0; border: 1px solid rgba(245, 211, 122, 0.26);
+    border-radius: 22px; background: #070a12; color: #eef2fa;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    overflow: hidden;
+  }
+  dialog.studio-dialog::backdrop { background: rgba(3, 5, 11, 0.82); backdrop-filter: blur(8px); }
+  .studio-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background: linear-gradient(180deg, rgba(16, 22, 38, 0.98), rgba(10, 14, 24, 0.96));
+  }
+  .studio-title-wrap { min-width: 0; }
+  .studio-kicker {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase;
+    color: #7dd3fc; margin-bottom: 2px;
+  }
+  .studio-kicker .dot-live {
+    width: 6px; height: 6px; border-radius: 50%; background: #38bdf8;
+    box-shadow: 0 0 8px #38bdf8;
+  }
+  .studio-head h2 {
+    margin: 0; font-size: 16px; font-weight: 700; color: #f8dfa0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .studio-head p { margin: 2px 0 0; font-size: 11.5px; color: #8c9bb8; }
+  .studio-head-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+  .studio-close {
+    border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.06);
+    color: #eef2fa; width: 34px; height: 34px; border-radius: 10px;
+    font-size: 18px; cursor: pointer; flex: none;
+  }
+  .studio-close:hover { border-color: #f6d57c; color: #f6d57c; }
+
+  .studio-body {
+    display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(330px, 0.94fr);
+    gap: 12px; padding: 10px 14px 12px;
+    overflow-y: auto; max-height: calc(95vh - 62px);
+  }
+  @media (max-width: 860px) {
+    .studio-body { grid-template-columns: 1fr; padding: 10px 12px 16px; }
+  }
+
+  /* Left Stage */
+  .studio-stage {
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
+    padding: 10px 12px 10px; border-radius: 18px;
+    background: radial-gradient(circle at 50% 34%, rgba(36, 48, 78, 0.34), rgba(7, 10, 18, 0.98) 72%);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+  }
+  .studio-stats {
+    width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  }
+  .studio-stat {
+    background: rgba(11, 16, 28, 0.84); border: 1px solid rgba(245, 211, 122, 0.16);
+    border-radius: 11px; padding: 6px 8px; text-align: center;
+  }
+  .studio-stat span { display: block; font-size: 10.5px; color: #8c9bb8; }
+  .studio-stat strong { display: block; font-size: 14.5px; color: #f8dfa0; margin-top: 1px; font-variant-numeric: tabular-nums; }
+
+  .stage-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 11px; border-radius: 999px;
+    background: rgba(10, 15, 28, 0.88); border: 1px solid rgba(125, 211, 252, 0.25);
+    font-size: 11px; font-weight: 600; color: #bae6fd; letter-spacing: 0.03em;
+  }
+  .studio-viewport {
+    position: relative; width: min(100%, 318px); aspect-ratio: 3 / 4;
+    display: flex; align-items: center; justify-content: center;
+    user-select: none; touch-action: none;
+  }
+  .studio-viewport relight-card { width: 100%; height: 100%; display: block; --card-radius: 16px; }
+  .stage-hint {
+    font-size: 11px; color: #7c8aa6; text-align: center;
+  }
+
+  /* Floating Studio Dock */
+  .dock-bar {
+    width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 5px;
+    padding: 8px; border-radius: 13px;
+    background: rgba(11, 15, 26, 0.9); border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .sbtn {
+    border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(20, 27, 44, 0.92);
+    color: #dbe4f4; font: inherit; font-size: 11.5px; font-weight: 600;
+    padding: 6px 9px; border-radius: 9px; cursor: pointer;
+    text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    transition: border-color .14s, background .14s, color .14s;
+  }
+  .sbtn:hover { border-color: rgba(246, 213, 124, 0.55); color: #fff8de; }
+  .sbtn.active {
+    border-color: #f6d57c; background: rgba(246, 213, 124, 0.18); color: #fff6d1;
+    box-shadow: 0 0 0 1px rgba(246, 213, 124, 0.22);
+  }
+  .sbtn.viral {
+    border-color: rgba(250, 204, 21, 0.55);
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(56, 189, 248, 0.22));
+    color: #fef08a;
+  }
+  .sbtn.viral:hover { filter: brightness(1.14); }
+  .sbtn.accent {
+    border-color: rgba(56, 189, 248, 0.45);
+    background: rgba(56, 189, 248, 0.14); color: #bae6fd;
+  }
+
+  /* Right Inspector Console */
+  .studio-inspector {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 12px; border-radius: 18px;
+    background: rgba(13, 18, 31, 0.95); border: 1px solid rgba(255, 255, 255, 0.09);
+  }
+  .insp-tabs {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+    padding: 4px; border-radius: 12px;
+    background: rgba(6, 9, 16, 0.9); border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .insp-tab {
+    border: 0; background: transparent; color: #8c9bb8;
+    font: inherit; font-size: 12.5px; font-weight: 700;
+    padding: 7px 10px; border-radius: 9px; cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .insp-tab.active {
+    background: linear-gradient(135deg, rgba(246, 213, 124, 0.20), rgba(56, 189, 248, 0.14));
+    color: #f8dfa0; box-shadow: inset 0 0 0 1px rgba(246, 213, 124, 0.34);
+  }
+  .insp-pane { display: none; flex-direction: column; gap: 11px; }
+  .insp-pane.active { display: flex; }
+
+  .panel-sec {
+    padding: 10px 11px; border-radius: 12px;
+    background: rgba(8, 12, 22, 0.72); border: 1px solid rgba(255, 255, 255, 0.07);
+  }
+  .sec-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 8px;
+  }
+  .ctrl-title { font-size: 11.5px; font-weight: 700; color: #f6d57c; letter-spacing: 0.03em; margin: 0; }
+  .seg-mini {
+    display: inline-flex; padding: 2px; gap: 2px; border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .seg-mini button {
+    border: 0; background: transparent; color: #94a3b8;
+    font: inherit; font-size: 11px; font-weight: 600;
+    padding: 3px 8px; border-radius: 6px; cursor: pointer;
+  }
+  .seg-mini button.active { background: rgba(246, 213, 124, 0.22); color: #fef3c7; }
+
+  .ctrl-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .ctrl-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .ctrl-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .ctrl-grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  @media (max-width: 520px) {
+    .ctrl-grid-5 { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  /* Real-Time Spotlight Rig */
+  .light-rig { display: grid; grid-template-columns: 96px 1fr; gap: 10px; align-items: center; }
+  .light-pad {
+    position: relative; width: 96px; height: 96px; border-radius: 12px;
+    background: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.16), rgba(6, 9, 17, 0.96) 76%);
+    border: 1px solid rgba(125, 211, 252, 0.28); cursor: crosshair; touch-action: none;
+  }
+  .light-pad::before, .light-pad::after {
+    content: ''; position: absolute; background: rgba(255, 255, 255, 0.10); pointer-events: none;
+  }
+  .light-pad::before { left: 50%; top: 8px; bottom: 8px; width: 1px; }
+  .light-pad::after { top: 50%; left: 8px; right: 8px; height: 1px; }
+  .light-orb {
+    position: absolute; width: 16px; height: 16px; border-radius: 50%;
+    left: 68%; top: 28%; transform: translate(-50%, -50%);
+    background: radial-gradient(circle, #ffffff 15%, #fde047 65%, rgba(253, 224, 71, 0) 100%);
+    box-shadow: 0 0 14px rgba(253, 224, 71, 0.95); pointer-events: none;
+  }
+  .swatch-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+  .swatch-btn {
+    display: flex; align-items: center; gap: 6px; padding: 5px 7px; border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.10); background: rgba(18, 24, 40, 0.9);
+    color: #cbd5e1; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .swatch-btn.active { border-color: #f6d57c; background: rgba(246, 213, 124, 0.16); color: #fff8de; }
+  .swatch-dot { width: 13px; height: 13px; border-radius: 50%; flex: none; border: 1px solid rgba(255, 255, 255, 0.35); }
+
+  /* Card Back Dots */
+  .back-dot { width: 11px; height: 11px; border-radius: 50%; flex: none; border: 1px solid rgba(255, 255, 255, 0.4); }
+
+  /* Sliders */
+  .sl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+  @media (max-width: 520px) { .sl-grid { grid-template-columns: 1fr; } }
+  .sl-row { display: flex; flex-direction: column; gap: 2px; }
+  .sl-head { display: flex; justify-content: space-between; font-size: 11px; color: #94a3b8; }
+  .sl-head strong { color: #f1f5f9; font-variant-numeric: tabular-nums; }
+  .sl-row input[type="range"] { width: 100%; accent-color: #f5cc62; margin: 2px 0; }
+
+  /* 6-Layer Split Cards */
+  .layer-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .layer-card {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 6px 5px; border-radius: 10px; cursor: pointer;
+    border: 1px solid rgba(246, 213, 124, 0.35); background: rgba(18, 25, 42, 0.92);
+    color: #e2e8f0; font: inherit; transition: opacity .15s, border-color .15s, transform .12s;
+  }
+  .layer-card:hover { transform: translateY(-1px); border-color: #f6d57c; }
+  .layer-card.off { opacity: 0.42; border-color: rgba(255, 255, 255, 0.12); background: rgba(12, 16, 26, 0.65); }
+  .layer-thumb {
+    width: 100%; aspect-ratio: 395 / 504; border-radius: 6px; overflow: hidden;
+    background: repeating-conic-gradient(#1b2234 0% 25%, #111624 0% 50%) 50% / 10px 10px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .layer-thumb canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .layer-meta { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; font-weight: 700; }
+  .layer-z { font-size: 9.5px; color: #7dd3fc; padding: 1px 4px; border-radius: 4px; background: rgba(56, 189, 248, 0.14); }
+
+  .chk-row { display: flex; flex-wrap: wrap; gap: 8px 12px; font-size: 11.5px; color: #dbe4f4; margin-top: 6px; }
+  .chk-row label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+</style>
+</head>
+<body class="gallery-page notranslate" translate="no">
+<div class="wrap">
+  <header class="compact-head">
+    <div>
+      <div class="title-row">
+        <h1><span class="dot"></span>角色图鉴 &amp; 2D→3D 全息工坊</h1>
+      </div>
+      <div class="sub">浏览全部 311 个变体的官方原生卡面与满配钻卡，点击任意角色进入 6 层真拆分 3D 物理全息打光台。</div>
+    </div>
+    <div class="head-tools">
+      <a class="action repo-link" href="https://github.com/ZxyLR/sgm-build-optimizer" target="_blank" rel="noopener noreferrer">
+        <span class="repo-label">GitHub</span>
+      </a>
+      <button class="action" id="themeBtn" type="button" aria-pressed="false">深色模式</button>
+    </div>
+  </header>
+
+  <nav class="site-nav" id="siteNav" data-page="gallery" data-i18n-skip></nav>
+
+  <section class="gallery-toolbar" aria-label="图鉴筛选与视图切换">
+    <div class="toolbar-top">
+      <input class="gallery-search" id="gallerySearch" type="search" placeholder="搜索变体名、角色名或 ID（如：金枪人、星光闪耀、sShine）" autocomplete="off">
+      <button type="button" class="sbtn viral" id="openStudioQuick" style="padding:7px 12px;border-radius:999px">✦ 2D→3D 全息打光台</button>
+      <div class="mode-seg" id="cardModeSeg" role="group" aria-label="卡面形态">
+        <button type="button" class="active" data-view="max">满配钻卡 (Lv.60)</button>
+        <button type="button" data-view="native">原生初始卡面</button>
+        <button type="button" data-view="dual">原生｜满配对比</button>
+      </div>
+    </div>
+    <div class="filter-strip">
+      <div class="chip-row" id="tierFilter">
+        <button type="button" class="chip active" data-tier="all">全品级</button>
+        <button type="button" class="chip" data-tier="3">钻卡</button>
+        <button type="button" class="chip" data-tier="2">金卡</button>
+        <button type="button" class="chip" data-tier="1">银卡</button>
+        <button type="button" class="chip" data-tier="0">铜卡</button>
+      </div>
+      <div class="chip-row" id="elemFilter">
+        <button type="button" class="chip active" data-elem="all">全属性</button>
+        <button type="button" class="chip" data-elem="light">光</button>
+        <button type="button" class="chip" data-elem="dark">暗</button>
+        <button type="button" class="chip" data-elem="fire">火</button>
+        <button type="button" class="chip" data-elem="water">水</button>
+        <button type="button" class="chip" data-elem="wind">风</button>
+        <button type="button" class="chip" data-elem="neutral">无</button>
+      </div>
+    </div>
+    <div class="chip-row" id="charFilter"></div>
+  </section>
+
+  <div class="gallery-meta">
+    <span id="galleryCount">正在加载全角色图鉴…</span>
+    <span>点击任意卡面打开 6 层真拆分 3D 全息打光台</span>
+  </div>
+
+  <main class="card-grid" id="cardGrid" aria-live="polite"></main>
+</div>
+
+<!-- 2D->3D Physical Relight Studio Dialog -->
+<dialog class="studio-dialog" id="studioDialog" aria-labelledby="studioTitle">
+  <div class="studio-head">
+    <div class="studio-title-wrap">
+      <div class="studio-kicker"><span class="dot-live"></span>6-LAYER TRUE SPLIT · WEBGL POM + GGX PBR + SAR HOLO</div>
+      <h2 id="studioTitle">2D→3D 全息物理打光台</h2>
+      <p id="studioSub">官方真拆分 6 层实时生成零光晕 2×2 G-Buffer · 拖拽 360° 自由旋转</p>
+    </div>
+    <div class="studio-head-actions">
+      <a class="sbtn accent" id="stBtnOptimize" href="index.html">去配点优化器</a>
+      <button class="studio-close" id="studioClose" type="button" aria-label="关闭">×</button>
+    </div>
+  </div>
+
+  <div class="studio-body">
+    <!-- Left Main Stage -->
+    <div class="studio-stage">
+      <div class="studio-stats">
+        <div class="studio-stat"><span>战斗力 (FS)</span><strong id="stFS">—</strong></div>
+        <div class="studio-stat"><span>攻击 (ATK)</span><strong id="stATK">—</strong></div>
+        <div class="studio-stat"><span>生命 (HP)</span><strong id="stHP">—</strong></div>
+      </div>
+
+      <div class="stage-pill" id="stStatusPill">3D 全息闪卡 · 6 层真拆分 G-Buffer · POM + GGX</div>
+
+      <div class="studio-viewport" id="studioViewport">
+        <relight-card
+          id="studioRelight"
+          back-style="gemini"
+          render-style="dramatic"
+          foil-mode="prism"
+          depth="0.082"
+          layer-spread="1.35"
+          normal-scale="1.38"
+          light-intensity="1.12"
+          metallic="0.86"
+          shadow="0.64"
+          foil="0.82"
+          etch="0.26"
+          tilt-max="28"
+          light-color="#fff5e0"
+          rim-color="#5cd6ff"
+          reveal="1"
+          auto-smooth="false"
+        ></relight-card>
+      </div>
+
+      <div class="stage-hint">拖拽 360° 旋转 · 双击复原 · 点击「微距」查看 SAR 蚀刻丝纹</div>
+
+      <!-- Primary Inspection & Awakening Dock (GPU native) -->
+      <div class="dock-bar" id="stDebugDock">
+        <button type="button" class="sbtn viral" id="stBtnAwaken">✦ 2D→3D 觉醒</button>
+        <button type="button" class="sbtn active" data-debug="final">3D 闪卡</button>
+        <button type="button" class="sbtn" data-debug="compare">◐ 分屏对比</button>
+        <button type="button" class="sbtn" data-debug="albedo">2D 原图</button>
+        <button type="button" class="sbtn" data-debug="clay">白模打光</button>
+        <button type="button" class="sbtn" data-debug="quad">2×2 原表</button>
+        <button type="button" class="sbtn" data-debug="depth">Depth</button>
+        <button type="button" class="sbtn" data-debug="normal">Normal</button>
+        <button type="button" class="sbtn" data-debug="mask">Mask</button>
+      </div>
+
+      <!-- Stage Motion & Export Dock -->
+      <div class="dock-bar">
+        <button type="button" class="sbtn" id="stBtnFlip">翻转卡背</button>
+        <button type="button" class="sbtn" id="stBtnSpin">360° 自转</button>
+        <button type="button" class="sbtn" id="stBtnFloat">微摆</button>
+        <button type="button" class="sbtn" id="stBtnExplode">◫ 3D 爆炸拆层</button>
+        <button type="button" class="sbtn" id="stBtnLoupe">🔍 2.4× 微距</button>
+        <button type="button" class="sbtn" id="stBtnGyro">📱 陀螺仪</button>
+        <button type="button" class="sbtn" id="stBtnSave2D">导出 2D</button>
+        <button type="button" class="sbtn" id="stBtnSave3D">导出 3D</button>
+        <button type="button" class="sbtn" id="stBtnSaveGbuf">导出 2×2 表</button>
+      </div>
+    </div>
+
+    <!-- Right 2-Tab Physical Relight & Layer Split Console -->
+    <div class="studio-inspector">
+      <div class="insp-tabs" id="stInspTabs" role="tablist">
+        <button type="button" class="insp-tab active" data-tab="relight">✦ 全息打光台</button>
+        <button type="button" class="insp-tab" data-tab="layers">◫ 图层拆解与养成</button>
+      </div>
+
+      <!-- TAB 1: Physical Relight Studio -->
+      <div class="insp-pane active" id="stPaneRelight">
+        <!-- 5 Native Foil Finishes + Render Style -->
+        <section class="panel-sec">
+          <div class="sec-head">
+            <span class="ctrl-title">全息镭射镀膜工艺 (5 种原生工艺)</span>
+            <div class="seg-mini" id="stRenderStyleSeg">
+              <button type="button" class="active" data-rstyle="dramatic">暗黑鎏金</button>
+              <button type="button" data-rstyle="fineart">清透原画</button>
+            </div>
+          </div>
+          <div class="ctrl-grid-5" id="stFoilGrid">
+            <button type="button" class="sbtn active" data-foil="prism">幻彩全息</button>
+            <button type="button" class="sbtn" data-foil="etch">SAR 纹理</button>
+            <button type="button" class="sbtn" data-foil="cosmos">星尘碎闪</button>
+            <button type="button" class="sbtn" data-foil="gold">鎏金浮雕</button>
+            <button type="button" class="sbtn" data-foil="pbr">纯物理</button>
+          </div>
+        </section>
+
+        <!-- Real-Time Spotlight Rig -->
+        <section class="panel-sec">
+          <div class="sec-head">
+            <span class="ctrl-title">实时聚光灯控台</span>
+            <div class="seg-mini" id="stLightModeSeg">
+              <button type="button" class="active" data-lmode="follow">跟随</button>
+              <button type="button" data-lmode="orbit">环绕</button>
+              <button type="button" data-lmode="manual">手动</button>
+            </div>
+          </div>
+          <div class="light-rig">
+            <div class="light-pad" id="stLightPad" title="拖动调整实时聚光灯方位">
+              <div class="light-orb" id="stLightOrb"></div>
+            </div>
+            <div class="swatch-grid" id="stLightSwatches">
+              <button type="button" class="swatch-btn active" data-preset="elem">
+                <span class="swatch-dot" id="stElemSwatchDot" style="background:linear-gradient(135deg,#fff5d6,#60a5fa)"></span>随属性光
+              </button>
+              <button type="button" class="swatch-btn" data-key="#fff5e0" data-rim="#5cd6ff">
+                <span class="swatch-dot" style="background:linear-gradient(135deg,#ffe7b3,#4dd2ff)"></span>圣辉冰蓝
+              </button>
+              <button type="button" class="swatch-btn" data-key="#ffd2a6" data-rim="#ff5533">
+                <span class="swatch-dot" style="background:linear-gradient(135deg,#ffd099,#ff4d2e)"></span>熔岩炽金
+              </button>
+              <button type="button" class="swatch-btn" data-key="#e6f2ff" data-rim="#c06bff">
+                <span class="swatch-dot" style="background:linear-gradient(135deg,#e6f3ff,#bd66ff)"></span>霓虹星穹
+              </button>
+              <button type="button" class="swatch-btn" data-key="#ffffff" data-rim="#d8e6ff" style="grid-column:span 2">
+                <span class="swatch-dot" style="background:linear-gradient(135deg,#ffffff,#a8c2e8)"></span>棚拍纯白（零色偏）
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 8 Physical Shader Sliders -->
+        <section class="panel-sec">
+          <div class="sec-head">
+            <span class="ctrl-title">物理 Shader 参数精调</span>
+            <button type="button" class="sbtn" id="stBtnResetShader" style="padding:3px 8px;font-size:11px">↺ 恢复默认</button>
+          </div>
+          <div class="sl-grid">
+            <div class="sl-row">
+              <div class="sl-head"><span>POM 裸眼纵深</span><strong id="stValDepth">0.082</strong></div>
+              <input type="range" id="stSlDepth" min="0" max="0.16" step="0.002" value="0.082">
+            </div>
+            <div class="sl-row">
+              <div class="sl-head"><span>6 层立体间距 (3D 盒景)</span><strong id="stValSpread">1.35×</strong></div>
+              <input type="range" id="stSlSpread" min="0" max="2.8" step="0.05" value="1.35">
+            </div>
+            <div class="sl-row">
+              <div class="sl-head"><span>法线立体凹凸</span><strong id="stValNormal">1.38</strong></div>
+              <input type="range" id="stSlNormal" min="0" max="2.2" step="0.02" value="1.38">
+            </div>
+            <div class="sl-row">
+              <div class="sl-head"><span>聚光灯强度</span><strong id="stValLight">1.12</strong></div>
+              <input type="range" id="stSlLight" min="0.2" max="2.2" step="0.02" value="1.12">
+            </div>
+            <div class="sl-row">
+              <div class="sl-head"><span>金属棱脊高光</span><strong id="stValMetal">0.86</strong></div>
+              <input type="range" id="stSlMetal" min="0" max="1.5" step="0.02" value="0.86">
+            </div>
+            <div class="sl-row">
+              <div class="sl-head"><span>全息镭射强度</span><strong id="stValFoil">0.82</strong></div>
+              <input type="range" id="stSlFoil" min="0" max="1.5" step="0.02" value="0.82">
+            </div>
+            <div class="sl-row">
+              <div class="sl-head"><span>SAR 微蚀刻肌理</span><strong id="stValEtch">0.26</strong></div>
+              <input type="range" id="stSlEtch" min="0" max="1.2" step="0.02" value="0.26">
+            </div>
+            <div class="sl-row">
+              <div class="sl-head"><span>浮雕自阴影</span><strong id="stValShadow">0.64</strong></div>
+              <input type="range" id="stSlShadow" min="0" max="1.0" step="0.02" value="0.64">
+            </div>
+            <div class="sl-row">
+              <div class="sl-head"><span>悬停倾角幅度</span><strong id="stValTilt">28°</strong></div>
+              <input type="range" id="stSlTilt" min="10" max="45" step="1" value="28">
+            </div>
+          </div>
+        </section>
+
+        <!-- 4 Collector Card Backs -->
+        <section class="panel-sec">
+          <div class="sec-head">
+            <span class="ctrl-title">收藏卡背款式</span>
+          </div>
+          <div class="ctrl-grid-4" id="stBackGrid">
+            <button type="button" class="sbtn active" data-back="gemini"><span class="back-dot" style="background:linear-gradient(135deg,#4796e3,#9177c7,#da6678)"></span>星芒</button>
+            <button type="button" class="sbtn" data-back="astrolabe"><span class="back-dot" style="background:linear-gradient(135deg,#fff0c2,#c8963e,#1b2848)"></span>星盘</button>
+            <button type="button" class="sbtn" data-back="cyber"><span class="back-dot" style="background:linear-gradient(135deg,#4ef2e8,#38bdf8,#c084fc)"></span>赛博</button>
+            <button type="button" class="sbtn" data-back="sakura"><span class="back-dot" style="background:linear-gradient(135deg,#ff9eb8,#f0be63,#4e1022)"></span>和纹</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- TAB 2: True 6-Layer Split Inspector & Card Builder -->
+      <div class="insp-pane" id="stPaneLayers">
+        <section class="panel-sec">
+          <div class="sec-head">
+            <span class="ctrl-title">6 层官方素材实时拆解（点击开关图层）</span>
+            <button type="button" class="sbtn" id="stBtnAllLayers" style="padding:3px 8px;font-size:11px">全部显示</button>
+          </div>
+          <div class="layer-grid" id="stLayerGrid"></div>
+        </section>
+
+        <section class="panel-sec">
+          <div class="sec-head"><span class="ctrl-title">快速形态 &amp; 自由拼装</span></div>
+          <div class="ctrl-grid-2" style="margin-bottom:6px">
+            <button type="button" class="sbtn active" id="stPresetMax">满配钻卡 (Lv.60)</button>
+            <button type="button" class="sbtn" id="stPresetNative">原生初始形态</button>
+          </div>
+          <div class="ctrl-grid-4" id="stTierGrid">
+            <button type="button" class="sbtn" data-tier="0">铜卡</button>
+            <button type="button" class="sbtn" data-tier="1">银卡</button>
+            <button type="button" class="sbtn" data-tier="2">金卡</button>
+            <button type="button" class="sbtn active" data-tier="3">钻卡</button>
+          </div>
+          <div class="ctrl-grid-4" id="stElemGrid" style="margin-top:5px">
+            <button type="button" class="sbtn active" data-elem="">原属性</button>
+            <button type="button" class="sbtn" data-elem="light">光系</button>
+            <button type="button" class="sbtn" data-elem="dark">暗系</button>
+            <button type="button" class="sbtn" data-elem="fire">火系</button>
+            <button type="button" class="sbtn" data-elem="water">水系</button>
+            <button type="button" class="sbtn" data-elem="wind">风系</button>
+            <button type="button" class="sbtn" data-elem="neutral">无属性</button>
+          </div>
+        </section>
+
+        <section class="panel-sec">
+          <div class="sec-head"><span class="ctrl-title">养成进度 → 实时战斗力</span></div>
+          <div class="sl-row">
+            <div class="sl-head"><span>等级 (Level)</span><strong id="stValLvl">60</strong></div>
+            <input type="range" id="stSlLvl" min="1" max="60" value="60">
+          </div>
+          <div class="sl-row">
+            <div class="sl-head"><span>特技 (Marquee)</span><strong id="stValMA">11 (+11%)</strong></div>
+            <input type="range" id="stSlMA" min="0" max="11" value="11">
+          </div>
+          <div class="sl-row">
+            <div class="sl-head"><span>声望 (Prestige)</span><strong id="stValPA">100 (+11.8%)</strong></div>
+            <input type="range" id="stSlPA" min="0" max="100" value="100">
+          </div>
+          <div class="chk-row">
+            <label><input type="checkbox" id="stChkTree" checked> 满技能树</label>
+            <label><input type="checkbox" id="stChkCompact" checked> 简写战力</label>
+            <label><input type="checkbox" id="stChkZh" checked> 中文铭牌</label>
+            <label><input type="checkbox" id="stChkBgColor" checked> 底纹随属性上色</label>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script src="./data/variants.js?v=20261213-v125"></script>
+<script src="./src/site-nav.js?v=20261213-v125"></script>
+<script src="./src/native-card.js?v=20261213-v125"></script>
+<script src="./src/relight-card.js?v=20261213-v125"></script>
+<script src="./src/gallery.js?v=20261213-v125"></script>
+</body>
+</html>

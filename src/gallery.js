@@ -1,0 +1,739 @@
+/*
+ * src/gallery.js — Character Gallery & 6-Layer True-Split 2D->3D Holographic Studio
+ * Displays all 311 variants and opens a full Physical Relight Workbench (<relight-card>)
+ * matching & surpassing banana-relight-card with true 6-layer interactive split inspection.
+ */
+(function () {
+  'use strict';
+
+  const api = window.SGM_NATIVE_CARD;
+  const allVariants = typeof VARIANTS !== 'undefined' ? VARIANTS.slice() : [];
+  const TIER_ZH = ['铜', '银', '金', '钻'];
+  const ELEM_ZH = { light: '光', dark: '暗', fire: '火', water: '水', wind: '风', neutral: '无' };
+
+  // Dynamic studio lighting palette matched to each SGM element
+  const ELEM_LIGHT = {
+    light:   { key: '#fff7e0', rim: '#fde047' },
+    dark:    { key: '#f0e7ff', rim: '#c084fc' },
+    fire:    { key: '#ffe4c4', rim: '#fb7185' },
+    water:   { key: '#e6f7ff', rim: '#38bdf8' },
+    wind:    { key: '#ecfdf5', rim: '#4ade80' },
+    neutral: { key: '#ffffff', rim: '#cbd5e1' },
+  };
+
+  const SHADER_DEFAULTS = {
+    depth: 0.082,
+    layerSpread: 1.35,
+    normalScale: 1.38,
+    lightPower: 1.12,
+    metallic: 0.86,
+    foil: 0.82,
+    etch: 0.26,
+    shadow: 0.64,
+    tiltMax: 28,
+    foilMode: 'prism',
+    renderStyle: 'dramatic',
+    backStyle: 'gemini',
+  };
+
+  const LAYER_DEFS = [
+    { key: 'bg',          label: '底纹背景', z: 'Z1 · 全息层' },
+    { key: 'topFrame',    label: '顶部外框', z: 'Z2 · 金属框' },
+    { key: 'portrait',    label: '角色立绘', z: 'Z3 · 主体' },
+    { key: 'bottomFrame', label: '底部铭牌', z: 'Z4 · 骷髅铭牌' },
+    { key: 'badges',      label: '属性/等级', z: 'Z5 · 徽章' },
+    { key: 'text',        label: '战力文字', z: 'Z6 · 浮雕字' },
+  ];
+
+  // Theme sync matching main app
+  const themeBtn = document.getElementById('themeBtn');
+  function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem('sgm_theme', theme); } catch {}
+    if (themeBtn) {
+      themeBtn.textContent = theme === 'dark' ? '浅色模式' : '深色模式';
+      themeBtn.setAttribute('aria-pressed', String(theme === 'dark'));
+    }
+  }
+  const savedTheme = (() => {
+    try { return localStorage.getItem('sgm_theme'); } catch { return null; }
+  })();
+  applyTheme(savedTheme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  themeBtn?.addEventListener('click', () => {
+    applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  });
+
+  // Gallery filter state
+  const filter = { query: '', ch: 'all', tier: 'all', elem: 'all', view: 'max' };
+
+  // Build character chips dynamically
+  const charMap = new Map();
+  for (const v of allVariants) {
+    if (!charMap.has(v.ch)) charMap.set(v.ch, v.chCN || v.ch);
+  }
+  const charFilter = document.getElementById('charFilter');
+  if (charFilter) {
+    const allBtn = document.createElement('button');
+    allBtn.type = 'button';
+    allBtn.className = 'chip active';
+    allBtn.dataset.ch = 'all';
+    allBtn.textContent = `全部角色 (${allVariants.length})`;
+    charFilter.appendChild(allBtn);
+    for (const [ch, chCN] of charMap.entries()) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip';
+      btn.dataset.ch = ch;
+      btn.textContent = chCN;
+      charFilter.appendChild(btn);
+    }
+  }
+
+  const cardGrid = document.getElementById('cardGrid');
+  const galleryCount = document.getElementById('galleryCount');
+  let observer = null;
+
+  function filteredVariants() {
+    const q = filter.query.trim().toLowerCase();
+    return allVariants.filter((v) => {
+      if (filter.ch !== 'all' && v.ch !== filter.ch) return false;
+      if (filter.tier !== 'all' && String(v.tier) !== filter.tier) return false;
+      if (filter.elem !== 'all' && v.element !== filter.elem) return false;
+      if (q) {
+        const hay = `${v.cn || ''} ${v.en || ''} ${v.chCN || ''} ${v.id || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  async function paintTile(tile, variant) {
+    if (tile.dataset.painted === filter.view) return;
+    tile.dataset.painted = filter.view;
+    const wrap = tile.querySelector('.tile-canvas-wrap');
+    if (!wrap) return;
+
+    if (filter.view === 'dual') {
+      const [natRes, maxRes] = await Promise.all([
+        api.renderModularNativeCard({
+          variant, targetTier: variant.tier, fullTree: false, marqueeLevel: 0, prestigeLevel: 0, lang: 'zh', scale: 0.75,
+        }),
+        api.renderModularNativeCard({
+          variant, targetTier: 3, level: 60, fullTree: true, marqueeLevel: 11, prestigeLevel: 100, lang: 'zh', scale: 0.75,
+        }),
+      ]);
+      if (tile.dataset.painted !== 'dual') return;
+      wrap.innerHTML = '';
+      const split = document.createElement('div');
+      split.className = 'dual-split';
+      split.append(natRes.canvas, maxRes.canvas);
+      wrap.appendChild(split);
+    } else {
+      const isMax = filter.view === 'max';
+      const res = await api.renderModularNativeCard({
+        variant,
+        targetTier: isMax ? 3 : variant.tier,
+        level: isMax ? 60 : api.TIER_MAX_LEVEL[variant.tier],
+        fullTree: isMax,
+        marqueeLevel: isMax ? 11 : 0,
+        prestigeLevel: isMax ? 100 : 0,
+        lang: 'zh',
+        scale: 1,
+      });
+      if (tile.dataset.painted !== filter.view) return;
+      wrap.innerHTML = '';
+      wrap.appendChild(res.canvas);
+    }
+  }
+
+  function renderGrid() {
+    if (observer) observer.disconnect();
+    const list = filteredVariants();
+    galleryCount.textContent = `共 ${list.length} / ${allVariants.length} 个变体`;
+    cardGrid.innerHTML = '';
+
+    observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const tile = entry.target;
+        const v = tile._variant;
+        observer.unobserve(tile);
+        if (v) paintTile(tile, v);
+      }
+    }, { rootMargin: '260px 0px' });
+
+    const frag = document.createDocumentFragment();
+    for (const v of list) {
+      const stats = filter.view === 'native'
+        ? api.computeFighterStats(v, { targetTier: v.tier, fullTree: false, marqueeLevel: 0, prestigeLevel: 0 })
+        : api.computeFighterStats(v, { targetTier: 3, level: 60, fullTree: true, marqueeLevel: 11, prestigeLevel: 100 });
+
+      const tile = document.createElement('article');
+      tile.className = 'fighter-tile';
+      tile.tabIndex = 0;
+      tile.setAttribute('role', 'button');
+      tile.setAttribute('aria-label', `${v.chCN} ${v.cn}，点击打开 2D→3D 全息打光台`);
+      tile._variant = v;
+      tile.innerHTML = `
+        <div class="tile-canvas-wrap">
+          <div class="tile-badges">
+            <span class="tile-tag">原${TIER_ZH[v.tier]} · ${ELEM_ZH[v.element] || ''}</span>
+          </div>
+        </div>
+        <div class="tile-info">
+          <div class="tile-name">${v.cn} <small style="font-weight:500;opacity:.68">${v.en}</small></div>
+          <div class="tile-sub">
+            <span>${v.chCN}</span>
+            <span class="tile-fs">FS ${stats.fsCompact}</span>
+          </div>
+        </div>
+      `;
+      tile.addEventListener('click', () => openStudio(v));
+      tile.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openStudio(v); }
+      });
+      observer.observe(tile);
+      frag.appendChild(tile);
+    }
+    cardGrid.appendChild(frag);
+  }
+
+  document.getElementById('openStudioQuick')?.addEventListener('click', () => {
+    const list = filteredVariants();
+    const pick = list.find(v => v.id === 'gGremlin') || list[0] || allVariants[0];
+    if (pick) openStudio(pick);
+  });
+  document.getElementById('gallerySearch')?.addEventListener('input', (e) => { filter.query = e.target.value; renderGrid(); });
+  document.getElementById('cardModeSeg')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-view]');
+    if (!btn) return;
+    document.querySelectorAll('#cardModeSeg button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    filter.view = btn.dataset.view;
+    renderGrid();
+  });
+  function bindChipRow(id, key, attr) {
+    document.getElementById(id)?.addEventListener('click', (e) => {
+      const btn = e.target.closest(`button[data-${attr}]`);
+      if (!btn) return;
+      document.querySelectorAll(`#${id} .chip`).forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      filter[key] = btn.dataset[attr];
+      renderGrid();
+    });
+  }
+  bindChipRow('tierFilter', 'tier', 'tier');
+  bindChipRow('elemFilter', 'elem', 'elem');
+  bindChipRow('charFilter', 'ch', 'ch');
+
+  // === 2D->3D Physical Relight Studio ===
+  const dialog = document.getElementById('studioDialog');
+  const relightEl = document.getElementById('studioRelight');
+  const statusPill = document.getElementById('stStatusPill');
+  const lightPad = document.getElementById('stLightPad');
+  const lightOrb = document.getElementById('stLightOrb');
+  const layerGrid = document.getElementById('stLayerGrid');
+
+  const studio = {
+    variant: null,
+    targetTier: 3,
+    targetElement: '',
+    level: 60,
+    fullTree: true,
+    marqueeLevel: 11,
+    prestigeLevel: 100,
+    compactScore: true,
+    lang: 'zh',
+    colorizeBg: true,
+    visibleLayers: { bg: true, topFrame: true, portrait: true, bottomFrame: true, badges: true, text: true },
+    debugMode: 'final',
+    lightMode: 'follow', // 'follow' | 'orbit' | 'manual'
+    lightPreset: 'elem',
+    orbitRaf: 0,
+    latest: null,
+    seq: 0,
+  };
+
+  function currentElement() {
+    return (studio.targetElement || studio.variant?.element || 'light').toLowerCase();
+  }
+
+  function applyElementLightIfActive() {
+    const el = currentElement();
+    const pal = ELEM_LIGHT[el] || ELEM_LIGHT.light;
+    const dot = document.getElementById('stElemSwatchDot');
+    if (dot) dot.style.background = `linear-gradient(135deg,${pal.key},${pal.rim})`;
+    if (studio.lightPreset === 'elem') {
+      relightEl.setAttribute('light-color', pal.key);
+      relightEl.setAttribute('rim-color', pal.rim);
+    }
+  }
+
+  function updateStatusPill() {
+    if (!statusPill) return;
+    const activeCount = LAYER_DEFS.filter(d => studio.visibleLayers[d.key]).length;
+    const modeMap = {
+      final: '3D 全息闪卡', compare: '2D｜3D 实时分屏', albedo: '2D 原生卡面',
+      clay: '白模浮雕打光', quad: '2×2 G-Buffer 原表', depth: 'Depth 高度热图',
+      normal: 'Normal 3D 法线', mask: 'Mask 主体/全息遮罩',
+    };
+    const foilName = document.querySelector('#stFoilGrid .sbtn.active')?.textContent || '幻彩全息';
+    statusPill.textContent = `${modeMap[studio.debugMode] || '3D 全息闪卡'} · ${foilName} · ${activeCount}/6 图层`;
+  }
+
+  function renderLayerStrip(layers) {
+    if (!layerGrid || !layers) return;
+    layerGrid.innerHTML = '';
+    for (const def of LAYER_DEFS) {
+      const on = studio.visibleLayers[def.key] !== false;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'layer-card' + (on ? '' : ' off');
+      btn.dataset.layer = def.key;
+      btn.title = `点击${on ? '隐藏' : '显示'}「${def.label}」图层`;
+
+      const thumbWrap = document.createElement('div');
+      thumbWrap.className = 'layer-thumb';
+      const srcC = layers[def.key];
+      if (srcC) {
+        const tc = document.createElement('canvas');
+        tc.width = 118;
+        tc.height = 151;
+        tc.getContext('2d').drawImage(srcC, 0, 0, tc.width, tc.height);
+        thumbWrap.appendChild(tc);
+      }
+      const meta = document.createElement('div');
+      meta.className = 'layer-meta';
+      meta.innerHTML = `<span>${on ? '●' : '○'} ${def.label}</span><span class="layer-z">${def.z.split(' ')[0]}</span>`;
+      btn.append(thumbWrap, meta);
+      layerGrid.appendChild(btn);
+    }
+  }
+
+  function syncStudioUI() {
+    document.querySelectorAll('#stTierGrid .sbtn').forEach(b => b.classList.toggle('active', Number(b.dataset.tier) === studio.targetTier));
+    document.querySelectorAll('#stElemGrid .sbtn').forEach(b => b.classList.toggle('active', b.dataset.elem === studio.targetElement));
+    const maxL = api.TIER_MAX_LEVEL[studio.targetTier];
+    const slLvl = document.getElementById('stSlLvl');
+    slLvl.max = String(maxL);
+    slLvl.value = String(studio.level);
+    document.getElementById('stValLvl').textContent = String(studio.level);
+    document.getElementById('stSlMA').value = String(studio.marqueeLevel);
+    document.getElementById('stValMA').textContent = `${studio.marqueeLevel} (+${studio.marqueeLevel}%)`;
+    document.getElementById('stSlPA').value = String(studio.prestigeLevel);
+    const pa = studio.prestigeLevel;
+    const pct = ((pa + (pa > 0 ? 9 : 0) + (pa > 99 ? 9 : 0)) / 10).toFixed(1);
+    document.getElementById('stValPA').textContent = `${pa} (+${pct}%)`;
+    document.getElementById('stChkTree').checked = studio.fullTree;
+    document.getElementById('stChkCompact').checked = studio.compactScore;
+    document.getElementById('stChkZh').checked = studio.lang === 'zh';
+    const chkBg = document.getElementById('stChkBgColor');
+    if (chkBg) chkBg.checked = studio.colorizeBg;
+    applyElementLightIfActive();
+    updateStatusPill();
+  }
+
+  async function rebuildStudio() {
+    if (!studio.variant) return;
+    const seq = ++studio.seq;
+    const res = await api.renderModularNativeCard({
+      variant: studio.variant,
+      targetTier: studio.targetTier,
+      targetElement: studio.targetElement || null,
+      level: studio.level,
+      fullTree: studio.fullTree,
+      marqueeLevel: studio.marqueeLevel,
+      prestigeLevel: studio.prestigeLevel,
+      compactScore: studio.compactScore,
+      lang: studio.lang,
+      colorizeBg: studio.colorizeBg,
+      visibleLayers: studio.visibleLayers,
+      scale: 2,
+    });
+    if (seq !== studio.seq) return;
+    const built = api.buildModularCardGBuffer(res.canvas, res.layers, {
+      qW: 720, qH: 960, visibleLayers: studio.visibleLayers,
+    });
+    const atlas = api.buildModularLayerAtlas(res.layers, {
+      cellW: 512, cellH: 680, visibleLayers: studio.visibleLayers,
+    });
+    const gbufUrl = built.gbufCanvas.toDataURL('image/jpeg', 0.93);
+    const png2dUrl = res.canvas.toDataURL('image/png');
+    studio.latest = { gbufUrl, png2dUrl };
+
+    relightEl.setAttribute('src', gbufUrl);
+    if (typeof relightEl.setLayerAtlas === 'function') {
+      relightEl.setLayerAtlas(atlas.atlasCanvas, { popOver: atlas.popOver });
+    }
+    renderLayerStrip(res.layers);
+
+    document.getElementById('stFS').textContent = `${res.stats.fsExact} (${res.stats.fsCompact})`;
+    document.getElementById('stATK').textContent = res.stats.atk.toLocaleString('en-US');
+    document.getElementById('stHP').textContent = res.stats.hp.toLocaleString('en-US');
+    updateStatusPill();
+  }
+
+  let stTimer = null;
+  function scheduleStudio() {
+    clearTimeout(stTimer);
+    stTimer = setTimeout(rebuildStudio, 35);
+  }
+
+  function stopOrbitLight() {
+    if (studio.orbitRaf) { cancelAnimationFrame(studio.orbitRaf); studio.orbitRaf = 0; }
+  }
+  function startOrbitLight() {
+    stopOrbitLight();
+    const t0 = performance.now();
+    function tick(now) {
+      if (studio.lightMode !== 'orbit' || !dialog.open) { studio.orbitRaf = 0; return; }
+      const ang = (now - t0) * 0.0014;
+      const lx = Math.cos(ang) * 1.15;
+      const ly = Math.sin(ang * 0.85) * 1.05;
+      if (typeof relightEl.setLightPosition === 'function') relightEl.setLightPosition(lx, ly);
+      if (lightOrb) {
+        lightOrb.style.left = `${50 + (lx / 1.5) * 42}%`;
+        lightOrb.style.top = `${50 - (ly / 1.5) * 42}%`;
+      }
+      studio.orbitRaf = requestAnimationFrame(tick);
+    }
+    studio.orbitRaf = requestAnimationFrame(tick);
+  }
+
+  function resetShaderParams() {
+    relightEl.setAttribute('depth', String(SHADER_DEFAULTS.depth));
+    relightEl.setAttribute('layer-spread', String(SHADER_DEFAULTS.layerSpread));
+    relightEl.setAttribute('normal-scale', String(SHADER_DEFAULTS.normalScale));
+    relightEl.setAttribute('light-intensity', String(SHADER_DEFAULTS.lightPower));
+    relightEl.setAttribute('metallic', String(SHADER_DEFAULTS.metallic));
+    relightEl.setAttribute('foil', String(SHADER_DEFAULTS.foil));
+    relightEl.setAttribute('etch', String(SHADER_DEFAULTS.etch));
+    relightEl.setAttribute('shadow', String(SHADER_DEFAULTS.shadow));
+    relightEl.setAttribute('tilt-max', String(SHADER_DEFAULTS.tiltMax));
+    relightEl.setAttribute('foil-mode', SHADER_DEFAULTS.foilMode);
+    relightEl.setAttribute('render-style', SHADER_DEFAULTS.renderStyle);
+    relightEl.setAttribute('back-style', SHADER_DEFAULTS.backStyle);
+    relightEl.setAttribute('debug-mode', 'final');
+    relightEl.setAttribute('spin-mode', 'none');
+    relightEl.setAttribute('loupe', 'false');
+    studio.debugMode = 'final';
+    studio.lightMode = 'follow';
+    studio.lightPreset = 'elem';
+    stopOrbitLight();
+    if (typeof relightEl.setLightPosition === 'function') relightEl.setLightPosition(null, null);
+
+    document.getElementById('stSlDepth').value = String(SHADER_DEFAULTS.depth);
+    document.getElementById('stValDepth').textContent = SHADER_DEFAULTS.depth.toFixed(3);
+    document.getElementById('stSlSpread').value = String(SHADER_DEFAULTS.layerSpread);
+    document.getElementById('stValSpread').textContent = `${SHADER_DEFAULTS.layerSpread.toFixed(2)}×`;
+    document.getElementById('stBtnExplode')?.classList.remove('active');
+    document.getElementById('stSlNormal').value = String(SHADER_DEFAULTS.normalScale);
+    document.getElementById('stValNormal').textContent = SHADER_DEFAULTS.normalScale.toFixed(2);
+    document.getElementById('stSlLight').value = String(SHADER_DEFAULTS.lightPower);
+    document.getElementById('stValLight').textContent = SHADER_DEFAULTS.lightPower.toFixed(2);
+    document.getElementById('stSlMetal').value = String(SHADER_DEFAULTS.metallic);
+    document.getElementById('stValMetal').textContent = SHADER_DEFAULTS.metallic.toFixed(2);
+    document.getElementById('stSlFoil').value = String(SHADER_DEFAULTS.foil);
+    document.getElementById('stValFoil').textContent = SHADER_DEFAULTS.foil.toFixed(2);
+    document.getElementById('stSlEtch').value = String(SHADER_DEFAULTS.etch);
+    document.getElementById('stValEtch').textContent = SHADER_DEFAULTS.etch.toFixed(2);
+    document.getElementById('stSlShadow').value = String(SHADER_DEFAULTS.shadow);
+    document.getElementById('stValShadow').textContent = SHADER_DEFAULTS.shadow.toFixed(2);
+    document.getElementById('stSlTilt').value = String(SHADER_DEFAULTS.tiltMax);
+    document.getElementById('stValTilt').textContent = `${SHADER_DEFAULTS.tiltMax}°`;
+
+    document.querySelectorAll('#stFoilGrid .sbtn').forEach(b => b.classList.toggle('active', b.dataset.foil === 'prism'));
+    document.querySelectorAll('#stRenderStyleSeg button').forEach(b => b.classList.toggle('active', b.dataset.rstyle === 'dramatic'));
+    document.querySelectorAll('#stBackGrid .sbtn').forEach(b => b.classList.toggle('active', b.dataset.back === 'gemini'));
+    document.querySelectorAll('#stDebugDock button[data-debug]').forEach(b => b.classList.toggle('active', b.dataset.debug === 'final'));
+    document.querySelectorAll('#stLightModeSeg button').forEach(b => b.classList.toggle('active', b.dataset.lmode === 'follow'));
+    document.querySelectorAll('#stLightSwatches .swatch-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === 'elem'));
+    document.getElementById('stBtnSpin')?.classList.remove('active');
+    document.getElementById('stBtnFloat')?.classList.remove('active');
+    document.getElementById('stBtnLoupe')?.classList.remove('active');
+    if (lightOrb) { lightOrb.style.left = '68%'; lightOrb.style.top = '28%'; }
+    applyElementLightIfActive();
+    updateStatusPill();
+  }
+
+  function openStudio(variant) {
+    studio.variant = variant;
+    const isNativeView = filter.view === 'native';
+    studio.targetTier = isNativeView ? variant.tier : 3;
+    studio.targetElement = '';
+    studio.level = api.TIER_MAX_LEVEL[studio.targetTier];
+    studio.fullTree = !isNativeView;
+    studio.marqueeLevel = isNativeView ? 0 : 11;
+    studio.prestigeLevel = isNativeView ? 0 : 100;
+    studio.visibleLayers = { bg: true, topFrame: true, portrait: true, bottomFrame: true, badges: true, text: true };
+
+    document.getElementById('studioTitle').textContent = `${variant.chCN} · ${variant.cn} (${variant.en})`;
+    document.getElementById('studioSub').textContent = `原生品级：${TIER_ZH[variant.tier]}卡 · ${ELEM_ZH[variant.element] || ''}系 · 6 层官方真拆分 2D→3D 全息打光台`;
+    document.getElementById('stBtnOptimize').href = `index.html?variant=${encodeURIComponent(variant.id)}`;
+    document.getElementById('stPresetMax').classList.toggle('active', !isNativeView);
+    document.getElementById('stPresetNative').classList.toggle('active', isNativeView);
+
+    syncStudioUI();
+    if (!dialog.open) dialog.showModal();
+    if (typeof relightEl.showFront === 'function') relightEl.showFront();
+    rebuildStudio();
+  }
+
+  document.getElementById('studioClose')?.addEventListener('click', () => { stopOrbitLight(); dialog.close(); });
+  dialog?.addEventListener('click', (e) => { if (e.target === dialog) { stopOrbitLight(); dialog.close(); } });
+  dialog?.addEventListener('close', () => stopOrbitLight());
+
+  // Inspector Tabs
+  document.getElementById('stInspTabs')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-tab]');
+    if (!btn) return;
+    document.querySelectorAll('#stInspTabs .insp-tab').forEach(b => b.classList.toggle('active', b === btn));
+    document.getElementById('stPaneRelight').classList.toggle('active', btn.dataset.tab === 'relight');
+    document.getElementById('stPaneLayers').classList.toggle('active', btn.dataset.tab === 'layers');
+  });
+
+  // 6-Layer Split Toggles
+  layerGrid?.addEventListener('click', (e) => {
+    const card = e.target.closest('button[data-layer]');
+    if (!card) return;
+    const key = card.dataset.layer;
+    studio.visibleLayers[key] = !studio.visibleLayers[key];
+    scheduleStudio();
+  });
+  document.getElementById('stBtnAllLayers')?.addEventListener('click', () => {
+    studio.visibleLayers = { bg: true, topFrame: true, portrait: true, bottomFrame: true, badges: true, text: true };
+    scheduleStudio();
+  });
+
+  // 2D->3D Awakening & 8 Native GPU Debug Modes
+  document.getElementById('stBtnAwaken')?.addEventListener('click', () => {
+    studio.debugMode = 'final';
+    relightEl.setAttribute('debug-mode', 'final');
+    document.querySelectorAll('#stDebugDock button[data-debug]').forEach(b => b.classList.toggle('active', b.dataset.debug === 'final'));
+    if (typeof relightEl.showFront === 'function') relightEl.showFront();
+    if (typeof relightEl.playAwakenReveal === 'function') {
+      relightEl.playAwakenReveal({ holdFlatMs: 1100, sweepMs: 1150, showcaseTilt: true });
+    }
+    updateStatusPill();
+  });
+  document.getElementById('stDebugDock')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-debug]');
+    if (!btn) return;
+    studio.debugMode = btn.dataset.debug;
+    document.querySelectorAll('#stDebugDock button[data-debug]').forEach(b => b.classList.toggle('active', b === btn));
+    relightEl.setAttribute('debug-mode', studio.debugMode);
+    updateStatusPill();
+  });
+
+  // Stage Motion Controls
+  document.getElementById('stBtnFlip')?.addEventListener('click', () => {
+    if (typeof relightEl.flip === 'function') relightEl.flip();
+  });
+  document.getElementById('stBtnSpin')?.addEventListener('click', (e) => {
+    const on = !e.currentTarget.classList.contains('active');
+    e.currentTarget.classList.toggle('active', on);
+    document.getElementById('stBtnFloat')?.classList.remove('active');
+    relightEl.setAttribute('spin-mode', on ? 'turntable' : 'none');
+  });
+  document.getElementById('stBtnFloat')?.addEventListener('click', (e) => {
+    const on = !e.currentTarget.classList.contains('active');
+    e.currentTarget.classList.toggle('active', on);
+    document.getElementById('stBtnSpin')?.classList.remove('active');
+    relightEl.setAttribute('spin-mode', on ? 'float' : 'none');
+  });
+  document.getElementById('stBtnLoupe')?.addEventListener('click', (e) => {
+    const on = !e.currentTarget.classList.contains('active');
+    e.currentTarget.classList.toggle('active', on);
+    relightEl.setAttribute('loupe', on ? 'true' : 'false');
+  });
+  document.getElementById('stBtnGyro')?.addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    const on = !btn.classList.contains('active');
+    if (on && typeof relightEl.requestGyro === 'function') {
+      try { await relightEl.requestGyro(); btn.classList.add('active'); } catch { btn.classList.remove('active'); }
+    } else {
+      relightEl.setAttribute('gyro', 'false');
+      btn.classList.remove('active');
+    }
+  });
+
+  // Foil Mode, Render Style, Card Back
+  document.getElementById('stFoilGrid')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-foil]');
+    if (!btn) return;
+    document.querySelectorAll('#stFoilGrid .sbtn').forEach(b => b.classList.toggle('active', b === btn));
+    relightEl.setAttribute('foil-mode', btn.dataset.foil);
+    if (btn.dataset.foil === 'etch') {
+      document.getElementById('stSlEtch').value = '0.78';
+      document.getElementById('stValEtch').textContent = '0.78';
+      relightEl.setAttribute('etch', '0.78');
+    }
+    updateStatusPill();
+  });
+  document.getElementById('stRenderStyleSeg')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-rstyle]');
+    if (!btn) return;
+    document.querySelectorAll('#stRenderStyleSeg button').forEach(b => b.classList.toggle('active', b === btn));
+    relightEl.setAttribute('render-style', btn.dataset.rstyle);
+  });
+  document.getElementById('stBackGrid')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-back]');
+    if (!btn) return;
+    document.querySelectorAll('#stBackGrid .sbtn').forEach(b => b.classList.toggle('active', b === btn));
+    relightEl.setAttribute('back-style', btn.dataset.back);
+  });
+
+  // Real-Time Spotlight Rig
+  document.getElementById('stLightModeSeg')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-lmode]');
+    if (!btn) return;
+    studio.lightMode = btn.dataset.lmode;
+    document.querySelectorAll('#stLightModeSeg button').forEach(b => b.classList.toggle('active', b === btn));
+    if (studio.lightMode === 'orbit') startOrbitLight();
+    else {
+      stopOrbitLight();
+      if (studio.lightMode === 'follow' && typeof relightEl.setLightPosition === 'function') {
+        relightEl.setLightPosition(null, null);
+      }
+    }
+  });
+  function updateLightPadFromEvent(e) {
+    const r = lightPad.getBoundingClientRect();
+    const nx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    const ny = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+    lightOrb.style.left = `${nx * 100}%`;
+    lightOrb.style.top = `${ny * 100}%`;
+    const lx = (nx - 0.5) * 3.0;
+    const ly = (0.5 - ny) * 3.0;
+    studio.lightMode = 'manual';
+    stopOrbitLight();
+    document.querySelectorAll('#stLightModeSeg button').forEach(b => b.classList.toggle('active', b.dataset.lmode === 'manual'));
+    if (typeof relightEl.setLightPosition === 'function') relightEl.setLightPosition(lx, ly);
+  }
+  let padDrag = false;
+  lightPad?.addEventListener('pointerdown', (e) => { padDrag = true; lightPad.setPointerCapture(e.pointerId); updateLightPadFromEvent(e); });
+  lightPad?.addEventListener('pointermove', (e) => { if (padDrag) updateLightPadFromEvent(e); });
+  lightPad?.addEventListener('pointerup', () => { padDrag = false; });
+
+  document.getElementById('stLightSwatches')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('button.swatch-btn');
+    if (!btn) return;
+    document.querySelectorAll('#stLightSwatches .swatch-btn').forEach(b => b.classList.toggle('active', b === btn));
+    if (btn.dataset.preset === 'elem') {
+      studio.lightPreset = 'elem';
+      applyElementLightIfActive();
+    } else {
+      studio.lightPreset = 'custom';
+      relightEl.setAttribute('light-color', btn.dataset.key);
+      relightEl.setAttribute('rim-color', btn.dataset.rim);
+    }
+  });
+
+  // 8 Physical Shader Sliders
+  function bindShaderSlider(slId, valId, attr, fmt) {
+    document.getElementById(slId)?.addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      document.getElementById(valId).textContent = fmt(v);
+      relightEl.setAttribute(attr, String(v));
+    });
+  }
+  bindShaderSlider('stSlDepth',  'stValDepth',  'depth',           v => v.toFixed(3));
+  bindShaderSlider('stSlSpread', 'stValSpread', 'layer-spread',    v => `${v.toFixed(2)}×`);
+  document.getElementById('stBtnExplode')?.addEventListener('click', (e) => {
+    const on = !e.currentTarget.classList.contains('active');
+    e.currentTarget.classList.toggle('active', on);
+    const val = on ? 2.40 : SHADER_DEFAULTS.layerSpread;
+    document.getElementById('stSlSpread').value = String(val);
+    document.getElementById('stValSpread').textContent = `${val.toFixed(2)}×`;
+    relightEl.setAttribute('layer-spread', String(val));
+  });
+  bindShaderSlider('stSlNormal', 'stValNormal', 'normal-scale',    v => v.toFixed(2));
+  bindShaderSlider('stSlLight',  'stValLight',  'light-intensity', v => v.toFixed(2));
+  bindShaderSlider('stSlMetal',  'stValMetal',  'metallic',        v => v.toFixed(2));
+  bindShaderSlider('stSlFoil',   'stValFoil',   'foil',            v => v.toFixed(2));
+  bindShaderSlider('stSlEtch',   'stValEtch',   'etch',            v => v.toFixed(2));
+  bindShaderSlider('stSlShadow', 'stValShadow', 'shadow',          v => v.toFixed(2));
+  bindShaderSlider('stSlTilt',   'stValTilt',   'tilt-max',        v => `${Math.round(v)}°`);
+  document.getElementById('stBtnResetShader')?.addEventListener('click', resetShaderParams);
+
+  // Card Builder Controls (Tab 2)
+  document.getElementById('stPresetMax')?.addEventListener('click', (e) => {
+    studio.targetTier = 3; studio.level = 60; studio.fullTree = true; studio.marqueeLevel = 11; studio.prestigeLevel = 100;
+    e.currentTarget.classList.add('active');
+    document.getElementById('stPresetNative').classList.remove('active');
+    syncStudioUI(); scheduleStudio();
+  });
+  document.getElementById('stPresetNative')?.addEventListener('click', (e) => {
+    if (!studio.variant) return;
+    studio.targetTier = studio.variant.tier;
+    studio.targetElement = '';
+    studio.level = api.TIER_MAX_LEVEL[studio.targetTier];
+    studio.fullTree = false; studio.marqueeLevel = 0; studio.prestigeLevel = 0;
+    e.currentTarget.classList.add('active');
+    document.getElementById('stPresetMax').classList.remove('active');
+    syncStudioUI(); scheduleStudio();
+  });
+  document.getElementById('stTierGrid')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-tier]');
+    if (!btn) return;
+    studio.targetTier = Number(btn.dataset.tier);
+    studio.level = api.TIER_MAX_LEVEL[studio.targetTier];
+    syncStudioUI(); scheduleStudio();
+  });
+  document.getElementById('stElemGrid')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-elem]');
+    if (!btn) return;
+    studio.targetElement = btn.dataset.elem;
+    syncStudioUI(); scheduleStudio();
+  });
+  document.getElementById('stSlLvl')?.addEventListener('input', (e) => {
+    studio.level = Number(e.target.value);
+    document.getElementById('stValLvl').textContent = String(studio.level);
+    scheduleStudio();
+  });
+  document.getElementById('stSlMA')?.addEventListener('input', (e) => {
+    studio.marqueeLevel = Number(e.target.value);
+    document.getElementById('stValMA').textContent = `${studio.marqueeLevel} (+${studio.marqueeLevel}%)`;
+    scheduleStudio();
+  });
+  document.getElementById('stSlPA')?.addEventListener('input', (e) => {
+    studio.prestigeLevel = Number(e.target.value);
+    const pa = studio.prestigeLevel;
+    const pct = ((pa + (pa > 0 ? 9 : 0) + (pa > 99 ? 9 : 0)) / 10).toFixed(1);
+    document.getElementById('stValPA').textContent = `${pa} (+${pct}%)`;
+    scheduleStudio();
+  });
+  document.getElementById('stChkTree')?.addEventListener('change', (e) => { studio.fullTree = e.target.checked; scheduleStudio(); });
+  document.getElementById('stChkCompact')?.addEventListener('change', (e) => { studio.compactScore = e.target.checked; scheduleStudio(); });
+  document.getElementById('stChkZh')?.addEventListener('change', (e) => { studio.lang = e.target.checked ? 'zh' : 'en'; scheduleStudio(); });
+  document.getElementById('stChkBgColor')?.addEventListener('change', (e) => { studio.colorizeBg = e.target.checked; scheduleStudio(); });
+
+  // Exports
+  function triggerDownload(href, filename) {
+    const a = document.createElement('a');
+    a.href = href;
+    a.download = filename;
+    a.click();
+  }
+  document.getElementById('stBtnSave2D')?.addEventListener('click', () => {
+    if (!studio.latest || !studio.variant) return;
+    triggerDownload(studio.latest.png2dUrl, `sgm-2d-${studio.variant.id}-t${studio.targetTier}-lv${studio.level}.png`);
+  });
+  document.getElementById('stBtnSave3D')?.addEventListener('click', () => {
+    if (!studio.variant) return;
+    const url = typeof relightEl.captureSnapshot === 'function'
+      ? relightEl.captureSnapshot('image/png')
+      : relightEl.shadowRoot?.querySelector('canvas')?.toDataURL('image/png');
+    if (url) triggerDownload(url, `sgm-3d-holo-${studio.variant.id}.png`);
+  });
+  document.getElementById('stBtnSaveGbuf')?.addEventListener('click', () => {
+    if (!studio.latest || !studio.variant) return;
+    triggerDownload(studio.latest.gbufUrl, `sgm-gbuffer-2x2-${studio.variant.id}.jpg`);
+  });
+
+  // Boot after font is ready
+  Promise.all([
+    document.fonts?.load('700 31px "Washington"').catch(() => {}),
+    document.fonts?.ready || Promise.resolve(),
+  ]).then(() => renderGrid());
+})();

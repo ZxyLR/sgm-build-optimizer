@@ -26,7 +26,7 @@ test('all JS modules and sw.js parse without syntax errors', () => {
 });
 
 test('all HTML local stylesheet/script references and sw.js CORE_ASSETS exist on disk', () => {
-  for (const page of ['index.html', 'modifiers.html', 'raid.html']) {
+  for (const page of ['index.html', 'modifiers.html', 'raid.html', 'gallery.html']) {
     const html = readText(page);
     const refs = [...html.matchAll(/(?:src|href)="(\.\/[^"?#]+|[^":#?]+\.(?:css|js|json))"/g)].map(m => m[1]);
     for (const ref of refs) {
@@ -46,7 +46,7 @@ test('all HTML local stylesheet/script references and sw.js CORE_ASSETS exist on
 
 test('all HTML ?v= cache-busting tags match each other and sw.js CACHE_NAME', () => {
   const allTags = [];
-  for (const page of ['index.html', 'modifiers.html', 'raid.html']) {
+  for (const page of ['index.html', 'modifiers.html', 'raid.html', 'gallery.html']) {
     const html = readText(page);
     let assets = 0;
     for (const [tag, name] of html.matchAll(/<(script|link)\b[^>]*>/gi)) {
@@ -140,7 +140,7 @@ test('export card omits slot point suffixes and the active-count label', () => {
 });
 
 test('no unreferenced dead JS modules remain in src/', () => {
-  const htmlAll = ['index.html', 'modifiers.html', 'raid.html'].map(readText).join('\n');
+  const htmlAll = ['index.html', 'modifiers.html', 'raid.html', 'gallery.html'].map(readText).join('\n');
   const testAll = fs.readdirSync(path.join(ROOT, 'test'))
     .map(f => readText(path.join('test', f))).join('\n');
   const combined = htmlAll + '\n' + testAll;
@@ -204,7 +204,7 @@ test('fused loadout/optimizer UI contract and dead-code guardrails hold', () => 
 });
 
 test('all pages opt out of machine translation and expose the v50 interaction hooks', () => {
-  for (const page of ['index.html', 'modifiers.html', 'raid.html']) {
+  for (const page of ['index.html', 'modifiers.html', 'raid.html', 'gallery.html']) {
     const html = readText(page);
     assert.ok(html.includes('translate="no"'), `${page} must contain translate="no"`);
     assert.ok(html.includes('content="notranslate"'), `${page} must contain content="notranslate"`);
