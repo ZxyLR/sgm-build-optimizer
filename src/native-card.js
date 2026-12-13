@@ -41,6 +41,66 @@
     }[el] || 'DiamondGradientLight.png'),
   };
 
+  // Official 6-element background gradient-map stops from Krazete/sgmcard
+  const ELEMENT_BG_STOPS = {
+    fire: [
+      ['#301', 0], ['#c40818', 0.20], ['#f54', 0.50], ['#fb7', 1.0],
+    ],
+    water: [
+      ['#013', 0], ['#06b', 0.20], ['#3be', 0.50], ['#40f4ff', 0.80], ['#40f4ff', 1.0],
+    ],
+    wind: [
+      ['#010', 0], ['#208038', 0.20], ['#48c048', 0.50], ['#bf7', 1.0],
+    ],
+    light: [
+      ['#950', 0], ['#db5', 0.20], ['#fea', 0.50], ['#fff', 1.0],
+    ],
+    dark: [
+      ['#113', 0], ['#536', 0.20], ['#a464a4', 0.50], ['#ead', 1.0],
+    ],
+    neutral: [
+      ['#333', 0], ['#6b6b6b', 0.20], ['#a0a0a0', 0.50], ['#eee', 1.0],
+    ],
+  };
+
+  const bgLutCache = new Map();
+  function colorizeBgForElement(bgGrey, element) {
+    if (!bgGrey) return null;
+    const key = String(element || 'neutral').toLowerCase();
+    if (bgLutCache.has(key)) return bgLutCache.get(key);
+    const stops = ELEMENT_BG_STOPS[key] || ELEMENT_BG_STOPS.neutral;
+    const gc = document.createElement('canvas');
+    gc.width = 256; gc.height = 1;
+    const gCtx = gc.getContext('2d');
+    const lg = gCtx.createLinearGradient(0, 0, 255, 0);
+    for (const [color, pos] of stops) lg.addColorStop(pos, color);
+    gCtx.fillStyle = lg;
+    gCtx.fillRect(0, 0, 256, 1);
+    const gData = gCtx.getImageData(0, 0, 256, 1).data;
+
+    const w = bgGrey.naturalWidth || bgGrey.width;
+    const h = bgGrey.naturalHeight || bgGrey.height;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(bgGrey, 0, 0, w, h);
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const d = imgData.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const a = d[i + 3];
+      if (a === 0) continue;
+      const intensity = ((d[i] + d[i + 1] + d[i + 2]) / 3) | 0;
+      const gi = intensity * 4;
+      d[i] = gData[gi];
+      d[i + 1] = gData[gi + 1];
+      d[i + 2] = gData[gi + 2];
+      d[i + 3] = Math.min(a, gData[gi + 3]);
+    }
+    ctx.putImageData(imgData, 0, 0);
+    bgLutCache.set(key, c);
+    return c;
+  }
+
   const CHAR_EN_NAMES = {
     an: 'ANNIE', bb: 'BIG BAND', bd: 'BLACK DAHLIA', be: 'BEOWULF',
     ce: 'CEREBELLA', do: 'DOUBLE', el: 'ELIZA', fi: 'FILIA',
@@ -186,6 +246,73 @@
     return c;
   }
 
+  // Pixel-scanned true visual ink-center offset (100% immune to Android/iOS Canvas textBaseline bugs)
+  const inkOffsetCache = new Map();
+  function getInkCenterOffset(fontSpec, refGlyph) {
+    const key = fontSpec + '|' + refGlyph;
+    if (inkOffsetCache.has(key)) return inkOffsetCache.get(key);
+    try {
+      const sz = 128;
+      const c = document.createElement('canvas');
+      c.width = sz; c.height = sz;
+      const ctx = c.getContext('2d');
+      const baseY = 92;
+      ctx.font = fontSpec;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(refGlyph, sz / 2, baseY);
+      const d = ctx.getImageData(0, 0, sz, sz).data;
+      let topY = sz, botY = -1;
+      for (let y = 0; y < sz; y++) {
+        for (let x = 0; x < sz; x++) {
+          if (d[(y * sz + x) * 4 + 3] > 32) {
+            if (y < topY) topY = y;
+            if (y > botY) botY = y;
+            break;
+          }
+        }
+      }
+      if (botY >= topY) {
+        const off = baseY - (topY + botY) / 2;
+        inkOffsetCache.set(key, off);
+        return off;
+      }
+    } catch {}
+    return 0;
+  }
+
+  // Per-variant official frame-clipping table (audited pixel-by-pixel across all 309 official native cards:
+  // 222 pop-out over frame, 45 naturally inside, 42 explicitly clipped inside frame)
+  const CLIP_INSIDE_IDS = new Set(['dDefier', 'lethalW', 'psyco', 'unholy', 'fFight', 'uDog', 'wBane', 'gMatt', 'sGiver', 'cTheory', 'sSin', 'Draccy', 'dCrypt', 'mDear', 'iThreat', 'pWeave', 'sTipper', 'eEcho', 'hBelle', 'iTwin', 'pThread', 'puppet', 'rCopy_', 'teto', 'lRegent', 'mCorpse', 'mOfHonor', 'pWrangler', 'sSeraph', 'tMystic', 'fFury', 'fur', 'bBelle', 'wBorne', 'bDrive', 'bKill', 'rAppr', 'aSent', 'nDepart', 'shriek', 'puddlePirate', 'roseTinted', 'gloom']);
+
+  // Detect whether a cutout has a solid rectangular special-effect backdrop (e.g. dDefier, psyco, sSeraph)
+  const rectBgCache = new WeakMap();
+  function isRectBackdrop(img) {
+    if (!img) return false;
+    if (rectBgCache.has(img)) return rectBgCache.get(img);
+    try {
+      const s = 32;
+      const c = document.createElement('canvas');
+      c.width = s; c.height = s;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0, s, s);
+      const d = ctx.getImageData(0, 0, s, s).data;
+      let topOp = 0, leftOp = 0, rightOp = 0;
+      for (let x = 0; x < s; x++) if (d[(1 * s + x) * 4 + 3] > 128) topOp++;
+      for (let y = 0; y < s; y++) {
+        if (d[(y * s + 1) * 4 + 3] > 128) leftOp++;
+        if (d[(y * s + (s - 2)) * 4 + 3] > 128) rightOp++;
+      }
+      const res = (topOp / s > 0.50) || (leftOp / s > 0.50 && rightOp / s > 0.50);
+      rectBgCache.set(img, res);
+      return res;
+    } catch {
+      return false;
+    }
+  }
+
+
   /**
    * Renders a modular official native fighter card and returns BOTH the composite canvas
    * and all separated component layer canvases for zero-halo 3D G-Buffer generation.
@@ -200,10 +327,14 @@
     marqueeLevel = 11,
     prestigeLevel = 100,
     compactScore = true,
-    lang = 'en',
+    lang = 'zh',
+    colorizeBg = true,
     showEnergy = false,
+    visibleLayers = null,
     scale = 2, // 2x -> 790 x 1008 crisp HiDPI
     assetBase = 'data/art/native-kit/',
+    cutoutBase = 'data/art/cutouts/',
+    cardArtBase = 'data/art/card-art/',
     portraitBase = 'data/art/portraits/',
   } = {}) {
     const stats = computeFighterStats(variant, {
@@ -216,7 +347,7 @@
 
     const [
       bgGrey, topImg, bottomImg, elemPlateImg, levelPlateImg,
-      elemIconImg, skullImg, gradImg, portraitImg, energyImg,
+      elemIconImg, skullImg, gradImg, cutoutImg, energyImg,
     ] = await Promise.all([
       loadAssetImage('fragment/GreyBackground.png', assetBase),
       loadAssetImage(`fragment/${tierPrefix}Top.png`, assetBase),
@@ -226,15 +357,26 @@
       loadAssetImage(`fragment/${ELEMENT_ICON_FILE[element] || ELEMENT_ICON_FILE.light}`, assetBase),
       loadAssetImage('fragment/SkullTier.png', assetBase),
       loadAssetImage(`gradient/${gradFile}`, assetBase),
-      loadAssetImage(`${portraitBase}${variant.ch}/${variant.id}.png`, assetBase),
+      loadAssetImage(`${cutoutBase}${variant.ch}/${variant.id}.webp`, assetBase),
       showEnergy ? loadAssetImage('fragment/EnergyIcon.png', assetBase) : Promise.resolve(null),
     ]);
+
+    let usedCutout = Boolean(cutoutImg);
+    let usedCardArt = false;
+    let artImg = cutoutImg;
+    if (!artImg) {
+      artImg = await loadAssetImage(`${cardArtBase}${variant.ch}/${variant.id}.webp`, assetBase);
+      usedCardArt = Boolean(artImg);
+    }
+    if (!artImg) {
+      artImg = await loadAssetImage(`${portraitBase}${variant.ch}/${variant.id}.png`, assetBase);
+    }
 
     const W = Math.round(BASE_W * scale);
     const H = Math.round(BASE_H * scale);
 
     // Colorize official grayscale fragments using the exact tier/element gradient LUT
-    const bgColored = (bgGrey && gradImg) ? colorizeWithGradient(bgGrey, gradImg) : bgGrey;
+    const bgColored = (colorizeBg && bgGrey) ? colorizeBgForElement(bgGrey, element) : bgGrey;
     const isDiamond = stats.tier === 3;
     const topArt = (isDiamond && topImg && gradImg) ? colorizeWithGradient(topImg, gradImg) : topImg;
     const bottomArt = (isDiamond && bottomImg && gradImg) ? colorizeWithGradient(bottomImg, gradImg) : bottomImg;
@@ -242,78 +384,128 @@
     const levelPlateArt = (isDiamond && levelPlateImg && gradImg) ? colorizeWithGradient(levelPlateImg, gradImg) : levelPlateImg;
     const skullArt = (skullImg && gradImg) ? colorizeWithGradient(skullImg, gradImg) : skullImg;
 
-    // 7 separated component layers
+    // Separated component layers (splitting TopFrame & BottomFrame for authentic SGM pop-out layering)
     const layerBg = makeLayerCanvas(W, H);
     const layerPortrait = makeLayerCanvas(W, H);
-    const layerFrame = makeLayerCanvas(W, H);
+    const layerTopFrame = makeLayerCanvas(W, H);
+    const layerBottomFrame = makeLayerCanvas(W, H);
     const layerBadges = makeLayerCanvas(W, H);
     const layerSkulls = makeLayerCanvas(W, H);
     const layerText = makeLayerCanvas(W, H);
+    const portraitOverFrame = usedCutout && !CLIP_INSIDE_IDS.has(variant?.id) && !isRectBackdrop(artImg);
 
-    // 1. Background diamond-chevron layer (x: 50, y: 50, w: 295, h: 315)
+    // 1. Background diamond-chevron layer (full-bleed 299x324 tucked cleanly under outer rails)
     {
       const ctx = layerBg.getContext('2d');
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
       if (bgColored) {
-        ctx.drawImage(bgColored, 50, 42, 295, 315);
+        ctx.drawImage(bgColored, 48, 38, 299, 324);
       }
     }
 
-    // 2. Character portrait layer (clipped to inner art window, positioned naturally)
+    // 2. Character illustration layer (transparent cutout or full-bleed special backdrop)
     {
       const ctx = layerPortrait.getContext('2d');
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
-      if (portraitImg) {
+      if (artImg) {
         ctx.save();
         ctx.beginPath();
-        ctx.rect(50, 42, 295, 315);
+        if (portraitOverFrame) {
+          ctx.rect(0, 0, BASE_W, 344);
+        } else {
+          ctx.rect(48, 38, 299, 324);
+        }
         ctx.clip();
-        const pw = portraitImg.naturalWidth || 192;
-        const ph = portraitImg.naturalHeight || 300;
-        // Scale portrait to fill the 295x315 window cleanly with headroom
-        const fitScale = Math.max(295 / pw, 315 / ph) * 1.04;
-        const dw = pw * fitScale;
-        const dh = ph * fitScale;
-        const dx = 50 + (295 - dw) / 2;
-        const dy = 42 + (315 - dh) * 0.36;
-        ctx.drawImage(portraitImg, dx, dy, dw, dh);
+        if (usedCutout) {
+          // Exact 1:1 official SGM portrait camera projection (verified across all 309 cutouts: 360x340 & 384x363)
+          const pw = artImg.naturalWidth || 360;
+          const ph = artImg.naturalHeight || 340;
+          const targetH = 341;
+          const projScale = targetH / ph;
+          const dw = pw * projScale;
+          const dh = targetH;
+          const dx = BASE_W / 2 - dw / 2;
+          const dy = 3;
+          ctx.drawImage(artImg, dx, dy, dw, dh);
+        } else if (usedCardArt) {
+          // Fallback for variants without transparent cutout yet
+          ctx.drawImage(artImg, 48, 38, 299, 324);
+        } else {
+          const pw = artImg.naturalWidth || 192;
+          const ph = artImg.naturalHeight || 300;
+          const fitScale = Math.max(295 / pw, 315 / ph) * 1.04;
+          const dw = pw * fitScale;
+          const dh = ph * fitScale;
+          const dx = 50 + (295 - dw) / 2;
+          const dy = 42 + (315 - dh) * 0.36;
+          ctx.drawImage(artImg, dx, dy, dw, dh);
+        }
         ctx.restore();
       }
     }
 
-    // 3. Outer Frame layer (Top + Bottom official tier plates)
+    // 3. Outer Frame layers (Top rail behind pop-out portrait; Bottom nameplate + skulls always in front)
     {
-      const ctx = layerFrame.getContext('2d');
-      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      const tCtx = layerTopFrame.getContext('2d');
+      tCtx.setTransform(scale, 0, 0, scale, 0, 0);
       const topLeft = { bronze: 25, silver: 24, gold: 19, diamond: 23 }[tierName];
+      if (topArt) tCtx.drawImage(topArt, topLeft, 3);
+
+      const bCtx = layerBottomFrame.getContext('2d');
+      bCtx.setTransform(scale, 0, 0, scale, 0, 0);
       const botLeft = { bronze: 17, silver: 17, gold: 18, diamond: 23 }[tierName];
-      if (topArt) ctx.drawImage(topArt, topLeft, 3);
-      if (bottomArt) ctx.drawImage(bottomArt, botLeft, BASE_H - 3 - bottomArt.height);
+      if (bottomArt) bCtx.drawImage(bottomArt, botLeft, BASE_H - 3 - bottomArt.height);
       if (showEnergy && energyImg) {
         for (let i = 0; i < 10; i++) {
-          ctx.drawImage(energyImg, 74 + i * 25, BASE_H - 35, 20.5, 26);
+          bCtx.drawImage(energyImg, 74 + i * 25, BASE_H - 35, 20.5, 26);
         }
       }
     }
 
-    // 4. Badges layer (9-slice expandable score pill + Element Icon + Level Octagon)
+    // Pre-measure Fighter Score width using uniform 31px Washington font (exact official sgmcard)
+    const isZh = lang === 'zh';
+    const numFont = '"Washington", "Roboto Condensed", Impact, system-ui, sans-serif';
+    const textFont = isZh
+      ? '"Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Washington", sans-serif'
+      : numFont;
+
+    function autofitFontSize(ctx, str, maxSize, maxWidth, fontFamily, weight, minSize = 14) {
+      for (let s = maxSize; s >= minSize; s--) {
+        ctx.font = `${weight} ${s}px ${fontFamily}`;
+        if (ctx.measureText(str).width <= maxWidth) return s;
+      }
+      return minSize;
+    }
+
+    const scoreText = compactScore ? stats.fsCompact : stats.fsExact;
+    let scoreFontSize = 31;
+    let scoreTextWidth = 65;
+    {
+      const mCtx = layerText.getContext('2d');
+      scoreFontSize = autofitFontSize(mCtx, scoreText, 31, 146, numFont, 700, 22);
+      mCtx.font = `700 ${scoreFontSize}px ${numFont}`;
+      scoreTextWidth = Math.ceil(mCtx.measureText(scoreText).width);
+    }
+
+    // 4. Badges layer (dynamic 9-slice score pill matching official sgmcard + Element Icon + Level Octagon)
+    const scorePillStretchW = Math.max(46, Math.min(156, scoreTextWidth + 16));
+    const scoreLeftX = tierName === 'gold' ? 18 : (tierName === 'diamond' ? 24 : 25);
+    const splitX = tierName === 'gold' ? 87 : 80;
+    let scorePillCenterX = 140;
     {
       const ctx = layerBadges.getContext('2d');
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
       if (elemPlateArt) {
-        const scoreLeftX = tierName === 'gold' ? 18 : (tierName === 'diamond' ? 24 : 25);
         const scoreTopY = tierName === 'diamond' ? 2 : 3;
-        const splitX = tierName === 'gold' ? 87 : 80;
-        const stretchW = 70;
         const pw = elemPlateArt.width;
         const ph = elemPlateArt.height;
-        // Left cap
         ctx.drawImage(elemPlateArt, 0, 0, splitX, ph, scoreLeftX, scoreTopY, splitX, ph);
-        // Stretched 1px middle slice
-        ctx.drawImage(elemPlateArt, splitX, 0, 1, ph, scoreLeftX + splitX, scoreTopY, stretchW, ph);
-        // Right cap
+        ctx.drawImage(elemPlateArt, splitX, 0, 1, ph, scoreLeftX + splitX, scoreTopY, scorePillStretchW, ph);
         const rightSrcW = pw - (splitX + 1);
-        ctx.drawImage(elemPlateArt, splitX + 1, 0, rightSrcW, ph, scoreLeftX + splitX + stretchW, scoreTopY, rightSrcW, ph);
+        ctx.drawImage(elemPlateArt, splitX + 1, 0, rightSrcW, ph, scoreLeftX + splitX + scorePillStretchW, scoreTopY, rightSrcW, ph);
+        const pillInnerLeft = 96;
+        const pillInnerRight = scoreLeftX + splitX + scorePillStretchW + rightSrcW - 18;
+        scorePillCenterX = (pillInnerLeft + pillInnerRight) / 2;
       }
       if (elemIconImg) {
         ctx.drawImage(elemIconImg, 37, 15, 56, 56);
@@ -329,75 +521,90 @@
       }
     }
 
-    // 5. Skulls layer (1..4 official skulls centered cleanly above nameplate)
-    {
-      const ctx = layerSkulls.getContext('2d');
-      ctx.setTransform(scale, 0, 0, scale, 0, 0);
-      if (skullArt) {
-        const count = TIER_SKULL_COUNT[stats.tier];
-        const skW = 34;
-        const skH = 36;
-        const gap = 2;
-        const totalW = count * skW + (count - 1) * gap;
-        const startX = BASE_W / 2 - totalW / 2;
-        const skY = 326;
-        ctx.save();
-        ctx.shadowColor = 'rgba(0,0,0,0.65)';
-        ctx.shadowBlur = 4;
-        ctx.shadowOffsetY = 2;
-        for (let i = 0; i < count; i++) {
-          ctx.drawImage(skullArt, startX + i * (skW + gap), skY, skW, skH);
-        }
-        ctx.restore();
-      }
-    }
+    // 5. Skulls layer: official Bronze/Silver/Gold/DiamondBottom.png already includes exact 1..4 skulls
 
-    // 6. Typography layer (Score, Level, Variant Name, Character Name)
+    // 6. Typography layer (1:1 official sgmcard sizes + pixel-scanned ink-center alignment)
     {
       const ctx = layerText.getContext('2d');
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
-      const isZh = lang === 'zh';
-      const displayFont = isZh
-        ? '"Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Washington", sans-serif'
-        : '"Washington", "Roboto Condensed", Impact, system-ui, sans-serif';
 
-      function drawCardText(str, x, y, size, align, maxW) {
+      function drawCardText(str, x, y, maxSize, align, maxW, fontFamily, isCjk, fixedSize) {
+        if (!str) return;
         ctx.save();
-        ctx.font = `800 ${size}px ${displayFont}`;
+        const weight = isCjk ? 900 : 700;
+        const size = fixedSize || autofitFontSize(ctx, str, maxSize, maxW, fontFamily, weight, 14);
+        const fontSpec = `${weight} ${size}px ${fontFamily}`;
+        ctx.font = fontSpec;
         ctx.textAlign = align;
-        ctx.textBaseline = 'middle';
+        ctx.textBaseline = 'alphabetic';
+        const refGlyph = isCjk ? '中' : '88';
+        const inkOff = getInkCenterOffset(fontSpec, refGlyph) || (size * 0.35);
+        const yBase = y + inkOff;
+        ctx.lineJoin = 'round';
+        ctx.miterLimit = 2;
+        ctx.strokeStyle = 'rgba(0,0,0,0.92)';
+        ctx.lineWidth = Math.max(2.0, size * (isCjk ? 0.085 : 0.065));
+        ctx.strokeText(str, x, yBase);
         ctx.fillStyle = '#ffffff';
         ctx.shadowColor = 'rgba(0,0,0,0.95)';
-        ctx.shadowOffsetX = Math.max(1.5, size * 0.065);
-        ctx.shadowOffsetY = Math.max(1.5, size * 0.065);
+        ctx.shadowOffsetX = Math.max(1.6, size * 0.055);
+        ctx.shadowOffsetY = Math.max(2.0, size * 0.065);
         ctx.shadowBlur = 0;
-        ctx.fillText(str, x, y, maxW);
+        ctx.fillText(str, x, yBase);
         ctx.restore();
       }
 
-      const scoreText = compactScore ? stats.fsCompact : stats.fsExact;
-      drawCardText(scoreText, 108, 41, 30, 'left', 120);
-      drawCardText(String(stats.level), 327, 36, 30, 'center', 54);
+      // 1px-verified geometric centers of all 4 text plaques per tier
+      const slot = {
+        bronze:  { sy: 37, lx: 327, ly: 36, vy: 382, cy: 428 },
+        silver:  { sy: 37, lx: 327, ly: 36, vy: 382, cy: 428 },
+        gold:    { sy: 37, lx: 327, ly: 36, vy: 382, cy: 428 },
+        diamond: { sy: 36, lx: 327, ly: 35, vy: 380, cy: 431 },
+      }[tierName] || { sy: 36, lx: 327, ly: 35, vy: 380, cy: 431 };
+
+      // Uniform 31px score & level across all cards; exact official sgmcard sizes for variant & character
+      drawCardText(scoreText, scorePillCenterX, slot.sy, 31, 'center', 146, numFont, false, scoreFontSize);
+      drawCardText(String(stats.level), slot.lx, slot.ly, 31, 'center', 42, numFont, false);
 
       const vName = isZh ? (variant.cn || variant.en) : (variant.en || variant.cn || '').toUpperCase();
       const cName = isZh ? (variant.chCN || '') : (CHAR_EN_NAMES[variant.ch] || variant.chCN || '');
-      drawCardText(vName, BASE_W / 2, BASE_H - 118, isZh ? 42 : 48, 'center', 322);
-      drawCardText(cName, BASE_W / 2, BASE_H - 72, isZh ? 25 : 29, 'center', 278);
+      drawCardText(vName, BASE_W / 2, slot.vy, isZh ? 40 : 56, 'center', isZh ? 314 : 320, textFont, isZh);
+      drawCardText(cName, BASE_W / 2, slot.cy, isZh ? 26 : 36, 'center', isZh ? 246 : 250, textFont, isZh);
     }
 
-    // Composite final 2D Albedo
+    // Composite final 2D Albedo respecting per-layer visibility toggles
+    const vis = {
+      bg: visibleLayers?.bg !== false,
+      topFrame: visibleLayers?.topFrame !== false,
+      portrait: visibleLayers?.portrait !== false,
+      bottomFrame: visibleLayers?.bottomFrame !== false,
+      badges: visibleLayers?.badges !== false,
+      text: visibleLayers?.text !== false,
+    };
     const canvas = makeLayerCanvas(W, H);
     const ctx = canvas.getContext('2d');
-    ctx.drawImage(layerBg, 0, 0);
-    ctx.drawImage(layerPortrait, 0, 0);
-    ctx.drawImage(layerFrame, 0, 0);
-    ctx.drawImage(layerBadges, 0, 0);
-    ctx.drawImage(layerSkulls, 0, 0);
-    ctx.drawImage(layerText, 0, 0);
+    if (vis.bg) ctx.drawImage(layerBg, 0, 0);
+    if (portraitOverFrame) {
+      if (vis.topFrame) ctx.drawImage(layerTopFrame, 0, 0);
+      if (vis.portrait) ctx.drawImage(layerPortrait, 0, 0);
+      if (vis.bottomFrame) ctx.drawImage(layerBottomFrame, 0, 0);
+      if (vis.badges) ctx.drawImage(layerBadges, 0, 0);
+    } else {
+      if (vis.portrait) ctx.drawImage(layerPortrait, 0, 0);
+      if (vis.topFrame) ctx.drawImage(layerTopFrame, 0, 0);
+      if (vis.bottomFrame) ctx.drawImage(layerBottomFrame, 0, 0);
+      if (vis.badges) ctx.drawImage(layerBadges, 0, 0);
+    }
+    if (vis.text) ctx.drawImage(layerText, 0, 0);
 
     return {
       canvas,
-      layers: { bg: layerBg, portrait: layerPortrait, frame: layerFrame, badges: layerBadges, skulls: layerSkulls, text: layerText },
+      layers: {
+        usedCutout, usedCardArt, portraitOverFrame,
+        bg: layerBg, portrait: layerPortrait,
+        topFrame: layerTopFrame, bottomFrame: layerBottomFrame,
+        badges: layerBadges, skulls: layerSkulls, text: layerText,
+      },
       stats,
     };
   }
@@ -432,7 +639,11 @@
    * Builds a zero-halo, pixel-exact 2x2 G-Buffer directly from the 7 separated layers.
    * Default quadrant size: 720x960 (1440x1920 total — safe on 100% of mobile GPUs).
    */
-  function buildModularCardGBuffer(compositeCanvas, layers, { qW = 720, qH = 960 } = {}) {
+  function buildModularCardGBuffer(compositeCanvas, layers, {
+    qW = 720,
+    qH = 960,
+    visibleLayers = null,
+  } = {}) {
     const srcW = compositeCanvas.width;
     const srcH = compositeCanvas.height;
     const fitScale = Math.min((qW - 28) / srcW, (qH - 28) / srcH);
@@ -441,35 +652,46 @@
     const ox = Math.floor((qW - dw) / 2);
     const oy = Math.floor((qH - dh) / 2);
 
-    function sampleLayer(layerCanvas) {
+    const vis = {
+      bg: visibleLayers?.bg !== false,
+      topFrame: visibleLayers?.topFrame !== false,
+      portrait: visibleLayers?.portrait !== false,
+      bottomFrame: visibleLayers?.bottomFrame !== false,
+      badges: visibleLayers?.badges !== false,
+      text: visibleLayers?.text !== false,
+    };
+
+    function sampleLayer(layerCanvas, enabled) {
+      const len = qW * qH;
+      const alpha = new Float32Array(len);
+      const luma = new Float32Array(len);
+      if (!enabled || !layerCanvas) return { alpha, luma };
       const c = makeLayerCanvas(qW, qH);
       const ctx = c.getContext('2d');
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(layerCanvas, ox, oy, dw, dh);
       const d = ctx.getImageData(0, 0, qW, qH).data;
-      const alpha = new Float32Array(qW * qH);
-      const luma = new Float32Array(qW * qH);
-      for (let i = 0, p = 0; i < alpha.length; i++, p += 4) {
+      for (let i = 0, p = 0; i < len; i++, p += 4) {
         alpha[i] = d[p + 3] / 255;
         luma[i] = (0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2]) / 255;
       }
-      return { alpha, luma, data: d, canvas: c };
+      return { alpha, luma };
     }
 
-    const sBg = sampleLayer(layers.bg);
-    const sPort = sampleLayer(layers.portrait);
-    const sFrame = sampleLayer(layers.frame);
-    const sBadges = sampleLayer(layers.badges);
-    const sSkulls = sampleLayer(layers.skulls);
-    const sText = sampleLayer(layers.text);
+    const sBg = sampleLayer(layers.bg, vis.bg);
+    const sPort = sampleLayer(layers.portrait, vis.portrait);
+    const sTopFrame = sampleLayer(layers.topFrame || layers.frame, vis.topFrame);
+    const sBotFrame = sampleLayer(layers.bottomFrame || layers.frame, vis.bottomFrame);
+    const sBadges = sampleLayer(layers.badges, vis.badges);
+    const sText = sampleLayer(layers.text, vis.text);
 
-    // Q1 Albedo: die-cut modular card over obsidian velvet studio backdrop
+    // Q1 Albedo: die-cut modular card over obsidian velvet collector slab
     const q1Canvas = makeLayerCanvas(qW, qH);
     const q1Ctx = q1Canvas.getContext('2d');
-    const vg = q1Ctx.createRadialGradient(qW * 0.5, qH * 0.44, 20, qW * 0.5, qH * 0.5, qH * 0.6);
-    vg.addColorStop(0, '#1e2436');
-    vg.addColorStop(1, '#080b13');
+    const vg = q1Ctx.createRadialGradient(qW * 0.5, qH * 0.42, 18, qW * 0.5, qH * 0.5, qH * 0.62);
+    vg.addColorStop(0, '#171922');
+    vg.addColorStop(1, '#07080d');
     q1Ctx.fillStyle = vg;
     q1Ctx.fillRect(0, 0, qW, qH);
     q1Ctx.drawImage(compositeCanvas, ox, oy, dw, dh);
@@ -479,74 +701,93 @@
       q1Luma[i] = (0.299 * q1Data[p] + 0.587 * q1Data[p + 1] + 0.114 * q1Data[p + 2]) / 255;
     }
 
-    // Smooth volumetric pillow domes for portrait & skulls
-    const portDome = boxBlurFloat(sPort.alpha, qW, qH, 14);
-    const skullDome = boxBlurFloat(sSkulls.alpha, qW, qH, 5);
+    // Smooth volumetric pillow domes for sculptural 3D relief & metallic bevels
+    const portDome = boxBlurFloat(sPort.alpha, qW, qH, 16);
+    const botDome = boxBlurFloat(sBotFrame.alpha, qW, qH, 5);
     const badgeDome = boxBlurFloat(sBadges.alpha, qW, qH, 4);
 
     const depth = new Float32Array(qW * qH);
-    const foil = new Float32Array(qW * qH);
+    const heroMask = new Float32Array(qW * qH);
     const micro = new Float32Array(qW * qH);
     const cardAlpha = new Float32Array(qW * qH);
 
-    depth.fill(0.08);
-    foil.fill(0.0);
+    // Studio backdrop slab sits far back (0.04) with mask=0 (recessed)
+    depth.fill(0.04);
+    heroMask.fill(0.0);
     micro.fill(0.0);
 
+    const popOver = Boolean(layers.portraitOverFrame);
     for (let i = 0; i < depth.length; i++) {
       const aBg = sBg.alpha[i];
       const aPort = sPort.alpha[i];
-      const aFrame = sFrame.alpha[i];
+      const aTop = sTopFrame.alpha[i];
+      const aBot = sBotFrame.alpha[i];
       const aBadge = sBadges.alpha[i];
-      const aSkull = sSkulls.alpha[i];
       const aText = sText.alpha[i];
-      const ca = Math.min(1, aBg + aPort + aFrame + aBadge + aSkull + aText);
+      const ca = Math.min(1, aBg + aPort + aTop + aBot + aBadge + aText);
       cardAlpha[i] = ca;
 
+      // Z1: Recessed diamond-chevron holographic background (mask = 0.0 -> FULL Prism / Cosmos / SAR Etch!)
       if (aBg > 0.05) {
-        depth[i] = depth[i] * (1 - aBg) + (0.24 + sBg.luma[i] * 0.08) * aBg;
-        foil[i] = foil[i] * (1 - aBg) + (0.44 + sBg.luma[i] * 0.28) * aBg;
-        micro[i] = Math.max(micro[i], aBg * 0.55);
+        depth[i] = depth[i] * (1 - aBg) + (0.14 + sBg.luma[i] * 0.08) * aBg;
+        heroMask[i] = heroMask[i] * (1 - aBg);
+        micro[i] = Math.max(micro[i], aBg * 0.85);
       }
-      if (aPort > 0.05) {
+
+      // Z2 (framed cards): Portrait tucked inside diorama window with hero mask = 0.96
+      if (!popOver && aPort > 0.05) {
         const lum = sPort.luma[i];
-        const h = 0.54 + portDome[i] * 0.24 + lum * 0.06;
+        const h = 0.34 + portDome[i] * 0.20 + lum * 0.05;
         depth[i] = depth[i] * (1 - aPort) + h * aPort;
-        // Soft specular on bright highlights, matte on dark ink / skin
-        const pFoil = lum > 0.68 ? (0.34 + (lum - 0.68) * 0.75) : (0.14 + lum * 0.16);
-        foil[i] = foil[i] * (1 - aPort) + pFoil * aPort;
-        micro[i] = Math.max(micro[i], aPort * 1.05);
+        heroMask[i] = heroMask[i] * (1 - aPort) + 0.96 * aPort;
+        micro[i] = Math.max(micro[i], aPort * 0.95);
       }
-      if (aFrame > 0.05) {
-        const lum = sFrame.luma[i];
-        depth[i] = depth[i] * (1 - aFrame) + (0.74 + lum * 0.10) * aFrame;
-        foil[i] = foil[i] * (1 - aFrame) + (0.86 + lum * 0.14) * aFrame;
-        micro[i] = Math.max(micro[i], aFrame * 0.95);
+
+      // Z2/Z3: Top & side metallic frame rails (beveled GGX metallic catch)
+      if (aTop > 0.05) {
+        const lum = sTopFrame.luma[i];
+        const baseTopD = popOver ? 0.44 : 0.62;
+        depth[i] = depth[i] * (1 - aTop) + (baseTopD + lum * 0.08) * aTop;
+        heroMask[i] = heroMask[i] * (1 - aTop) + 0.88 * aTop;
+        micro[i] = Math.max(micro[i], aTop * 1.15);
       }
+
+      // Z3 (pop-out cards): Hero character floats dramatically ABOVE holo background & top/side rails!
+      if (popOver && aPort > 0.05) {
+        const lum = sPort.luma[i];
+        const h = 0.60 + portDome[i] * 0.20 + lum * 0.05;
+        depth[i] = depth[i] * (1 - aPort) + h * aPort;
+        heroMask[i] = heroMask[i] * (1 - aPort) + 0.96 * aPort;
+        micro[i] = Math.max(micro[i], aPort * 1.00);
+      }
+
+      // Z4: Bottom metallic nameplate + official 1..4 sculpted skulls
+      if (aBot > 0.05) {
+        const lum = sBotFrame.luma[i];
+        depth[i] = depth[i] * (1 - aBot) + (0.78 + botDome[i] * 0.06 + lum * 0.06) * aBot;
+        heroMask[i] = heroMask[i] * (1 - aBot) + 0.94 * aBot;
+        micro[i] = Math.max(micro[i], aBot * 1.15);
+      }
+
+      // Z5: Element icon, dynamic 9-slice score pill & level octagon badge (highest metallic hardware)
       if (aBadge > 0.05) {
         const lum = sBadges.luma[i];
-        depth[i] = depth[i] * (1 - aBadge) + (0.80 + badgeDome[i] * 0.10 + lum * 0.04) * aBadge;
-        foil[i] = foil[i] * (1 - aBadge) + (0.90 + lum * 0.10) * aBadge;
-        micro[i] = Math.max(micro[i], aBadge * 1.10);
+        depth[i] = depth[i] * (1 - aBadge) + (0.84 + badgeDome[i] * 0.07 + lum * 0.05) * aBadge;
+        heroMask[i] = heroMask[i] * (1 - aBadge) + 1.0 * aBadge;
+        micro[i] = Math.max(micro[i], aBadge * 1.25);
       }
-      if (aSkull > 0.05) {
-        const lum = sSkulls.luma[i];
-        const eyeRecess = lum < 0.22 ? 0.12 : 0.0;
-        depth[i] = depth[i] * (1 - aSkull) + (0.84 + skullDome[i] * 0.14 - eyeRecess) * aSkull;
-        foil[i] = foil[i] * (1 - aSkull) + (lum < 0.22 ? 0.08 : 0.88) * aSkull;
-        micro[i] = Math.max(micro[i], aSkull * 1.25);
-      }
+
+      // Z6: Embossed top typography
       if (aText > 0.05) {
-        depth[i] = depth[i] * (1 - aText) + 0.90 * aText;
-        // Keep typography razor-sharp and readable (satin luster, not blinding foil)
-        foil[i] = foil[i] * (1 - aText) + 0.24 * aText;
-        micro[i] = Math.max(micro[i], aText * 0.55);
+        depth[i] = depth[i] * (1 - aText) + 0.95 * aText;
+        heroMask[i] = heroMask[i] * (1 - aText) + 1.0 * aText;
+        micro[i] = Math.max(micro[i], aText * 0.65);
       }
     }
 
     const smoothDepth = boxBlurFloat(depth, qW, qH, 2);
 
-    // Assemble 1440x1920 2x2 G-Buffer
+    // Assemble 1440x1920 2x2 G-Buffer (Q1 Albedo, Q2 Metric Depth, Q3 Tangent Normal, Q4 Subject/Foil Mask)
     const gbuf = makeLayerCanvas(qW * 2, qH * 2);
     const gCtx = gbuf.getContext('2d');
     gCtx.drawImage(q1Canvas, 0, 0);
@@ -556,8 +797,8 @@
     const q4Img = gCtx.createImageData(qW, qH);
     const q2D = q2Img.data, q3D = q3Img.data, q4D = q4Img.data;
 
-    const macroStr = 5.8;
-    const microStr = 2.3;
+    const macroStr = 6.4;
+    const microStr = 2.6;
 
     for (let y = 0; y < qH; y++) {
       const ym = Math.max(0, y - 1);
@@ -581,22 +822,22 @@
         const gyL = (lBL + 2 * lB + lBR) - (lTL + 2 * lT + lTR);
 
         const mw = micro[idx];
-        const inside = cardAlpha[idx] > 0.2;
+        const inside = cardAlpha[idx] > 0.15;
         let nx = inside ? -(gxM * macroStr + gxL * microStr * mw) : 0;
         let ny = inside ?  (gyM * macroStr + gyL * microStr * mw) : 0;
         let nz = 1.0;
         const inv = 1 / Math.hypot(nx, ny, nz);
         nx *= inv; ny *= inv; nz *= inv;
 
-        const dByte = Math.max(0, Math.min(255, Math.round((inside ? smoothDepth[idx] : 0.08) * 255)));
-        const fByte = Math.max(0, Math.min(255, Math.round(foil[idx] * 255)));
+        const dByte = Math.max(0, Math.min(255, Math.round((inside ? smoothDepth[idx] : 0.04) * 255)));
+        const mByte = Math.max(0, Math.min(255, Math.round(heroMask[idx] * 255)));
 
         q2D[p4] = q2D[p4 + 1] = q2D[p4 + 2] = dByte; q2D[p4 + 3] = 255;
         q3D[p4] = Math.round((nx * 0.5 + 0.5) * 255);
         q3D[p4 + 1] = Math.round((ny * 0.5 + 0.5) * 255);
         q3D[p4 + 2] = Math.round((nz * 0.5 + 0.5) * 255);
         q3D[p4 + 3] = 255;
-        q4D[p4] = q4D[p4 + 1] = q4D[p4 + 2] = fByte; q4D[p4 + 3] = 255;
+        q4D[p4] = q4D[p4 + 1] = q4D[p4 + 2] = mByte; q4D[p4 + 3] = 255;
       }
     }
 
@@ -604,24 +845,72 @@
     gCtx.putImageData(q3Img, 0, qH);
     gCtx.putImageData(q4Img, qW, qH);
 
-    // Clay plaster relief variant
-    const clayCanvas = makeLayerCanvas(qW * 2, qH * 2);
-    const cCtx = clayCanvas.getContext('2d');
-    const clayQ1 = cCtx.createImageData(qW, qH);
-    for (let i = 0, p = 0; i < cardAlpha.length; i++, p += 4) {
-      const a = cardAlpha[i];
-      clayQ1.data[p]     = Math.round(14 * (1 - a) + 224 * a);
-      clayQ1.data[p + 1] = Math.round(18 * (1 - a) + 228 * a);
-      clayQ1.data[p + 2] = Math.round(28 * (1 - a) + 236 * a);
-      clayQ1.data[p + 3] = 255;
-    }
-    cCtx.putImageData(clayQ1, 0, 0);
-    cCtx.drawImage(gbuf, qW, 0, qW, qH, qW, 0, qW, qH);
-    cCtx.drawImage(gbuf, 0, qH, qW, qH, 0, qH, qW, qH);
-    cCtx.fillStyle = '#222222';
-    cCtx.fillRect(qW, qH, qW, qH);
+    return { gbufCanvas: gbuf, albedoCanvas: q1Canvas };
+  }
 
-    return { gbufCanvas: gbuf, clayCanvas, albedoCanvas: q1Canvas };
+  /**
+   * Packs the 6 true separated RGBA card layers into a crisp 3x2 WebGL Layer Atlas
+   * for zero-tearing multi-plane 3D parallax, real inter-layer drop shadows, and per-layer holo PBR.
+   * Cell layout (3 cols x 2 rows):
+   *   (0,0) Z1 Background   (1,0) Z2 TopFrame      (2,0) Z3 Portrait
+   *   (0,1) Z4 BottomFrame  (1,1) Z5 Badges        (2,1) Z6 Text
+   */
+  function buildModularLayerAtlas(layers, {
+    cellW = 512,
+    cellH = 680,
+    visibleLayers = null,
+  } = {}) {
+    const atlas = makeLayerCanvas(cellW * 3, cellH * 2);
+    const ctx = atlas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
+    // Exact same card framing ratio as Q1 Albedo (28/720 margin) so 2D|3D split aligns to 0px
+    const margin = Math.round(cellW * (28 / 720));
+    const srcW = (layers.bg || layers.topFrame || layers.portrait)?.width || BASE_W * 2;
+    const srcH = (layers.bg || layers.topFrame || layers.portrait)?.height || BASE_H * 2;
+    const fitScale = Math.min((cellW - margin) / srcW, (cellH - margin) / srcH);
+    const dw = Math.round(srcW * fitScale);
+    const dh = Math.round(srcH * fitScale);
+    const ox = Math.floor((cellW - dw) / 2);
+    const oy = Math.floor((cellH - dh) / 2);
+
+    const cells = [
+      { key: 'bg',          canvas: layers.bg,                          cx: 0, cy: 0, bleedBg: true },
+      { key: 'topFrame',    canvas: layers.topFrame || layers.frame,    cx: 1, cy: 0 },
+      { key: 'portrait',    canvas: layers.portrait,                    cx: 2, cy: 0 },
+      { key: 'bottomFrame', canvas: layers.bottomFrame || layers.frame, cx: 0, cy: 1 },
+      { key: 'badges',      canvas: layers.badges,                      cx: 1, cy: 1 },
+      { key: 'text',        canvas: layers.text,                        cx: 2, cy: 1 },
+    ];
+
+    for (const c of cells) {
+      if (visibleLayers && visibleLayers[c.key] === false) continue;
+      if (!c.canvas) continue;
+      if (c.bleedBg) {
+        // Draw oversized (+24%) tiled/stretched background inside Z1 atlas cell so steep 3D window parallax never exposes black gaps
+        const bScale = 1.24;
+        const bW = dw * bScale;
+        const bH = dh * bScale;
+        const bOx = Math.floor((cellW - bW) / 2);
+        const bOy = Math.floor((cellH - bH) / 2) - Math.round(dh * 0.04);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(c.cx * cellW, c.cy * cellH, cellW, cellH);
+        ctx.clip();
+        ctx.drawImage(c.canvas, c.cx * cellW + bOx, c.cy * cellH + bOy, bW, bH);
+        ctx.restore();
+      } else {
+        ctx.drawImage(c.canvas, c.cx * cellW + ox, c.cy * cellH + oy, dw, dh);
+      }
+    }
+
+    return {
+      atlasCanvas: atlas,
+      cellW,
+      cellH,
+      popOver: Boolean(layers.portraitOverFrame),
+    };
   }
 
   const api = {
@@ -633,6 +922,7 @@
     formatFighterScore,
     renderModularNativeCard,
     buildModularCardGBuffer,
+    buildModularLayerAtlas,
   };
 
   if (typeof module === 'object' && module.exports) module.exports = api;

@@ -58,6 +58,11 @@ uniform int   uDebugMode;     // 0: Final, 1: Albedo, 2: Depth, 3: Normal, 4: Ma
 uniform int   uRenderStyle;   // 0: Collector TCG (default), 1: Fine-Art Matte Portrait
 uniform float uSplitPos;      // Live 2D|3D split X coordinate (0.08 .. 0.92) when uDebugMode == 7
 uniform vec3  uLoupe;         // (uvX, uvY, openProgress 0..1) for 2.38x Optical Jeweler's Loupe
+uniform sampler2D uLayerAtlas;// 3x2 True Separated RGBA Layer Atlas (Bg, Top, Port / Bot, Badges, Text)
+uniform vec2  uAtlasSize;     // Full 3x2 layer atlas size in pixels
+uniform int   uUseLayers;     // 1 = True 6-Layer Multi-Plane WebGL Engine, 0 = 2x2 G-Buffer POM
+uniform int   uPopOver;       // 1 = Pop-out character floats above TopFrame, 0 = Framed inside window
+uniform float uLayerSpread;   // 3D shadowbox layer separation multiplier (0.0 .. 2.5, default 1.15)
 
 // Half-texel guarded 2x2 quadrant sampler (prevents cross-quadrant bilinear bleeding)
 vec2 qUv(vec2 uv, vec2 q) {
@@ -81,25 +86,97 @@ vec3 holoSpectrum(float t) {
   return 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67)));
 }
 
-// Parallax Occlusion Mapping (centered depth pivot + 24 linear steps + 5 binary refinement steps = 1/768 precision)
+// 100% Branchless 12-step Parallax Occlusion Mapping (mobile WebGL 1.0 safe, zero dynamic break)
 vec2 parallaxOcclusion(vec2 uv, vec3 V, float depthScale, out float hitDepth) {
-  float h0 = sampleDepth(uv);
-  vec2 dir = (V.xy / max(abs(V.z), 0.35)) * depthScale;
-  vec2 uv1 = clamp(uv - dir * (h0 - 0.52) * 0.55, 0.002, 0.998);
-  float h1 = sampleDepth(uv1);
-  float hMid = mix(h0, h1, 0.5);
-  hitDepth = hMid;
-  return clamp(uv - dir * (hMid - 0.52), 0.002, 0.998);
+  float edgeDist = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
+  float amp = depthScale * smoothstep(0.0, 0.045, edgeDist);
+  vec2 maxShift = (V.xy / max(abs(V.z), 0.48)) * amp;
+  vec2 startUv = uv + maxShift * 0.55;
+  vec2 endUv   = uv - maxShift * 0.45;
+  vec2 deltaUv = (endUv - startUv) / 12.0;
+
+  float curLayer = 1.0;
+  float layerStep = 1.0 / 12.0;
+  vec2 curUv = startUv;
+  vec2 hitUv = endUv;
+  float found = 0.0;
+
+  for (int i = 0; i < 12; i++) {
+    float h = sampleDepth(clamp(curUv, 0.002, 0.998));
+    float isHit = step(curLayer, h) * (1.0 - found);
+    hitUv = mix(hitUv, curUv, isHit);
+    found = max(found, isHit);
+    curUv += deltaUv;
+    curLayer -= layerStep;
+  }
+  vec2 prevUv = clamp(hitUv - deltaUv, 0.002, 0.998);
+  vec2 finalUv = clamp(mix(prevUv, hitUv, 0.55), 0.002, 0.998);
+  hitDepth = sampleDepth(finalUv);
+  return finalUv;
 }
 
-// Smooth 10-step clamped penumbra relief shadow toward dynamic key light
-float reliefShadow(vec2 uv, float hitDepth, vec3 L, float depthScale) {
-  float h0 = sampleDepth(uv);
-  vec2 stepUv = (L.xy / max(L.z, 0.35)) * depthScale * 0.60;
-  float h1 = sampleDepth(clamp(uv + stepUv * 0.5, 0.002, 0.998));
-  float h2 = sampleDepth(clamp(uv + stepUv, 0.002, 0.998));
-  float occ = max(0.0, max(h1 - h0, (h2 - h0) * 0.85) - 0.040);
-  return clamp(1.0 - occ * 2.5, 0.44, 1.0);
+// 100% Branchless 6-step Penumbra Relief Self-Shadow toward dynamic key spotlight
+float reliefShadow(vec2 uv, float startDepth, vec3 L, float depthScale) {
+  vec2 rayDir = L.xy / max(L.z, 0.50);
+  vec2 stepUv = rayDir * min(depthScale, 0.095) * 0.085;
+  float occ = 0.0;
+  float wSum = 0.0;
+  for (int i = 1; i <= 6; i++) {
+    float fi = float(i);
+    float t = fi / 6.0;
+    float sH = sampleDepth(clamp(uv + stepUv * fi, 0.002, 0.998));
+    float rayH = startDepth + max(L.z, 0.45) * (t * 0.22);
+    float w = 1.0 - t * 0.68;
+    occ += smoothstep(0.012, 0.20, sH - rayH) * w;
+    wSum += w;
+  }
+  float softOcc = clamp((occ / max(wSum, 0.001)) * 1.48, 0.0, 1.0);
+  return clamp(1.0 - softOcc * uShadowStr, 0.32, 1.0);
+}
+
+// Half-texel guarded 3x2 Layer Atlas sampler (returns transparent outside card bounds -> ZERO edge smear)
+vec4 sampleLayerCell(vec2 uv, vec2 cell) {
+  float inside = step(0.002, uv.x) * step(uv.x, 0.998) * step(0.002, uv.y) * step(uv.y, 0.998);
+  vec2 pad = vec2(2.0 / max(uAtlasSize.x / 3.0, 64.0), 2.0 / max(uAtlasSize.y / 2.0, 64.0));
+  vec2 c = clamp(uv, pad, 1.0 - pad);
+  vec2 aUv = vec2((cell.x + c.x) / 3.0, (cell.y + c.y) * 0.5);
+  return texture2D(uLayerAtlas, aUv) * inside;
+}
+
+vec3 computeLayerNormal(vec2 uv, vec2 cell, float edgeStr, float lumaStr, float domeStr) {
+  vec2 texel = vec2(1.0 / max(uAtlasSize.x / 3.0, 64.0), 1.0 / max(uAtlasSize.y / 2.0, 64.0));
+  vec2 p1 = texel * 1.5;
+  vec4 sL = sampleLayerCell(uv - vec2(p1.x, 0.0), cell);
+  vec4 sR = sampleLayerCell(uv + vec2(p1.x, 0.0), cell);
+  vec4 sD = sampleLayerCell(uv - vec2(0.0, p1.y), cell);
+  vec4 sU = sampleLayerCell(uv + vec2(0.0, p1.y), cell);
+  float lL = dot(sL.rgb, vec3(0.299, 0.587, 0.114));
+  float lR = dot(sR.rgb, vec3(0.299, 0.587, 0.114));
+  float lD = dot(sD.rgb, vec3(0.299, 0.587, 0.114));
+  float lU = dot(sU.rgb, vec3(0.299, 0.587, 0.114));
+  float gx = (sR.a - sL.a) * edgeStr + (lR - lL) * lumaStr;
+  float gy = (sU.a - sD.a) * edgeStr + (lU - lD) * lumaStr;
+
+  // Multi-radius volumetric pillow dome gradient (gives true 3D roundness across entire body/frame, not just 1px edges!)
+  if (domeStr > 0.01) {
+    vec2 p2 = texel * 9.0;
+    vec2 p3 = texel * 20.0;
+    float gx2 = sampleLayerCell(uv + vec2(p2.x, 0.0), cell).a - sampleLayerCell(uv - vec2(p2.x, 0.0), cell).a;
+    float gy2 = sampleLayerCell(uv + vec2(0.0, p2.y), cell).a - sampleLayerCell(uv - vec2(0.0, p2.y), cell).a;
+    float gx3 = sampleLayerCell(uv + vec2(p3.x, 0.0), cell).a - sampleLayerCell(uv - vec2(p3.x, 0.0), cell).a;
+    float gy3 = sampleLayerCell(uv + vec2(0.0, p3.y), cell).a - sampleLayerCell(uv - vec2(0.0, p3.y), cell).a;
+    gx += (gx2 * 0.65 + gx3 * 0.55) * domeStr;
+    gy += (gy2 * 0.65 + gy3 * 0.55) * domeStr;
+  }
+  return normalize(vec3(-gx * uNormalScale, -gy * uNormalScale, 1.0));
+}
+
+float castLayerShadow(vec2 uvLower, vec2 cellUpper, vec2 shOff) {
+  float a1 = sampleLayerCell(uvLower + shOff * 0.55, cellUpper).a;
+  float a2 = sampleLayerCell(uvLower + shOff, cellUpper).a;
+  float a3 = sampleLayerCell(uvLower + shOff * 1.45, cellUpper).a;
+  float occ = clamp(a1 * 0.34 + a2 * 0.44 + a3 * 0.22, 0.0, 1.0);
+  return 1.0 - occ * uShadowStr * 0.68;
 }
 
 // Cook-Torrance GGX Microfacet Specular BRDF
@@ -226,6 +303,348 @@ void main() {
   }
   if (uDebugMode == 3) { gl_FragColor = vec4(sampleNormalRaw(baseUv), 1.0); return; }
   if (uDebugMode == 4) { gl_FragColor = vec4(vec3(sampleMask(baseUv)), 1.0); return; }
+
+  // === TRUE 6-LAYER MULTI-PLANE WEBGL HOLOGRAPHIC ENGINE (Zero Disocclusion Tearing + Real Inter-Layer Shadows) ===
+  if (uUseLayers == 1 && (uDebugMode == 0 || uDebugMode == 6 || uDebugMode == 7)) {
+    float spread = clamp(uLayerSpread, 0.0, 2.8);
+    float depthAmp = uDepth * rev * spread;
+    // Anchored-frame true-3D shadowbox parallax: card chassis stays locked to slab edges while
+    // recessed holo cavity sinks deep behind and hero portrait floats dramatically in front (or inside diorama)
+    vec2 pDir = (V.xy / max(abs(V.z), 0.48)) * depthAmp * 2.25;
+    vec2 pDirPort = pDir * vec2(1.0, 0.48);
+
+    // Physical Z Planes pivoted at the solid card frame chassis (zTop = zBot = 0.0)
+    float zBg   = -0.82;
+    float zTop  =  0.00;
+    float zPort = (uPopOver == 1) ? 0.54 : -0.34;
+    float zBot  =  0.00;
+    float zBdg  =  0.07;
+    float zTxt  =  0.13;
+
+    vec2 uvBg   = baseUv - pDir     * zBg;
+    vec2 uvTop  = baseUv - pDir     * zTop;
+    vec2 uvPort = baseUv - pDirPort * zPort;
+    vec2 uvBot  = baseUv - pDir     * zBot;
+    vec2 uvBdg  = baseUv - pDir     * zBdg;
+    vec2 uvTxt  = baseUv - pDir     * zTxt;
+
+    vec2 cBg   = vec2(0.0, 1.0);
+    vec2 cTop  = vec2(1.0, 1.0);
+    vec2 cPort = vec2(2.0, 1.0);
+    vec2 cBot  = vec2(0.0, 0.0);
+    vec2 cBdg  = vec2(1.0, 0.0);
+    vec2 cTxt  = vec2(2.0, 0.0);
+
+    // Sealed 3D diorama window clip locked to the card frame's own uvTop coordinates (prevents bg/framed-art from ever leaking outside the frame!)
+    float winMask = smoothstep(0.118, 0.128, uvTop.x) * smoothstep(0.882, 0.872, uvTop.x)
+                  * smoothstep(0.286, 0.298, uvTop.y) * smoothstep(0.908, 0.896, uvTop.y);
+
+    vec4 sBg   = sampleLayerCell(uvBg,   cBg);
+    sBg.a *= winMask;
+    vec4 sTop  = sampleLayerCell(uvTop,  cTop);
+    vec4 sPort = sampleLayerCell(uvPort, cPort);
+    if (uPopOver == 0) sPort.a *= winMask;
+    vec4 sBot  = sampleLayerCell(uvBot,  cBot);
+    vec4 sBdg  = sampleLayerCell(uvBdg,  cBdg);
+    vec4 sTxt  = sampleLayerCell(uvTxt,  cTxt);
+
+    // Dynamic spotlight geometry & motion wake
+    vec3 surfPosM = vec3(centered.x * 2.0 * quadAspect, centered.y * 2.0, 0.0);
+    vec3 toL = uLightPos - surfPosM;
+    float distM = length(toL);
+    vec3 Lm = toL / max(distM, 0.001);
+    float attenM = 1.0 / (1.0 + 0.20 * distM * distM);
+    vec3 Hm = normalize(V + Lm);
+    vec3 rimDirM = normalize(vec3(-uLightPos.x, -uLightPos.y * 0.6, 0.65));
+
+    float tiltMagM = length(uTilt);
+    float lightShiftM = length(uLightPos.xy - vec2(0.45, 0.55));
+    float wakeM = smoothstep(0.015, 0.44, tiltMagM + lightShiftM * 0.52);
+    float holoWake = mix(0.24, 1.0, wakeM); // Subtle collector gleam at rest, ignites dramatically on tilt!
+
+    vec2 shVec = (Lm.xy / max(Lm.z, 0.44)) * max(depthAmp, 0.026) * 1.15;
+
+    // Z0: Obsidian Velvet Collector Slab
+    float slabDist = length(centered * vec2(quadAspect, 1.0));
+    vec3 accum = mix(vec3(0.095, 0.105, 0.145), vec3(0.032, 0.036, 0.055), smoothstep(0.08, 0.72, slabDist));
+    // Subtle card slab ambient shadow
+    float cardDrop = clamp(
+      sampleLayerCell(uvTop + shVec * 0.55, cTop).a +
+      sampleLayerCell(uvBot + shVec * 0.55, cBot).a +
+      sampleLayerCell(uvPort + shVec * 0.75, cPort).a, 0.0, 1.0
+    );
+    accum *= (1.0 - cardDrop * uShadowStr * 0.55);
+
+    float isClay = (uDebugMode == 6) ? 1.0 : 0.0;
+    float isFine = (uRenderStyle == 1) ? 1.0 : 0.0;
+
+    // --- Z1: Recessed Diamond-Chevron Holographic Foil Substrate (Full Collector Foil Intensity!) ---
+    if (sBg.a > 0.01) {
+      vec3 nBg = computeLayerNormal(uvBg, cBg, 0.35, 2.8, 0.0);
+      float ndl = max(dot(nBg, Lm), 0.0);
+      float ndh = max(dot(nBg, Hm), 0.0);
+      float wrap = clamp((dot(nBg, Lm) + 0.35) / 1.35, 0.0, 1.0);
+      vec3 baseCol = mix(sBg.rgb, vec3(0.42, 0.45, 0.52), isClay);
+      float bgLuma = dot(sBg.rgb, vec3(0.299, 0.587, 0.114));
+      float diagBg = dot(uvBg, vec2(0.72, 0.69));
+      float phaseBg = diagBg * 2.15 + dot(nBg.xy, vec2(1.15, -0.95)) + uTilt.x * 2.10 - uTilt.y * 1.65;
+      float beamWide = exp(-pow((diagBg - 0.50 + uTilt.x * 0.44 - uTilt.y * 0.32), 2.0) * 6.5);
+      float beamCore = exp(-pow((diagBg - 0.50 + uTilt.x * 0.48 - uTilt.y * 0.36), 2.0) * 22.0);
+      float beam2    = exp(-pow((diagBg - 0.14 + uTilt.x * 0.34 - uTilt.y * 0.24), 2.0) * 18.0) * 0.68;
+      float etchBg = (uEtch > 0.001 || uFoilMode == 4)
+        ? sarMicroEtch(uvBg, zBg, nBg.xy, 0.0, quadAspect, inLens, uTilt) : 0.0;
+
+      // Deep metallic-tinted substrate so rainbow foil & cosmos stars pop with dramatic contrast
+      vec3 colBg = baseCol * mix(0.56, 1.06, wrap) * (0.78 + 0.26 * uLightPower * attenM);
+      colBg += uLightColor * ggxSpecular(nBg, V, Lm, 0.20) * 0.22 * ndl * attenM * uLightPower;
+
+      if (isClay < 0.5 && uFoil > 0.001 && uFoilMode != 3) {
+        vec3 fg = vec3(0.0);
+        float chevCatch = 0.48 + 0.52 * smoothstep(0.04, 0.36, length(nBg.xy) + bgLuma * 0.35);
+        if (uFoilMode == 0) {
+          // Vivid Collector Prism Diffraction: sweeping full-spectrum ribbons + diamond-chevron facets
+          vec3 rb1 = holoSpectrum(phaseBg);
+          vec3 rb2 = holoSpectrum(phaseBg * 1.35 + 0.38);
+          rb1 = mix(vec3(dot(rb1, vec3(0.333))), rb1, 1.35);
+          float sweep = beamWide * 0.62 + beamCore * 0.55 + beam2 * 0.52 + pow(ndh, 7.0) * 0.48;
+          fg = (rb1 * sweep + rb2 * beamCore * 0.42) * chevCatch * mix(vec3(1.0), baseCol * 1.45 + vec3(0.28), 0.28);
+        } else if (uFoilMode == 1) {
+          // Vintage Collector Cosmos Holo: dense 2-plane 4-point starlight + glowing WotC bokeh orbs
+          vec3 opal = holoSpectrum(phaseBg * 0.85 + 0.16);
+          float stars = cosmosSparkle(uvBg, uTilt, 0.0, quadAspect);
+          float orbs  = cosmosOrbs(uvBg, uTilt, 0.0, quadAspect);
+          float orbs2 = cosmosOrbs(uvBg * 1.25 + vec2(0.17, 0.29), uTilt * 1.35, 0.0, quadAspect);
+          fg = mix(vec3(1.0, 0.99, 0.94), opal, 0.42) * stars * 1.75
+             + mix(opal, vec3(0.75, 0.95, 1.0), 0.35) * (orbs * 0.92 + orbs2 * 0.55)
+             + opal * (beamWide * 0.32 + beamCore * 0.28);
+        } else if (uFoilMode == 2) {
+          // 24K Gilded Liquid Gold Foil
+          float brushed = 0.86 + 0.14 * sin((uvBg.x * 130.0 - uvBg.y * 76.0) + nBg.x * 10.0);
+          vec3 gold = mix(vec3(1.0, 0.76, 0.22), vec3(1.0, 0.97, 0.78), pow(ndh, 4.5));
+          fg = gold * ((beamWide * 0.68 + beamCore * 0.55 + pow(ndh, 7.0) * 0.82) * brushed) * chevCatch;
+        } else if (uFoilMode == 4) {
+          // Japanese SAR Topographic Silk Guilloché Etch
+          vec3 sarRb = mix(vec3(1.0, 0.96, 0.88), holoSpectrum(phaseBg + etchBg * 0.28), 0.66);
+          fg = sarRb * (0.22 + 0.78 * etchBg) * (beamWide * 0.85 + beamCore * 0.65 + beam2 * 0.55 + pow(ndh, 6.0) * 0.55) * 1.08;
+        }
+        colBg += fg * uFoil * mix(0.38, 1.0, wakeM) * mix(1.05, 0.52, isFine);
+      }
+      if (isClay < 0.5 && uEtch > 0.001 && uFoilMode != 4) {
+        colBg += mix(vec3(1.0, 0.96, 0.88), holoSpectrum(phaseBg), 0.45) * etchBg * (beamWide * 0.6 + beamCore * 0.6 + beam2 * 0.5) * uEtch * mix(0.30, 1.0, wakeM) * 0.42;
+      }
+
+      // Real dynamic drop shadow cast by Portrait & TopFrame onto recessed holographic background!
+      float shFromPort = castLayerShadow(uvBg, cPort, shVec * (zPort - zBg) * 1.55);
+      float shFromTop  = castLayerShadow(uvBg, cTop,  shVec * (zTop  - zBg) * 1.20);
+      colBg *= min(shFromPort, shFromTop);
+      accum = mix(accum, colBg, sBg.a);
+    }
+
+    // Pass 1: Portrait if FRAMED (uPopOver == 0)
+    if (uPopOver == 0 && sPort.a > 0.01) {
+      vec3 nP = computeLayerNormal(uvPort, cPort, 1.8, 1.35, 1.65);
+      float ndl = max(dot(nP, Lm), 0.0);
+      float ndh = max(dot(nP, Hm), 0.0);
+      float wrap = clamp((dot(nP, Lm) + 0.32) / 1.32, 0.0, 1.0);
+      float fres = pow(1.0 - max(dot(nP, V), 0.0), 2.8);
+      float rimA = clamp(dot(nP, rimDirM) * 0.5 + 0.5, 0.0, 1.0);
+      float pLuma = dot(sPort.rgb, vec3(0.299, 0.587, 0.114));
+      float pInk = smoothstep(0.05, 0.24, pLuma);
+      float pHi = 1.0 - smoothstep(0.80, 0.97, pLuma) * 0.78;
+      float pMax = max(sPort.r, max(sPort.g, sPort.b));
+      float pMin = min(sPort.r, min(sPort.g, sPort.b));
+      float pSat = (pMax - pMin) / (pMax + 0.001);
+      vec3 baseP = mix(sPort.rgb, vec3(0.76, 0.79, 0.86), isClay);
+      vec3 colP = baseP * mix(0.68, 1.10, wrap) * (0.88 + 0.16 * uLightPower * attenM);
+      colP += uRimColor * fres * (0.28 + 0.72 * rimA) * 0.44 * pHi * (0.45 + 0.55 * uLightPower);
+      float spotUv = smoothstep(0.42, 0.76, pSat) * smoothstep(0.28, 0.86, pLuma) * (1.0 - isClay);
+      colP += mix(vec3(1.0), holoSpectrum(dot(uvPort, vec2(0.72, 0.69)) * 1.8 + uTilt.x * 1.6), 0.68)
+            * pow(ndh, 11.0) * spotUv * mix(0.32, 1.0, wakeM) * 0.46 * pHi * pInk;
+      float shFromTop = castLayerShadow(uvPort, cTop, shVec * (zTop - zPort) * 1.25);
+      colP *= shFromTop;
+      accum = mix(accum, colP, sPort.a);
+    }
+
+    // --- Z2: Top & Side Cast-Metal Frame Rails (Anisotropic Brushed Chrome + Holo Bevel) ---
+    if (sTop.a > 0.01) {
+      vec3 nT = computeLayerNormal(uvTop, cTop, 2.5, 1.9, 1.15);
+      float ndl = max(dot(nT, Lm), 0.0);
+      float ndh = max(dot(nT, Hm), 0.0);
+      float wrap = clamp((dot(nT, Lm) + 0.28) / 1.28, 0.0, 1.0);
+      float fres = pow(1.0 - max(dot(nT, V), 0.0), 2.8);
+      float bevel = smoothstep(0.08, 0.56, length(nT.xy));
+      float tLuma = dot(sTop.rgb, vec3(0.299, 0.587, 0.114));
+      float tInk = smoothstep(0.05, 0.22, tLuma);
+      float tHi = 1.0 - smoothstep(0.84, 0.98, tLuma) * 0.72;
+      vec3 baseT = mix(sTop.rgb, vec3(0.68, 0.72, 0.79), isClay);
+      vec3 colT = baseT * mix(0.64, 1.12, wrap) * (0.86 + 0.20 * uLightPower * attenM);
+      float metalT = clamp((0.36 + 0.64 * bevel) * uMetallic, 0.0, 1.0);
+      vec3 mTint = mix(uLightColor, baseT * 1.38 + vec3(0.12), 0.52);
+      float specT = ggxSpecular(nT, V, Lm, mix(0.28, 0.10, metalT)) * 0.50 + ggxSpecular(nT, V, Lm, 0.07) * bevel * 0.56;
+      colT += min(specT * mTint * ndl * attenM * uLightPower * metalT, vec3(0.58)) * tInk * tHi;
+      colT += uRimColor * fres * (0.30 + 0.70 * bevel) * 0.34 * tHi;
+      if (isClay < 0.5 && uFoil > 0.001 && uFoilMode != 3) {
+        float dT = dot(uvTop, vec2(0.72, 0.69));
+        float phT = dT * 2.0 + uTilt.x * 1.85 - uTilt.y * 1.45;
+        float swT = exp(-pow((dT - 0.50 + uTilt.x * 0.45 - uTilt.y * 0.34), 2.0) * 10.0);
+        vec3 fCol = (uFoilMode == 2) ? vec3(1.0, 0.86, 0.42) : holoSpectrum(phT);
+        colT += fCol * (swT * 0.42 + bevel * (pow(ndh, 8.0) * 0.85 + fres * 0.45)) * uFoil * mix(0.32, 1.0, wakeM) * 0.58 * tInk * tHi;
+      }
+      if (uPopOver == 1) {
+        colT *= castLayerShadow(uvTop, cPort, shVec * (zPort - zTop) * 1.55);
+      }
+      accum = mix(accum, colT, sTop.a);
+    }
+
+    // --- Z3: Pop-Out Hero Portrait floating ABOVE TopFrame & Recessed Holo Bg (True Volumetric 3D!) ---
+    if (uPopOver == 1 && sPort.a > 0.01) {
+      vec3 nP = computeLayerNormal(uvPort, cPort, 1.9, 1.40, 1.75);
+      float ndl = max(dot(nP, Lm), 0.0);
+      float ndh = max(dot(nP, Hm), 0.0);
+      float wrap = clamp((dot(nP, Lm) + 0.34) / 1.34, 0.0, 1.0);
+      float fres = pow(1.0 - max(dot(nP, V), 0.0), 2.8);
+      float rimA = clamp(dot(nP, rimDirM) * 0.5 + 0.5, 0.0, 1.0);
+      float pLuma = dot(sPort.rgb, vec3(0.299, 0.587, 0.114));
+      float pInk = smoothstep(0.05, 0.24, pLuma);
+      float pHi = 1.0 - smoothstep(0.80, 0.97, pLuma) * 0.78;
+      float pMax = max(sPort.r, max(sPort.g, sPort.b));
+      float pMin = min(sPort.r, min(sPort.g, sPort.b));
+      float pSat = (pMax - pMin) / (pMax + 0.001);
+      float pSkin = step(sPort.g, sPort.r) * step(sPort.b, sPort.g)
+                  * (1.0 - smoothstep(0.14, 0.34, sPort.r - sPort.b)) * smoothstep(0.38, 0.84, pLuma);
+      float pSpecSafe = 1.0 - clamp(pSkin * 0.85, 0.0, 0.85);
+      vec3 baseP = mix(sPort.rgb, vec3(0.78, 0.81, 0.88), isClay);
+      vec3 colP = baseP * mix(0.72, 1.10, wrap) * (0.90 + 0.14 * uLightPower * attenM);
+      // Sculptural 3D volumetric rim backlight & selective Spot-UV crystal glint on eyes/gems/energy
+      colP += uRimColor * fres * (0.32 + 0.68 * rimA) * 0.46 * pHi * pSpecSafe * (0.45 + 0.55 * uLightPower);
+      float pBevel = smoothstep(0.12, 0.60, length(nP.xy));
+      colP += uLightColor * ggxSpecular(nP, V, Lm, 0.22) * pBevel * 0.24 * ndl * attenM * uLightPower * pInk * pHi * pSpecSafe;
+      float spotUv = smoothstep(0.42, 0.76, pSat) * smoothstep(0.28, 0.86, pLuma) * (1.0 - isClay) * pSpecSafe;
+      colP += mix(vec3(1.0), holoSpectrum(dot(uvPort, vec2(0.72, 0.69)) * 1.85 + uTilt.x * 1.65), 0.68)
+            * pow(ndh, 10.0) * spotUv * mix(0.32, 1.0, wakeM) * 0.50 * pHi * pInk;
+      accum = mix(accum, colP, sPort.a);
+    }
+
+    // --- Z4: Bottom Cast-Metal Nameplate & Official 1..4 3D Skulls ---
+    if (sBot.a > 0.01) {
+      accum *= castLayerShadow(uvPort, cBot, shVec * 0.22);
+      vec3 nB = computeLayerNormal(uvBot, cBot, 2.6, 2.0, 1.10);
+      float ndl = max(dot(nB, Lm), 0.0);
+      float ndh = max(dot(nB, Hm), 0.0);
+      float wrap = clamp((dot(nB, Lm) + 0.28) / 1.28, 0.0, 1.0);
+      float fres = pow(1.0 - max(dot(nB, V), 0.0), 2.8);
+      float bevel = smoothstep(0.08, 0.56, length(nB.xy));
+      float bLuma = dot(sBot.rgb, vec3(0.299, 0.587, 0.114));
+      float bInk = smoothstep(0.05, 0.22, bLuma);
+      float bHi = 1.0 - smoothstep(0.84, 0.98, bLuma) * 0.72;
+      vec3 baseB = mix(sBot.rgb, vec3(0.72, 0.76, 0.83), isClay);
+      vec3 colB = baseB * mix(0.66, 1.12, wrap) * (0.86 + 0.18 * uLightPower * attenM);
+      float metalB = clamp((0.38 + 0.62 * bevel) * uMetallic, 0.0, 1.0);
+      vec3 mTint = mix(uLightColor, baseB * 1.38 + vec3(0.12), 0.52);
+      float specB = ggxSpecular(nB, V, Lm, mix(0.28, 0.10, metalB)) * 0.52 + ggxSpecular(nB, V, Lm, 0.07) * bevel * 0.58;
+      colB += min(specB * mTint * ndl * attenM * uLightPower * metalB, vec3(0.60)) * bInk * bHi;
+      colB += uRimColor * fres * (0.28 + 0.72 * bevel) * 0.34 * bHi;
+      if (isClay < 0.5 && uFoil > 0.001 && uFoilMode != 3) {
+        float dB = dot(uvBot, vec2(0.72, 0.69));
+        float phB = dB * 2.0 + uTilt.x * 1.85 - uTilt.y * 1.45;
+        float swB = exp(-pow((dB - 0.50 + uTilt.x * 0.45 - uTilt.y * 0.34), 2.0) * 10.0);
+        vec3 fCol = (uFoilMode == 2) ? vec3(1.0, 0.86, 0.42) : holoSpectrum(phB);
+        colB += fCol * (swB * 0.45 + bevel * (pow(ndh, 8.0) * 0.85 + fres * 0.45)) * uFoil * mix(0.32, 1.0, wakeM) * 0.60 * bInk * bHi;
+      }
+      accum = mix(accum, colB, sBot.a);
+    }
+
+    // --- Z5: Enamel & Metallic Badges (Element Icon, 9-Slice Score Pill, Level Octagon) ---
+    if (sBdg.a > 0.01) {
+      vec3 nG = computeLayerNormal(uvBdg, cBdg, 2.8, 1.9, 1.25);
+      float ndl = max(dot(nG, Lm), 0.0);
+      float ndh = max(dot(nG, Hm), 0.0);
+      float wrap = clamp((dot(nG, Lm) + 0.30) / 1.30, 0.0, 1.0);
+      float fres = pow(1.0 - max(dot(nG, V), 0.0), 2.8);
+      float bevel = smoothstep(0.08, 0.56, length(nG.xy));
+      float gLuma = dot(sBdg.rgb, vec3(0.299, 0.587, 0.114));
+      float gInk = smoothstep(0.05, 0.22, gLuma);
+      float gHi = 1.0 - smoothstep(0.84, 0.98, gLuma) * 0.72;
+      vec3 baseG = mix(sBdg.rgb, vec3(0.80, 0.83, 0.90), isClay);
+      vec3 colG = baseG * mix(0.72, 1.12, wrap) * (0.88 + 0.16 * uLightPower * attenM);
+      float metalG = clamp((0.40 + 0.60 * bevel) * uMetallic, 0.0, 1.0);
+      float specG = ggxSpecular(nG, V, Lm, 0.10) * 0.54 + pow(ndh, 20.0) * 0.38;
+      colG += min(specG * mix(uLightColor, vec3(1.0), 0.45) * ndl * attenM * uLightPower * metalG, vec3(0.62)) * gInk * gHi;
+      colG += uRimColor * fres * (0.30 + 0.70 * bevel) * 0.34 * gHi;
+      if (isClay < 0.5 && uFoil > 0.001 && uFoilMode != 3) {
+        float phG = dot(uvBdg, vec2(0.72, 0.69)) * 2.0 + uTilt.x * 1.85 - uTilt.y * 1.45;
+        vec3 fCol = (uFoilMode == 2) ? vec3(1.0, 0.86, 0.42) : holoSpectrum(phG);
+        colG += fCol * bevel * (pow(ndh, 9.0) * 0.80 + fres * 0.42) * uFoil * mix(0.32, 1.0, wakeM) * 0.52 * gInk * gHi;
+      }
+      accum = mix(accum, colG, sBdg.a);
+    }
+
+    // --- Z6: Embossed Top Typography ---
+    if (sTxt.a > 0.01) {
+      float txtSh = sampleLayerCell(uvTxt + shVec * 0.14, cTxt).a;
+      accum *= (1.0 - txtSh * uShadowStr * 0.36);
+      vec3 baseX = mix(sTxt.rgb, vec3(0.92, 0.94, 0.98), isClay);
+      vec3 colX = baseX * (0.94 + 0.10 * uLightPower);
+      accum = mix(accum, colX, sTxt.a);
+    }
+
+    // Global Collector Glass Clear-Coat Sweep & Diamond-Cut Edge Chamfer
+    if (isClay < 0.5) {
+      float diagG = dot(baseUv, vec2(0.72, 0.69));
+      float clearBand = exp(-pow((diagG - 0.50 + uTilt.x * 0.52 - uTilt.y * 0.38) * 9.0, 2.0));
+      accum += mix(vec3(1.0), holoSpectrum(uTilt.x + baseUv.y), uFoil * 0.28) * clearBand * wakeM * 0.12;
+      vec2 eVec = baseUv - 0.5;
+      float eAlign = clamp(dot(normalize(eVec + vec2(1e-4)), vec2(-uTilt.x, uTilt.y) + Lm.xy * 0.25), 0.0, 1.0);
+      float chamfer = smoothstep(0.0085, 0.0012, min(min(baseUv.x, 1.0 - baseUv.x), min(baseUv.y, 1.0 - baseUv.y)));
+      accum += mix(vec3(1.0, 0.92, 0.74), uRimColor, 0.42) * chamfer * eAlign * wakeM * 0.32 * rev;
+    }
+
+    // Soft highlight shoulder
+    accum = max(vec3(0.0), accum);
+    vec3 hiP = max(accum - vec3(0.86), vec3(0.0));
+    vec3 multiShaded = min(accum, vec3(0.86)) + hiP / (1.0 + hiP * 2.3);
+
+    // Awakening sweep, 2D|3D Split Compare & 2.4x Optical Loupe
+    vec3 flat2DM = sampleAlbedo(baseUv);
+    float diagCM = vUv.x * 0.55 + (1.0 - vUv.y) * 0.45;
+    float waveEM = smoothstep(uWavePos - 0.14, uWavePos + 0.02, diagCM);
+    float locRevM = (uWavePos > -0.35 && uWavePos < 1.45) ? (1.0 - waveEM) * rev : rev;
+    float scanGM = (uWavePos > -0.35 && uWavePos < 1.45) ? exp(-pow((diagCM - uWavePos) * 26.0, 2.0)) * rev : 0.0;
+
+    vec3 outCol = mix(flat2DM, multiShaded, locRevM);
+    outCol += mix(vec3(0.45, 0.92, 1.0), vec3(1.0, 0.88, 0.55), 0.45) * scanGM * 0.88;
+
+    if (uDebugMode == 7) {
+      float splitS = smoothstep(uSplitPos - 0.0018, uSplitPos + 0.0018, vUv.x);
+      outCol = mix(flat2DM, multiShaded, splitS);
+      float lGlow = exp(-abs(vUv.x - uSplitPos) * 260.0);
+      float lCore = smoothstep(0.0022, 0.0005, abs(vUv.x - uSplitPos));
+      vec2 kD = vec2((vUv.x - uSplitPos) * quadAspect, vUv.y - 0.5);
+      float dmd = smoothstep(0.021, 0.017, abs(kD.x) + abs(kD.y));
+      float dmdIn = smoothstep(0.011, 0.008, abs(kD.x) + abs(kD.y));
+      outCol += mix(vec3(0.45, 0.88, 1.0), vec3(1.0, 0.88, 0.58), 0.5) * lGlow * 0.38;
+      outCol = mix(outCol, vec3(1.0, 0.96, 0.86), clamp(max(lCore, dmd - dmdIn * 0.78), 0.0, 1.0));
+    }
+
+    if (lensOpen > 0.005) {
+      if (rLens >= lensR) {
+        outCol *= mix(0.68, 1.0, smoothstep(lensR, lensR + 0.024, rLens));
+      } else {
+        float gArc = smoothstep(0.76, 0.98, rLens / max(lensR, 0.001))
+                   * clamp(dot(normalize(dLensVec + vec2(1e-5)), vec2(-0.65, 0.76)), 0.0, 1.0);
+        outCol += vec3(0.86, 0.94, 1.0) * gArc * 0.14;
+      }
+      float rDist = abs(rLens - lensR);
+      float oBez = smoothstep(0.0045, 0.0012, rDist);
+      float iLin = smoothstep(0.0022, 0.0004, abs(rLens - (lensR - 0.0055)));
+      float bAng = 0.5 + 0.5 * cos(atan(dLensVec.y, dLensVec.x) * 2.0 - 1.1 + uTilt.x * 2.0);
+      outCol = mix(outCol, mix(vec3(0.48, 0.86, 1.0), vec3(1.0, 0.88, 0.56), bAng), oBez * 0.92);
+      outCol += vec3(1.0, 0.97, 0.88) * iLin * 0.32;
+    }
+
+    gl_FragColor = vec4(clamp(outCol, 0.0, 1.0), 1.0);
+    return;
+  }
 
   vec3 N = normalize(vec3((rawN.xy * 2.0 - 1.0) * uNormalScale, max(rawN.z * 2.0 - 1.0, 0.15)));
 
@@ -1077,7 +1496,7 @@ class RelightCardElement extends HTMLElement {
   static observedAttributes = [
     'src', 'back-src', 'back-style', 'render-style', 'depth', 'normal-scale', 'light-intensity',
     'light-color', 'rim-color', 'ambient', 'metallic', 'shadow', 'foil', 'foil-mode', 'etch',
-    'tilt-max', 'spin-mode', 'reveal', 'debug-mode', 'loupe', 'auto-smooth', 'auto-float', 'gyro', 'interactive'
+    'tilt-max', 'spin-mode', 'reveal', 'debug-mode', 'loupe', 'auto-smooth', 'auto-float', 'gyro', 'interactive', 'layer-spread'
   ];
 
   constructor() {
@@ -1283,6 +1702,7 @@ class RelightCardElement extends HTMLElement {
       autoSmooth: false,
       spinMode: 'none',
       gyroEnabled: false,
+      layerSpread: 1.15,
       interactive: true,
     };
 
@@ -1467,6 +1887,7 @@ class RelightCardElement extends HTMLElement {
         break;
       case 'gyro': s.gyroEnabled = val !== null && val !== 'false'; break;
       case 'interactive': s.interactive = val !== 'false'; break;
+      case 'layer-spread': s.layerSpread = num(1.15); break;
     }
     this._markDirty();
   }
@@ -1776,7 +2197,8 @@ class RelightCardElement extends HTMLElement {
       'uTex', 'uTexSize', 'uTilt', 'uLightPos', 'uLightColor', 'uRimColor',
       'uDepth', 'uNormalScale', 'uLightPower', 'uAmbient', 'uMetallic',
       'uShadowStr', 'uFoil', 'uFoilMode', 'uEtch', 'uReveal', 'uWavePos', 'uTime',
-      'uDebugMode', 'uRenderStyle', 'uSplitPos', 'uLoupe'
+      'uDebugMode', 'uRenderStyle', 'uSplitPos', 'uLoupe',
+      'uLayerAtlas', 'uAtlasSize', 'uUseLayers', 'uPopOver', 'uLayerSpread'
     ];
     this._u = {};
     for (const name of uNames) this._u[name] = gl.getUniformLocation(prog, name);
@@ -1789,7 +2211,22 @@ class RelightCardElement extends HTMLElement {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     this._tex = tex;
 
-    this._glResources = { vs, fs, prog, buf, tex };
+    const layerTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, layerTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 0]));
+    this._layerTex = layerTex;
+    this._atlasSize = [1536, 1360];
+    this._useLayers = 0;
+    this._popOver = 1;
+    if (this._pendingAtlas) {
+      this._uploadLayerAtlas(this._pendingAtlas.canvas, this._pendingAtlas.popOver);
+    }
+
+    this._glResources = { vs, fs, prog, buf, tex, layerTex };
   }
 
   _cleanupWebGL() {
@@ -1797,6 +2234,7 @@ class RelightCardElement extends HTMLElement {
     const r = this._glResources;
     if (gl && r) {
       if (r.tex) gl.deleteTexture(r.tex);
+      if (r.layerTex) gl.deleteTexture(r.layerTex);
       if (r.buf) gl.deleteBuffer(r.buf);
       if (r.prog) gl.deleteProgram(r.prog);
       if (r.vs) gl.deleteShader(r.vs);
@@ -2231,6 +2669,30 @@ class RelightCardElement extends HTMLElement {
     }
   }
 
+  setLayerAtlas(canvas, { popOver = true } = {}) {
+    if (!canvas) {
+      this._useLayers = 0;
+      this._pendingAtlas = null;
+      this._markDirty();
+      return;
+    }
+    this._pendingAtlas = { canvas, popOver: Boolean(popOver) };
+    this._uploadLayerAtlas(canvas, Boolean(popOver));
+  }
+
+  _uploadLayerAtlas(canvas, popOver) {
+    const gl = this._gl;
+    if (!gl || !this._layerTex || !canvas) return;
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, this._layerTex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+    this._atlasSize = [canvas.width || 1536, canvas.height || 1360];
+    this._useLayers = 1;
+    this._popOver = popOver ? 1 : 0;
+    this._markDirty();
+  }
+
   _render(elapsed, tiltX, tiltY) {
     const gl = this._gl;
     if (!gl || !this._ready || !this._prog) return;
@@ -2263,6 +2725,16 @@ class RelightCardElement extends HTMLElement {
     gl.uniform1i(u.uRenderStyle, s.renderStyle);
     gl.uniform1f(u.uSplitPos, this._splitState.pos);
     gl.uniform3f(u.uLoupe, ls.x, ls.y, ls.open);
+
+    if (this._layerTex && u.uLayerAtlas) {
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, this._layerTex);
+      gl.uniform1i(u.uLayerAtlas, 1);
+      gl.uniform2f(u.uAtlasSize, this._atlasSize ? this._atlasSize[0] : 1536, this._atlasSize ? this._atlasSize[1] : 1360);
+      gl.uniform1i(u.uUseLayers, this._useLayers || 0);
+      gl.uniform1i(u.uPopOver, this._popOver ? 1 : 0);
+      gl.uniform1f(u.uLayerSpread, s.layerSpread || 1.15);
+    }
 
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
