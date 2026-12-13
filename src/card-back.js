@@ -5,7 +5,7 @@
  * collector foil card back featuring:
  *   1. Identity: Variant + Fighter (concise bilingual/CN) + Element Icon + Easter Egg
  *   2. Core Stats: Diamond Lv.60 Base ATK / HP + Direct Percentage Gain Overview
- *   3. 5 Moves + 1 Guest Star: Official Icons + Name (Guest: 属性·名称) + 3 Substats/slot
+ *   3. Full-size ledger: affix totals only; the five moves and guest stay in the editor
  *   4. Custom Watermark + Collector Serial Number
  */
 (function (globalScope) {
@@ -277,7 +277,13 @@
     };
   }
 
-  // Image cache for move icons & elemental icons
+  // The back borrows the profile seal and two headline icons from the export card.
+  const MASTERY = {
+    an: 'Annie', bb: 'BigBand', bd: 'BlackDahlia', be: 'Beowulf', ce: 'Cerebella',
+    do: 'Double', el: 'Eliza', fi: 'Filia', fu: 'Fukua', ma: 'Marie',
+    mf: 'MsFortune', pa: 'Parasoul', pe: 'Peacock', pw: 'Painwheel',
+    rf: 'Robofortune', sq: 'Squigly', um: 'Umbrella', va: 'Valentine',
+  };
   const imgCache = new Map();
   function loadImg(url) {
     if (!url) return Promise.resolve(null);
@@ -291,13 +297,6 @@
     });
     imgCache.set(url, p);
     return p;
-  }
-
-  function resolveIconUrl(iconFile) {
-    if (!iconFile) return null;
-    const inlineIcons = globalScope.__SGM_MOVE_ICONS__;
-    if (inlineIcons && inlineIcons[iconFile]) return inlineIcons[iconFile];
-    return `./data/icons/${iconFile}`;
   }
 
   function resolveElemIconUrl(elKey) {
@@ -323,12 +322,13 @@
     dark:    { base: ['#362d51', '#231c3b', '#171225'], ledger: ['#261f38', '#100e1d'], name: ['#f3ddfa', '#ba87de'] },
     neutral: { base: ['#4b4f61', '#303444', '#1e212e'], ledger: ['#323544', '#141720'], name: ['#f8fafc', '#cbd5e1'] },
   };
-  // Old finish keys stay valid. Their finish changes only the hairline trim,
-  // never the element palette nor the readability of the data.
+  // Keep finish keys compatible with existing saved preferences.
   const FINISHES = {
     gemini: '#cad5ed', astrolabe: '#ddbd86', cyber: '#8cd8de', sakura: '#e4a9bb',
   };
-  const LEDGER_ORDER = [0, 9, 1, 10, 3, 2, 7, 12, 4, 13, 5, 6, 11];
+  // Export-card reading order, paired by function. These are raw contributions,
+  // not the exporter's capped combat panel with base bonuses and fixed attributes.
+  const LEDGER_ORDER = [0, 9, 1, 10, 7, 12, 4, 6, 13, 5, 3, 11, 2];
   const LEDGER_LABELS = {
     3: '暴击率', 2: '暴击伤害', 4: '元素增益', 13: '换人冷却',
     5: '特招冷却', 6: '充条率', 11: '暴击抗性',
@@ -355,7 +355,7 @@
     ctx.fillRect(0, 0, w, h);
     if (!contour) return;
 
-    // Just one satin rim on the actual die-cut. No orbit, lattice or faux frame.
+    // The satin rim follows the true die-cut, independent of the inset metalwork.
     const edge = document.createElement('canvas');
     edge.width = w; edge.height = h;
     const ec = edge.getContext('2d');
@@ -376,7 +376,6 @@
     variant,
     build,
     backStyle = 'gemini',
-    moves = {},
     charCn = '',
     contour = null,
   }) {
@@ -389,30 +388,16 @@
     const material = MATERIALS[vEl] || MATERIALS.neutral;
     const edgeInk = FINISHES[backStyle] || FINISHES.gemini;
 
-    // Keep the guest in row six even when a saved loadout has gaps.
-    const slots = Array.from({ length: 6 }, (_, i) =>
-      (i === 5 ? build.guest : build.moves?.[i]) || {});
-    const [emblem, ...icons] = await Promise.all([
+    const seal = MASTERY[variant.ch];
+    const [emblem, power, health, mastery] = await Promise.all([
       loadImg(resolveElemIconUrl(vEl)),
-      ...slots.map(async (slot, i) => {
-        const move = moves[slot.moveId];
-        const iconSrc = resolveIconUrl(move?.icon);
-        if (move && typeof globalScope.renderSkillSlotBadge === 'function') {
-          const badge = document.createElement('canvas');
-          try {
-            await globalScope.renderSkillSlotBadge(badge, {
-              move: { ...move, id: slot.moveId }, guest: i === 5, iconSrc,
-              fallbackIconSrc: move.icon ? './data/icons/' + move.icon : null,
-              size: 90,
-            });
-            return { framed: true, image: badge };
-          } catch { /* Still print the original icon if the frame fails. */ }
-        }
-        return { framed: false, image: await loadImg(iconSrc) };
-      }),
+      loadImg('./data/art/card/Power.webp'),
+      loadImg('./data/art/card/Health.webp'),
+      loadImg(seal && `./data/art/official/${seal}_MasteryIcon.png`),
     ]);
 
     drawPrintStock(ctx, material, edgeInk, contour);
+    globalScope.SGM_CARD_BACK_FILM?.paintBackFilm(ctx);
 
     // The shoulders, badges and nameplate project past this protected print area.
     const left = 116, right = BACK_W - left, width = right - left;
@@ -423,13 +408,6 @@
     function rule(x1, y1, x2, y2, color = PRINT.line) {
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
       ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.stroke();
-    }
-    function panel(x, y, w, h, top, bottom, cut = 8) {
-      const grad = ctx.createLinearGradient(x, y, x, y + h);
-      grad.addColorStop(0, top); grad.addColorStop(1, bottom);
-      chamfer(ctx, x, y, w, h, cut);
-      ctx.fillStyle = grad; ctx.fill();
-      ctx.strokeStyle = PRINT.line; ctx.lineWidth = 1; ctx.stroke();
     }
     // Keep all print in its column, including long names and custom credits.
     function text(value, x, y, maxWidth, size, weight, color, align = 'left', keepValue = false) {
@@ -448,16 +426,38 @@
     }
 
     const mid = BACK_W / 2;
-    panel(left, 97, width, 93, material.ledger[0], material.ledger[1]);
-    if (emblem) ctx.drawImage(emblem, left + 10, 119, 55, 55);
-    else text(elem.cn, left + 37, 147, 54, 30, 750, material.name[0], 'center');
-    const titleX = left + 79;
-    const titleTint = ctx.createLinearGradient(titleX, 131, titleX, 167);
-    titleTint.addColorStop(0, material.name[0]); titleTint.addColorStop(1, material.name[1]);
-    text(charCn || variant.chCN || variant.ch, titleX, 114, width - 94, 20, 650, soft);
-    text(variant.cn || variant.en, titleX, 146, width - 95, 36, 850, titleTint);
-    const subtitle = variant.cn && variant.cn !== variant.en ? variant.en : '';
-    text(subtitle ? subtitle.toUpperCase() : elem.cn + '属性', titleX, 175, width - 95, 17, 650, gold);
+    const character = charCn || variant.chCN || variant.ch;
+    const name = variant.cn || variant.en;
+    const subtitle = variant.cn && variant.cn !== variant.en ? variant.en?.toUpperCase() : '';
+    const description = [character, name, elem.cn + '属性', '钻卡 Lv.60 满树'];
+
+    // Center the icon and fighter name as one unit above the large variant name.
+    ctx.save();
+    ctx.shadowColor = 'rgba(3,5,14,.82)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2;
+    ctx.font = '700 24px ' + font;
+    const charWidth = Math.min(ctx.measureText(character).width, width - 62);
+    const charLeft = mid - (charWidth + 42) / 2;
+    if (emblem) ctx.drawImage(emblem, charLeft, 87, 34, 34);
+    else text(elem.cn, charLeft + 17, 104, 34, 24, 750, material.name[0], 'center');
+    text(character, charLeft + 42, 104, width - 62, 24, 700, ink);
+    const titleTint = ctx.createLinearGradient(mid, 130, mid, 183);
+    titleTint.addColorStop(0, '#ffffff');
+    titleTint.addColorStop(.35, material.name[0]);
+    titleTint.addColorStop(1, material.name[1]);
+    text(name, mid, 158, width - 22, 54, 850, titleTint, 'center', true);
+    ctx.letterSpacing = '3px';
+    const caption = subtitle || elem.cn + '属性';
+    text(caption, mid, 199, 340, 20, 700, gold, 'center', true);
+    const reach = Math.min(340, ctx.measureText(caption).width) / 2 + 11;
+    ctx.restore();
+    for (const dir of [-1, 1]) {
+      const x = mid + dir * reach;
+      const metal = ctx.createLinearGradient(x, 0, x + dir * 57, 0);
+      metal.addColorStop(0, gold); metal.addColorStop(1, 'rgba(238,211,152,0)');
+      rule(x, 197, x + dir * 57, 197, metal);
+      rule(x, 201, x + dir * 37, 201, metal);
+      rule(x, 197, x, 201, gold);
+    }
 
     const totals = summarizeTotals(build);
     const lv60 = globalScope.SGM_NATIVE_CARD?.computeFighterStats?.(variant, {
@@ -465,101 +465,96 @@
     });
     const baseAtk = Math.round(lv60?.atk || variant.dAtk || variant.atk || 0);
     const baseHp = Math.round(lv60?.hp || variant.dHp || variant.hp || 0);
+    const ledger = { x: left, y: 252, w: width, h: 540, cut: 12 };
     const statWidth = width / 2;
-    panel(left, 199, width, 66, '#242839', '#141927');
-    rule(mid, 207, mid, 257);
-    function core(x, label, base, pct) {
+    const inset = 15;
+    const panel = ctx.createLinearGradient(0, ledger.y, 0, ledger.y + ledger.h);
+    panel.addColorStop(0, material.ledger[0]); panel.addColorStop(1, material.ledger[1]);
+    chamfer(ctx, left, ledger.y, width, ledger.h, ledger.cut);
+    ctx.fillStyle = panel;
+    ctx.globalAlpha = .93; ctx.fill(); ctx.globalAlpha = 1;
+
+    const gilt = 'rgba(232,202,142,.38)';
+    const glaze = ctx.createLinearGradient(0, 257, 0, 362);
+    glaze.addColorStop(0, 'rgba(238,208,148,.10)');
+    glaze.addColorStop(1, 'rgba(2,5,12,.14)');
+    ctx.fillStyle = glaze;
+    ctx.fillRect(left + 7, 260, width - 14, 102);
+    rule(mid, 261, mid, 361, gilt);
+    rule(left + 7, 362, right - 7, 362, gilt);
+
+    function core(x, icon, label, base, pct) {
       const equipped = Math.round(base * (1 + pct / 100));
       const gain = equipped - base;
-      const xRight = x + statWidth - 12;
-      text(label, x + 12, 215, 102, 17, 700, soft);
-      text('+' + number(gain), xRight, 242, 112, 23, 850, gain > 0 ? gainColor : quiet, 'right', true);
-      text(number(base), x + 12, 242, 111, 26, 850, ink, 'left', true);
-      text('合计 ' + number(equipped), xRight, 215, 112, 16, 650, soft, 'right', true);
+      const center = x + statWidth / 2;
+      if (icon) ctx.drawImage(icon, center - 66, 263, 32, 32);
+      text(label, center + (icon ? 19 : 0), 279, 152, 22, 700, soft, 'center');
+      text(number(base), x + inset, 313, 102, 31, 850, ink, 'left', true);
+      text('+' + number(gain), x + statWidth - inset, 313, 106, 29, 850, gain ? gainColor : quiet, 'right', true);
+      text('合计 ' + number(equipped), center, 344, statWidth - inset * 2, 20, 700, soft, 'center', true);
+      description.push(label + ' ' + number(base) + ' +' + number(gain) + '，合计 ' + number(equipped));
     }
-    core(left, '基础 ATK', baseAtk, totals.atkPct);
-    core(mid, '基础 HP', baseHp, totals.hpPct);
+    core(left, power, '基础 ATK', baseAtk, totals.atkPct);
+    core(mid, health, '基础 HP', baseHp, totals.hpPct);
 
-    // A single two-column ledger: fixed alignment, no colored pills.
-    text('属性总览', left + 3, 282, 230, 19, 800, gold);
-    text('钻卡 Lv.60 满树 · 词条合计', right - 3, 282, 240, 17, 650, soft, 'right');
-    panel(left, 294, width, 130, material.ledger[0], material.ledger[1]);
-    rule(mid, 299, mid, 419);
+    // Print all thirteen attributes, including zeroes, without an extra move list.
+    text('属性总览', left + inset, 386, 162, 23, 800, gold);
+    text('钻卡 Lv.60 满树 · 词条合计', right - inset, 386, 287, 19, 650, soft, 'right');
+    description.push('词条合计');
     const totalsById = new Map(totals.items.map(item => [item.id, item.raw]));
+    const start = 406, step = 54;
+    rule(left + 8, start, right - 8, start, gilt);
+    rule(mid, start, mid, ledger.y + ledger.h - 9, gilt);
     LEDGER_ORDER.forEach((id, i) => {
-      const def = STAT_BY_ID[id];
-      const raw = totalsById.get(id) || 0;
+      const def = STAT_BY_ID[id], raw = totalsById.get(id) || 0;
       const row = Math.floor(i / 2), x = i % 2 ? mid : left;
-      const y = 305 + row * 18;
-      if (row && i % 2 === 0) rule(left + 9, y - 8, right - 9, y - 8);
-      text(LEDGER_LABELS[id] || def.short, x + 12, y, 139, 16, 650, raw ? soft : quiet);
-      const value = raw ? (def.neg ? '−' : '+') + percent(raw) + '%' : '0%';
-      text(value, x + statWidth - 12, y, 75, 16, 800, raw ? ink : quiet, 'right', true);
-    });
-    text('配装槽位', left + 3, 437, 230, 19, 800, gold);
-    text('5 招式 · 1 客串', right - 3, 437, 230, 17, 650, soft, 'right');
-
-    const rowsTop = 450, rowsEnd = 821;
-    panel(left, rowsTop, width, rowsEnd - rowsTop, '#201d32', '#111625');
-    const rowStep = (rowsEnd - rowsTop) / 6;
-    slots.forEach((slot, i) => {
-      const top = Math.round(rowsTop + rowStep * i);
-      const bottom = Math.round(rowsTop + rowStep * (i + 1));
-      const cy = (top + bottom) / 2;
-      const guest = i === 5;
-      const move = moves[slot.moveId];
-      const label = guest ? guestDisplayName(move, slot.moveId)
-        : move?.cn || move?.en || '未选择招式';
-      const tagInk = guest ? (MATERIALS[guestElementKey(move, slot.moveId)] || material).name[0] : gold;
-      const statLines = Array.from({ length: 3 }, (_, j) => slot.substats?.[j]);
-      if (i) rule(left + 8, top, right - 8, top);
-      if (guest) {
-        ctx.fillStyle = tagInk + '12';
-        chamfer(ctx, left + 2, top + 1, width - 4, bottom - top - 3, 6);
-        ctx.fill();
-        rule(left + 3, top + 8, left + 3, bottom - 8, tagInk);
-      }
-
-      const iconCenter = left + 35;
-      const graphic = icons[i];
-      if (graphic.framed) {
-        ctx.drawImage(graphic.image, iconCenter - 32, cy - 32, 64, 64);
-      } else {
-        const iconSize = 47, ix = iconCenter - iconSize / 2, iy = cy - iconSize / 2;
-        panel(ix, iy, iconSize, iconSize, '#343344', '#171923', 6);
-        if (graphic.image) {
-          const icon = graphic.image;
-          const scale = (iconSize - 6) / Math.max(icon.naturalWidth || 1, icon.naturalHeight || 1);
-          const iw = (icon.naturalWidth || 1) * scale, ih = (icon.naturalHeight || 1) * scale;
-          ctx.drawImage(icon, iconCenter - iw / 2, cy - ih / 2, iw, ih);
-        } else text(guest ? '客' : '0' + (i + 1), iconCenter, cy, iconSize, 22, 700, quiet, 'center');
-      }
-
-      const tx = left + 74;
-      const titleY = cy - 13;
-      text(label, tx, titleY, width - (guest ? 202 : 178), 25, 750, move ? ink : soft);
-      const tag = guest ? 'Guest Star' : (move?.type || '槽位') + ' · ' + (i + 1);
-      text(tag, right - 12, titleY, guest ? 112 : 93, 17, 700, tagInk, 'right');
-      statLines.forEach((s, j) => {
-        const d = s && STAT_BY_ID[s.stat];
-        const x = tx + j * 133;
-        if (!d) {
-          text('—', x, cy + 14, 45, 19, 550, quiet);
-          return;
+      const top = start + row * step, y = top + step / 2;
+      if (i % 2 === 0) {
+        if (row % 2) {
+          ctx.fillStyle = 'rgba(248,250,255,.026)';
+          ctx.fillRect(left + 7, top + 1, width - 14, step - 2);
         }
-        const value = (d.neg ? '−' : '+') + percent(s.pct) + '%';
-        text(d.short, x, cy + 14, 43, 19, 650, soft);
-        text(value, x + 47, cy + 14, 78, 20, 800, '#c9e4dc', 'left', true);
-      });
+        if (row) rule(left + 8, top, right - 8, top);
+      }
+      if (raw) {
+        const tint = ctx.createLinearGradient(x + 7, 0, x + statWidth - 10, 0);
+        tint.addColorStop(0, 'rgba(125,242,104,.085)'); tint.addColorStop(1, 'rgba(125,242,104,0)');
+        ctx.fillStyle = tint; ctx.fillRect(x + 7, top + 2, statWidth - 14, step - 4);
+        ctx.fillStyle = gainColor; ctx.fillRect(x + 9, y - 9, 3, 18);
+      }
+      const label = LEDGER_LABELS[id] || def.short;
+      const value = raw ? (def.neg ? '−' : '+') + percent(raw) + '%' : '0%';
+      text(label, x + 19, y, 103, 25, raw ? 750 : 650, raw ? ink : quiet);
+      text(value, x + statWidth - inset, y, 99, 29, raw ? 820 : 700, raw ? gainColor : quiet, 'right', true);
+      description.push(label + ' ' + value);
     });
 
-    // Restrained footer: optional reference on a separate line; user
-    // watermark and serial always get their own predictable columns.
-    if (build.easterEgg) text('致敬 · ' + build.easterEgg, mid, 835, width - 6, 17, 550, soft, 'center');
-    const footY = build.easterEgg ? 865 : 848;
-    rule(left, footY - 14, right, footY - 14, edgeInk + '66');
-    text(build.watermark || 'SGM Build Optimizer', left + 3, footY, 258, 18, 650, soft);
-    text(build.serial || 'NO. —', right - 3, footY, 210, 18, 700, gold, 'right');
+    // Never drop the identifying end of a long serial. If the owner's two
+    // fields no longer fit together, give each a centered full-width line.
+    const watermark = build.watermark?.trim() || 'SGM Build Optimizer';
+    const serial = build.serial?.trim() || 'NO. —';
+    const egg = build.easterEgg?.trim();
+    const reference = egg && !egg.startsWith('致敬') ? '致敬 · ' + egg : egg;
+    ctx.font = '650 19px ' + font;
+    const markWidth = Math.ceil(ctx.measureText(watermark).width);
+    ctx.font = '750 19px ' + font;
+    const serialWidth = Math.ceil(ctx.measureText(serial).width);
+    const stack = markWidth + serialWidth > width - 60;
+    if (reference) text(reference, mid, stack ? 811 : 818, width - 18, 18, 600, soft, 'center');
+    const split = reference ? (stack ? 826 : 835) : 815;
+    rule(left + 7, split, right - 7, split, edgeInk + '77');
+    if (stack) {
+      text(watermark, mid, split + 16, width - 28, 17, 650, soft, 'center', true);
+      text(serial, mid, split + 38, width - 100, 17, 750, gold, 'center', true);
+    } else {
+      text(watermark, left + 16, split + 21, markWidth, 19, 650, soft);
+      text(serial, right - 16, split + 21, serialWidth, 19, 750, gold, 'right');
+    }
+    canvas.ariaLabel = description.join('，');
+
+    globalScope.SGM_CARD_BACK_FRAME?.paintCollectionFrame(ctx, {
+      element: vEl, edgeInk, dividerY: 232, ledger, emblem: mastery,
+    });
 
     if (contour) {
       // The caller has already mirrored the front's exact Q1 alpha plane.

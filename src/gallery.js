@@ -366,7 +366,7 @@
   const frontHint = touchHint.textContent;
   relightEl.addEventListener('facechange', ({detail}) => {
     studioFlip.textContent = detail?.showingBack ? '翻回正面' : '翻转卡片';
-    touchHint.textContent = detail?.showingBack ? '点「配装」查看招式和词条明细' : frontHint;
+    touchHint.textContent = detail?.showingBack ? '左右拖动看镭射 · 点「配装」编辑词条' : frontHint;
   });
   let loadedStudioSource = null;
   relightEl.shadowRoot?.querySelector('canvas')?.addEventListener('webglcontextlost', () => {
@@ -1170,15 +1170,16 @@
     const backApi = window.SGM_CARD_BACK;
     const front = studio.latest;
     if (!backApi || !studio.variant || !studio.backBuild || !front?.backContour) return;
-    const moves = studio.backCatalog?.moves || {};
     const totals = backApi.summarizeTotals(studio.backBuild);
     backMini.textContent = totals.items.slice(0, 3).map(x => x.text).join(' · ') || '无已配置词条';
     try {
       const canvas = await backApi.renderCardBackCanvas({
-        variant: studio.variant, build: studio.backBuild, backStyle: studio.backStyle, moves,
+        variant: studio.variant, build: studio.backBuild, backStyle: studio.backStyle,
         charCn: studio.variant.chCN || '', contour: front.backContour,
       });
       if (request !== backRenderId || !dialog.open || front !== studio.latest) return;
+      const backImage = relightEl.shadowRoot?.querySelector('[part=back-image]');
+      if (backImage) backImage.alt = canvas.ariaLabel || '卡背属性';
       relightEl.setAttribute('back-src', canvas.toDataURL('image/png'));
       studio.backCanvas = canvas;
       backSave.disabled = false;

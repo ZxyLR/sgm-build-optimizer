@@ -2020,9 +2020,39 @@ class RelightCardElement extends HTMLElement {
         .back-custom-img[hidden] {
           display: none;
         }
-        /* A built-in decorative back may take a full clearcoat; a build sheet
-           is a readable print. Keep its reflections out of the printed area. */
+        /* The print already carries the static foil. Only the moving
+           reflection is masked, never the image or the whole face. */
         .face-back[data-build-print] :is(.back-holo,.back-glare) { display: none; }
+        .back-film { display: none; }
+        @supports (mask-composite: intersect) {
+          :host([matched-back]) .face-back[data-build-print][data-has-contour] .back-film {
+            position: absolute;
+            inset: 0;
+            display: block;
+            pointer-events: none;
+            mix-blend-mode: screen;
+            /* Mirrored die cut ∩ (side margins ∪ top/bottom margins).
+               Feather to zero before x116..604, y89..885 on the 720×960 print. */
+            mask-image: var(--matched-back-mask),
+              linear-gradient(90deg, #fff 13%, transparent 16%, transparent 84%, #fff 87%),
+              linear-gradient(#fff 7.3%, transparent 9.2%, transparent 92.2%, #fff 94%);
+            mask-size: 100% 100%;
+            mask-repeat: no-repeat;
+            mask-composite: intersect, add;
+          }
+        }
+        .back-film-spectrum {
+          position: absolute;
+          inset: -40%;
+          opacity: 0;
+          will-change: transform, opacity;
+          /* Parallel diffraction orders with a narrow specular ridge. The
+             grating stays aligned with the print while the light travels. */
+          background:
+            repeating-linear-gradient(120deg, transparent 0 7%, #fff1 8.4%, #fff9 8.62%, transparent 8.85% 20%),
+            repeating-linear-gradient(120deg, transparent 0%, #31d7ff69 3.5%, #9586ffd9 5.7%,
+              #ff75d4ba 7.4%, #ffe9bdb3 8.6%, #ffbd7975 9.4%, #74ffe777 11.6%, transparent 15% 20%);
+        }
         .face-back[data-build-print] .rim-sheen {
           border-color: rgba(244, 209, 148, .68);
           opacity: .85;
@@ -2096,6 +2126,7 @@ class RelightCardElement extends HTMLElement {
         <div class="face face-back" part="back" data-back="gemini">
           <div class="back-art-slot">${CARD_BACKS.gemini}</div>
           <img class="back-custom-img" part="back-image" draggable="false" alt="卡背配装" hidden />
+          <div class="back-film" aria-hidden="true"><div class="back-film-spectrum"></div></div>
           <div class="back-holo"></div>
           <div class="back-glare"></div>
           <div class="rim-sheen"></div>
@@ -2108,6 +2139,7 @@ class RelightCardElement extends HTMLElement {
     this._frontFallback = this.shadowRoot.querySelector('.front-fallback');
     this._materialEdge = this.shadowRoot.querySelector('.material-edge');
     this._faceBack = this.shadowRoot.querySelector('.face-back');
+    this._backFilm = this.shadowRoot.querySelector('.back-film-spectrum');
     this._backHolo = this.shadowRoot.querySelector('.back-holo');
     this._backGlare = this.shadowRoot.querySelector('.back-glare');
     this._backArtSlot = this.shadowRoot.querySelector('.back-art-slot');
@@ -2185,6 +2217,7 @@ class RelightCardElement extends HTMLElement {
     this._onKeyDown = this._onKeyDown.bind(this);
     this._onDeviceOrientation = this._onDeviceOrientation.bind(this);
     this._onVisibilityChange = this._onVisibilityChange.bind(this);
+    this._onMotionPreference = () => this._markDirty();
     this._onContextLost = this._onContextLost.bind(this);
     this._onContextRestored = this._onContextRestored.bind(this);
     this._tick = this._tick.bind(this);
@@ -2453,8 +2486,8 @@ class RelightCardElement extends HTMLElement {
   }
 
   setBackContour(pngUrl) {
-    // Only the built-in placeholder needs a CSS mask. Build PNGs already
-    // include the same alpha, so masking them again would square the edges.
+    // The placeholder and moving film each use this mask independently.
+    // Build PNGs include the same alpha; re-masking them would square it.
     if (pngUrl) this._faceBack.style.setProperty('--matched-back-mask', `url("${pngUrl}")`);
     else this._faceBack.style.removeProperty('--matched-back-mask');
     this._faceBack.toggleAttribute('data-has-contour', Boolean(pngUrl));
@@ -2874,6 +2907,7 @@ class RelightCardElement extends HTMLElement {
     this._canvas.addEventListener('webglcontextrestored', this._onContextRestored);
     window.addEventListener('deviceorientation', this._onDeviceOrientation);
     document.addEventListener('visibilitychange', this._onVisibilityChange);
+    this._reducedMotion.addEventListener?.('change', this._onMotionPreference);
   }
 
   _unbindEvents() {
@@ -2890,6 +2924,7 @@ class RelightCardElement extends HTMLElement {
     this._canvas.removeEventListener('webglcontextrestored', this._onContextRestored);
     window.removeEventListener('deviceorientation', this._onDeviceOrientation);
     document.removeEventListener('visibilitychange', this._onVisibilityChange);
+    this._reducedMotion.removeEventListener?.('change', this._onMotionPreference);
   }
 
   _onVisibilityChange() {
@@ -3122,6 +3157,15 @@ class RelightCardElement extends HTMLElement {
     o.curYaw += (targetYaw - o.curYaw) * smooth;
     o.curPitch += (targetPitch - o.curPitch) * smooth;
 
+    // A flip can otherwise go idle at 179.99°, leaving fine print in a
+    // low-resolution perspective sample. Only settle an exactly flat back.
+    if (targetPitch === 0 && Math.abs(wrapYaw(targetYaw)) === 180 &&
+        Math.abs(targetYaw - o.curYaw) <= 0.01 && Math.abs(o.curPitch) <= 0.01 &&
+        this.hasAttribute('matched-back') && !this._backCustomImg.hidden) {
+      o.curYaw = targetYaw;
+      o.curPitch = 0;
+    }
+
     const relYaw = wrapYaw(o.curYaw);
     const clampedYaw = Math.max(-72, Math.min(72, relYaw));
     const clampedPitch = Math.max(-58, Math.min(58, o.curPitch));
@@ -3202,16 +3246,28 @@ class RelightCardElement extends HTMLElement {
         if (this._slab.hasAttribute('data-edge-on') !== edgeOn) this._slab.toggleAttribute('data-edge-on', edgeOn);
       }
 
-      // Only update back-face glare/holo transforms when back face is actually near/in view (zero front-hover cost!)
+      // Reuse the slab's motion clock. No wakeups for a stationary back,
+      // no per-frame image encoding and no second WebGL context on phones.
       if (Math.abs(relYaw) > 86) {
         const backRelYaw = wrapYaw(o.curYaw - 180);
-        const gx = Math.sin((backRelYaw * Math.PI) / 180) * 22;
-        const gy = -Math.sin((clampedPitch * Math.PI) / 180) * 19;
-        const hRot = (backRelYaw * 0.75 - clampedPitch * 0.5).toFixed(1);
-        const bholo = Math.min(1, 0.35 + (Math.abs(Math.sin((backRelYaw * Math.PI) / 180)) + Math.abs(Math.sin((clampedPitch * Math.PI) / 180))) * 0.85) * Math.min(1.2, s.foil);
-        this._backGlare.style.transform = `translate3d(${gx.toFixed(1)}%, ${gy.toFixed(1)}%, 0)`;
-        this._backHolo.style.transform = `translate3d(${(gx * 0.65).toFixed(1)}%, ${(gy * 0.65).toFixed(1)}%, 0) rotate(${hRot}deg)`;
-        this._backHolo.style.opacity = bholo.toFixed(2);
+        const x = Math.sin((backRelYaw * Math.PI) / 180);
+        const y = -Math.sin((clampedPitch * Math.PI) / 180);
+        if (!this._backCustomImg.hidden) {
+          const strength = reduced || s.foilMode === FOIL_MAP.pbr ? 0
+            : clamp01(s.foil) * clamp01(s.reveal) * clamp01(Math.hypot(x, y) * 3.6);
+          this._backFilm.style.opacity = strength.toFixed(2);
+          const tx = 21 * Math.tanh(x * 1.8);
+          const ty = 18 * Math.tanh(y * 1.8);
+          this._backFilm.style.transform = `translate3d(${tx.toFixed(2)}%, ${ty.toFixed(2)}%, 0)`;
+        } else {
+          const gx = x * 22;
+          const gy = y * 19;
+          const hRot = (backRelYaw * 0.75 - clampedPitch * 0.5).toFixed(1);
+          const bholo = Math.min(1, 0.35 + (Math.abs(x) + Math.abs(y)) * 0.85) * Math.min(1.2, s.foil);
+          this._backGlare.style.transform = `translate3d(${gx.toFixed(1)}%, ${gy.toFixed(1)}%, 0)`;
+          this._backHolo.style.transform = `translate3d(${(gx * 0.65).toFixed(1)}%, ${(gy * 0.65).toFixed(1)}%, 0) rotate(${hRot}deg)`;
+          this._backHolo.style.opacity = bholo.toFixed(2);
+        }
       }
     }
 

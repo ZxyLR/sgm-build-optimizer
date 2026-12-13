@@ -10,9 +10,9 @@
 <title>角色图鉴 · 6 层真拆分 2D→3D 全息工坊 · SGM 招式配点优化器</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 7l7 4v6c0 5-3 7-7 8-4-1-7-3-7-8v-6z' fill='%23111113'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./tokens.css?v=20261213-v137">
-<link rel="stylesheet" href="./styles.css?v=20261213-v137">
-<link rel="stylesheet" href="./navigation.css?v=20261213-v137">
+<link rel="stylesheet" href="./tokens.css?v=20261213-v138">
+<link rel="stylesheet" href="./styles.css?v=20261213-v138">
+<link rel="stylesheet" href="./navigation.css?v=20261213-v138">
 <style>
   @font-face {
     font-family: 'Washington';
@@ -176,9 +176,9 @@
     border-radius: 50%; background: linear-gradient(120deg,#ef8eaa,#9576dc,#53c7c5,#e1ca71);
   }
 </style>
-<link rel="stylesheet" href="./page-headings.css?v=20261213-v137">
-<link rel="stylesheet" href="./holographic-studio.css?v=20261213-v137">
-<link rel="stylesheet" href="./studio-mobile.css?v=20261213-v137">
+<link rel="stylesheet" href="./page-headings.css?v=20261213-v138">
+<link rel="stylesheet" href="./holographic-studio.css?v=20261213-v138">
+<link rel="stylesheet" href="./studio-mobile.css?v=20261213-v138">
 </head>
 <body class="gallery-page notranslate" translate="no">
 <div class="wrap">
@@ -357,7 +357,7 @@
             <button type="button" class="sbtn" data-foil="etch">蚀刻纹理</button>
             <button type="button" class="sbtn" data-foil="cosmos">星尘碎闪</button>
             <button type="button" class="sbtn" data-foil="gold">鎏金浮雕</button>
-            <button type="button" class="sbtn" data-foil="pbr">无镭射</button>
+            <button type="button" class="sbtn" data-foil="pbr" title="关闭实时镭射，卡背保留印刷覆膜">无镭射</button>
           </div>
         </section>
 
@@ -557,7 +557,7 @@
         </div>
         <section class="panel-sec studio-back-moves" aria-labelledby="stBackMovesTitle">
           <h4 class="ctrl-title" id="stBackMovesTitle">招式与词条</h4>
-          <p class="studio-panel-note">点开招式或客串可编辑词条，修改只保存到卡背。</p>
+          <p class="studio-panel-note">展开招式或客串编辑词条。卡背只显示属性汇总，不印招式。</p>
           <div class="back-slot-list" id="stBackSlotList"></div>
         </section>
         <details class="studio-fold">
@@ -604,15 +604,16 @@
   </nav>
 </dialog>
 
-<script src="./data/variants.js?v=20261213-v137"></script>
-<script src="./src/locales.js?v=20261213-v137"></script>
-<script src="./src/site-nav.js?v=20261213-v137"></script>
-<script src="./src/native-card.js?v=20261213-v137"></script>
-<script src="./src/relight-card.js?v=20261213-v137"></script>
-<script src="./src/default-loadout.js?v=20261213-v137"></script>
-<script src="./src/skill-badge.js?v=20261213-v137"></script>
-<script src="./src/card-back.js?v=20261213-v137"></script>
-<script src="./src/studio-workspace.js?v=20261213-v137"></script>
-<script src="./src/gallery.js?v=20261213-v137"></script>
+<script src="./data/variants.js?v=20261213-v138"></script>
+<script src="./src/locales.js?v=20261213-v138"></script>
+<script src="./src/site-nav.js?v=20261213-v138"></script>
+<script src="./src/native-card.js?v=20261213-v138"></script>
+<script src="./src/relight-card.js?v=20261213-v138"></script>
+<script src="./src/default-loadout.js?v=20261213-v138"></script>
+<script src="./src/card-back-film.js?v=20261213-v138"></script>
+<script src="./src/card-back-frame.js?v=20261213-v138"></script>
+<script src="./src/card-back.js?v=20261213-v138"></script>
+<script src="./src/studio-workspace.js?v=20261213-v138"></script>
+<script src="./src/gallery.js?v=20261213-v138"></script>
 </body>
 </html>

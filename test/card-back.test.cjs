@@ -1,6 +1,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 require('../src/default-loadout.js');
+const film = require('../src/card-back-film.js');
+const frame = require('../src/card-back-frame.js');
 const back = require('../src/card-back.js');
 const solver = require('../src/solver.js');
 const moves = require('../data/moves.json');
@@ -49,24 +51,29 @@ test('guest affinities and direct affix totals use the real catalog codes and ra
   assert.deepEqual(total.items.map(row => row.text), ['穿透 +56%', '特冷 -12%']);
 });
 
-test('print shows absolute green gains, the whole overview, and fixed slots without changing the cutout', async t => {
-  const drawn = [], images = [];
+test('collector print enlarges all 13 stats, not the moves that contributed them', async t => {
+  const drawn = [], images = [], urls = [];
+  const laminate = t.mock.method(film, 'paintBackFilm');
+  const decorate = t.mock.method(frame, 'paintCollectionFrame');
   const noop = () => {};
   const ctx = new Proxy({
     createLinearGradient: () => ({ addColorStop: noop }),
+    createRadialGradient: () => ({ addColorStop: noop }),
     measureText: text => ({ width: Array.from(text).length * 8 }),
-    fillText(text, x, y) { drawn.push({ text, x, y, color: this.fillStyle }); },
+    fillText(text, x, y) {
+      drawn.push({ text, x, y, color: this.fillStyle, size: Number(this.font.match(/([\d.]+)px/)[1]) });
+    },
     drawImage(image) { images.push({ image, composite: this.globalCompositeOperation }); },
   }, { get: (object, key) => object[key] ?? noop });
   const document = global.document, Image = global.Image;
   global.document = { createElement: () => ({ getContext: () => ctx }) };
-  global.Image = class { set src(url) { this.url = url; queueMicrotask(() => this.onload()); } };
+  global.Image = class { set src(url) { urls.push(url); queueMicrotask(() => this.onload()); } };
   t.after(() => { global.document = document; global.Image = Image; });
   const contour = { width: 720, height: 960 };
   const build = {
     moves: [
       { moveId: 'bd_death_pendulum', substats: [{ stat: 0, pct: 12 }, null, { stat: 5, pct: 9 }] },
-      {}, {}, {}, {},
+      { substats: [{ stat: 13, pct: 5 }, { stat: 1, pct: 8 }] }, {}, {}, {},
     ],
     guest: { moveId: 'bdrain_gphantasm_d1', substats: [{ stat: 9, pct: 15 }, { stat: 1, pct: 6 }, null] },
     watermark: '自定义落款',
@@ -75,21 +82,28 @@ test('print shows absolute green gains, the whole overview, and fixed slots with
   const fake = { id: 'unholy', cn: '变种测试', ch: 'bd', chCN: '黑色大丽花', element: 'dark', dAtk: 1000, dHp: 2000 };
   const out = await back.renderCardBackCanvas({ variant: fake, build, moves, contour });
   assert.deepEqual([out.width, out.height], [720, 960]);
-  const rows = drawn.filter(row => row.y >= 305 && row.y <= 413);
-  for (const label of ['攻击', '生命', '穿透', '防御', '暴击率', '暴击伤害', '准度', '抗性', '元素增益', '换人冷却', '特招冷却', '充条率', '暴击抗性']) {
-    assert.ok(rows.some(row => row.text === label), label);
+  assert.ok(laminate.mock.callCount() && decorate.mock.callCount(), 'PNG needs both the film and the frame');
+  const expected = {
+    攻击: '+12%', 生命: '+15%', 穿透: '+14%', 防御: '0%', 暴击率: '0%', 暴击伤害: '0%',
+    准度: '0%', 抗性: '0%', 元素增益: '0%', 换人冷却: '−5%', 特招冷却: '−9%', 充条率: '0%', 暴击抗性: '0%',
+  };
+  const values = drawn.filter(item => item.text.endsWith('%'));
+  assert.equal(values.length, 13, 'only aggregate percentages belong on the printed back');
+  for (const [label, expectedValue] of Object.entries(expected)) {
+    const key = drawn.find(item => item.text === label);
+    assert.ok(key && key.size >= 22, label + ' must be larger than the old 16px legend');
+    const value = values.filter(item => Math.abs(item.y - key.y) <= 2 && item.x > key.x)
+      .sort((a, b) => a.x - b.x)[0];
+    assert.equal(value?.text, expectedValue, label);
+    assert.ok(value.size >= 24, label + ' figure too small');
+    assert.ok(out.ariaLabel.includes(label + ' ' + expectedValue), label + ' missing from accessible summary');
   }
-  assert.equal(rows.filter(row => row.text === '0%').length, 9);
   for (const gain of ['+120', '+300']) assert.equal(drawn.find(row => row.text === gain).color, '#7df268');
-  for (const label of ['变种测试', '基础 ATK', '基础 HP', 'Guest Star', '自定义落款', 'NO. 10 / 311']) {
+  for (const label of ['变种测试', '黑色大丽花', '基础 ATK', '基础 HP', '属性总览', '自定义落款', 'NO. 10 / 311']) {
     assert.ok(drawn.some(row => row.text === label), label);
   }
-  const guestName = back.guestDisplayName(moves.bdrain_gphantasm_d1, 'bdrain_gphantasm_d1');
-  assert.ok(drawn.some(row => row.text === guestName));
-  const cooldown = drawn.find(row => row.y > 446 && row.text === '−9%');
-  const gap = drawn.find(row => row.y === cooldown.y && row.text === '—');
-  assert.ok(gap.x < cooldown.x, 'an empty second column must not move the third affix');
-  assert.ok(images.some(row => row.image.url?.endsWith(moves.bd_death_pendulum.icon)));
-  assert.ok(images.some(row => row.image.url?.endsWith(moves.bdrain_gphantasm_d1.icon)));
+  assert.ok(urls.some(url => url.endsWith('ElementalIconDark.png')));
+  assert.ok(!urls.some(url => url.includes('/data/icons/')), 'do not load hidden move or guest art');
+  assert.ok(!drawn.some(row => /死亡钟摆|招式槽|客串|Guest Star|配装槽位/.test(row.text)));
   assert.deepEqual(images.at(-1), { image: contour, composite: 'destination-in' });
 });

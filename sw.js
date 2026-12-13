@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'sgm-optimizer-';
-const CACHE_NAME = CACHE_PREFIX + 'v137';
+const CACHE_NAME = CACHE_PREFIX + 'v138';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -40,6 +40,8 @@ const CORE_ASSETS = [
   './src/relight-card.js',
   './src/studio-workspace.js',
   './src/gallery.js',
+  './src/card-back-film.js',
+  './src/card-back-frame.js',
   './src/card-back.js',
   './data/i18n/es.js',
   './data/i18n/modifiers-es.js',

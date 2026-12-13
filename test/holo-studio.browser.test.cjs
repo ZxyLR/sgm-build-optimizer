@@ -403,12 +403,60 @@ test('holographic workbench', { skip: process.env.SGM_BROWSER_TEST !== '1' }, as
   }
 });
 
-test('reference export uses official framed moves and the same readable card-back print system', { skip: process.env.SGM_BROWSER_TEST !== '1' }, async t => {
+async function assertBackFilm(page) {
+  const card = page.locator('#studioRelight');
+  const spectrum = card.locator('.back-film-spectrum');
+  const settled = () => page.waitForFunction(() => {
+    const orbit = document.querySelector('#studioRelight')._orbit;
+    return Math.abs(orbit.curYaw - orbit.baseYaw) < .05;
+  });
+  // Wait for natural idle, not a device-specific number of animation frames.
+  await page.waitForFunction(() => !document.querySelector('#studioRelight')._raf);
+  const flat = await card.evaluate(el => {
+    const slab = el.shadowRoot.querySelector('[part=slab]');
+    const pose = new DOMMatrixReadOnly(getComputedStyle(slab).transform);
+    return pose.m33 < 0 && Math.abs(pose.m13) < 1e-7 && Math.abs(pose.m23) < 1e-7;
+  });
+  assert.ok(flat, 'the printed back must rest exactly face-on, not at 179.99 degrees');
+  const atRest = await spectrum.evaluate(el => {
+    const film = getComputedStyle(el.parentElement);
+    return {
+      masked: film.maskImage.includes('data:image/png') && film.maskComposite.includes('intersect'),
+      visible: film.display !== 'none', pointer: film.pointerEvents,
+      opacity: Number(getComputedStyle(el).opacity), transform: getComputedStyle(el).transform,
+    };
+  });
+  assert.ok(atRest.masked && atRest.visible, 'the reflection must follow the actual die cut');
+  assert.equal(atRest.pointer, 'none');
+  assert.equal(atRest.opacity, 0, 'at rest only the printed foil should show');
+  await swipeCard(page, 42, 0);
+  await settled();
+  const tilted = await spectrum.evaluate(el => ({
+    opacity: Number(getComputedStyle(el).opacity), transform: getComputedStyle(el).transform,
+  }));
+  assert.ok(tilted.opacity > 0 && tilted.transform !== atRest.transform, 'dragging the back must move the light');
+  const waitForLight = enabled => page.waitForFunction(expected => {
+    const film = document.querySelector('#studioRelight').shadowRoot.querySelector('.back-film-spectrum');
+    return (Number(getComputedStyle(film).opacity) > 0) === expected;
+  }, enabled);
+  for (const [key, off] of [['foil-mode', 'pbr'], ['foil', '0']]) {
+    const original = await card.getAttribute(key);
+    await card.evaluate((el, [k, v]) => el.setAttribute(k, v), [key, off]);
+    await waitForLight(false);
+    await card.evaluate((el, [k, v]) => el.setAttribute(k, v), [key, original]);
+    await waitForLight(true);
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await waitForLight(false);
+}
+
+test('reference export prints aggregate stats and foil while moves stay editable off the card', { skip: process.env.SGM_BROWSER_TEST !== '1' }, async t => {
   const { chromium } = require('playwright');
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN || undefined });
   t.after(() => browser.close());
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block',
+    reducedMotion: 'no-preference',
   });
   const page = await context.newPage();
   await page.route('**/*', serve);
@@ -426,38 +474,52 @@ test('reference export uses official framed moves and the same readable card-bac
       ],
     };
     localStorage.setItem('sgm_saved_builds_v1', JSON.stringify({unholy:[sample]}));
-    window.printAssertions = [];
-    window.badgeAssertions = [];
-    const fill = CanvasRenderingContext2D.prototype.fillText;
-    CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
-      if (this.canvas.width === 720 && this.canvas.height === 960) window.printAssertions.push([text, this.fillStyle]);
-      return fill.call(this, text, ...args);
-    };
-    let drawBadge;
-    Object.defineProperty(window, 'renderSkillSlotBadge', {
-      get: () => drawBadge,
-      set: fn => { drawBadge = (canvas, spec) => {
-        window.badgeAssertions.push([spec.move.id, spec.guest, spec.iconSrc]);
-        return fn(canvas, spec);
-      }; },
-    });
   });
   await page.goto(origin + '/gallery.html?lang=zh');
+  await page.evaluate(() => {
+    // Read the exact canvas returned to the studio, not another 720×960
+    // canvas (front, contour, texture, etc.) also used by the gallery.
+    const traces = new WeakMap();
+    const fill = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
+      if (!traces.has(this.canvas)) traces.set(this.canvas, []);
+      traces.get(this.canvas).push([text, this.fillStyle]);
+      return fill.call(this, text, ...args);
+    };
+    const render = window.SGM_CARD_BACK.renderCardBackCanvas;
+    window.SGM_CARD_BACK.renderCardBackCanvas = async options => {
+      const out = await render(options);
+      window.printAssertions = { ink: traces.get(out), description: out.ariaLabel };
+      return out;
+    };
+  });
   await page.locator('#gallerySearch').fill('Unholy Host');
   await page.locator('.fighter-tile:only-child').tap();
   const expectedPng = await backBytes(page);
-  const { print, badges } = await page.evaluate(() => ({ print: window.printAssertions, badges: window.badgeAssertions }));
+  const { ink: print, description } = await page.evaluate(() => window.printAssertions);
   assert.ok(print.some(([s, color]) => s === '+11,104' && color === '#7df268'));
   assert.ok(print.some(([s, color]) => s === '+0' && color !== '#7df268'));
-  for (const s of ['10,004', '88,052', '+111%', '+50%', '+81%', '+72%', '水·精神杂烩', 'Guest Star']) {
+  for (const s of ['嗜血名流', '10,004', '88,052', '合计 21,108', '+111%', '+50%', '+81%', '+72%']) {
     assert.ok(print.some(([v]) => v === s), s);
   }
-  assert.equal(new Set(badges.filter(([, g, icon]) => !g && icon).map(([id]) => id)).size, 5);
-  assert.ok(badges.some(([id, g, icon]) => id === 'bdrain_psyjumble_w1' && g && icon));
+  assert.equal(print.filter(([v]) => v.endsWith('%')).length, 13);
+  assert.ok(!print.some(([v]) => /最后招待|爆发|狂欢夜|重逢|死亡钟摆|精神杂烩|Guest Star|配装槽位/.test(v)));
+  const alt = await page.locator('#studioRelight [part=back-image]').getAttribute('alt');
+  assert.equal(alt, description, 'screen readers should receive the same 13 stats as the image');
+  assert.deepEqual(alt.match(/[+−]?\d+%/g), print.map(([v]) => v).filter(v => v.endsWith('%')));
+  // Swapping only the move must affect the editor, not a single printed pixel.
+  await page.locator('#stWorkspaceViews [data-studio-view=back]').tap();
+  const slots = page.locator('#stBackSlotList details');
+  assert.match(await slots.last().locator('summary').innerText(), /水·精神杂烩/);
+  await slots.first().locator('summary').tap();
+  await slots.first().locator('[data-field=moveId]').selectOption('bd_counter_strike');
+  assert.match(await slots.first().locator('summary').innerText(), /反击精英/);
+  assert.ok(expectedPng.equals(await backBytes(page)), 'unchanged affixes should yield the identical print');
+  await page.locator('#stBtnFlipToBack').tap();
   await assertAlignedFaces(page);
-  await page.locator('#stBtnFlip').tap();
   await waitFace(page, true);
-  assert.match(await page.locator('#stTouchHint').innerText(), /配装/);
+  assert.match(await page.locator('#stTouchHint').innerText(), /镭射.*配装/);
+  await assertBackFilm(page);
   await page.locator('#stExportSummary').tap();
   const [file] = await Promise.all([page.waitForEvent('download'), page.locator('#stBtnSaveBack').tap()]);
   assert.ok(expectedPng.equals(await fs.readFile(await file.path())));
