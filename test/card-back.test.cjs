@@ -42,6 +42,35 @@ test('card back reads the active optimizer group, then the most recently saved v
   assert.equal(back.resolveBuildForVariant(variant, catalog, [variant]).watermark, 'Optimizer');
 });
 
+test('backs use the exact export credit or caption in every locale, independent of saved custom text', t => {
+  const { editionFor } = require('../src/card.js');
+  const easterEggs = require('../data/variant-easter-eggs.json');
+  const imprints = require('../data/variant-imprints.json');
+  const catalog = { moves, guides, easterEggs, works: imprints.works };
+  const storage = new Map();
+  global.localStorage = { getItem: key => storage.get(key), setItem: (key, val) => storage.set(key, val) };
+  t.after(() => delete global.localStorage);
+  const customKey = 'sgm_card_back_custom_v1';
+  storage.set(customKey, JSON.stringify({unholy: {
+    easterEgg: '旧手填彩蛋', watermark: '保留水印', serial: 'NO. 007',
+    moves: Array.from({length:5}, () => ({ substats: [] })), guest: { substats: [] },
+  }}));
+  const actual = back.resolveBuildForVariant(variant, catalog, [variant]);
+  assert.equal(actual.easterEgg, '《生化危机系列》 · 蒂米特雷斯库夫人');
+  assert.equal(actual.watermark, '保留水印');
+  assert.equal(actual.serial, 'NO. 007');
+  assert.equal(back.saveCustomBuild(variant.id, actual), true);
+  assert.equal(JSON.parse(storage.get(customKey)).unholy.easterEgg, '旧手填彩蛋');
+  for (const [id, row] of Object.entries(easterEggs.variants)) {
+    const v = { id, ch: row.fighter };
+    for (const lang of ['zh','en','es','ja','ko','fr','de','ru','pt-br']) {
+      const expected = editionFor(v, easterEggs.variants, lang, imprints);
+      const actual = back.resolveBuildForVariant(v, catalog, [v], {lang});
+      assert.equal(actual.easterEgg, expected.credit || expected.caption, id + ' ' + lang);
+    }
+  }
+});
+
 test('guest affinities and direct affix totals use the real catalog codes and raw values', () => {
   assert.equal(back.guestElementKey(moves.bdrain_gphantasm_d1), 'dark');
   assert.equal(back.guestElementKey(moves.bdrain_gphantasm_l1), 'light');

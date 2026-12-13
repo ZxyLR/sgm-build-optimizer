@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'sgm-optimizer-';
-const CACHE_NAME = CACHE_PREFIX + 'v138';
+const CACHE_NAME = CACHE_PREFIX + 'v139';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -29,6 +29,7 @@ const CORE_ASSETS = [
   './src/skill-badge.js',
   './src/result-view.js',
   './src/card-encode.js',
+  './src/card-edition.js',
   './src/card.js',
   './src/mobile-point-copy.js',
   './src/mobile-skill-picker.js',

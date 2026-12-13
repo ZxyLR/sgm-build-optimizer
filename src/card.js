@@ -1,5 +1,7 @@
 /* 3:4 配装卡和工作台共用官方招式框与白膜。 */
 (function () {
+  const { cardEditionText } = typeof window === 'undefined'
+    ? require('./card-edition.js') : window.SGM_CARD_EDITION;
   const CARD_W = 960;
   const CARD_H = 1280;
   // Design pixels shared by thumbnails, clipboard and all download presets.
@@ -2509,20 +2511,6 @@
     const alias = Object.hasOwn(EDITION_ALIASES,key) ? EDITION_ALIASES[key] : key;
     return Object.hasOwn(EDITION_MARKS,alias) ? alias : null;
   }
-  // A small-text quote/name/motif source is not evidence for a palette.
-  // Keep the source title itself clean and localize the scope separately.
-  const EDITION_CREDIT_SCOPES = Object.freeze({
-    zh: ['名称梗：','题词：','主题：'],
-    en: ['Name reference: ','Quote: ','Motif: '],
-    es: ['Alusión del nombre: ','Cita: ','Motivo: '],
-    ja: ['名前ネタ：','台詞：','モチーフ：'],
-    ko: ['이름 모티브: ','대사: ','모티브: '],
-    fr: ['Allusion du nom : ','Citation : ','Motif : '],
-    de: ['Namensanspielung: ','Zitat: ','Motiv: '],
-    ru: ['Отсылка в названии: ','Цитата: ','Мотив: '],
-    'pt-br': ['Referência no nome: ','Citação: ','Motivo: '],
-  });
-  const EDITION_SCOPE_KEYS = ['name','quote','theme'];
   function editionFor(variant, catalog, lang, imprints) {
     const id = variant?.id || '?';
     const row = catalog && Object.hasOwn(catalog,id) ? catalog[id] : null;
@@ -2539,33 +2527,12 @@
     const seed = editionHash(id+':'+mark+':'+motif);
     const pattern = direct && EDITION_PATTERNS.includes(row.pattern) ? row.pattern :
       EDITION_PREFERRED[mark] || EDITION_PATTERNS[seed % EDITION_PATTERNS.length];
-    const captions = direct ? row.caption : row?.neutralCaption;
-    const langKey = String(lang || 'zh').toLowerCase().replaceAll('_','-');
-    const isChinese = langKey === 'zh' || langKey.startsWith('zh-');
-    const localized = captions && Object.hasOwn(captions,langKey) ? captions[langKey] : null;
-    const phrase = direct
-      ? (isChinese ? captions?.zh : row.originalText || row.signature || localized || captions?.en)
-      : localized;
-    const cleanText = (value,max) => typeof value === 'string'
-      ? Array.from(value.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/gu,' ').trim()).slice(0,max).join('') : '';
-    const clean = cleanText(phrase,100);
-    const creditKey = isChinese ? 'zh' : langKey;
+    const { caption, credit } = cardEditionText(variant, catalog, lang, imprints?.works);
     const get = (obj, key) => obj && Object.hasOwn(obj, key) ? obj[key] : null;
-    const localizedCredit = (labels, max) => cleanText(get(labels, creditKey), max)
-      || cleanText(get(labels, 'en'), max);
-    const work = get(imprints?.works, id);
-    const workTitle = localizedCredit(work, 88);
-    const creditBody = clean && direct ? [
-      workTitle ? `《${workTitle}》` : '',
-      localizedCredit(row.characterCredit, 90),
-    ].filter(Boolean).join(' · ') : '';
-    const scope = EDITION_SCOPE_KEYS.indexOf(row?.creditScope);
-    const scopeLabels = Object.hasOwn(EDITION_CREDIT_SCOPES,creditKey) ? EDITION_CREDIT_SCOPES[creditKey] : EDITION_CREDIT_SCOPES.en;
-    const credit = creditBody && scope >= 0 ? scopeLabels[scope] + creditBody : creditBody;
     // Artwork for unsure origins must remain neutral; neither an unverified
     // moniker nor third-party asset URL is ever passed to the canvas renderer.
     const layers = direct ? editionLayers(get(imprints?.icons, id)) : null;
-    return { mark, accent, seed, pattern, caption: clean, credit, ...(vector ? {vector} : {}), ...(layers ? {layers} : {}) };
+    return { mark, accent, seed, pattern, caption, credit, ...(vector ? {vector} : {}), ...(layers ? {layers} : {}) };
   }
   function drawGrassBlock(ctx) {
     const face = (color, points) => {

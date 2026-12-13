@@ -11,6 +11,9 @@
 (function (globalScope) {
   'use strict';
 
+  const { cardEditionText } = typeof window === 'undefined'
+    ? require('./card-edition.js') : globalScope.SGM_CARD_EDITION;
+
   const SAVED_BUILDS_KEY = 'sgm_saved_builds_v1';
   const LOADOUT_KEY = 'sgm_loadouts_v1';
   const WATERMARK_KEY = 'sgm_export_watermark';
@@ -116,33 +119,19 @@
         } catch {}
         return {};
       };
-      const [moves, guides, easterEggs] = await Promise.all([
+      const [moves, guides, easterEggs, imprints] = await Promise.all([
         loadJson('./data/moves.json', 'moves'),
         loadJson('./data/guides-core.json', 'guides'),
         loadJson('./data/variant-easter-eggs.json', 'easterEggs'),
+        loadJson('./data/variant-imprints.json', 'imprints'),
       ]);
-      return { moves: moves || {}, guides: guides || {}, easterEggs: easterEggs || {} };
+      return { moves: moves || {}, guides: guides || {}, easterEggs: easterEggs || {}, works: imprints?.schema === 1 && imprints?.icons ? imprints.works || {} : {} };
     })();
     catalogPromise = catalogPromise.then(catalog => {
       if (!Object.keys(catalog.moves).length) catalogPromise = null;
       return catalog;
     });
     return catalogPromise;
-  }
-
-  function extractEasterEgg(variant, easterEggs) {
-    const entry = easterEggs?.variants?.[variant.id];
-    if (!entry) return '';
-    if (Array.isArray(entry.references) && entry.references.length) {
-      const ref = entry.references[0];
-      const title = (ref.title || '').trim();
-      const work = (ref.work || '').trim();
-      if (title && work && !title.toLowerCase().includes(work.toLowerCase())) {
-        return `${title}《${work}》`;
-      }
-      return title || work;
-    }
-    return entry.status === 'original' ? '官方原创配色' : '';
   }
 
   function defaultSerialForVariant(variant, allVariants) {
@@ -183,10 +172,11 @@
     };
   }
 
-  function resolveBuildForVariant(variant, catalog, allVariants, { ignoreCustom = false } = {}) {
-    const { moves = {}, guides = {}, easterEggs = {} } = catalog || {};
+  function resolveBuildForVariant(variant, catalog, allVariants, { ignoreCustom = false, lang = 'zh' } = {}) {
+    const { moves = {}, guides = {}, easterEggs = {}, works = {} } = catalog || {};
+    const { credit, caption } = cardEditionText(variant, easterEggs.variants, lang, works);
     const shared = {
-      easterEgg: extractEasterEgg(variant, easterEggs),
+      easterEgg: credit || caption,
       serial: defaultSerialForVariant(variant, allVariants),
       watermark: readWatermark(),
     };
@@ -205,7 +195,6 @@
         ...shared,
         source: 'custom',
         sourceLabel: '卡背自定义配置（已保存）',
-        easterEgg: typeof c.easterEgg === 'string' ? c.easterEgg : shared.easterEgg,
         serial: typeof c.serial === 'string' ? c.serial : shared.serial,
         watermark: typeof c.watermark === 'string' ? c.watermark : shared.watermark,
         moves: selected.slots.map((moveId, i) => ({moveId, substats: clean(c.moves[i])})),
@@ -233,7 +222,8 @@
   function saveCustomBuild(variantId, build) {
     const store = readJsonLS(BACK_CUSTOM_KEY);
     store[variantId] = {
-      easterEgg: build.easterEgg, serial: build.serial, watermark: build.watermark,
+      ...store[variantId], // Keep legacy custom text in storage, not on the card.
+      serial: build.serial, watermark: build.watermark,
       moves: build.moves, guest: build.guest,
     };
     return writeJsonLS(BACK_CUSTOM_KEY, store);
@@ -533,14 +523,18 @@
     // fields no longer fit together, give each a centered full-width line.
     const watermark = build.watermark?.trim() || 'SGM Build Optimizer';
     const serial = build.serial?.trim() || 'NO. —';
-    const egg = build.easterEgg?.trim();
-    const reference = egg && !egg.startsWith('致敬') ? '致敬 · ' + egg : egg;
+    const reference = build.easterEgg;
     ctx.font = '650 19px ' + font;
     const markWidth = Math.ceil(ctx.measureText(watermark).width);
     ctx.font = '750 19px ' + font;
     const serialWidth = Math.ceil(ctx.measureText(serial).width);
     const stack = markWidth + serialWidth > width - 60;
-    if (reference) text(reference, mid, stack ? 811 : 818, width - 18, 18, 600, soft, 'center');
+    if (reference) {
+      ctx.font = '600 18px ' + font;
+      const size = Math.max(12, Math.min(18, Math.floor(18 * (width - 18) / Math.max(1, ctx.measureText(reference).width))));
+      text(reference, mid, stack ? 811 : 818, width - 18, size, 600, soft, 'center', true);
+      description.push(reference);
+    }
     const split = reference ? (stack ? 826 : 835) : 815;
     rule(left + 7, split, right - 7, split, edgeInk + '77');
     if (stack) {

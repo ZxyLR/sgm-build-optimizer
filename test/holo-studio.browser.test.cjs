@@ -353,7 +353,10 @@ test('holographic workbench', { skip: process.env.SGM_BROWSER_TEST !== '1' }, as
       await assertView(page, 'back', mobile);
       await assertOnScreen(page, '#stBtnFlipToBack, #stBtnSaveBackQuick');
       const first = await backBytes(page);
-      const slots = page.locator('#stBackSlotList details');
+      const tribute = page.locator('#stBackEasterEgg');
+  assert.equal(await tribute.inputValue(), credit);
+  assert.equal(await tribute.getAttribute('readonly'), '');
+  const slots = page.locator('#stBackSlotList details');
       assert.equal(await slots.count(), 6);
       assert.equal(await slots.locator('[data-field=moveId]').count(), 6);
       await press(slots.first().locator('summary'));
@@ -502,6 +505,9 @@ test('reference export prints aggregate stats and foil while moves stay editable
   for (const s of ['嗜血名流', '10,004', '88,052', '合计 21,108', '+111%', '+50%', '+81%', '+72%']) {
     assert.ok(print.some(([v]) => v === s), s);
   }
+  const credit = '《生化危机系列》 · 蒂米特雷斯库夫人';
+  assert.ok(print.some(([v]) => v === credit));
+  assert.ok(!print.some(([v]) => /愚蠢的男人|Alcina Dimitrescu|致敬 ·/.test(v)));
   assert.equal(print.filter(([v]) => v.endsWith('%')).length, 13);
   assert.ok(!print.some(([v]) => /最后招待|爆发|狂欢夜|重逢|死亡钟摆|精神杂烩|Guest Star|配装槽位/.test(v)));
   const alt = await page.locator('#studioRelight [part=back-image]').getAttribute('alt');
@@ -509,6 +515,9 @@ test('reference export prints aggregate stats and foil while moves stay editable
   assert.deepEqual(alt.match(/[+−]?\d+%/g), print.map(([v]) => v).filter(v => v.endsWith('%')));
   // Swapping only the move must affect the editor, not a single printed pixel.
   await page.locator('#stWorkspaceViews [data-studio-view=back]').tap();
+  const tribute = page.locator('#stBackEasterEgg');
+  assert.equal(await tribute.inputValue(), credit);
+  assert.equal(await tribute.getAttribute('readonly'), '');
   const slots = page.locator('#stBackSlotList details');
   assert.match(await slots.last().locator('summary').innerText(), /水·精神杂烩/);
   await slots.first().locator('summary').tap();

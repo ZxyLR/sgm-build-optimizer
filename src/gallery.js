@@ -1116,7 +1116,8 @@
   const backSource = document.getElementById('stBackSourceLabel');
   const backMini = document.getElementById('stBackSummaryMini');
   const backList = document.getElementById('stBackSlotList');
-  const backInputs = ['stBackWatermark', 'stBackSerial', 'stBackEasterEgg'].map(id => document.getElementById(id));
+  const backInputs = ['stBackWatermark', 'stBackSerial'].map(id => document.getElementById(id));
+  const backTribute = document.getElementById('stBackEasterEgg');
   const escapeOption = value => String(value).replace(/[&<>"']/g, c => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   })[c]);
@@ -1154,6 +1155,7 @@
     relightEl.removeAttribute('back-src');
     backSync.disabled = true;
     backMini.textContent = '';
+    if (backTribute) backTribute.value = '';
     backList.replaceChildren();
     for (const input of backInputs) {
       input.value = '';
@@ -1224,8 +1226,7 @@
     if (wmEl) wmEl.value = build.watermark || '';
     const serEl = document.getElementById('stBackSerial');
     if (serEl) serEl.value = build.serial || '';
-    const eeEl = document.getElementById('stBackEasterEgg');
-    if (eeEl) eeEl.value = build.easterEgg || '';
+    if (backTribute) backTribute.value = build.easterEgg || '';
 
     const charMoves = Object.entries(moves)
       .filter(([, m]) => m.ch === studio.variant.ch && m.type !== 'GUEST')
@@ -1288,7 +1289,7 @@
       return;
     }
     studio.backCatalog = catalog;
-    studio.backBuild = backApi.resolveBuildForVariant(variant, catalog, allVariants, { ignoreCustom });
+    studio.backBuild = backApi.resolveBuildForVariant(variant, catalog, allVariants, { ignoreCustom, lang: window.SGM_LOCALES.initial() });
     for (const input of backInputs) input.disabled = false;
     backSync.disabled = false;
     renderBackEditorUI();
@@ -1312,11 +1313,6 @@
   document.getElementById('stBackSerial')?.addEventListener('input', (e) => {
     if (!studio.backBuild) return;
     studio.backBuild.serial = e.target.value;
-    persistAndRefreshBack();
-  });
-  document.getElementById('stBackEasterEgg')?.addEventListener('input', (e) => {
-    if (!studio.backBuild) return;
-    studio.backBuild.easterEgg = e.target.value;
     persistAndRefreshBack();
   });
   backList?.addEventListener('toggle', (e) => {
