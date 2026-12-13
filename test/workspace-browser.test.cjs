@@ -1366,7 +1366,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       for (const [url,visible,name] of surfaces) {
         await page.goto(base+'/'+url);
         await page.locator(visible).first().waitFor();
-        assert.equal(await page.locator('#siteNav [data-page="guide"]:visible').count(),width<769?0:1,'Moves belongs in the desktop rail only on '+name);
+        assert.equal(await page.locator('#siteNav [data-page="guide"]:visible').count(),0,'Moves entry is removed from the site nav on '+name);
         if (name==='moves') {
           assert.equal(new URL(page.url()).searchParams.get('lang'),'es');
           assert.equal(new URL(page.url()).searchParams.get('view'),'moves');

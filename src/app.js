@@ -2483,7 +2483,10 @@ function showLocationView() {
     url.searchParams.set('view', 'moves');
     history.replaceState(history.state, '', url);
   }
-  showView(guide ? $('#guideTab') : $('#optimizerTab'), false);
+  // The Moves entry is no longer in the site nav; deep links still need a
+  // stable landmark for showView, so fall back to a detached proxy element.
+  const guideTab = $('#guideTab') || Object.assign(document.createElement('a'), { id: 'guideTab' });
+  showView(guide ? guideTab : $('#optimizerTab'), false);
 }
 
 $('#siteNav').addEventListener('click', event => {
