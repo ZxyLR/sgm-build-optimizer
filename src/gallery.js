@@ -323,6 +323,48 @@
   const lightPad = document.getElementById('stLightPad');
   const lightOrb = document.getElementById('stLightOrb');
   const layerGrid = document.getElementById('stLayerGrid');
+  const studioNarrow = matchMedia('(max-width: 860px)');
+  const studioFrontExports = ['stBtnSave2D', 'stBtnSaveGbuf'].map(id => document.getElementById(id));
+  const studio3DExport = document.getElementById('stBtnSave3D');
+  const studioFlip = document.getElementById('stBtnFlip');
+  const studioPressables = dialog.querySelectorAll(
+    'button[data-debug], button[data-foil], button[data-rstyle], button[data-back], button[data-lmode], button[data-preset], button[data-key], button[data-tier], button[data-elem], #stPresetMax, #stPresetNative, #stBtnSpin, #stBtnFloat, #stBtnExplode, #stBtnLoupe, #stBtnGyro'
+  );
+  function setStudioPressed(button, on) {
+    if (!button) return;
+    button.classList.toggle('active', on);
+    button.setAttribute('aria-pressed', String(on));
+  }
+  for (const button of studioPressables) setStudioPressed(button, button.classList.contains('active'));
+
+  function scrollStudioSection(section) {
+    const body = section.closest('.studio-body');
+    const top = parseFloat(getComputedStyle(body).paddingTop) || 0;
+    body.scrollTop += section.getBoundingClientRect().top - body.getBoundingClientRect().top - top;
+  }
+
+  function jumpStudioSection(headingId) {
+    const heading = document.getElementById(headingId);
+    heading.focus({preventScroll: true});
+    scrollStudioSection(heading.closest('section'));
+  }
+  document.getElementById('stJumpInspector').addEventListener('click', () => jumpStudioSection('stInspectorTitle'));
+  document.getElementById('stJumpPreview').addEventListener('click', () => jumpStudioSection('stPreviewTitle'));
+
+  relightEl.addEventListener('facechange', ({detail}) => {
+    studioFlip.textContent = detail?.showingBack ? '翻回正面' : '翻转卡片';
+  });
+  let loadedStudioSource = null;
+  relightEl.addEventListener('load', () => {
+    loadedStudioSource = relightEl.getAttribute('src');
+    if (dialog.open && studio.latest) studio3DExport.disabled = false;
+  });
+
+  function invalidateFrontPreview() {
+    ++studio.seq;
+    studio.latest = null;
+    for (const button of [...studioFrontExports, studio3DExport]) button.disabled = true;
+  }
 
   const studio = {
     variant: null,
@@ -389,6 +431,7 @@
         btn.type = 'button';
         btn.className = 'layer-card' + (on ? '' : ' off');
         btn.dataset.part = def.key;
+        btn.setAttribute('aria-pressed', String(on));
         btn.title = `点击${on ? '隐藏' : '显示'}「${def.group} · ${def.label}」`;
 
         const thumbWrap = document.createElement('div');
@@ -416,6 +459,7 @@
       btn.type = 'button';
       btn.className = 'layer-card' + (on ? '' : ' off');
       btn.dataset.layer = def.key;
+      btn.setAttribute('aria-pressed', String(on));
       btn.title = `点击${on ? '隐藏' : '显示'}「${def.label}」图层`;
 
       const thumbWrap = document.createElement('div');
@@ -437,8 +481,8 @@
   }
 
   function syncStudioUI() {
-    document.querySelectorAll('#stTierGrid .sbtn').forEach(b => b.classList.toggle('active', Number(b.dataset.tier) === studio.targetTier));
-    document.querySelectorAll('#stElemGrid .sbtn').forEach(b => b.classList.toggle('active', b.dataset.elem === studio.targetElement));
+    document.querySelectorAll('#stTierGrid .sbtn').forEach(b => setStudioPressed(b, Number(b.dataset.tier) === studio.targetTier));
+    document.querySelectorAll('#stElemGrid .sbtn').forEach(b => setStudioPressed(b, b.dataset.elem === studio.targetElement));
     const maxL = api.TIER_MAX_LEVEL[studio.targetTier];
     const slLvl = document.getElementById('stSlLvl');
     slLvl.max = String(maxL);
@@ -460,7 +504,7 @@
   }
 
   async function rebuildStudio() {
-    if (!studio.variant) return;
+    if (!studio.variant || !dialog.open) return;
     const seq = ++studio.seq;
     const res = await api.renderModularNativeCard({
       variant: studio.variant,
@@ -489,8 +533,10 @@
     const gbufUrl = built.gbufCanvas.toDataURL('image/jpeg', 0.93);
     const png2dUrl = res.canvas.toDataURL('image/png');
     studio.latest = { gbufUrl, png2dUrl };
+    for (const button of studioFrontExports) button.disabled = false;
 
-    relightEl.setAttribute('src', gbufUrl);
+    if (relightEl.getAttribute('src') === gbufUrl && loadedStudioSource === gbufUrl) studio3DExport.disabled = false;
+    else relightEl.setAttribute('src', gbufUrl);
     if (typeof relightEl.setLayerAtlas === 'function') {
       relightEl.setLayerAtlas(atlas.atlasCanvas, {
         popOver: atlas.popOver,
@@ -499,7 +545,13 @@
         isAtomic: Boolean(atlas.isAtomic),
       });
     }
+    const focusedLayer = layerGrid.contains(document.activeElement) ? document.activeElement : null;
+    const layerId = focusedLayer?.dataset.layer;
+    const partId = focusedLayer?.dataset.part;
     renderLayerStrip(res.layers);
+    if (focusedLayer) [...layerGrid.querySelectorAll('button')].find(btn =>
+      (layerId && btn.dataset.layer === layerId) || (partId && btn.dataset.part === partId)
+    )?.focus({preventScroll: true});
 
     document.getElementById('stFS').textContent = `${res.stats.fsExact} (${res.stats.fsCompact})`;
     document.getElementById('stATK').textContent = res.stats.atk.toLocaleString('en-US');
@@ -508,9 +560,19 @@
   }
 
   let stTimer = null;
+  function requestStudioPreview() {
+    const request = studio.seq + 1;
+    rebuildStudio().catch(() => {
+      if (studio.seq !== request || !dialog.open) return;
+      invalidateFrontPreview();
+      statusPill.textContent = '预览加载失败，请重新打开卡片或调整设置后重试。';
+    });
+  }
+
   function scheduleStudio() {
+    invalidateFrontPreview();
     clearTimeout(stTimer);
-    stTimer = setTimeout(rebuildStudio, 35);
+    stTimer = setTimeout(requestStudioPreview, 35);
   }
 
   function stopOrbitLight() {
@@ -556,13 +618,13 @@
     studio.lightMode = 'follow';
     studio.lightPreset = 'elem';
     stopOrbitLight();
-    if (typeof relightEl.setLightPosition === 'function') relightEl.setLightPosition(null, null);
+    if (typeof relightEl.setLightPosition === 'function') relightEl.setLightPosition(null, null, 1.25, false);
 
     document.getElementById('stSlDepth').value = String(SHADER_DEFAULTS.depth);
     document.getElementById('stValDepth').textContent = SHADER_DEFAULTS.depth.toFixed(3);
     document.getElementById('stSlSpread').value = String(SHADER_DEFAULTS.layerSpread);
     document.getElementById('stValSpread').textContent = `${SHADER_DEFAULTS.layerSpread.toFixed(2)}×`;
-    document.getElementById('stBtnExplode')?.classList.remove('active');
+    setStudioPressed(document.getElementById('stBtnExplode'), false);
     document.getElementById('stSlNormal').value = String(SHADER_DEFAULTS.normalScale);
     document.getElementById('stValNormal').textContent = SHADER_DEFAULTS.normalScale.toFixed(2);
     document.getElementById('stSlLight').value = String(SHADER_DEFAULTS.lightPower);
@@ -578,22 +640,28 @@
     document.getElementById('stSlTilt').value = String(SHADER_DEFAULTS.tiltMax);
     document.getElementById('stValTilt').textContent = `${SHADER_DEFAULTS.tiltMax}°`;
 
-    document.querySelectorAll('#stFoilGrid .sbtn').forEach(b => b.classList.toggle('active', b.dataset.foil === 'prism'));
-    document.querySelectorAll('#stRenderStyleSeg button').forEach(b => b.classList.toggle('active', b.dataset.rstyle === 'dramatic'));
-    document.querySelectorAll('#stBackGrid .sbtn').forEach(b => b.classList.toggle('active', b.dataset.back === 'gemini'));
-    document.querySelectorAll('#stDebugDock button[data-debug]').forEach(b => b.classList.toggle('active', b.dataset.debug === 'final'));
-    document.querySelectorAll('#stLightModeSeg button').forEach(b => b.classList.toggle('active', b.dataset.lmode === 'follow'));
-    document.querySelectorAll('#stLightSwatches .swatch-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === 'elem'));
-    document.getElementById('stBtnSpin')?.classList.remove('active');
-    document.getElementById('stBtnFloat')?.classList.remove('active');
-    document.getElementById('stBtnLoupe')?.classList.remove('active');
+    document.querySelectorAll('#stFoilGrid .sbtn').forEach(b => setStudioPressed(b, b.dataset.foil === 'prism'));
+    document.querySelectorAll('#stRenderStyleSeg button').forEach(b => setStudioPressed(b, b.dataset.rstyle === 'dramatic'));
+    document.querySelectorAll('#stBackGrid .sbtn').forEach(b => setStudioPressed(b, b.dataset.back === 'gemini'));
+    document.querySelectorAll('#stDebugDock button[data-debug]').forEach(b => setStudioPressed(b, b.dataset.debug === 'final'));
+    document.querySelectorAll('#stLightModeSeg button').forEach(b => setStudioPressed(b, b.dataset.lmode === 'follow'));
+    document.querySelectorAll('#stLightSwatches .swatch-btn').forEach(b => setStudioPressed(b, b.dataset.preset === 'elem'));
+    setStudioPressed(document.getElementById('stBtnSpin'), false);
+    setStudioPressed(document.getElementById('stBtnFloat'), false);
+    setStudioPressed(document.getElementById('stBtnLoupe'), false);
     if (lightOrb) { lightOrb.style.left = '68%'; lightOrb.style.top = '28%'; }
     applyElementLightIfActive();
     updateStatusPill();
   }
 
   function openStudio(variant) {
+    invalidateFrontPreview();
+    clearTimeout(stTimer);
     studio.variant = variant;
+    studio.isAtomicDiamond = false;
+    studioFlip.textContent = '翻转卡片';
+    for (const id of ['stFS', 'stATK', 'stHP']) document.getElementById(id).textContent = '—';
+    layerGrid.replaceChildren();
     const isNativeView = filter.view === 'native';
     studio.targetTier = isNativeView ? variant.tier : 3;
     studio.targetElement = '';
@@ -605,7 +673,7 @@
     studio.visibleParts = {};
 
     document.getElementById('studioTitle').textContent = `${variant.chCN} · ${variant.cn} (${variant.en})`;
-    document.getElementById('studioSub').textContent = `原生品级：${TIER_ZH[variant.tier]}卡 · ${ELEM_ZH[variant.element] || ''}系 · 6 层官方真拆分 2D→3D 全息打光台`;
+    document.getElementById('studioSub').textContent = `原生品级：${TIER_ZH[variant.tier]}卡 · ${ELEM_ZH[variant.element] || ''}属性`;
     // Only gallery entries can open the studio; forward the selected entry,
     // not an arbitrary incoming query, old config hash or other URL state.
     const target = new URL('index.html', location.href);
@@ -613,13 +681,16 @@
     const lang = window.SGM_LOCALES.initial();
     if (lang !== 'zh' || new URLSearchParams(location.search).has('lang')) target.searchParams.set('lang', lang);
     document.getElementById('stBtnOptimize').href = target.href;
-    document.getElementById('stPresetMax').classList.toggle('active', !isNativeView);
-    document.getElementById('stPresetNative').classList.toggle('active', isNativeView);
+    setStudioPressed(document.getElementById('stPresetMax'), !isNativeView);
+    setStudioPressed(document.getElementById('stPresetNative'), isNativeView);
 
     syncStudioUI();
     if (!dialog.open) dialog.showModal();
     if (typeof relightEl.showFront === 'function') relightEl.showFront();
-    rebuildStudio();
+    dialog.querySelector('.studio-body').scrollTop = 0;
+    for (const part of dialog.querySelectorAll('.studio-stage, .studio-inspector')) part.scrollTop = 0;
+    statusPill.textContent = '正在生成预览…';
+    requestStudioPreview();
     initStudioBack(variant);
   }
 
@@ -627,17 +698,50 @@
   dialog?.addEventListener('click', (e) => { if (e.target === dialog) { stopOrbitLight(); dialog.close(); } });
   dialog?.addEventListener('close', () => {
     stopOrbitLight();
+    clearTimeout(stTimer);
+    invalidateFrontPreview();
     resetStudioBack();
   });
 
-  // Inspector Tabs
-  document.getElementById('stInspTabs')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-tab]');
-    if (!btn) return;
-    document.querySelectorAll('#stInspTabs .insp-tab').forEach(b => b.classList.toggle('active', b === btn));
-    document.getElementById('stPaneRelight').classList.toggle('active', btn.dataset.tab === 'relight');
-    document.getElementById('stPaneLayers').classList.toggle('active', btn.dataset.tab === 'layers');
-    document.getElementById('stPaneBack')?.classList.toggle('active', btn.dataset.tab === 'back');
+  // Inspector tabs share one tab stop and keep the selected pane across studio visits.
+  const inspectorTabs = Array.from(document.querySelectorAll('#stInspTabs [role="tab"]'));
+  function selectInspectorTab(next) {
+    const inspector = next.closest('.studio-inspector');
+    const tabChanged = next.getAttribute('aria-selected') !== 'true';
+    const bodyTop = inspector.closest('.studio-body').getBoundingClientRect().top;
+    const headingAbove = inspector.getBoundingClientRect().top < bodyTop;
+    for (const tab of inspectorTabs) {
+      const selected = tab === next;
+      tab.classList.toggle('active', selected);
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      const pane = document.getElementById(tab.getAttribute('aria-controls'));
+      pane.classList.toggle('active', selected);
+      pane.hidden = !selected;
+    }
+    if (tabChanged) {
+      if (!studioNarrow.matches) inspector.scrollTop = 0;
+      else if (headingAbove) scrollStudioSection(inspector);
+    }
+    next.focus({ preventScroll: true });
+  }
+
+  inspectorTabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => selectInspectorTab(tab));
+    tab.addEventListener('keydown', e => {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const count = inspectorTabs.length;
+      let next;
+      switch (e.key) {
+        case 'ArrowLeft': next = (index + count - 1) % count; break;
+        case 'ArrowRight': next = (index + 1) % count; break;
+        case 'Home': next = 0; break;
+        case 'End': next = count - 1; break;
+        default: return;
+      }
+      e.preventDefault();
+      selectInspectorTab(inspectorTabs[next]);
+    });
   });
 
   // 6-Layer Split Toggles
@@ -664,7 +768,10 @@
   document.getElementById('stBtnAwaken')?.addEventListener('click', () => {
     studio.debugMode = 'final';
     relightEl.setAttribute('debug-mode', 'final');
-    document.querySelectorAll('#stDebugDock button[data-debug]').forEach(b => b.classList.toggle('active', b.dataset.debug === 'final'));
+    relightEl.setAttribute('spin-mode', 'none');
+    setStudioPressed(document.getElementById('stBtnSpin'), false);
+    setStudioPressed(document.getElementById('stBtnFloat'), false);
+    document.querySelectorAll('#stDebugDock button[data-debug]').forEach(b => setStudioPressed(b, b.dataset.debug === 'final'));
     if (typeof relightEl.showFront === 'function') relightEl.showFront();
     if (typeof relightEl.playAwakenReveal === 'function') {
       relightEl.playAwakenReveal({ holdFlatMs: 1100, sweepMs: 1150, showcaseTilt: true });
@@ -675,7 +782,7 @@
     const btn = e.target.closest('button[data-debug]');
     if (!btn) return;
     studio.debugMode = btn.dataset.debug;
-    document.querySelectorAll('#stDebugDock button[data-debug]').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('#stDebugDock button[data-debug]').forEach(b => setStudioPressed(b, b === btn));
     relightEl.setAttribute('debug-mode', studio.debugMode);
     updateStatusPill();
   });
@@ -686,29 +793,29 @@
   });
   document.getElementById('stBtnSpin')?.addEventListener('click', (e) => {
     const on = !e.currentTarget.classList.contains('active');
-    e.currentTarget.classList.toggle('active', on);
-    document.getElementById('stBtnFloat')?.classList.remove('active');
+    setStudioPressed(e.currentTarget, on);
+    setStudioPressed(document.getElementById('stBtnFloat'), false);
     relightEl.setAttribute('spin-mode', on ? 'turntable' : 'none');
   });
   document.getElementById('stBtnFloat')?.addEventListener('click', (e) => {
     const on = !e.currentTarget.classList.contains('active');
-    e.currentTarget.classList.toggle('active', on);
-    document.getElementById('stBtnSpin')?.classList.remove('active');
+    setStudioPressed(e.currentTarget, on);
+    setStudioPressed(document.getElementById('stBtnSpin'), false);
     relightEl.setAttribute('spin-mode', on ? 'float' : 'none');
   });
   document.getElementById('stBtnLoupe')?.addEventListener('click', (e) => {
     const on = !e.currentTarget.classList.contains('active');
-    e.currentTarget.classList.toggle('active', on);
+    setStudioPressed(e.currentTarget, on);
     relightEl.setAttribute('loupe', on ? 'true' : 'false');
   });
   document.getElementById('stBtnGyro')?.addEventListener('click', async (e) => {
     const btn = e.currentTarget;
     const on = !btn.classList.contains('active');
     if (on && typeof relightEl.requestGyro === 'function') {
-      try { await relightEl.requestGyro(); btn.classList.add('active'); } catch { btn.classList.remove('active'); }
+      try { setStudioPressed(btn, Boolean(await relightEl.requestGyro())); } catch { setStudioPressed(btn, false); }
     } else {
       relightEl.setAttribute('gyro', 'false');
-      btn.classList.remove('active');
+      setStudioPressed(btn, false);
     }
   });
 
@@ -716,7 +823,7 @@
   document.getElementById('stFoilGrid')?.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-foil]');
     if (!btn) return;
-    document.querySelectorAll('#stFoilGrid .sbtn').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('#stFoilGrid .sbtn').forEach(b => setStudioPressed(b, b === btn));
     relightEl.setAttribute('foil-mode', btn.dataset.foil);
     if (btn.dataset.foil === 'etch') {
       document.getElementById('stSlEtch').value = '0.78';
@@ -728,13 +835,13 @@
   document.getElementById('stRenderStyleSeg')?.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-rstyle]');
     if (!btn) return;
-    document.querySelectorAll('#stRenderStyleSeg button').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('#stRenderStyleSeg button').forEach(b => setStudioPressed(b, b === btn));
     relightEl.setAttribute('render-style', btn.dataset.rstyle);
   });
   document.getElementById('stBackGrid')?.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-back]');
     if (!btn) return;
-    document.querySelectorAll('#stBackGrid .sbtn').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('#stBackGrid .sbtn').forEach(b => setStudioPressed(b, b === btn));
     studio.backStyle = btn.dataset.back;
     relightEl.setAttribute('back-style', btn.dataset.back);
     renderStudioBack();
@@ -745,37 +852,53 @@
     const btn = e.target.closest('button[data-lmode]');
     if (!btn) return;
     studio.lightMode = btn.dataset.lmode;
-    document.querySelectorAll('#stLightModeSeg button').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('#stLightModeSeg button').forEach(b => setStudioPressed(b, b === btn));
     if (studio.lightMode === 'orbit') startOrbitLight();
     else {
       stopOrbitLight();
       if (studio.lightMode === 'follow' && typeof relightEl.setLightPosition === 'function') {
-        relightEl.setLightPosition(null, null);
+        relightEl.setLightPosition(null, null, 1.25, false);
       }
     }
   });
-  function updateLightPadFromEvent(e) {
-    const r = lightPad.getBoundingClientRect();
-    const nx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-    const ny = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+  function setManualLight(nx, ny) {
+    nx = Math.max(0, Math.min(1, nx));
+    ny = Math.max(0, Math.min(1, ny));
     lightOrb.style.left = `${nx * 100}%`;
     lightOrb.style.top = `${ny * 100}%`;
-    const lx = (nx - 0.5) * 3.0;
-    const ly = (0.5 - ny) * 3.0;
     studio.lightMode = 'manual';
     stopOrbitLight();
-    document.querySelectorAll('#stLightModeSeg button').forEach(b => b.classList.toggle('active', b.dataset.lmode === 'manual'));
-    if (typeof relightEl.setLightPosition === 'function') relightEl.setLightPosition(lx, ly);
+    document.querySelectorAll('#stLightModeSeg button').forEach(b => setStudioPressed(b, b.dataset.lmode === 'manual'));
+    if (typeof relightEl.setLightPosition === 'function') relightEl.setLightPosition((nx - .5) * 3, (.5 - ny) * 3);
   }
+  function updateLightPadFromEvent(e) {
+    const r = lightPad.getBoundingClientRect();
+    if (r.width && r.height) setManualLight((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+  }
+  lightPad.addEventListener('keydown', event => {
+    const step = event.shiftKey ? .16 : .04;
+    const moves = {ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step]};
+    if (event.key === 'Home') {
+      event.preventDefault();
+      setManualLight(.5, .5);
+    } else if (moves[event.key]) {
+      event.preventDefault();
+      const [dx, dy] = moves[event.key];
+      setManualLight((parseFloat(lightOrb.style.left || '68') / 100) + dx,
+        (parseFloat(lightOrb.style.top || '28') / 100) + dy);
+    }
+  });
   let padDrag = false;
   lightPad?.addEventListener('pointerdown', (e) => { padDrag = true; lightPad.setPointerCapture(e.pointerId); updateLightPadFromEvent(e); });
   lightPad?.addEventListener('pointermove', (e) => { if (padDrag) updateLightPadFromEvent(e); });
-  lightPad?.addEventListener('pointerup', () => { padDrag = false; });
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    lightPad.addEventListener(event, () => { padDrag = false; });
+  }
 
   document.getElementById('stLightSwatches')?.addEventListener('click', (e) => {
     const btn = e.target.closest('button.swatch-btn');
     if (!btn) return;
-    document.querySelectorAll('#stLightSwatches .swatch-btn').forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('#stLightSwatches .swatch-btn').forEach(b => setStudioPressed(b, b === btn));
     if (btn.dataset.preset === 'elem') {
       studio.lightPreset = 'elem';
       applyElementLightIfActive();
@@ -798,7 +921,7 @@
   bindShaderSlider('stSlSpread', 'stValSpread', 'layer-spread',    v => `${v.toFixed(2)}×`);
   document.getElementById('stBtnExplode')?.addEventListener('click', (e) => {
     const on = !e.currentTarget.classList.contains('active');
-    e.currentTarget.classList.toggle('active', on);
+    setStudioPressed(e.currentTarget, on);
     const val = on ? 2.40 : SHADER_DEFAULTS.layerSpread;
     document.getElementById('stSlSpread').value = String(val);
     document.getElementById('stValSpread').textContent = `${val.toFixed(2)}×`;
@@ -816,8 +939,8 @@
   // Card Builder Controls (Tab 2)
   document.getElementById('stPresetMax')?.addEventListener('click', (e) => {
     studio.targetTier = 3; studio.level = 60; studio.fullTree = true; studio.marqueeLevel = 11; studio.prestigeLevel = 100;
-    e.currentTarget.classList.add('active');
-    document.getElementById('stPresetNative').classList.remove('active');
+    setStudioPressed(e.currentTarget, true);
+    setStudioPressed(document.getElementById('stPresetNative'), false);
     syncStudioUI(); scheduleStudio();
   });
   document.getElementById('stPresetNative')?.addEventListener('click', (e) => {
@@ -826,8 +949,8 @@
     studio.targetElement = '';
     studio.level = api.TIER_MAX_LEVEL[studio.targetTier];
     studio.fullTree = false; studio.marqueeLevel = 0; studio.prestigeLevel = 0;
-    e.currentTarget.classList.add('active');
-    document.getElementById('stPresetMax').classList.remove('active');
+    setStudioPressed(e.currentTarget, true);
+    setStudioPressed(document.getElementById('stPresetMax'), false);
     syncStudioUI(); scheduleStudio();
   });
   document.getElementById('stTierGrid')?.addEventListener('click', (e) => {
@@ -877,7 +1000,7 @@
     triggerDownload(studio.latest.png2dUrl, `sgm-2d-${studio.variant.id}-t${studio.targetTier}-lv${studio.level}.png`);
   });
   document.getElementById('stBtnSave3D')?.addEventListener('click', () => {
-    if (!studio.variant) return;
+    if (!studio.variant || !studio.latest) return;
     const url = typeof relightEl.captureSnapshot === 'function'
       ? relightEl.captureSnapshot('image/png')
       : relightEl.shadowRoot?.querySelector('canvas')?.toDataURL('image/png');
@@ -1091,6 +1214,7 @@
   document.getElementById('stBtnFlipToBack')?.addEventListener('click', () => {
     if (typeof relightEl.showBack === 'function') relightEl.showBack();
     else if (typeof relightEl.flip === 'function') relightEl.flip();
+    if (studioNarrow.matches) jumpStudioSection('stPreviewTitle');
   });
   document.getElementById('stBtnSyncOpt')?.addEventListener('click', () => {
     if (!studio.variant || !window.SGM_CARD_BACK) return;

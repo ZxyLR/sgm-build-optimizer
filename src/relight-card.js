@@ -2020,7 +2020,7 @@ class RelightCardElement extends HTMLElement {
 
         <div class="face face-back" part="back" data-back="gemini">
           <div class="back-art-slot">${CARD_BACKS.gemini}</div>
-          <img class="back-custom-img" alt="Card Back" hidden />
+          <img class="back-custom-img" part="back-image" alt="卡背配装" hidden />
           <div class="back-holo"></div>
           <div class="back-glare"></div>
           <div class="rim-sheen"></div>

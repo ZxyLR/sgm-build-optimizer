@@ -1,0 +1,841 @@
+/* Holographic workbench. The inspector shares the --holo-* palette and .sbtn. */
+html:has(#studioDialog[open]) { overflow: hidden; }
+
+dialog.studio-dialog {
+  --studio-gap: var(--n-panel-gap);
+  --studio-inset: var(--n-panel-gap);
+  width: min(1200px, calc(100vw - 32px));
+  height: min(1020px, calc(100vh - 32px));
+  height: min(1020px, calc(100dvh - 32px));
+  max-width: none; max-height: none; margin: auto; padding: 0;
+  color: var(--holo-ink); background: var(--n-canvas);
+  border: 1px solid var(--n-rim); border-radius: var(--n-r-hero);
+  box-shadow: 0 24px 70px rgb(0 0 0 / .28);
+  overflow: hidden;
+}
+dialog.studio-dialog[open] { display: flex; flex-direction: column; }
+dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
+
+.studio-head {
+  flex: none; display: flex; align-items: center; justify-content: space-between;
+  gap: var(--studio-gap); padding: 10px 18px;
+  background: linear-gradient(110deg, var(--n-hero-surface), var(--n-glass-clear)),
+              radial-gradient(ellipse 320px 105px at 92% 0, var(--n-ambient-glow), transparent);
+  border-bottom: 1px solid var(--holo-line);
+}
+.studio-title-wrap { min-width: 0; }
+.studio-kicker { color: var(--holo-accent); font: 650 12px/1.35 var(--n-font); }
+.studio-head h2 {
+  margin: 3px 0; color: var(--holo-ink); font: 700 clamp(18px, 1.8vw, 23px)/1.25 var(--n-font);
+  overflow-wrap: anywhere; letter-spacing: -.015em;
+}
+.studio-head p { color: var(--holo-muted); font: 400 13px/1.4 var(--n-font); }
+.studio-head-actions { flex: none; display: flex; align-items: center; gap: 8px; }
+.studio-close {
+  display: grid; place-items: center; cursor: pointer;
+  width: var(--n-touch-target); height: var(--n-touch-target);
+  border: 1px solid var(--holo-line); border-radius: var(--n-r-full);
+  background: var(--holo-surface); color: var(--holo-ink); font: 500 24px/1 var(--n-font);
+}
+.studio-close:is(:hover, :active) { color: var(--holo-accent); background: var(--holo-selected); }
+#studioDialog #stBtnOptimize { min-height: var(--n-touch-target); border-radius: var(--n-r-full); padding-inline: 14px; }
+
+/* Keep the GPU preview in view as a long layer or build editor scrolls. */
+.studio-body {
+  flex: 1; min-height: 0; display: grid; gap: var(--studio-gap);
+  grid-template: minmax(0, 1fr) / minmax(0, 1.06fr) minmax(400px, 1fr);
+  padding: var(--studio-gap); overflow: hidden;
+}
+.studio-stage, .studio-inspector {
+  min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain;
+  scrollbar-width: thin; scrollbar-color: var(--n-hairline) transparent;
+}
+.studio-stage {
+  display: flex; flex-direction: column; gap: 8px; padding: var(--studio-inset);
+  border-radius: var(--n-r-panel); border: 1px solid var(--holo-line);
+  background: var(--holo-panel);
+  scroll-padding-block: var(--studio-inset);
+}
+.studio-stage > * { flex: none; min-width: 0; }
+.studio-stage-head { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.studio-stage-head h3 { flex: none; font: 700 16px/1.4 var(--n-font); }
+.stage-pill {
+  color: var(--holo-muted); font: 500 12px/1.4 var(--n-font); text-align: end;
+  overflow-wrap: anywhere; text-wrap: balance;
+}
+.studio-stats {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-block: 8px; border-radius: var(--n-r-tile); background: var(--holo-well);
+}
+.studio-stat { display: grid; gap: 2px; text-align: center; overflow-wrap: anywhere; }
+.studio-stat + .studio-stat { border-inline-start: 1px solid var(--holo-line); }
+.studio-stat span { color: var(--holo-muted); font: 550 12px/1.3 var(--n-font); }
+.studio-stat strong { font: 700 18px/1.15 var(--n-font); font-variant-numeric: tabular-nums; }
+#stFS { color: var(--holo-accent); }
+@media (min-width: 861px) {
+  .studio-title-wrap { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; }
+  .studio-kicker { flex-basis: 100%; }
+  .studio-stat { display: flex; justify-content: center; align-items: baseline; gap: 7px; }
+}
+
+/* Only the lightbox stays dark. Keep the render host 3:4 at every width.
+   Its edges allow page scrolling; pointer capture belongs to relight-card. */
+.studio-viewport {
+  position: relative; display: grid; place-items: center; padding-block: 14px;
+  border-radius: var(--n-r-tile); user-select: none;
+  background: radial-gradient(ellipse at 50% 38%, #3c4353, #1c212c 57%, #101219 98%);
+}
+.studio-viewport relight-card {
+  --relight-aspect: 3 / 4;
+  display: block; width: min(84%, 318px); height: auto;
+  width: min(84%, clamp(192px, calc(70dvh - 320px), 348px));
+  aspect-ratio: var(--relight-aspect); touch-action: none;
+}
+.stage-hint { color: var(--holo-muted); font: 450 12px/1.4 var(--n-font); text-align: center; }
+.studio-quick-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#studioDialog .studio-quick-actions .sbtn { min-height: var(--n-touch-target); font-weight: 650; }
+#studioDialog #stBtnFlip {
+  background: linear-gradient(var(--n-primary-top), var(--n-primary-bottom));
+  border-color: var(--n-primary-edge); color: var(--n-primary-ink);
+}
+#studioDialog #stBtnFlip:hover { border-color: var(--holo-accent); }
+#studioDialog .studio-jump { display: none; align-items: center; justify-content: center; }
+
+/* The disclosure shares the main mode row; opening it adds an in-flow row,
+   rather than covering the motion controls with an absolutely placed menu. */
+.studio-docks { container-type: inline-size; display: grid; gap: 10px; }
+.studio-dock-group { display: grid; align-items: center; gap: 6px; }
+.studio-dock-title { color: var(--holo-muted); font: 650 13px/1.3 var(--n-font); }
+.dock-bar, .studio-diagnostics-grid { display: grid; gap: 5px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#stDebugDock { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+#stMotionTitle + .dock-bar { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+#studioDialog .dock-bar .sbtn { padding-inline: 4px; font-size: 12px; text-wrap: balance; }
+.studio-diagnostics { display: contents; }
+.studio-diagnostics::details-content { display: contents; }
+.studio-diagnostics:not([open]) .studio-diagnostics-grid { display: none; }
+.studio-diagnostics-grid { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.studio-diagnostics summary { list-style: none; }
+.studio-diagnostics summary::-webkit-details-marker { display: none; }
+.studio-diagnostics summary::after {
+  content: ''; flex: none; width: 6px; height: 6px; border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg);
+}
+.studio-diagnostics[open] summary::after { transform: translateY(2px) rotate(225deg); }
+#studioDialog .studio-diagnostics:has(.active) summary {
+  color: var(--holo-accent); border-color: var(--holo-selected-line); background: var(--holo-selected);
+}
+@container (min-width: 530px) {
+  .studio-dock-group { grid-template-columns: 4.25rem minmax(0, 1fr); }
+  .studio-dock-title { align-self: start; display: flex; align-items: center; min-height: var(--holo-control-height); }
+  #stDebugDock { grid-template-columns: 1fr 1.2fr 1fr 1fr 1fr 1.1fr; }
+}
+@container (max-width: 444.99px) {
+  #stDebugDock { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #stMotionTitle + .dock-bar { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  #stMotionTitle + .dock-bar > button { grid-column: span 2; }
+  #stMotionTitle + .dock-bar > button:nth-child(n+4) { grid-column: span 3; }
+  #stExportTitle + .dock-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 860px) {
+  dialog.studio-dialog {
+    --studio-gap: 10px; --studio-inset: 12px;
+    width: 100%; height: 100vh; height: 100dvh; border-radius: 0; border: 0;
+  }
+  .studio-head {
+    padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+             8px max(12px, env(safe-area-inset-left)); gap: 8px;
+  }
+  .studio-head-actions { gap: 5px; }
+  .studio-head h2 { font-size: 16px; margin-block: 2px 0; }
+  .studio-head p { display: none; }
+  #studioDialog #stBtnOptimize { font-size: 12px; padding-inline: 9px; }
+  .studio-body {
+    display: block; overflow: auto; overscroll-behavior: contain;
+    padding-inline: max(var(--studio-gap), env(safe-area-inset-left)) max(var(--studio-gap), env(safe-area-inset-right));
+    padding-bottom: max(var(--studio-gap), env(safe-area-inset-bottom));
+  }
+  .studio-stage, .studio-inspector { overflow: visible; }
+  .studio-stage { margin-bottom: var(--studio-gap); }
+  .studio-viewport relight-card { width: min(84%, clamp(168px, calc(38dvh - 34px), 304px)); }
+  .studio-quick-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  #studioDialog .studio-quick-actions .sbtn { padding-inline: 4px; }
+  #studioDialog .studio-jump { display: inline-flex; color: var(--holo-accent); }
+}
+@media (max-width: 420px) {
+  .studio-stage-head { align-items: start; flex-direction: column; gap: 3px; }
+  .stage-pill { text-align: start; }
+  .studio-viewport { padding-block: 12px; }
+}
+@media (max-height: 540px) {
+  .studio-kicker, .studio-head p { display: none; }
+  .studio-head h2 { margin: 0; font-size: 16px; }
+}
+
+/* Holographic workbench. Keep the shell, preview, inspector and build editor
+   on the same theme; the card renderer owns its own lighting and colors. */
+#studioDialog {
+  --holo-panel: var(--n-canvas);
+  --holo-surface: var(--field-focus);
+  --holo-well: var(--n-well);
+  --holo-line: var(--n-hairline);
+  --holo-ink: var(--n-ink);
+  --holo-muted: var(--n-ink-2);
+  --holo-accent: var(--n-tint);
+  --holo-selected: var(--caution-bg);
+  --holo-selected-line: color-mix(in srgb, var(--holo-accent) 58%, var(--holo-line));
+  --holo-control-height: 36px;
+  --holo-tabs-offset: calc(var(--n-touch-target) + 18px);
+}
+
+@media (max-width: 860px), (pointer: coarse) {
+  #studioDialog { --holo-control-height: var(--n-touch-target); }
+}
+
+/* Shared controls. Display of the jump links belongs to the responsive shell. */
+.studio-dialog :is(.sbtn, .swatch-btn, .insp-tab, .seg-mini :where(button), .layer-card) {
+  min-width: 0;
+  min-height: var(--holo-control-height);
+  padding: 6px 9px;
+  border: 1px solid var(--holo-line);
+  border-radius: var(--n-r-ribbon);
+  background: var(--holo-surface);
+  color: var(--holo-ink);
+  font: 600 13px/1.35 var(--n-font);
+  text-decoration: none;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: color var(--n-dur-fast), border-color var(--n-dur-fast), background-color var(--n-dur-fast);
+}
+.studio-dialog .sbtn:not(.studio-jump),
+.studio-dialog .swatch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.studio-dialog .sbtn.accent {
+  border-color: var(--n-primary-edge);
+  background: linear-gradient(var(--n-primary-top), var(--n-primary-bottom));
+  color: var(--n-primary-ink);
+  box-shadow: var(--n-seg-shadow);
+  font-weight: 700;
+}
+.studio-dialog .sbtn.viral {
+  color: var(--holo-ink);
+  border-color: var(--holo-selected-line);
+  background: linear-gradient(115deg, var(--holo-selected), var(--n-mist)), var(--holo-surface);
+}
+.studio-dialog :is(.sbtn, .swatch-btn):is(.active, [aria-pressed="true"]) {
+  color: var(--caution-ink);
+  border-color: var(--holo-selected-line);
+  background: var(--holo-selected);
+  box-shadow: inset 0 0 0 1px var(--caution-line);
+  font-weight: 700;
+}
+.studio-dialog :is(.sbtn, .swatch-btn, .insp-tab, .seg-mini button, .layer-card):disabled {
+  background: var(--holo-well);
+  color: var(--holo-muted);
+  border-color: transparent;
+  box-shadow: none;
+  opacity: .65;
+  cursor: not-allowed;
+}
+.studio-dialog :is(.sbtn, .swatch-btn, .insp-tab, .seg-mini button, .layer-card, .light-pad):focus-visible {
+  outline: 2px solid var(--holo-accent);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .studio-dialog :is(.sbtn, .swatch-btn, .layer-card):not(:disabled):hover {
+    border-color: var(--holo-accent);
+  }
+  .studio-dialog :is(.insp-tab, .seg-mini button):enabled:hover { color: var(--holo-accent); }
+}
+
+/* The tab strip remains reachable in both scrolling layouts. */
+.studio-dialog .studio-inspector {
+  container: holo-inspector / inline-size;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 10px;
+  padding: 12px;
+  background: var(--holo-panel);
+  color: var(--holo-ink);
+  border: 1px solid var(--holo-line);
+  border-radius: var(--n-r-panel);
+  scroll-padding-block-start: var(--holo-tabs-offset);
+}
+.studio-dialog .studio-inspector > * { flex: none; }
+.studio-dialog .studio-inspector-head,
+.studio-dialog .sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.studio-dialog .studio-inspector-head h3 {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.studio-dialog .studio-inspector-head .studio-jump { margin-inline-start: auto; }
+.studio-dialog .insp-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  padding: 4px;
+  border-radius: var(--n-r-tile);
+  background: var(--holo-well);
+  box-shadow: 0 0 0 4px var(--holo-panel);
+}
+.studio-dialog .insp-tab,
+.studio-dialog .seg-mini button {
+  background: transparent;
+  border-color: transparent;
+  color: var(--holo-muted);
+}
+.studio-dialog .insp-tab {
+  min-height: var(--n-touch-target);
+  padding-inline: 4px;
+  text-wrap: balance;
+}
+.studio-dialog .insp-tab:is(.active, [aria-selected="true"]),
+.studio-dialog .seg-mini button:is(.active, [aria-pressed="true"]) {
+  background: var(--n-seg-active);
+  color: var(--holo-accent);
+  box-shadow: var(--n-seg-shadow);
+  font-weight: 700;
+}
+.studio-dialog .insp-pane {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.studio-dialog .insp-pane.active { display: flex; }
+.studio-dialog .insp-pane[hidden] { display: none; }
+.studio-dialog .panel-sec {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--holo-line);
+  border-radius: var(--n-r-tile);
+  background: var(--holo-surface);
+}
+.studio-dialog .sec-head { margin-bottom: 10px; }
+.studio-dialog .ctrl-title {
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 700;
+  color: var(--holo-ink);
+}
+.studio-dialog .studio-panel-note {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--holo-muted);
+}
+.studio-dialog .studio-panel-note:not(:last-child) { margin-bottom: 10px; }
+.studio-dialog .studio-panel-note:last-child { margin-top: 8px; }
+.studio-dialog .sec-head > .studio-panel-note { flex-basis: 100%; margin: 0; }
+.studio-dialog .seg-mini {
+  display: inline-flex;
+  max-width: 100%;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--holo-well);
+}
+.studio-dialog .seg-mini button {
+  flex: 1 1 auto;
+  padding: 4px 9px;
+  font-size: 12px;
+}
+.studio-dialog :is(.ctrl-grid-2, .ctrl-grid-4, .ctrl-grid-5, .swatch-grid) {
+  display: grid;
+  grid-template-columns: repeat(var(--columns, 2), minmax(0, 1fr));
+  gap: 6px;
+}
+.studio-dialog .ctrl-grid-4 { --columns: 4; }
+.studio-dialog .ctrl-grid-5 { --columns: 5; }
+.studio-dialog :is(.ctrl-grid-2, .ctrl-grid-4) + .ctrl-grid-4 { margin-top: 8px; }
+.studio-dialog [data-elem=""] { grid-column: span 2; }
+.studio-dialog :is(.ctrl-grid-4, .ctrl-grid-5) .sbtn {
+  padding-inline: 4px;
+  font-size: 12px;
+}
+
+/* Material samples stay independent of the active selection border. */
+.studio-dialog .sbtn[data-foil] {
+  flex-direction: column;
+  padding-block: 8px;
+  gap: 6px;
+}
+.studio-dialog .sbtn[data-foil]::before {
+  content: "";
+  width: min(92%, 56px);
+  height: 7px;
+  border-radius: var(--n-r-full);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 10%);
+  background: var(--sample);
+}
+.studio-dialog [data-foil="prism"] { --sample: linear-gradient(108deg, #ef93be, #bfa3ff, #80deeb, #d4ee99, #ffcf8c); }
+.studio-dialog [data-foil="etch"] { --sample: repeating-linear-gradient(120deg, #8bafba 0 2px, #e7f4ff 2px 4px); }
+.studio-dialog [data-foil="cosmos"] { --sample: radial-gradient(circle, white 0 .6px, transparent 1px) 0 0 / 7px 5px, linear-gradient(110deg, #494685, #a183d8); }
+.studio-dialog [data-foil="gold"] { --sample: linear-gradient(115deg, #b47624, #ffecc1 44%, #bf853a 74%, #ffd180); }
+.studio-dialog [data-foil="pbr"] { --sample: linear-gradient(115deg, #808995, #eaedf3, #969eac); }
+
+/* Preserve the pad's entire square for the normalized pointer coordinates. */
+.studio-dialog .light-rig {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: center;
+  gap: 12px;
+}
+.studio-dialog .light-pad {
+  position: relative;
+  width: 100%;
+  max-width: 152px;
+  aspect-ratio: 1;
+  justify-self: center;
+  border: 1px solid var(--holo-line);
+  border-radius: var(--n-r-tile);
+  background:
+    repeating-radial-gradient(circle closest-side, transparent 0 calc(33.33% - 1px), var(--n-rim-subtle) calc(33.33% - 1px) 33.33%),
+    radial-gradient(circle, var(--holo-surface), var(--holo-well));
+  cursor: crosshair;
+  touch-action: none;
+}
+.studio-dialog .light-pad::before,
+.studio-dialog .light-pad::after {
+  content: "";
+  position: absolute;
+  background: var(--holo-line);
+  pointer-events: none;
+}
+.studio-dialog .light-pad::before { inset: 6px auto 6px 50%; width: 1px; }
+.studio-dialog .light-pad::after { inset: 50% 6px auto; height: 1px; }
+.studio-dialog .light-orb {
+  position: absolute;
+  left: 68%;
+  top: 28%;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--holo-accent);
+  background: radial-gradient(circle at 36% 30%, white, var(--n-glow) 70%);
+  box-shadow: 0 0 0 2px var(--holo-surface), 0 0 13px var(--n-glow);
+  pointer-events: none;
+}
+.studio-dialog .swatch-btn {
+  padding-inline: 5px;
+  font-size: 12px;
+}
+.studio-dialog .swatch-btn:last-child { grid-column: 1 / -1; }
+.studio-dialog :is(.swatch-dot, .back-dot) {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid rgb(0 0 0 / 14%);
+  box-shadow: 0 0 0 1px var(--n-rim);
+}
+
+/* Keep the native range track and its live fill in every browser. */
+.studio-dialog .sl-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 16px;
+}
+.studio-dialog .sl-row { min-width: 0; }
+.studio-dialog .panel-sec > .sl-row + .sl-row { margin-top: 6px; }
+.studio-dialog .sl-grid .sl-row:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.studio-dialog .sl-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 3px 6px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--holo-muted);
+}
+.studio-dialog .sl-head strong {
+  color: var(--holo-accent);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.studio-dialog .sl-row input[type="range"] {
+  display: block;
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  accent-color: var(--holo-accent);
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+.studio-dialog .chk-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 18px;
+  padding-top: 8px;
+  margin-top: 6px;
+  border-top: 1px solid var(--holo-line);
+}
+.studio-dialog .chk-row label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: var(--holo-control-height);
+  font-size: 13px;
+  cursor: pointer;
+}
+.studio-dialog .chk-row input {
+  order: 1;
+  flex: none;
+  margin: 0;
+  accent-color: var(--holo-accent);
+  cursor: pointer;
+}
+@media (forced-colors: none) {
+  .studio-dialog .chk-row input {
+    appearance: none;
+    display: grid;
+    place-items: center start;
+    width: 34px;
+    height: 20px;
+    padding: 3px;
+    border: 0;
+    border-radius: var(--n-r-full);
+    background: var(--holo-muted);
+    box-shadow: none;
+    transition: background-color var(--n-dur-fast);
+  }
+  .studio-dialog .chk-row input::before {
+    content: "";
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--holo-surface);
+    transition: transform var(--n-dur-fast) var(--n-ease-spring);
+  }
+  .studio-dialog .chk-row input:checked { background: var(--holo-accent); }
+  .studio-dialog .chk-row input:checked::before { transform: translateX(14px); }
+}
+
+/* Keep names and depth readable on hidden layers; dim only the artwork. */
+.studio-dialog .layer-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.studio-dialog .layer-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 5px;
+}
+.studio-dialog .layer-thumb {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 5px;
+  overflow: hidden;
+  background: repeating-conic-gradient(var(--holo-well) 0 25%, var(--holo-panel) 0 50%) 50% / 12px 12px;
+}
+.studio-dialog .layer-thumb canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+.studio-dialog .layer-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 3px 7px;
+  font-size: 12px;
+}
+.studio-dialog .layer-z { font-size: 11px; color: var(--holo-muted); font-variant-numeric: tabular-nums; }
+.studio-dialog .layer-card.off { border-style: dashed; color: var(--holo-muted); }
+.studio-dialog .layer-card.off .layer-thumb { opacity: .45; filter: grayscale(1); }
+
+/* Adapt to the actual inspector width, not the whole desktop viewport. */
+@container holo-inspector (min-width: 432px) {
+  .studio-dialog .layer-grid:has([data-part]) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container holo-inspector (min-width: 534px) {
+  .studio-dialog .sl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .studio-dialog .sl-grid .sl-row:last-child:nth-child(odd) { grid-column: auto; }
+}
+@container holo-inspector (max-width: 378px) {
+  .studio-dialog .panel-sec { padding: 10px; }
+  .studio-dialog .ctrl-grid-5 { --columns: 6; }
+  .studio-dialog .ctrl-grid-5 .sbtn { grid-column: span 2; }
+  .studio-dialog .ctrl-grid-5 .sbtn:nth-last-child(-n+2) { grid-column: span 3; }
+  .studio-dialog .layer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container holo-inspector (max-width: 352px) {
+  .studio-dialog :is(.sl-grid, .chk-row) { grid-template-columns: minmax(0, 1fr); }
+}
+@container holo-inspector (max-width: 318px) {
+  .studio-dialog .swatch-btn:not(:last-child) { flex-direction: column; gap: 2px; padding: 4px 2px; }
+  .studio-dialog .seg-mini { flex: 1 1 100%; }
+  .studio-dialog .seg-mini button { flex: 1 1 0; }
+  .studio-dialog .ctrl-grid-4 { --columns: 2; }
+}
+@media (max-width: 860px), (pointer: coarse) {
+  .studio-dialog .sl-row input[type="range"] { height: var(--n-touch-target); }
+}
+@media (max-width: 860px) {
+  .studio-dialog .studio-body { scroll-padding-block-start: var(--holo-tabs-offset); }
+  .studio-dialog .studio-inspector { padding: 9px; }
+}
+@media (forced-colors: active) {
+  .studio-dialog :is(.insp-tab, .seg-mini button, .sbtn, .swatch-btn).active {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+}
+
+/* Card-back editor in the studio inspector. The tab controller owns visibility;
+   the inspector owns vertical scrolling. Size controls to the pane, not the viewport. */
+#stPaneBack {
+  --back-gap: 8px;
+  --back-control: var(--holo-control-height, 38px);
+  --back-text: 14px;
+  min-width: 0;
+  gap: var(--n-panel-gap);
+  color: var(--holo-ink, var(--n-ink));
+  font: 400 14px/1.45 var(--n-font);
+  overflow-wrap: anywhere;
+}
+
+#stPaneBack .panel-sec {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--n-panel-gap);
+  min-width: 0;
+  padding: var(--sheet-inset);
+  border: 1px solid var(--holo-line, var(--n-hairline));
+  border-radius: var(--n-r-tile);
+  background: var(--holo-panel, var(--n-canvas));
+}
+#stPaneBack .sec-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--back-gap);
+  margin: 0;
+}
+#stPaneBack .studio-panel-note, #stPaneBack .back-sync-note {
+  margin: 0;
+  color: var(--holo-muted, var(--n-ink-2));
+  font-size: 13px;
+}
+#stPaneBack .ctrl-title {
+  color: var(--holo-ink, var(--n-ink));
+  font-size: 15px;
+  line-height: 1.35;
+  margin: 0;
+  letter-spacing: normal;
+}
+#stPaneBack .back-actions,
+#stPaneBack .back-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--back-gap);
+}
+#stPaneBack .back-actions {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr));
+}
+#stPaneBack .back-actions .sbtn {
+  min-width: 0;
+  min-height: var(--n-touch-target);
+  padding: 7px 8px;
+  border: 1px solid var(--holo-line, var(--n-hairline));
+  border-radius: var(--n-r-ribbon);
+  background: var(--holo-surface, var(--n-seg-active));
+  color: var(--holo-ink, var(--n-ink));
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.3;
+  white-space: normal;
+}
+#stPaneBack #stBtnFlipToBack:enabled {
+  background: linear-gradient(var(--n-primary-top), var(--n-primary-bottom));
+  border-color: var(--n-primary-edge);
+  color: var(--n-primary-ink);
+}
+#stPaneBack .back-source-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  padding: 8px 10px;
+  border-inline-start: 3px solid var(--holo-accent, var(--n-tint));
+  border-radius: var(--n-r-ribbon);
+  color: var(--holo-muted, var(--n-ink-2));
+  background: var(--holo-well, var(--n-well));
+  font-size: 13px;
+}
+#stBackSummaryMini {
+  color: var(--holo-accent, var(--n-tint));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+#stBackSummaryMini:empty { display: none; }
+#stPaneBack .back-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+#stPaneBack .back-field.full { grid-column: 1 / -1; }
+#stPaneBack .back-field label {
+  color: var(--holo-muted, var(--n-ink-2));
+  font-size: 13px;
+  font-weight: 600;
+}
+
+#stPaneBack .back-slot-list,
+#stPaneBack .back-slot-card,
+#stPaneBack .back-sub-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--back-gap);
+}
+#stPaneBack .back-slot-card {
+  container: back-slot / inline-size;
+  padding: var(--back-gap);
+  border-radius: var(--n-r-tile);
+  border: 1px solid var(--holo-line, var(--n-hairline));
+  background: var(--holo-well, var(--n-well));
+}
+#stPaneBack .back-slot-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--back-gap);
+}
+#stPaneBack .back-slot-badge {
+  min-width: 3.25rem;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--holo-muted, var(--n-ink-2));
+  font-variant-numeric: tabular-nums;
+}
+#stPaneBack .back-slot-card.is-guest {
+  background: var(--holo-selected, var(--caution-bg));
+  border-color: var(--holo-selected-line, var(--caution-line));
+}
+#stPaneBack .is-guest .back-slot-badge { color: var(--caution-ink); }
+#stPaneBack .back-sub-cell {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) 4.25rem auto;
+  gap: 5px;
+}
+#stPaneBack .back-sub-cell::after {
+  content: "%";
+  color: var(--holo-muted, var(--n-ink-2));
+  font-size: 13px;
+  font-weight: 600;
+  pointer-events: none;
+}
+#stPaneBack :is(input, select) {
+  min-width: 0;
+  width: 100%;
+  min-height: var(--back-control);
+  padding: 6px 8px;
+  border: 1px solid var(--holo-line, var(--n-hairline));
+  border-radius: var(--n-r-ribbon);
+  background-color: var(--holo-surface, var(--n-seg-active));
+  color: var(--holo-ink, var(--n-ink));
+  font-size: var(--back-text);
+  line-height: 1.35;
+}
+#stPaneBack select {
+  padding-right: 26px;
+  text-overflow: ellipsis;
+}
+#stPaneBack .back-sub-cell input {
+  padding-inline: 4px;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+#stPaneBack input::placeholder { color: var(--n-ink-3); opacity: 1; }
+#stPaneBack :is(input, select):focus {
+  border-color: var(--holo-accent, var(--n-tint));
+  background-color: var(--field-focus);
+  box-shadow: none;
+}
+#stPaneBack :is(input, select, button):focus-visible {
+  outline: 2px solid var(--holo-accent, var(--n-tint));
+  outline-offset: 2px;
+}
+#stPaneBack input:invalid { border-color: var(--n-error); }
+#stPaneBack :is(input, select, button):disabled {
+  background: var(--holo-well, var(--n-well));
+  border-color: var(--holo-line, var(--n-hairline));
+  color: var(--n-ink-3);
+  opacity: 1;
+  cursor: not-allowed;
+}
+@media (hover: hover) {
+  #stPaneBack :is(input, select, .sbtn):enabled:hover { border-color: var(--holo-accent, var(--n-tint)); }
+}
+@media (max-width: 860px), (pointer: coarse) {
+  #stPaneBack {
+    --back-control: var(--n-touch-target);
+    --back-text: 16px;
+  }
+}
+
+/* Keep the 3 stat/percentage pairs as rows at the narrowest widths. Once
+   each column can fit the longest "未设置" label and chevron, group vertically. */
+@container back-slot (min-width: 17.5rem) {
+  #stPaneBack .back-sub-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #stPaneBack .back-sub-cell { grid-template-columns: minmax(0, 1fr) auto; }
+  #stPaneBack .back-sub-cell select { grid-column: 1 / -1; }
+}
+@container back-slot (min-width: 34rem) {
+  #stPaneBack .back-sub-cell { grid-template-columns: minmax(0, 1fr) 4.25rem auto; }
+  #stPaneBack .back-sub-cell select { grid-column: auto; }
+}
+
+/* The 2:3 card-back export is displayed whole inside the 3:4 lightbox. */
+#studioRelight::part(back-image) {
+  object-fit: contain;
+  background: #141824;
+}
+.studio-stage :is(h3, h4), .studio-head p { margin-block: 0; }
+#studioClose:focus-visible {
+  outline: 2px solid var(--holo-accent);
+  outline-offset: 2px;
+}
+
+/* Preserve native disclosure layout in browsers without details-content. */
+@supports not selector(::details-content) {
+  .studio-diagnostics { display: block; grid-column: 1 / -1; }
+  .studio-diagnostics summary { width: 100%; }
+  .studio-diagnostics-grid { padding-top: 5px; }
+}
+
+/* In phone landscape put the actions beside the card rather than below it. */
+@media (max-width: 860px) and (max-height: 540px) and (orientation: landscape) {
+  .studio-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto auto;
+  }
+  .studio-stage-head, .studio-docks { grid-column: 1 / -1; }
+  .studio-viewport { grid-column: 1; grid-row: 2 / span 3; padding-block: 7px; }
+  .studio-viewport relight-card { width: min(84%, clamp(112px, calc(43dvh - 22px), 196px)); }
+  .studio-stats { grid-column: 2; grid-row: 2; }
+  .stage-hint { grid-column: 2; grid-row: 3; align-self: center; }
+  .studio-quick-actions { grid-column: 2; grid-row: 4; }
+  .studio-docks { grid-row: 5; }
+}
