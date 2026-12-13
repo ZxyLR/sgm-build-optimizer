@@ -533,9 +533,9 @@
 
       const tx = left + 76;
       const titleY = cy - 14;
-      text(label, tx, titleY, width - 187, 24, 750, move ? ink : muted);
+      text(label, tx, titleY, width - (guest ? 207 : 187), 24, 750, move ? ink : muted);
       const tag = guest ? 'Guest Star' : (move?.type || '槽位') + ' · ' + (i + 1);
-      text(tag, right - 12, titleY, 93, 18, 700, border, 'right');
+      text(tag, right - 12, titleY, guest ? 112 : 93, 18, 700, border, 'right');
       statLines.forEach((s, j) => {
         const d = s && STAT_BY_ID[s.stat];
         const x = tx + j * 134;
