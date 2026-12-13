@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0B0B0D" media="(prefers-color-scheme: dark)">
 <title>状态图鉴 · SGM 全部 BUFF / DEBUFF</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 7l7 4v6c0 5-3 7-7 8-4-1-7-3-7-8v-6z' fill='%23111113'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./tokens.css?v=20261213-v126">
+<link rel="stylesheet" href="./tokens.css?v=20261213-v127">
 <style>
   :root{
     --buff:#3F7D58; --buff-bg:rgba(63,125,88,0.12); --buff-line:rgba(63,125,88,0.24);
@@ -26,7 +26,7 @@
       linear-gradient(180deg, rgba(220,229,235,0.90) 0%, rgba(246,246,244,0) 330px) no-repeat,
       var(--n-canvas);
     color:var(--n-ink); min-height:100vh;
-    padding:calc(24px + env(safe-area-inset-top)) 20px calc(56px + env(safe-area-inset-bottom));
+    padding:28px 20px calc(56px + env(safe-area-inset-bottom));
     font-variant-numeric:tabular-nums; overflow-x:hidden; -webkit-font-smoothing:antialiased;
   }
   :root[data-theme="dark"] body{
@@ -37,12 +37,6 @@
   }
   button,input,summary,a{touch-action:manipulation}
   .wrap{max-width:1240px;margin:0 auto}
-  header{margin-bottom:18px;display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
-  h1{font-size:30px;font-weight:700;letter-spacing:-.015em;display:flex;align-items:center;gap:10px;color:var(--n-ink)}
-  h1 .dot{display:none}
-  .sub{color:var(--n-ink-2);font-size:14px;margin-top:5px;line-height:1.55}
-  .sub b{color:var(--n-ink);font-weight:600}
-  .head-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .action{
     min-height:40px;border:1px solid var(--n-rim);border-radius:var(--n-r-full);
     background:var(--n-glass-blur);color:var(--n-ink);box-shadow:var(--n-shadow);
@@ -51,7 +45,6 @@
     display:inline-flex;align-items:center;gap:6px;transition:opacity .15s,transform .15s;
   }
   .action:active{opacity:.72;transform:scale(0.97)}
-  .lang-icon{width:15px;height:15px;flex:none;color:var(--n-ink-2)}
 
   .card{
     background:var(--n-glass);border:1px solid var(--n-rim);border-radius:var(--n-r-panel);
@@ -150,8 +143,6 @@
     @media (display-mode: standalone), (display-mode: fullscreen) {
       body.mobile-screen.modifiers-page{padding-block-start:max(10px,env(safe-area-inset-top))}
     }
-    .modifiers-page .compact-head :is(.lang-btn,#themeBtn,.repo-link){min-height:44px;min-width:44px}
-    .modifiers-page #pageTitle{overflow-wrap:anywhere}
     .modifiers-page .content-scroll{overflow-x:hidden;scroll-padding-block:4px 10px}
     .toolbar{grid-template-columns:minmax(0,1fr) minmax(0,37%);gap:6px 8px}
     .toolbar .search{grid-column:1 / -1}
@@ -188,13 +179,16 @@
   input,select{caret-color:var(--n-tint)}
   @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
-<link rel="stylesheet" href="./navigation.css?v=20261213-v126">
+<link rel="stylesheet" href="./navigation.css?v=20261213-v127">
+<link rel="stylesheet" href="./page-headings.css?v=20261213-v127">
 </head>
 <body class="mobile-screen modifiers-page notranslate" translate="no">
 <div class="wrap">
   <header class="compact-head">
     <div>
-      <h1><span class="dot"></span><span id="pageTitle">状态图鉴</span></h1>
+      <div class="title-row">
+        <h1 id="pageTitle">状态图鉴</h1>
+      </div>
       <div class="sub" id="pageSub">SGM <b>全部 39 种</b>增益 / 减益 · 数值、叠加上限、替换与克制、常见拥有者</div>
     </div>
     <div class="head-tools">
@@ -276,9 +270,9 @@
   </div>
 </div>
 
-<script src="./src/locales.js?v=20261213-v126"></script>
-<script src="./src/site-nav.js?v=20261213-v126"></script>
-<script src="./data/i18n/modifiers-es.js?v=20261213-v126"></script>
+<script src="./src/locales.js?v=20261213-v127"></script>
+<script src="./src/site-nav.js?v=20261213-v127"></script>
+<script src="./data/i18n/modifiers-es.js?v=20261213-v127"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const Locale = window.SGM_LOCALES;
@@ -393,8 +387,12 @@ let DATA = null;
 let filter = { type: 'all', q: '', stack: false };
 
 /* 主题：与配点页共用 sgm_theme */
-let theme = 'light';
-try { theme = localStorage.getItem('sgm_theme') || 'light'; } catch {}
+const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+let themePreference;
+try { themePreference = localStorage.getItem('sgm_theme'); } catch {}
+const preferredTheme = () => ['light', 'dark'].includes(themePreference)
+  ? themePreference : systemTheme.matches ? 'dark' : 'light';
+let theme = preferredTheme();
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
   const dark = t === 'dark';
@@ -404,10 +402,14 @@ function applyTheme(t) {
   $('#themeBtn').setAttribute('aria-pressed', String(dark));
 }
 applyTheme(theme);
-$('#themeBtn').addEventListener('click', () => {
-  theme = theme === 'dark' ? 'light' : 'dark';
+systemTheme.addEventListener('change', () => {
+  theme = preferredTheme();
   applyTheme(theme);
-  try { localStorage.setItem('sgm_theme', theme); } catch {}
+});
+$('#themeBtn').addEventListener('click', () => {
+  themePreference = theme === 'dark' ? 'light' : 'dark';
+  applyTheme(theme = themePreference);
+  try { localStorage.setItem('sgm_theme', themePreference); } catch {}
 });
 
 function esc(s) {

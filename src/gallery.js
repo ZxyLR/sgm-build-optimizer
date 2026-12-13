@@ -47,20 +47,24 @@
 
   // Theme sync matching main app
   const themeBtn = document.getElementById('themeBtn');
+  const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+  let themePreference;
+  try { themePreference = localStorage.getItem('sgm_theme'); } catch {}
+  const preferredTheme = () => ['light', 'dark'].includes(themePreference)
+    ? themePreference : systemTheme.matches ? 'dark' : 'light';
   function applyTheme(theme) {
     document.documentElement.dataset.theme = theme;
-    try { localStorage.setItem('sgm_theme', theme); } catch {}
     if (themeBtn) {
       themeBtn.textContent = theme === 'dark' ? '浅色模式' : '深色模式';
       themeBtn.setAttribute('aria-pressed', String(theme === 'dark'));
     }
   }
-  const savedTheme = (() => {
-    try { return localStorage.getItem('sgm_theme'); } catch { return null; }
-  })();
-  applyTheme(savedTheme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  applyTheme(preferredTheme());
+  systemTheme.addEventListener('change', () => applyTheme(preferredTheme()));
   themeBtn?.addEventListener('click', () => {
-    applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+    themePreference = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(themePreference);
+    try { localStorage.setItem('sgm_theme', themePreference); } catch {}
   });
 
   // Gallery filter state
@@ -204,11 +208,22 @@
     if (pick) openStudio(pick);
   });
   document.getElementById('gallerySearch')?.addEventListener('input', (e) => { filter.query = e.target.value; renderGrid(); });
+  const filterButtons = '#cardModeSeg button, #tierFilter .chip, #elemFilter .chip, #charFilter .chip';
+  document.querySelectorAll(filterButtons).forEach(button => {
+    button.setAttribute('aria-pressed', String(button.classList.contains('active')));
+  });
+  function selectFilterButton(selector, selected) {
+    document.querySelectorAll(selector).forEach(button => {
+      const active = button === selected;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+  }
+
   document.getElementById('cardModeSeg')?.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-view]');
     if (!btn) return;
-    document.querySelectorAll('#cardModeSeg button').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
+    selectFilterButton('#cardModeSeg button', btn);
     filter.view = btn.dataset.view;
     renderGrid();
   });
@@ -216,8 +231,7 @@
     document.getElementById(id)?.addEventListener('click', (e) => {
       const btn = e.target.closest(`button[data-${attr}]`);
       if (!btn) return;
-      document.querySelectorAll(`#${id} .chip`).forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
+      selectFilterButton(`#${id} .chip`, btn);
       filter[key] = btn.dataset[attr];
       renderGrid();
     });

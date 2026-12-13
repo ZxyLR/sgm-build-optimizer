@@ -35,6 +35,69 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     return page;
   }
 
+  await t.test('four pages share a heading scale and mobile dock without horizontal overflow', async t => {
+    for (const width of [320, 390, 1280]) {
+      const page = await workspace(t, width);
+      const headingSizes = [];
+      for (const file of ['index', 'gallery', 'modifiers', 'raid']) {
+        await page.goto('http://127.0.0.1:' + server.address().port + '/' + file + '.html');
+        await page.locator('#siteNav a[aria-current="page"]').waitFor();
+        const layout = await page.evaluate(() => {
+          const title = document.querySelector('header h1');
+          const style = getComputedStyle(title);
+          return {
+            title: [style.fontSize, style.lineHeight],
+            overflow: document.documentElement.scrollWidth - innerWidth,
+            minLinkHeight: Math.min(...Array.from(document.querySelectorAll('#siteNav a'),
+              link => link.getBoundingClientRect().height).filter(Boolean)),
+          };
+        });
+        assert.ok(layout.overflow <= 1, file + ' overflows at ' + width + 'px');
+        if (width < 768) assert.ok(layout.minLinkHeight >= 44, file + ' has undersized dock controls');
+        headingSizes.push(layout.title);
+      }
+      assert.ok(headingSizes.every(size => size.join() === headingSizes[0].join()), JSON.stringify(headingSizes));
+    }
+  });
+
+  await t.test('opening a page does not save an implicit color scheme', async t => {
+    const page = await workspace(t, 390);
+    await page.emulateMedia({colorScheme:'dark'});
+    for (const file of ['gallery', 'modifiers', 'raid', 'index']) {
+      await page.goto('http://127.0.0.1:' + server.address().port + '/' + file + '.html');
+      assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark', file);
+      assert.equal(await page.evaluate(() => localStorage.getItem('sgm_theme')), null, file);
+    }
+    await page.locator('#themeBtn').click();
+    assert.equal(await page.evaluate(() => localStorage.getItem('sgm_theme')), 'light');
+    await page.goto('http://127.0.0.1:' + server.address().port + '/raid.html');
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+  });
+
+  await t.test('mobile settings, fighter and presets sheets share a stable shell', async t => {
+    const page = await workspace(t, 390);
+    await page.emulateMedia({reducedMotion:'reduce'});
+    const positions = [];
+    for (const [trigger, id] of [['openFighter', 'fighterSheet'], ['openSettings', 'settingsSheet'], ['openPresets', 'presetsSheet']]) {
+      await page.locator('#' + trigger).click();
+      const shell = page.locator('#' + id + '[open]');
+      await shell.waitFor();
+      const frame = await shell.boundingBox();
+      const head = await shell.locator('.sheet-head').boundingBox();
+      positions.push({top:frame.y, height:frame.height, header:head.height});
+      if (id === 'settingsSheet') {
+        for (const mode of ['battle', 'mode', 'targets']) {
+          await shell.locator('[data-condition="' + mode + '"][aria-pressed]').click();
+          assert.ok(Math.abs((await shell.boundingBox()).height - frame.height) <= 1);
+        }
+      }
+      await shell.locator('.sheet-head form button').click();
+    }
+    for (const frame of positions) for (const part of Object.keys(frame)) {
+      assert.ok(Math.abs(frame[part] - positions[0][part]) <= 1, JSON.stringify(positions));
+    }
+  });
+
   await t.test('share links, saved builds and copied results use the equipped moves', async t => {
     const page = await workspace(t, 1280, () => {
       Object.defineProperty(navigator.clipboard, 'writeText', {

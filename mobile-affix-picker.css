@@ -3,20 +3,20 @@
   display:flex; flex-direction:column; min-height:0;
 }
 .ma-picker {
-  display:flex; flex-direction:column; min-width:0; min-height:0; max-height:inherit;
-  max-height:min(100%,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 14px));
+  display:flex; flex:1 1 0; flex-direction:column; min-width:0; min-height:0;
   color:var(--n-ink); background:var(--n-canvas); font-family:var(--n-font);
 }
 .ma-head {
-  display:flex; flex:none; align-items:center; gap:7px; min-width:0; padding:5px 10px 5px 5px;
+  display:flex; flex:none; align-items:center; gap:7px; min-width:0; min-height:var(--sheet-head-height);
+  padding:4px var(--sheet-inset);
   border-bottom:1px solid var(--n-hairline);
 }
 .ma-titles {flex:1 1 auto; min-width:0}
-.ma-titles :is(.ma-slot,.ma-title) {margin:0; line-height:1.2; overflow-wrap:anywhere}
+.ma-titles :is(.ma-slot,.ma-title) {margin:0; line-height:1.25; overflow-wrap:anywhere}
 .ma-slot {font-size:11px; font-weight:600; color:var(--n-ink-2)}
 .ma-title {font-size:16px; font-weight:700}
 .ma-back,.ma-option {
-  appearance:none; box-sizing:border-box; min-inline-size:44px; min-block-size:44px;
+  appearance:none; box-sizing:border-box; min-inline-size:var(--sheet-control-height); min-block-size:var(--sheet-control-height);
   font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent;
 }
 .ma-back {
@@ -27,7 +27,7 @@
 .ma-back-icon {width:21px; height:21px}
 .ma-check {width:16px; height:16px; margin-inline-start:auto}
 .ma-scroll {
-  min-height:0; overflow:auto; overscroll-behavior:contain; padding:0 11px 12px;
+  flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain; padding:0 var(--sheet-inset) 12px;
   scroll-padding:8px; scrollbar-width:thin;
 }
 .ma-group {margin:0; padding:0}
@@ -39,11 +39,11 @@
 .ma-grid {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px}
 .ma-option {
   display:flex; justify-content:space-between; align-items:center; gap:5px; width:100%; min-width:0;
-  margin:0; padding:5px 9px; border:1px solid var(--n-hairline); border-radius:9px;
+  margin:0; padding:5px 9px; border:1px solid var(--n-hairline); border-radius:var(--n-r-ribbon);
   background:var(--n-seg-active); text-align:start; font-size:13px; line-height:1.2; font-weight:600;
 }
-.ma-option.ma-clear {flex:0 1 auto; max-width:38%; min-width:44px; width:auto}
-.ma-option[aria-pressed=true] {color:var(--n-tint); background:var(--caution-bg); border-color:var(--n-tint)}
+.ma-option.ma-clear {flex:0 1 auto; max-width:38%; min-width:var(--sheet-control-height); width:auto}
+.ma-option[aria-pressed=true] {color:var(--n-ink); background:color-mix(in srgb,var(--n-tint) 9%,var(--n-seg-active)); border-color:var(--n-tint)}
 .ma-copy {min-width:0; display:grid; gap:2px; overflow-wrap:anywhere; white-space:normal}
 .ma-used {font-size:10.5px; font-weight:550}
 #quickPointsSheet .ma-option:disabled {

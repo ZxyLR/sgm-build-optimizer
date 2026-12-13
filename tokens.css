@@ -36,8 +36,16 @@
   --n-page-list: 16px;
   --n-panel-gap: 12px;
   --n-panel-pad: 16px;
+  --n-touch-target: 44px;
   --n-row: 54px;
   --n-row-two: 66px;
+
+  /* Mobile sheets: common shell, header and touch target sizing. */
+  --sheet-head-height: 53px;
+  --sheet-control-height: var(--n-touch-target);
+  --sheet-inset: 12px;
+  --sheet-max-height: 54rem;
+  --sheet-width: 560px;
 
   /* Native Motion & Spring Curves */
   --n-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);

@@ -59,7 +59,7 @@
     border-width:1.5px 1.5px 0 0;transform:rotate(45deg);
   }
   #mobileObjective{display:flex;align-items:center;min-width:0}
-  #mobileObjective .seg{width:100%;margin:0;border-radius:10px}
+  #mobileObjective .seg{width:100%;height:100%;margin:0;border-radius:10px}
   #movesPanel #modeSeg{margin:7px 0 4px;border-radius:10px}
   #movesPanel .seg button{
     min-width:0;min-height:35px;padding:4px;border-radius:8px;white-space:normal;
@@ -195,31 +195,43 @@
   .home-page[data-plan-mode="custom"] #calcBtn,
   #workflowActions:has(#cancelCalc:not(.hidden)) #calcBtn{display:none}
 
-  .optimizer-sheet{
-    inset:auto 0 0;width:min(100%,540px);max-width:100%;margin:auto auto 0;
-    max-height:calc(100vh - 8px);max-height:calc(100dvh - env(safe-area-inset-top) - 8px);
-    padding:0 0 env(safe-area-inset-bottom);overflow:hidden;
-    color:var(--n-ink);background:var(--n-canvas);border:1px solid var(--n-rim);border-radius:19px 19px 0 0;
+  /* One bottom-anchored shell for all optimizer steps. Content can grow
+     without moving the title, category tabs or the footer between views. */
+  .optimizer-sheet,#exportDialog[open]{
+    inset:auto 0 0;width:min(100%,var(--sheet-width));max-width:100%;margin:auto auto 0;
+    height:min(var(--sheet-max-height),calc(100vh - 8px));
+    height:min(var(--sheet-max-height),calc(100dvh - env(safe-area-inset-top,0px) - 8px));
+    max-height:none;overflow:hidden;
+    padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+    color:var(--n-ink);background:var(--n-canvas);border:1px solid var(--n-hairline);border-radius:var(--n-r-panel) var(--n-r-panel) 0 0;
     box-shadow:0 -8px 36px rgba(17,17,19,.2);
   }
-  .optimizer-sheet[open]{display:flex;flex-direction:column}
+  .optimizer-sheet[open],#exportDialog[open]{display:flex;flex-direction:column}
   .optimizer-sheet::backdrop{background:rgba(11,11,13,.46)}
-  .sheet-head{
+  .sheet-head,#exportDialog #exportTitle{
     display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;
-    border-bottom:1px solid var(--n-hairline);padding:6px 11px;
+    min-height:var(--sheet-head-height);padding:4px var(--sheet-inset);border-bottom:1px solid var(--n-hairline);
   }
-  .sheet-head h2{margin:0;font-size:16px;line-height:1.25;min-width:0;overflow-wrap:break-word}
-  .sheet-head .action,.sheet-foot .action{min-height:36px;padding:4px 10px;border-radius:9px;font-size:12px}
+  .sheet-head h2,#exportDialog #exportTitle{
+    margin:0;min-width:0;font-size:16px;font-weight:700;line-height:1.25;letter-spacing:-.015em;overflow-wrap:anywhere;
+  }
+  .sheet-head .action,.sheet-foot .action{
+    min-height:var(--sheet-control-height);padding:4px 10px;border-radius:9px;font-size:12px;
+  }
+  .sheet-head .action{
+    min-width:var(--sheet-control-height);border-color:transparent;background:none;
+    box-shadow:none;color:var(--n-tint);font-size:14px;font-weight:650;
+  }
   .sheet-content{
-    min-height:0;padding:9px 11px 11px;overflow:auto;overscroll-behavior:contain;
+    flex:1 1 0;min-height:0;padding:9px var(--sheet-inset) var(--sheet-inset);overflow:auto;overscroll-behavior:contain;
     scroll-padding-block:7px;overflow-wrap:break-word;
   }
   .sheet-foot{
-    padding:7px 11px;flex:none;border-top:1px solid var(--n-hairline);
+    padding:7px var(--sheet-inset);flex:none;border-top:1px solid var(--n-hairline);
     display:flex;align-items:stretch;justify-content:flex-end;gap:5px;
   }
   .optimizer-sheet :is(select,input[type=text],input[type=number]){
-    min-height:38px;padding:5px 8px;
+    min-height:var(--sheet-control-height);padding:5px 8px;
   }
   .optimizer-sheet .card{padding:0;border:0;background:none;box-shadow:none}
   .optimizer-sheet .chk{min-width:0;padding:5px 0;gap:7px;font-size:13px;line-height:1.4}
@@ -243,17 +255,17 @@
   #fighterSheet .statline{gap:4px 13px}
   #fighterSheet .statline .v{font-size:21px}
   #presetsSheet .preset-bar{margin:0;padding:0;border:0;gap:5px;grid-template-columns:repeat(4,minmax(0,1fr))}
-  #presetsSheet .preset-bar .action{min-height:36px;font-size:12px}
-  #presetsSheet #copyLink{margin-top:7px}
+  #presetsSheet .preset-bar .action{min-height:var(--sheet-control-height);font-size:12px;overflow-wrap:anywhere}
+  #presetsSheet #copyLink{margin-top:7px;min-height:var(--sheet-control-height)}
+  #presetsSheet #loadoutBar .loadout-groups button{min-height:var(--sheet-control-height)}
 
   /* The heading and categories are fixed flex siblings, never overlays.
      Only the active page scrolls, even with long locales or an open keyboard. */
-  #settingsSheet{overflow:hidden}
   #settingsSheet #conditionTabs{
-    flex:none;position:static;align-self:stretch;margin:6px 10px 4px;
+    flex:none;position:static;align-self:stretch;margin:6px var(--sheet-inset) 4px;
     border:1px solid var(--n-hairline);
   }
-  #settingsSheet #settingsSheetContent{min-height:0;padding:4px 10px 10px;overflow-y:auto}
+  #settingsSheet #settingsSheetContent{padding-block-start:4px}
   #settingsSheet #settingsSheetContent:focus-visible{outline-offset:-2px}
   #settingsSheet #conditionPanel > h2{display:none}
   #settingsSheetContent:not([data-condition="mode"]) #modeSettings,
@@ -262,11 +274,12 @@
   #settingsSheetContent[data-condition="battle"] [data-condition-part="targets"]{display:none}
   #settingsSheet .row{grid-template-columns:repeat(2,minmax(0,1fr))}
   #settingsSheet .row3 label{overflow-wrap:break-word}
-  #settingsSheet .sheet-head .action{min-height:40px}
-  #settingsSheet #conditionTabs button{min-height:40px;line-height:1.25}
+  #settingsSheet :is(.seg button,.chk,.action,summary),
+  #settingsSheet #conditionTabs button{min-height:var(--sheet-control-height);overflow-wrap:anywhere}
+  #settingsSheet summary{align-content:center}
   #settingsSheet #conditionTabs button:focus-visible{outline:2px solid var(--n-tint);outline-offset:-2px}
   #settingsSheet .allow-overflow{
-    margin:0 0 7px;padding:7px 9px;min-height:40px;align-items:center;
+    margin:0 0 7px;padding:7px 9px;align-items:center;
     border:1px solid var(--n-hairline);border-radius:10px;background:var(--n-well);
   }
   #settingsSheet :is(.segwrap,.attack-effects,.extra-requirements,.opponent-settings){
@@ -274,19 +287,17 @@
     border:1px solid var(--n-hairline);border-radius:10px;background:var(--n-seg-active);
   }
   #settingsSheet .settings-group-title{margin:0 0 4px;font-size:13px;font-weight:700}
-  #settingsSheet .settings-effect-options .chk{min-height:40px;padding:4px 0}
+  #settingsSheet .settings-effect-options .chk{padding:4px 0}
   #settingsSheet .effect-values{margin-top:4px;padding-top:6px;border-top:1px solid var(--n-hairline)}
   #settingsSheet :is(.row,.row3,.row4) > div{min-width:0}
   #settingsSheet .override-note{padding:6px 9px;border-inline-start:2px solid var(--n-tint)}
   #settingsSheet #manualCritStrict{margin:2px 0 0}
   #settingsSheet #retakeOptions{margin:0}
-  #settingsSheet #retakeOptions summary{min-height:44px;align-content:center}
   #settingsSheet #retakeOptions :is(label,.f){overflow-wrap:anywhere}
   #settingsSheet .setting-detail{color:var(--n-ink-2)}
   #settingsSheet .segwrap .lbl{gap:6px;margin:0 0 4px;color:var(--n-ink)}
   #settingsSheet .seg{margin:0}
-  #settingsSheet .seg button{min-width:0;min-height:36px;padding-inline:5px}
-  #settingsSheet .segwrap .chk{min-height:36px}
+  #settingsSheet .seg button{min-width:0;padding-inline:5px}
   #settingsSheet .extra-requirements .note{margin-top:0;line-height:1.35}
   #settingsSheet .extra-requirements .row4{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px}
   #settingsSheet .extra-requirements .f{margin-bottom:3px}
@@ -307,10 +318,8 @@
 
   /* Quick editor: keep its header, numbers, and actions in one reading order.
      Contract: only qp-main OR qp-copy-host is shown, never both. */
-  #quickPointsSheet{width:min(100%,460px);border-color:var(--n-hairline)}
   #quickPointsSheet [hidden]{display:none!important}
   #quickPointsSheet .qp-main,#quickPointsSheet .qp-copy-host{min-height:0;display:flex;flex-direction:column}
-  #quickPointsSheet .qp-head{padding:10px 14px}
   #quickPointsSheet .qp-head h2{min-width:0;font-size:16px;overflow-wrap:anywhere}
   #quickPointsSheet .qp-progress,#quickPointsSheet #qpSum{
     flex:none;border-radius:999px;padding:4px 9px;background:var(--n-well);color:var(--n-ink-2);
@@ -355,7 +364,7 @@
   }
   #quickPointsSheet .qp-nav{padding:3px 14px 5px}
   #quickPointsSheet .qp-nav button{background:none;color:var(--n-ink-2);border-color:transparent}
-  #quickPointsSheet .qp-actions,#quickPointsSheet .qp-copy-actions{padding:7px 14px 8px;border-top:1px solid var(--n-hairline)}
+  #quickPointsSheet .qp-actions,#quickPointsSheet .qp-copy-actions{padding:7px var(--sheet-inset);border-top:1px solid var(--n-hairline)}
   #quickPointsSheet :is(#qpDone,#qpCopyApply){background:var(--n-glow);color:#111113;border-color:transparent}
   #quickPointsSheet button:disabled{opacity:.48;cursor:default}
   #quickPointsSheet :is(button,input,select):focus-visible{outline:2px solid var(--n-tint);outline-offset:1px}
@@ -405,10 +414,8 @@
 
   /* The standalone and in-editor picker are the same component. Only its list
      scrolls; groups keep their natural source order, and long names wrap. */
-  #mobileSkillSheet{width:min(100%,460px);border-color:var(--n-hairline)}
   :is(#mobileSkillSheet,#quickPointsSheet) .ms-picker{
     display:flex;flex-direction:column;min-width:0;min-height:0;
-    max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 14px);
   }
   :is(#mobileSkillSheet,#quickPointsSheet) .ms-picker [hidden]{display:none!important}
   :is(#mobileSkillSheet,#quickPointsSheet) .ms-head{
@@ -449,7 +456,6 @@
   :is(#mobileSkillSheet,#quickPointsSheet) .ms-empty{color:var(--n-ink-2);font-size:13px;line-height:1.4;overflow-wrap:anywhere}
   :is(#mobileSkillSheet,#quickPointsSheet) .ms-picker :is(button,input):focus-visible{outline:2px solid var(--n-tint);outline-offset:1px}
   @media(max-height:680px){
-    #quickPointsSheet[data-qp-mode=retake] .qp-head{padding-block:6px}
     #quickPointsSheet[data-qp-mode=retake] .qp-body{padding-block-start:7px}
     #quickPointsSheet[data-qp-mode=retake] .qp-field{padding-block:3px}
   }
@@ -513,7 +519,7 @@
   #resultsSheet .result-tradeoff{margin-top:4px;font-size:11px}
   #resultActions{width:100%;margin:0;gap:4px;display:flex;align-items:stretch}
   #resultActions #exportWatermark{display:none}
-  #resultActions .action{flex:1;min-width:0}
+  #resultActions .action{flex:1 1 30%;min-width:0;min-height:var(--sheet-control-height);padding:4px 6px;overflow-wrap:anywhere}
   #resultActions #exportPng{
     background:var(--n-glow);color:#111113;border-color:transparent;font-weight:700;
   }
@@ -534,17 +540,15 @@
   .move-catalog-name{font-size:12px}
   .home-page .guide-view .sub{line-height:1.35;font-size:12px}
 
-  #exportDialog[open]{
-    display:flex;flex-direction:column;gap:5px;width:min(100%,540px);margin:auto auto 0;
-    max-height:calc(100dvh - env(safe-area-inset-top) - 8px);overflow:hidden;
-    padding:9px 12px calc(8px + env(safe-area-inset-bottom));border-radius:19px 19px 0 0;
-  }
   #exportDialog::before{display:none}
-  #exportDialog h2,#exportDialog #exportHint{margin:0}
-  #exportDialog #exportHint{font-size:12px;overflow-wrap:break-word}
+  #exportDialog #exportHint{
+    flex:none;max-height:20%;overflow:auto;margin:6px var(--sheet-inset);
+    font-size:12px;overflow-wrap:anywhere;
+  }
   #exportDialog .exp-layout{
-    display:grid;grid-template-columns:minmax(75px,.55fr) minmax(0,1fr);
-    align-items:start;gap:7px;min-height:0;overflow:auto;overscroll-behavior:contain;
+    flex:1 1 0;display:grid;grid-template-columns:minmax(75px,.55fr) minmax(0,1fr);
+    align-content:start;align-items:start;gap:7px;min-height:0;overflow:auto;overscroll-behavior:contain;
+    padding:2px var(--sheet-inset) 8px;
   }
   #exportDialog .exp-preview-wrap{
     grid-area:1 / 1;min-width:0;margin:0;padding:5px;border-radius:8px;gap:2px;
@@ -557,16 +561,21 @@
   #exportDialog .exp-current{padding:6px 8px;border-radius:8px;line-height:1.35;gap:2px 6px;overflow-wrap:break-word}
   #exportDialog .exp-current small{font-size:11px}
   #exportDialog .exp-sec .chk{padding:5px 0;font-size:12px;line-height:1.25}
+  #exportDialog :is(.seg button,.action,.chk){min-height:var(--sheet-control-height);overflow-wrap:anywhere}
   #exportDialog .exp-sec .seg button{font-size:12px;min-width:0;white-space:normal;padding:4px 5px}
   #exportDialog #exportQualityDesc{font-size:11px}
   #exportDialog .exp-actions{
     grid-template-columns:minmax(0,.7fr) minmax(0,1fr) minmax(0,1.15fr);
-    flex:none;gap:5px;margin:1px 0 0;
+    flex:none;gap:5px;margin:0;padding:7px var(--sheet-inset);border-top:1px solid var(--n-hairline);
   }
   #exportDialog .exp-actions form{grid-column:auto;order:0}
-  #exportDialog .exp-actions .action{min-height:39px;padding:4px 6px;font-size:12px}
+  #exportDialog .exp-actions .action{padding:4px 6px;font-size:12px}
   #exportDialog .exp-group-tabs{margin:0 0 5px;gap:4px}
-  #exportDialog .exp-group-tabs button{min-height:28px;padding:3px 9px;font-size:11.5px}
+  #exportDialog .exp-group-tabs button{min-height:var(--sheet-control-height);padding:3px 9px;font-size:11.5px}
+
+  /* Translated action labels can wrap onto a second line. Leave room for
+     scrolling the content even on short landscape screens. */
+  #resultsSheetActions,#exportDialog .exp-actions{max-height:38%;overflow:auto;overscroll-behavior:contain}
 
 
   @media (min-width:600px) and (max-height:540px) and (orientation:landscape){
@@ -593,22 +602,8 @@
   #movesPanel :is(#openResults,#mobileClearPointInputs){min-height:36px}
   #movesPanel #mobileClearPointInputs{flex:none;color:var(--n-ink-2)}
   #movesPanel #mobileClearPointInputs .ui-glyph{display:none}
-  .home-page .mobile-tabs button,.home-page .sheet-head .action{min-height:40px}
-  .home-page .site-nav a{line-height:1.2}
-  .home-page .site-nav a > svg{width:19px;height:19px;flex-shrink:0}
-  .home-page .compact-head .help-btn{position:relative;width:22px;height:22px}
-  .home-page .compact-head .help-btn::after{content:"";position:absolute;inset:-6px;border-radius:50%}
   .home-page #resultsSheet .chip{align-items:flex-start}
   .home-page #resultsSheet .chip i{margin-top:.32em}
-  .home-page .compact-head #themeBtn::before{
-    content:"";display:block;width:18px;height:18px;background:currentColor;
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.7 14.2A9 9 0 0 1 9.8 3.3 9 9 0 1 0 20.7 14.2Z' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.7 14.2A9 9 0 0 1 9.8 3.3 9 9 0 1 0 20.7 14.2Z' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
-  }
-  .home-page .compact-head #themeBtn[aria-pressed="true"]::before{
-    -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5'/%3E%3C/svg%3E");
-    mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5'/%3E%3C/svg%3E");
-  }
 }
 
 /* Mobile fighter picker: compact character rail + visual variant grid */
@@ -616,30 +611,14 @@
   #fighterSheet .shared-character .row{display:none}
   #settingsSheet #fighterStats .basebox{display:none}
   #settingsSheet #fighterStats{padding:1px 0 7px;margin-bottom:7px;border-bottom:1px solid var(--n-hairline)}
-  /* Keep the top edge still when search results shrink. The body is the
-     only vertical scroller; coarse landscape leaves room for browser chrome. */
   #fighterSheet{
     --mp-thumb:clamp(32px,9vw,40px);
     --mp-face:42px;
     --mp-rail-tile:clamp(50px,14vw,62px);
     --mp-surface:var(--n-glass);
     --mp-active:color-mix(in srgb,var(--n-tint) 8%,var(--n-canvas));
-    width:min(100%,560px);
-    height:calc(100vh - 8px);
-    height:min(54rem,calc(100dvh - env(safe-area-inset-top,0px) - 8px));
-    border-color:var(--n-hairline);background:var(--n-canvas);
   }
-  #fighterSheet .sheet-head,#fighterSheetContent{
-    padding-inline-start:max(10px,env(safe-area-inset-left,0px));
-    padding-inline-end:max(10px,env(safe-area-inset-right,0px));
-  }
-  #fighterSheet .sheet-head{padding-block:2px}
-  #fighterSheet .sheet-head h2{font-size:17px;letter-spacing:-.015em}
-  #fighterSheet .sheet-head .action{
-    min-width:44px;min-height:44px;border-color:transparent;background:none;
-    box-shadow:none;color:var(--n-tint);font-size:14px;font-weight:650;
-  }
-  #fighterSheetContent{flex:1;padding-block:0 10px;scroll-padding-block:55px 8px}
+  #fighterSheetContent{padding-block-start:0;scroll-padding-block:55px 8px}
   #fighterSheet #sharedCharacter{
     display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:0;
     margin:0;background:transparent;box-shadow:none;border-radius:0;
