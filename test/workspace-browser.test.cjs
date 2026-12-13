@@ -154,7 +154,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await panel.locator('#stBtnFlipToBack').click();
     await page.waitForFunction(() => {
       const img = document.querySelector('relight-card').shadowRoot.querySelector('.back-custom-img');
-      return img.complete && img.naturalWidth === 780 && img.naturalHeight === 1170;
+      return img.complete && img.naturalWidth === 720 && img.naturalHeight === 960;
     });
     await page.locator('#stWorkspaceViews [data-studio-view="back"]').click();
     assert.equal(await page.evaluate(() => localStorage.getItem('sgm_loadouts_v1')), loadouts);

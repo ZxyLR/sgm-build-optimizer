@@ -135,12 +135,56 @@ async function assertTransparentFront(page) {
   }
 }
 
+async function assertAlignedFaces(page, includeGpu = false) {
+  const result = await page.locator('#studioRelight').evaluate(async (card, includeGpu) => {
+    async function read(src) {
+      const image = new Image();
+      image.src = src;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(image, 0, 0);
+      return ctx.getImageData(0, 0, canvas.width, canvas.height);
+    }
+    const [front, back] = await Promise.all([read(card.getAttribute('front-src')), read(card.getAttribute('back-src'))]);
+    const bounds = [front.width, front.height, back.width, back.height];
+    const w = front.width, h = front.height;
+    const gpu = includeGpu ? await read(card.captureSnapshot('image/png', undefined, { width: w, height: h })) : null;
+    let mismatch = 0, asymmetric = 0, transparent = 0, visible = 0, gpuMaxDiff = 0;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const direct = (y * w + x) * 4 + 3;
+        const mirror = (y * w + w - 1 - x) * 4 + 3;
+        const alpha = back.data[mirror];
+        const source = front.data[direct];
+        if (alpha !== source) mismatch++;
+        if (gpu) gpuMaxDiff = Math.max(gpuMaxDiff, Math.abs(source - gpu.data[direct]));
+        if (back.data[direct] !== source) asymmetric++;
+        if (alpha === 0) transparent++;
+        if (alpha === 255) visible++;
+      }
+    }
+    const face = card.shadowRoot.querySelector('[part=back]');
+    const cs = getComputedStyle(face);
+    return { bounds, mismatch, asymmetric, transparent, visible, gpuMaxDiff,
+      style: [cs.backgroundColor, cs.borderRadius, cs.maskImage] };
+  }, includeGpu);
+  assert.deepEqual(result.bounds, [720, 960, 720, 960]);
+  assert.equal(result.mismatch, 0, 'back alpha differs from the horizontally mirrored front');
+  assert.ok(result.asymmetric > 1000, 'the sample should distinguish mirrored from plain coverage');
+  assert.ok(result.transparent > 1000 && result.visible > 1000, 'unexpected empty or opaque rectangle');
+  assert.ok(result.gpuMaxDiff <= 1, 'GPU and flat export coverage disagree');
+  assert.deepEqual(result.style, ['rgba(0, 0, 0, 0)', '0px', 'none'], 'the printed face is masked only once');
+}
+
 async function backBytes(page) {
   await page.waitForFunction(() => {
     const card = document.querySelector('#studioRelight');
     const img = card.shadowRoot.querySelector('.back-custom-img');
     return !document.querySelector('#stBtnSaveBack').disabled && !img.hidden &&
-      img.complete && img.naturalWidth === 780 && img.naturalHeight === 1170 &&
+      img.complete && img.naturalWidth === 720 && img.naturalHeight === 960 &&
       img.currentSrc === card.getAttribute('back-src');
   });
   const url = await page.locator('#studioRelight').getAttribute('back-src');
@@ -244,11 +288,14 @@ test('holographic workbench', { skip: process.env.SGM_BROWSER_TEST !== '1' }, as
       await page.locator('#studioDialog[open] #stBtnSave3D:enabled').waitFor({ state: 'attached' });
       await assertView(page, 'preview', mobile);
       await assertOnScreen(page, '#studioRelight, #stBtnFlip, #stExportSummary');
-      const first = await backBytes(page);
+      await backBytes(page);
       const back = page.locator('#studioRelight [part="back-image"]');
-      assert.equal(await back.evaluate(img => getComputedStyle(img).objectFit), 'contain');
+      assert.equal(await back.evaluate(img => getComputedStyle(img).objectFit), 'fill');
       await waitFace(page, false);
-      if (checkAlpha) await assertTransparentFront(page);
+      if (checkAlpha) {
+        await assertTransparentFront(page);
+        await assertAlignedFaces(page, true);
+      }
       if (mobile) {
         const short = await page.locator(
           '#stBtnFlip,#stExportSummary,#stBtnOptimize,#studioClose,#stWorkspaceViews button'
@@ -287,6 +334,16 @@ test('holographic workbench', { skip: process.env.SGM_BROWSER_TEST !== '1' }, as
       assert.ok(await page.locator('#stLightPad').evaluate(el => el.matches(':focus')));
       await click('[data-rstyle="dramatic"]');
       assert.equal(await page.locator('#studioRelight').getAttribute('render-style'), 'dramatic');
+      if (width === 1280) {
+        const front = page.locator('#studioRelight');
+        const oldFront = await front.getAttribute('front-src');
+        await front.evaluate(el => { el.setAttribute('spin-mode', 'none'); });
+        // Change the checked geometry, not just the material or text.
+        await page.locator('#stPresetNative').evaluate(el => el.click());
+        await page.waitForFunction(old => document.querySelector('#studioRelight').getAttribute('front-src') !== old, oldFront);
+        await backBytes(page);
+        await assertAlignedFaces(page, true);
+      }
       await assertView(page, 'tools', mobile);
       if (mobile) {
         await page.keyboard.press('Escape');
@@ -295,6 +352,7 @@ test('holographic workbench', { skip: process.env.SGM_BROWSER_TEST !== '1' }, as
       await press(nav('back'));
       await assertView(page, 'back', mobile);
       await assertOnScreen(page, '#stBtnFlipToBack, #stBtnSaveBackQuick');
+      const first = await backBytes(page);
       const slots = page.locator('#stBackSlotList details');
       assert.equal(await slots.count(), 6);
       assert.equal(await slots.locator('[data-field=moveId]').count(), 6);
@@ -316,6 +374,7 @@ test('holographic workbench', { skip: process.env.SGM_BROWSER_TEST !== '1' }, as
       assert.equal(await page.locator('#stBackGrid [aria-pressed=true]').getAttribute('data-back'), 'cyber');
       const styled = await backBytes(page);
       assert.ok(!edited.equals(styled), 'changing the card back style must repaint the preview');
+      if (checkAlpha) await assertAlignedFaces(page);
       await click('#stBtnFlipToBack');
       await waitFace(page, true);
       if (mobile) await assertView(page, 'preview', mobile);
@@ -327,6 +386,7 @@ test('holographic workbench', { skip: process.env.SGM_BROWSER_TEST !== '1' }, as
       const bytes = await fs.readFile(await file.path());
       assert.equal(bytes.toString('hex', 0, 8), '89504e470d0a1a0a');
       assert.ok(styled.equals(bytes), 'download should match the current preview byte for byte');
+      assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [720, 960]);
 
       const menu = page.locator('#stExportMenu');
       assert.equal(await menu.evaluate(el => el.open), false);

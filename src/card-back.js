@@ -1,7 +1,7 @@
 /*
  * src/card-back.js — 3D Holographic Collectible Build Card Back Engine
  * Reads index.html Build Optimizer data (localStorage: sgm_saved_builds_v1,
- * sgm_loadouts_v1, sgm_export_watermark) and renders a 780x1170 (2:3) HiDPI
+ * sgm_loadouts_v1, sgm_export_watermark) and renders a 720x960 (3:4) HiDPI
  * collector foil card back featuring:
  *   1. Identity: Variant + Fighter (concise bilingual/CN) + Element Icon + Easter Egg
  *   2. Core Stats: Diamond Lv.60 Base ATK / HP + Direct Percentage Gain Overview
@@ -16,8 +16,8 @@
   const WATERMARK_KEY = 'sgm_export_watermark';
   const BACK_CUSTOM_KEY = 'sgm_card_back_custom_v1';
 
-  const BACK_W = 780;
-  const BACK_H = 1170;
+  const BACK_W = 720;
+  const BACK_H = 960;
 
   const STAT_DEFS = [
     { id: 0,  cn: '攻击',   short: '攻击',   neg: false, color: '#f87171' },
@@ -320,100 +320,76 @@
     ctx.closePath();
   }
 
-  function fitText(ctx, text, maxW) {
-    if (!text) return '';
-    if (ctx.measureText(text).width <= maxW) return text;
-    let s = text;
-    while (s.length > 1 && ctx.measureText(s + '…').width > maxW) s = s.slice(0, -1);
-    return s + '…';
-  }
+  const FINISHES = {
+    gemini:    { top: '#293167', base: '#15152e', line: '#96c8ff', foil: '#f3cfff' },
+    astrolabe: { top: '#28405b', base: '#13203c', line: '#e8ae59', foil: '#ffe1a1' },
+    cyber:     { top: '#10484f', base: '#1c1441', line: '#5fe5f4', foil: '#acffed' },
+    sakura:    { top: '#602739', base: '#2a1021', line: '#ffa2b1', foil: '#ffdc99' },
+  };
 
-  function drawFiligreeBackground(ctx, w, h, backStyle, elem) {
-    // Rich obsidian-velvet radial gradient tinted by variant element
-    const g = ctx.createLinearGradient(0, 0, w, h);
-    g.addColorStop(0, elem.bgTop);
-    g.addColorStop(0.52, '#0a0e1a');
-    g.addColorStop(1, elem.bgBot);
+  function drawFiligreeBackground(ctx, style, finish, contour) {
+    const w = BACK_W, h = BACK_H;
+    const g = ctx.createLinearGradient(0, 0, w * .6, h);
+    g.addColorStop(0, finish.top);
+    g.addColorStop(.53, '#0b1120');
+    g.addColorStop(1, finish.base);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle top elemental aura
-    const aura = ctx.createRadialGradient(w * 0.5, 130, 10, w * 0.5, 130, 420);
-    aura.addColorStop(0, elem.accent + '2b');
-    aura.addColorStop(0.6, elem.glow + '0d');
-    aura.addColorStop(1, 'transparent');
-    ctx.fillStyle = aura;
-    ctx.fillRect(0, 0, w, h);
-
-    // Style-specific subtle guilloché watermark behind panels
     ctx.save();
-    ctx.strokeStyle = elem.foil + '18';
-    ctx.lineWidth = 1.2;
-    if (backStyle === 'astrolabe') {
-      const cx = w / 2, cy = h * 0.48;
-      for (const r of [140, 230, 320, 410]) {
-        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = finish.line + '35';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    if (style === 'astrolabe') {
+      const cx = w / 2, cy = h * .43;
+      for (let r = 90; r <= 510; r += 34) {
+        ctx.moveTo(cx + r, cy);
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
       }
-      for (let a = 0; a < 12; a++) {
-        const ang = (a * Math.PI) / 6;
-        ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(ang) * 90, cy + Math.sin(ang) * 90);
-        ctx.lineTo(cx + Math.cos(ang) * 440, cy + Math.sin(ang) * 440);
-        ctx.stroke();
+      for (let i = 0; i < 24; i++) {
+        const a = i * Math.PI / 12;
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + 570 * Math.cos(a), cy + 570 * Math.sin(a));
       }
-    } else if (backStyle === 'cyber') {
-      for (let x = 36; x < w; x += 48) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    } else if (style === 'cyber') {
+      for (let x = 0; x < w; x += 36) {
+        ctx.moveTo(x, 0); ctx.lineTo(x, h);
       }
-      for (let y = 36; y < h; y += 48) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      for (let y = 12; y < h; y += 36) {
+        ctx.moveTo(0, y); ctx.lineTo(w, y);
       }
-    } else if (backStyle === 'sakura') {
-      for (let y = 40; y < h + 60; y += 64) {
-        for (let x = (y % 128 === 40 ? 0 : 48); x < w + 64; x += 96) {
-          for (const r of [20, 34, 48]) {
-            ctx.beginPath(); ctx.arc(x, y, r, Math.PI, Math.PI * 2); ctx.stroke();
+    } else if (style === 'sakura') {
+      for (let y = 0; y < h + 48; y += 36) {
+        for (let x = y % 72 ? -42 : 0; x < w + 42; x += 84) {
+          for (const r of [14, 28, 42]) {
+            ctx.moveTo(x - r, y);
+            ctx.arc(x, y, r, Math.PI, Math.PI * 2);
           }
         }
       }
     } else {
-      // 'gemini' diamond lattice
-      const step = 54;
-      for (let x = -h; x < w + h; x += step) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + h, h); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(x + h, 0); ctx.lineTo(x, h); ctx.stroke();
+      for (let x = -h; x < w + h; x += 64) {
+        ctx.moveTo(x, 0); ctx.lineTo(x + h, h);
+        ctx.moveTo(x, 0); ctx.lineTo(x - h, h);
       }
     }
-    ctx.restore();
-
-    // Double-beveled metallic Diamond collector border
-    const pad = 20;
-    const borderGrad = ctx.createLinearGradient(0, 0, w, h);
-    borderGrad.addColorStop(0, elem.foil);
-    borderGrad.addColorStop(0.35, '#ffffffcc');
-    borderGrad.addColorStop(0.65, elem.accent);
-    borderGrad.addColorStop(1, elem.foil);
-    roundRect(ctx, pad, pad, w - pad * 2, h - pad * 2, 26);
-    ctx.strokeStyle = borderGrad;
-    ctx.lineWidth = 3.2;
     ctx.stroke();
 
-    roundRect(ctx, pad + 8, pad + 8, w - (pad + 8) * 2, h - (pad + 8) * 2, 20);
-    ctx.strokeStyle = 'rgba(255,255,255,0.16)';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-
-    // Four corner diamond accents
-    ctx.fillStyle = elem.foil;
-    for (const [cx, cy] of [[42, 42], [w - 42, 42], [42, h - 42], [w - 42, h - 42]]) {
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - 6);
-      ctx.lineTo(cx + 6, cy);
-      ctx.lineTo(cx, cy + 6);
-      ctx.lineTo(cx - 6, cy);
-      ctx.closePath();
-      ctx.fill();
+    // A metallic glint on the actual cut edge, never a second rectangular plate.
+    if (contour) {
+      const edge = document.createElement('canvas');
+      edge.width = w; edge.height = h;
+      const ec = edge.getContext('2d');
+      ec.fillStyle = finish.foil;
+      ec.fillRect(0, 0, w, h);
+      ec.globalCompositeOperation = 'destination-out';
+      ec.drawImage(contour, 0, 0);
+      ctx.shadowColor = finish.line;
+      ctx.shadowBlur = 6;
+      ctx.drawImage(edge, 0, 0);
+      edge.width = edge.height = 0;
     }
+    ctx.restore();
   }
 
   async function renderCardBackCanvas({
@@ -422,6 +398,7 @@
     backStyle = 'gemini',
     moves = {},
     charCn = '',
+    contour = null,
   }) {
     const canvas = document.createElement('canvas');
     canvas.width = BACK_W;
@@ -429,376 +406,150 @@
     const ctx = canvas.getContext('2d');
     const vEl = variant.element || variant.el || 'neutral';
     const elem = ELEM_META[vEl] || ELEM_META.neutral;
+    const finish = FINISHES[backStyle] || FINISHES.gemini;
 
-    // Preload icons in parallel
-    const elemIconPromise = loadImg(resolveElemIconUrl(vEl));
-    const slotMoveIds = (build.moves || []).slice(0, 5).map(m => m.moveId);
-    const guestId = build.guest?.moveId || '';
-    const moveIconPromises = slotMoveIds.map(id => loadImg(resolveIconUrl(moves[id]?.icon)));
-    const guestIconPromise = loadImg(resolveIconUrl(moves[guestId]?.icon));
-    const [elemIcon, guestIcon, ...moveIcons] = await Promise.all([
-      elemIconPromise, guestIconPromise, ...moveIconPromises,
+    // Keep the guest in row six even when a saved loadout has gaps.
+    const slots = Array.from({ length: 6 }, (_, i) =>
+      (i === 5 ? build.guest : build.moves?.[i]) || {});
+    const [emblem, ...icons] = await Promise.all([
+      loadImg(resolveElemIconUrl(vEl)),
+      ...slots.map(s => loadImg(resolveIconUrl(moves[s.moveId]?.icon))),
     ]);
 
-    drawFiligreeBackground(ctx, BACK_W, BACK_H, backStyle, elem);
+    drawFiligreeBackground(ctx, backStyle, finish, contour);
 
-    const padX = 44;
-    const contentW = BACK_W - padX * 2;
-    const fontSans = '"Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
-    const fontMono = 'ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace';
-
-    // =========================================================================
-    // SECTION 1: 基础身份（变种名 + 角色名 + 属性小图标 + 彩蛋）
-    // =========================================================================
-    let y = 46;
-    const headerH = build.easterEgg ? 148 : 114;
-    roundRect(ctx, padX, y, contentW, headerH, 18);
-    const hdrBg = ctx.createLinearGradient(padX, y, padX + contentW, y + headerH);
-    hdrBg.addColorStop(0, 'rgba(18, 25, 42, 0.90)');
-    hdrBg.addColorStop(1, 'rgba(11, 16, 28, 0.86)');
-    ctx.fillStyle = hdrBg;
-    ctx.fill();
-    ctx.strokeStyle = elem.accent + '66';
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-
-    // Element emblem badge on left
-    const badgeCx = padX + 46, badgeCy = y + 52;
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(badgeCx, badgeCy, 32, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,0.08)';
-    ctx.fill();
-    ctx.lineWidth = 2.2;
-    ctx.strokeStyle = elem.accent;
-    ctx.stroke();
-    if (elemIcon) {
-      ctx.drawImage(elemIcon, badgeCx - 24, badgeCy - 24, 48, 48);
-    } else {
-      ctx.fillStyle = elem.accent;
-      ctx.font = `800 24px ${fontSans}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(elem.cn, badgeCx, badgeCy + 1);
-    }
-    ctx.restore();
-
-    // Variant CN name (bold metallic white) + Fighter & EN subtitle
-    const titleX = padX + 92;
-    const titleMaxW = contentW - 110;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.font = `900 34px ${fontSans}`;
-    const titleGrad = ctx.createLinearGradient(titleX, y + 20, titleX, y + 60);
-    titleGrad.addColorStop(0, '#ffffff');
-    titleGrad.addColorStop(1, elem.foil);
-    ctx.fillStyle = titleGrad;
-    ctx.fillText(fitText(ctx, variant.cn || variant.en, titleMaxW - 96), titleX, y + 50);
-
-    // Top-right Diamond badge
-    const diaTag = '✦ 钻卡档案';
-    ctx.font = `700 15px ${fontSans}`;
-    const diaW = ctx.measureText(diaTag).width + 20;
-    roundRect(ctx, padX + contentW - diaW - 16, y + 22, diaW, 28, 14);
-    ctx.fillStyle = elem.accent + '28';
-    ctx.fill();
-    ctx.strokeStyle = elem.accent + '99';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-    ctx.fillStyle = elem.foil;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(diaTag, padX + contentW - diaW / 2 - 16, y + 36);
-
-    // Fighter name + concise English
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.font = `600 18px ${fontSans}`;
-    ctx.fillStyle = '#cbd5e1';
-    const subLine = `${charCn || String(variant.ch || '').toUpperCase()} · ${variant.en || ''} · ${elem.cn}属性`;
-    ctx.fillText(fitText(ctx, subLine, titleMaxW), titleX, y + 80);
-
-    // Easter egg homage pill
-    if (build.easterEgg) {
-      const eeY = y + 98;
-      roundRect(ctx, padX + 16, eeY, contentW - 32, 34, 10);
-      ctx.fillStyle = 'rgba(245, 204, 98, 0.12)';
+    // The shoulders, badges and nameplate project past this protected print area.
+    const left = 116, right = BACK_W - left, width = right - left;
+    const font = '"Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
+    const ink = '#f8fafc', soft = '#cbd5e1', muted = '#a9b9cf';
+    const number = n => n.toLocaleString('en-US');
+    function panel(x, y, w, h, color, radius = 10) {
+      roundRect(ctx, x, y, w, h, radius);
+      ctx.fillStyle = color;
       ctx.fill();
-      ctx.strokeStyle = 'rgba(245, 204, 98, 0.42)';
-      ctx.lineWidth = 1.1;
-      ctx.stroke();
-      ctx.font = `700 16px ${fontSans}`;
-      ctx.fillStyle = '#fde68a';
+    }
+    // Keep all print in its column, including long names and custom credits.
+    function text(value, x, y, maxWidth, size, weight, color, align = 'left') {
+      let s = String(value ?? '').trim();
+      if (!s) return;
+      ctx.font = weight + ' ' + size + 'px ' + font;
+      if (ctx.measureText(s).width > maxWidth) {
+        const chars = Array.from(s);
+        do { chars.pop(); s = chars.join('') + '…'; }
+        while (chars.length && ctx.measureText(s).width > maxWidth);
+      }
+      ctx.textAlign = align;
       ctx.textBaseline = 'middle';
-      ctx.fillText(fitText(ctx, `★ 彩蛋致敬：${build.easterEgg}`, contentW - 56), padX + 28, eeY + 17);
+      ctx.fillStyle = color;
+      ctx.fillText(s, x, y);
     }
 
-    y += headerH + 16;
+    // The seal and two short rails stay above the type, clear of the contour.
+    const mid = BACK_W / 2;
+    ctx.fillStyle = finish.foil;
+    ctx.fillRect(left + 28, 86, width / 2 - 56, 2);
+    ctx.fillRect(mid + 28, 86, width / 2 - 56, 2);
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const r = i % 2 ? 5 : 17;
+      ctx.lineTo(mid + r * Math.cos(i * Math.PI / 4), 87 + r * Math.sin(i * Math.PI / 4));
+    }
+    ctx.closePath();
+    ctx.fill();
 
-    // =========================================================================
-    // SECTION 2: 核心数值（钻卡 Lv.60 基础 ATK / HP + 增益总览直接显示百分比）
-    // =========================================================================
+    panel(left, 109, width, 75, '#0b1223e8', 14);
+    if (emblem) ctx.drawImage(emblem, left + 9, 117, 58, 58);
+    else text(elem.cn, left + 38, 146, 56, 34, 800, elem.foil, 'center');
+    const titleX = left + 77;
+    text(variant.cn || variant.en, titleX, 132, width - 88, 35, 850, ink);
+    text([charCn || variant.chCN || variant.ch, elem.cn + '属性', variant.en].filter(Boolean).join(' · '),
+      titleX, 166, width - 88, 19, 550, soft);
+
     const totals = summarizeTotals(build);
-    const statSecH = 196;
-    roundRect(ctx, padX, y, contentW, statSecH, 18);
-    ctx.fillStyle = 'rgba(13, 19, 34, 0.88)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.14)';
-    ctx.lineWidth = 1.3;
-    ctx.stroke();
-
-    // Section title bar
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.font = `800 15px ${fontSans}`;
-    ctx.fillStyle = elem.foil;
-    ctx.fillText('核心数值 · 钻卡 Lv.60 满树面板与词条加成', padX + 18, y + 28);
-
-    // Base ATK & Base HP cards side by side
-    const cardGap = 14;
-    const statCardW = (contentW - 36 - cardGap) / 2;
-    const statCardY = y + 40;
-    const statCardH = 66;
-    let baseAtk = Math.round(variant.dAtk || variant.atk || 0);
-    let baseHp = Math.round(variant.dHp || variant.hp || 0);
-    if (globalScope.SGM_NATIVE_CARD && typeof globalScope.SGM_NATIVE_CARD.computeFighterStats === 'function') {
-      const lv60 = globalScope.SGM_NATIVE_CARD.computeFighterStats(variant, { targetTier: 3, level: 60, fullTree: true, marqueeLevel: 0, prestigeLevel: 0 });
-      if (lv60 && lv60.atk) baseAtk = Math.round(lv60.atk);
-      if (lv60 && lv60.hp) baseHp = Math.round(lv60.hp);
+    const lv60 = globalScope.SGM_NATIVE_CARD?.computeFighterStats?.(variant, {
+      targetTier: 3, level: 60, fullTree: true, marqueeLevel: 0, prestigeLevel: 0,
+    });
+    const baseAtk = Math.round(lv60?.atk || variant.dAtk || variant.atk || 0);
+    const baseHp = Math.round(lv60?.hp || variant.dHp || variant.hp || 0);
+    const statWidth = (width - 8) / 2;
+    function core(x, label, base, pct, color) {
+      panel(x, 193, statWidth, 78, '#111b2c');
+      text(label, x + 12, 217, 50, 21, 750, color);
+      text(number(Math.round(base * (1 + pct / 100))), x + statWidth - 12, 216,
+        statWidth - 72, 31, 800, ink, 'right');
+      text('基础 ' + number(base), x + 12, 251, 137, 18, 550, soft);
+      text('+' + pct + '%', x + statWidth - 12, 251, 78, 18, 750, color, 'right');
     }
-    const finalAtk = Math.round(baseAtk * (1 + totals.atkPct / 100));
-    const finalHp = Math.round(baseHp * (1 + totals.hpPct / 100));
+    core(left, '攻击', baseAtk, totals.atkPct, '#ff9caa');
+    core(left + statWidth + 8, '生命', baseHp, totals.hpPct, '#86efac');
 
-    const drawCoreBox = (bx, label, baseVal, pct, finalVal, accent) => {
-      roundRect(ctx, bx, statCardY, statCardW, statCardH, 12);
-      ctx.fillStyle = 'rgba(255,255,255,0.045)';
-      ctx.fill();
-      ctx.strokeStyle = accent + '55';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
+    // ATK/HP are already in the two headline values. Up to eleven remaining
+    // totals fit in three lines. Reclaim unused space for the six move rows.
+    const extras = totals.items.filter(item => item.id !== 0 && item.id !== 9);
+    const columns = Math.min(4, extras.length);
+    const pillW = width / (columns || 1);
+    extras.forEach((item, i) => {
+      const x = left + i % columns * pillW;
+      const y = 277 + Math.floor(i / columns) * 27;
+      panel(x + 2, y, pillW - 4, 24, '#101a2d', 6);
+      text(item.text, x + pillW / 2, y + 12, pillW - 8, 17, 700, item.color, 'center');
+    });
+    const sectionY = 294 + Math.ceil(extras.length / 4) * 27;
+    text('钻卡 Lv.60 满树', left + 3, sectionY, 230, 18, 700, finish.foil);
+    text(totals.items.length ? '配装词条加成' : '未配置词条', right - 3, sectionY, 230, 18, 600, soft, 'right');
 
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'alphabetic';
-      ctx.font = `700 14px ${fontSans}`;
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillText(label, bx + 14, statCardY + 23);
+    const rowsTop = sectionY + 17;
+    const rowStep = (819 - rowsTop) / 6;
+    slots.forEach((slot, i) => {
+      const top = Math.round(rowsTop + rowStep * i);
+      const bottom = Math.round(rowsTop + rowStep * (i + 1)) - 5;
+      const cy = (top + bottom) / 2;
+      const guest = i === 5;
+      const move = moves[slot.moveId];
+      const label = guest ? guestDisplayName(move, slot.moveId)
+        : move?.cn || move?.en || '未选择招式';
+      const border = guest ? (ELEM_META[guestElementKey(move, slot.moveId)] || elem).foil : finish.foil;
+      const statLines = (slot.substats || []).slice(0, 3)
+        .filter(s => s && STAT_BY_ID[s.stat]);
+      const hasStats = statLines.length > 0;
+      panel(left, top, width, bottom - top, guest ? finish.base : '#0e1729f7');
+      if (guest) {
+        ctx.strokeStyle = border + 'b3';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      const iconSize = Math.min(bottom - top - 10, 58);
+      const ix = left + 8, iy = cy - iconSize / 2;
+      if (icons[i]) ctx.drawImage(icons[i], ix, iy, iconSize, iconSize);
+      else text(guest ? '客' : '0' + (i + 1), ix + iconSize / 2, cy, iconSize, 24, 700, muted, 'center');
 
-      ctx.font = `900 26px ${fontMono}`;
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(baseVal.toLocaleString('en-US'), bx + 14, statCardY + 53);
-
-      // Right side: direct percentage badge + boosted value
-      ctx.textAlign = 'right';
-      ctx.font = `800 18px ${fontMono}`;
-      ctx.fillStyle = accent;
-      ctx.fillText(pct > 0 ? `+${pct}%` : '+0%', bx + statCardW - 14, statCardY + 28);
-
-      ctx.font = `600 13px ${fontMono}`;
-      ctx.fillStyle = '#cbd5e1';
-      ctx.fillText(`→ ${finalVal.toLocaleString('en-US')}`, bx + statCardW - 14, statCardY + 52);
-    };
-
-    drawCoreBox(padX + 18, '基础 ATK', baseAtk, totals.atkPct, finalAtk, '#fb7185');
-    drawCoreBox(padX + 18 + statCardW + cardGap, '基础 HP', baseHp, totals.hpPct, finalHp, '#4ade80');
-
-    // Direct percentage gain pills (2 clean rows, up to 8 pills)
-    const pillStartY = statCardY + statCardH + 12;
-    const pills = totals.items.slice(0, 8);
-    const cols = 4;
-    const pGapX = 8, pGapY = 8;
-    const pillW = (contentW - 36 - pGapX * (cols - 1)) / cols;
-    const pillH = 30;
-    pills.forEach((item, idx) => {
-      const col = idx % cols;
-      const row = Math.floor(idx / cols);
-      const px = padX + 18 + col * (pillW + pGapX);
-      const py = pillStartY + row * (pillH + pGapY);
-      roundRect(ctx, px, py, pillW, pillH, 8);
-      ctx.fillStyle = item.color + '1c';
-      ctx.fill();
-      ctx.strokeStyle = item.color + '66';
-      ctx.lineWidth = 1.1;
-      ctx.stroke();
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = `800 15px ${fontSans}`;
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillText(item.text, px + pillW / 2, py + pillH / 2 + 0.5);
+      const tx = left + 76;
+      const titleY = cy - (hasStats ? 13 : 0);
+      text(label, tx, titleY, width - 187, hasStats ? 24 : 26, 750, move ? ink : muted);
+      const tag = guest ? '客串' : (move?.type || '槽位') + ' · ' + (i + 1);
+      text(tag, right - 12, titleY, 93, 18, 700, border, 'right');
+      statLines.forEach((s, j) => {
+        const d = STAT_BY_ID[s.stat];
+        const value = (d.neg ? '−' : '+') + Math.round(s.pct || 0) + '%';
+        const x = tx + j * 134;
+        text(d.short, x, cy + 14, 46, 20, 600, soft);
+        text(value, x + 48, cy + 14, 81, 20, 750, d.color);
+      });
     });
 
-    y += statSecH + 16;
+    // Credits and serial share the last baseline, independent of the optional note.
+    if (build.easterEgg) text('致敬 · ' + build.easterEgg, mid, 833, width - 6, 17, 550, soft, 'center');
+    const footY = build.easterEgg ? 862 : 848;
+    text(build.watermark || 'SGM Build Optimizer', left + 3, footY, 258, 18, 600, ink);
+    text(build.serial || 'NO. —', right - 3, footY, 210, 18, 700, finish.foil, 'right');
 
-    // =========================================================================
-    // SECTION 3: 5 招式 + 1 客串角色（2 列 × 3 行精密槽位网格）
-    // =========================================================================
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.font = `800 15px ${fontSans}`;
-    ctx.fillStyle = elem.foil;
-    ctx.fillText('配装档案 · 5 招式 + 1 客串槽（每槽 3 条副词条）', padX + 4, y + 14);
-    y += 24;
-
-    const slotGapX = 14;
-    const slotGapY = 14;
-    const slotW = (contentW - slotGapX) / 2;
-    const slotH = 196;
-
-    const allSlots = [
-      ...(build.moves || []).slice(0, 5).map((m, i) => ({
-        isGuest: false,
-        index: i + 1,
-        moveId: m.moveId,
-        move: moves[m.moveId] || null,
-        icon: moveIcons[i] || null,
-        substats: m.substats || [],
-      })),
-      {
-        isGuest: true,
-        index: 6,
-        moveId: guestId,
-        move: moves[guestId] || null,
-        icon: guestIcon || null,
-        substats: build.guest?.substats || [],
-      },
-    ];
-
-    allSlots.forEach((slot, idx) => {
-      const col = idx % 2;
-      const row = Math.floor(idx / 2);
-      const sx = padX + col * (slotW + slotGapX);
-      const sy = y + row * (slotH + slotGapY);
-
-      const guestEl = slot.isGuest ? (ELEM_META[guestElementKey(slot.move, slot.moveId)] || elem) : elem;
-      const borderCol = slot.isGuest ? guestEl.accent : 'rgba(255,255,255,0.16)';
-
-      roundRect(ctx, sx, sy, slotW, slotH, 16);
-      const sBg = ctx.createLinearGradient(sx, sy, sx, sy + slotH);
-      if (slot.isGuest) {
-        sBg.addColorStop(0, guestEl.bgTop);
-        sBg.addColorStop(1, 'rgba(11, 16, 28, 0.94)');
-      } else {
-        sBg.addColorStop(0, 'rgba(20, 27, 45, 0.92)');
-        sBg.addColorStop(1, 'rgba(11, 16, 28, 0.92)');
-      }
-      ctx.fillStyle = sBg;
-      ctx.fill();
-      ctx.strokeStyle = borderCol;
-      ctx.lineWidth = slot.isGuest ? 2.0 : 1.3;
-      ctx.stroke();
-
-      // Top row inside slot: Official Move/Guest Icon + Title + Type Tag
-      const iconBox = 58;
-      const ix = sx + 14, iy = sy + 14;
-      roundRect(ctx, ix, iy, iconBox, iconBox, 12);
-      ctx.fillStyle = 'rgba(0,0,0,0.45)';
-      ctx.fill();
-      ctx.strokeStyle = slot.isGuest ? guestEl.accent + 'aa' : elem.accent + '66';
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-
-      if (slot.icon) {
-        ctx.save();
-        roundRect(ctx, ix + 2, iy + 2, iconBox - 4, iconBox - 4, 10);
-        ctx.clip();
-        ctx.drawImage(slot.icon, ix + 2, iy + 2, iconBox - 4, iconBox - 4);
-        ctx.restore();
-      } else {
-        ctx.fillStyle = '#64748b';
-        ctx.font = `800 18px ${fontMono}`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(slot.isGuest ? 'GS' : `M${slot.index}`, ix + iconBox / 2, iy + iconBox / 2);
-      }
-
-      // Slot tag pill (e.g. BB3 / SM / 客串)
-      const tx = ix + iconBox + 12;
-      const maxNameW = slotW - (iconBox + 38);
-      const typeLabel = slot.isGuest ? 'GUEST · 客串角色' : `${slot.move?.type || 'MOVE'} · 槽位 ${slot.index}`;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'alphabetic';
-      ctx.font = `800 12px ${fontMono}`;
-      ctx.fillStyle = slot.isGuest ? guestEl.foil : elem.accent;
-      ctx.fillText(typeLabel, tx, iy + 18);
-
-      // Move name or Guest Star "属性·名称"
-      const displayTitle = slot.isGuest
-        ? guestDisplayName(slot.move, slot.moveId)
-        : (slot.move?.cn || slot.move?.en || '未选择招式');
-      ctx.font = `800 20px ${fontSans}`;
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(fitText(ctx, displayTitle, maxNameW), tx, iy + 48);
-
-      // Divider line
-      const divY = iy + iconBox + 10;
-      ctx.strokeStyle = 'rgba(255,255,255,0.09)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(sx + 14, divY);
-      ctx.lineTo(sx + slotW - 14, divY);
-      ctx.stroke();
-
-      // 3 Substat rows
-      const subStartY = divY + 10;
-      const subRowH = 29;
-      const subs = (slot.substats || []).slice(0, 3);
-      for (let k = 0; k < 3; k++) {
-        const sub = subs[k];
-        const def = sub ? STAT_BY_ID[sub.stat] : null;
-        const ry = subStartY + k * (subRowH + 4);
-        roundRect(ctx, sx + 14, ry, slotW - 28, subRowH, 8);
-        ctx.fillStyle = 'rgba(255,255,255,0.045)';
-        ctx.fill();
-
-        if (def) {
-          // Small colored dot
-          ctx.beginPath();
-          ctx.arc(sx + 28, ry + subRowH / 2, 4.5, 0, Math.PI * 2);
-          ctx.fillStyle = def.color;
-          ctx.fill();
-
-          ctx.textAlign = 'left';
-          ctx.textBaseline = 'middle';
-          ctx.font = `700 16px ${fontSans}`;
-          ctx.fillStyle = '#e2e8f0';
-          ctx.fillText(def.cn, sx + 40, ry + subRowH / 2 + 0.5);
-
-          ctx.textAlign = 'right';
-          ctx.font = `800 17px ${fontMono}`;
-          ctx.fillStyle = def.color;
-          const sign = def.neg ? '-' : '+';
-          ctx.fillText(`${sign}${Math.round(sub.pct || 0)}%`, sx + slotW - 24, ry + subRowH / 2 + 0.5);
-        } else {
-          ctx.textAlign = 'left';
-          ctx.textBaseline = 'middle';
-          ctx.font = `600 14px ${fontSans}`;
-          ctx.fillStyle = '#64748b';
-          ctx.fillText('未配置词条', sx + 26, ry + subRowH / 2);
-        }
-      }
-    });
-
-    // =========================================================================
-    // SECTION 4: 自定义水印 + 收藏编号（底部鎏金落款栏）
-    // =========================================================================
-    const footY = BACK_H - 76;
-    ctx.strokeStyle = elem.accent + '55';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(padX, footY - 12);
-    ctx.lineTo(BACK_W - padX, footY - 12);
-    ctx.stroke();
-
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.font = `700 18px ${fontSans}`;
-    ctx.fillStyle = 'rgba(241, 245, 249, 0.86)';
-    ctx.fillText(fitText(ctx, `✦ ${build.watermark || 'SGM Build Optimizer'}`, contentW * 0.56), padX + 4, footY + 14);
-
-    ctx.textAlign = 'right';
-    ctx.font = `800 18px ${fontMono}`;
-    ctx.fillStyle = elem.foil;
-    ctx.fillText(fitText(ctx, `${build.serial || 'NO. —'} · DIAMOND`, contentW * 0.44), BACK_W - padX - 4, footY + 14);
-
+    if (contour) {
+      // The caller has already mirrored the front's exact Q1 alpha plane.
+      // Do not mirror the print or resample the mask during export.
+      ctx.globalCompositeOperation = 'destination-in';
+      ctx.drawImage(contour, 0, 0);
+      ctx.globalCompositeOperation = 'source-over';
+    }
     return canvas;
   }
 

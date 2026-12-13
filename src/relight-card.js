@@ -1955,6 +1955,21 @@ class RelightCardElement extends HTMLElement {
           box-shadow: none;
           border-radius: 0;
         }
+        :host([matched-back]) .face-back {
+          border-radius: 0;
+          background: transparent;
+          box-shadow: none;
+        }
+        :host([matched-back]) :is(.front-fallback, .back-custom-img) {
+          /* Both PNGs are the same 3:4 plane as the canvas. Map pixel to
+             normalized face coordinates without a secondary crop or fit. */
+          object-fit: fill;
+        }
+        :host([matched-back]) .face-back .rim-sheen { display: none; }
+        :host([matched-back]) .face-back:not([data-build-print]) {
+          mask: var(--matched-back-mask) center / 100% 100% no-repeat;
+        }
+        :host([matched-back]) .face-back:not([data-has-contour]) { visibility: hidden; }
         :host([transparent-front]:not([transparent-front="false"]):focus-visible) {
           outline: 2px solid rgba(99, 216, 255, 0.85);
           outline-offset: 3px;
@@ -2412,11 +2427,37 @@ class RelightCardElement extends HTMLElement {
   }
 
   /** Force a synchronous render and capture the WebGL canvas as a data URL (safe with preserveDrawingBuffer: false). */
-  captureSnapshot(type = 'image/png', quality) {
-    if (!this._gl || !this._ready || this._gl.isContextLost()) return null;
-    const elapsed = (performance.now() - this._startTime) / 1000;
-    this._render(elapsed, this._lastTiltX, this._lastTiltY);
-    return this._canvas.toDataURL(type, quality);
+  captureSnapshot(type = 'image/png', quality, { width, height } = {}) {
+    const gl = this._gl;
+    if (!gl || !this._ready || gl.isContextLost()) return null;
+    const canvas = this._canvas;
+    const oldW = canvas.width, oldH = canvas.height;
+    const resize = Number.isInteger(width) && Number.isInteger(height) &&
+      width > 0 && height > 0 && (oldW !== width || oldH !== height);
+    const setSize = (w, h) => {
+      canvas.width = w;
+      canvas.height = h;
+      gl.viewport(0, 0, w, h);
+    };
+    const draw = () => this._render((performance.now() - this._startTime) / 1000, this._lastTiltX, this._lastTiltY);
+    try {
+      if (resize) setSize(width, height);
+      draw();
+      return canvas.toDataURL(type, quality);
+    } finally {
+      if (resize) {
+        setSize(oldW, oldH);
+        draw();
+      }
+    }
+  }
+
+  setBackContour(pngUrl) {
+    // Only the built-in placeholder needs a CSS mask. Build PNGs already
+    // include the same alpha, so masking them again would square the edges.
+    if (pngUrl) this._faceBack.style.setProperty('--matched-back-mask', `url("${pngUrl}")`);
+    else this._faceBack.style.removeProperty('--matched-back-mask');
+    this._faceBack.toggleAttribute('data-has-contour', Boolean(pngUrl));
   }
 
   _clearTilt() {

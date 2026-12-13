@@ -806,11 +806,6 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   #stPaneBack .back-sub-cell select { grid-column: auto; }
 }
 
-/* The 2:3 card-back export is displayed whole inside the 3:4 lightbox. */
-#studioRelight::part(back-image) {
-  object-fit: contain;
-  background: #141824;
-}
 .studio-stage :is(h3, h4), .studio-head p { margin-block: 0; }
 #studioClose:focus-visible {
   outline: 2px solid var(--holo-accent);

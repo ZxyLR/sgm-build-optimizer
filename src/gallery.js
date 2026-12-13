@@ -383,6 +383,7 @@
   function invalidateFrontPreview() {
     ++studio.seq;
     studio.latest = null;
+    invalidateBackRender();
     diagnosticButton.disabled = !studio.layerDiagnostic;
     releaseLayerAtlas();
     for (const button of [...studioFrontExports, studio3DExport]) button.disabled = true;
@@ -609,10 +610,15 @@
     });
     // Q4 has independent mask channels; JPEG chroma subsampling mixes them.
     const gbufUrl = built.gbufCanvas.toDataURL('image/png');
-    const png2dUrl = res.canvas.toDataURL('image/png');
+    // Flat preview, both exported faces and the GPU use the very same card plane.
+    const png2dUrl = built.albedoCanvas.toDataURL('image/png');
+    const backContour = mirrorCardContour(built.albedoCanvas);
     // Avoid pinning dozens of full-resolution canvases just for diagnostics.
     const layersRef = typeof WeakRef === 'function' ? new WeakRef(res.layers) : null;
-    studio.latest = { gbufUrl, png2dUrl, layersRef };
+    studio.latest = { gbufUrl, png2dUrl, layersRef, backContour };
+    relightEl.setBackContour(backContour.toDataURL('image/png'));
+    relightEl.removeAttribute('back-src');
+    scheduleBackRender();
     for (const button of studioFrontExports) button.disabled = false;
     diagnosticButton.disabled = !relightEl.canRelight;
 
@@ -730,6 +736,8 @@
   function openStudio(variant) {
     selectPreviewMode('final');
     invalidateFrontPreview();
+    relightEl.setBackContour(null);
+    relightEl.removeAttribute('front-src');
     clearTimeout(stTimer);
     studio.variant = variant;
     studio.isAtomicDiamond = false;
@@ -779,6 +787,7 @@
     clearTimeout(stTimer);
     setLayerDiagnostic(false);
     invalidateFrontPreview();
+    relightEl.setBackContour(null);
     resetStudioBack();
   });
 
@@ -1079,7 +1088,7 @@
   document.getElementById('stBtnSave3D')?.addEventListener('click', () => {
     if (!studio.variant || !studio.latest) return;
     const url = typeof relightEl.captureSnapshot === 'function'
-      ? relightEl.captureSnapshot('image/png')
+      ? relightEl.captureSnapshot('image/png', undefined, { width: 720, height: 960 })
       : relightEl.shadowRoot?.querySelector('canvas')?.toDataURL('image/png');
     if (url) triggerDownload(url, `sgm-3d-holo-${studio.variant.id}.png`);
   });
@@ -1107,6 +1116,23 @@
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   })[c]);
 
+  // The back face rotates 180° about Y. Mirror only coverage, never
+  // the readable labels, so asymmetric artwork aligns in physical space.
+  function mirrorCardContour(source) {
+    const mask = document.createElement('canvas');
+    mask.width = source.width;
+    mask.height = source.height;
+    const ctx = mask.getContext('2d');
+    ctx.translate(mask.width, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(source, 0, 0);
+    ctx.resetTransform();
+    ctx.globalCompositeOperation = 'source-in';
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, mask.width, mask.height);
+    return mask;
+  }
+
   function invalidateBackRender() {
     clearTimeout(backRenderTimer);
     backSave.disabled = true;
@@ -1132,21 +1158,22 @@
 
   function scheduleBackRender() {
     const request = invalidateBackRender();
-    if (studio.backBuild) backRenderTimer = setTimeout(() => renderStudioBack(request), 60);
+    if (studio.backBuild && studio.latest?.backContour) backRenderTimer = setTimeout(() => renderStudioBack(request), 60);
   }
 
   async function renderStudioBack(request = invalidateBackRender()) {
     const backApi = window.SGM_CARD_BACK;
-    if (!backApi || !studio.variant || !studio.backBuild) return;
+    const front = studio.latest;
+    if (!backApi || !studio.variant || !studio.backBuild || !front?.backContour) return;
     const moves = studio.backCatalog?.moves || {};
     const totals = backApi.summarizeTotals(studio.backBuild);
     backMini.textContent = totals.items.slice(0, 3).map(x => x.text).join(' · ') || '无已配置词条';
     try {
       const canvas = await backApi.renderCardBackCanvas({
         variant: studio.variant, build: studio.backBuild, backStyle: studio.backStyle, moves,
-        charCn: studio.variant.chCN || '',
+        charCn: studio.variant.chCN || '', contour: front.backContour,
       });
-      if (request !== backRenderId || !dialog.open) return;
+      if (request !== backRenderId || !dialog.open || front !== studio.latest) return;
       relightEl.setAttribute('back-src', canvas.toDataURL('image/png'));
       studio.backCanvas = canvas;
       backSave.disabled = false;
@@ -1259,7 +1286,7 @@
     for (const input of backInputs) input.disabled = false;
     backSync.disabled = false;
     renderBackEditorUI();
-    await renderStudioBack();
+    scheduleBackRender();
   }
 
   function persistAndRefreshBack() {
