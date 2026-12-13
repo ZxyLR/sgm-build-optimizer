@@ -48,3 +48,46 @@ test('guest affinities and direct affix totals use the real catalog codes and ra
     guest: { substats: [{stat: 1, pct: 14}] } });
   assert.deepEqual(total.items.map(row => row.text), ['穿透 +56%', '特冷 -12%']);
 });
+
+test('print shows absolute green gains, the whole overview, and fixed slots without changing the cutout', async t => {
+  const drawn = [], images = [];
+  const noop = () => {};
+  const ctx = new Proxy({
+    createLinearGradient: () => ({ addColorStop: noop }),
+    measureText: text => ({ width: Array.from(text).length * 8 }),
+    fillText(text, x, y) { drawn.push({ text, x, y, color: this.fillStyle }); },
+    drawImage(image) { images.push({ image, composite: this.globalCompositeOperation }); },
+  }, { get: (object, key) => object[key] ?? noop });
+  const document = global.document, Image = global.Image;
+  global.document = { createElement: () => ({ getContext: () => ctx }) };
+  global.Image = class { set src(url) { this.url = url; queueMicrotask(() => this.onload()); } };
+  t.after(() => { global.document = document; global.Image = Image; });
+  const contour = { width: 720, height: 960 };
+  const build = {
+    moves: [
+      { moveId: 'bd_death_pendulum', substats: [{ stat: 0, pct: 12 }, null, { stat: 5, pct: 9 }] },
+      {}, {}, {}, {},
+    ],
+    guest: { moveId: 'bdrain_gphantasm_d1', substats: [{ stat: 9, pct: 15 }, { stat: 1, pct: 6 }, null] },
+    watermark: '自定义落款',
+    serial: 'NO. 10 / 311',
+  };
+  const fake = { id: 'unholy', cn: '变种测试', ch: 'bd', chCN: '黑色大丽花', element: 'dark', dAtk: 1000, dHp: 2000 };
+  const out = await back.renderCardBackCanvas({ variant: fake, build, moves, contour });
+  assert.deepEqual([out.width, out.height], [720, 960]);
+  const rows = drawn.filter(row => row.y > 300 && row.y < 385);
+  for (const stat of back.STAT_DEFS) assert.ok(rows.some(row => row.text === stat.short), stat.short);
+  assert.equal(rows.filter(row => row.text === '0%').length, 9);
+  for (const gain of ['+120', '+300']) assert.equal(drawn.find(row => row.text === gain).color, '#86efac');
+  for (const label of ['变种测试', '基础 ATK', '基础 HP', 'Guest Star', '自定义落款', 'NO. 10 / 311']) {
+    assert.ok(drawn.some(row => row.text === label), label);
+  }
+  const guestName = back.guestDisplayName(moves.bdrain_gphantasm_d1, 'bdrain_gphantasm_d1');
+  assert.ok(drawn.some(row => row.text === guestName));
+  const cooldown = drawn.find(row => row.y > 414 && row.text === '−9%');
+  const gap = drawn.find(row => row.y === cooldown.y && row.text === '—');
+  assert.ok(gap.x < cooldown.x, 'an empty second column must not move the third affix');
+  assert.ok(images.some(row => row.image.url?.endsWith(moves.bd_death_pendulum.icon)));
+  assert.ok(images.some(row => row.image.url?.endsWith(moves.bdrain_gphantasm_d1.icon)));
+  assert.deepEqual(images.at(-1), { image: contour, composite: 'destination-in' });
+});

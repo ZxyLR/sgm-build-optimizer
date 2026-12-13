@@ -472,33 +472,43 @@
     const baseAtk = Math.round(lv60?.atk || variant.dAtk || variant.atk || 0);
     const baseHp = Math.round(lv60?.hp || variant.dHp || variant.hp || 0);
     const statWidth = (width - 8) / 2;
-    function core(x, label, base, pct, color) {
+    function core(x, label, base, pct) {
       panel(x, 193, statWidth, 78, '#111b2c');
-      text(label, x + 12, 217, 50, 21, 750, color);
-      text(number(Math.round(base * (1 + pct / 100))), x + statWidth - 12, 216,
-        statWidth - 72, 31, 800, ink, 'right');
-      text('基础 ' + number(base), x + 12, 251, 137, 18, 550, soft);
-      text('+' + pct + '%', x + statWidth - 12, 251, 78, 18, 750, color, 'right');
+      const equipped = Math.round(base * (1 + pct / 100));
+      const gain = equipped - base;
+      const xRight = x + statWidth - 12;
+      const gainInk = gain > 0 ? '#86efac' : muted;
+      text(label, x + 12, 211, 112, 18, 750, soft);
+      text('+' + number(gain), xRight, 215, 105, 25, 850, gainInk, 'right');
+      text(number(base), x + 12, 239, 110, 27, 850, ink);
+      text('合计 ' + number(equipped), xRight, 242, 113, 17, 650, soft, 'right');
     }
-    core(left, '攻击', baseAtk, totals.atkPct, '#ff9caa');
-    core(left + statWidth + 8, '生命', baseHp, totals.hpPct, '#86efac');
+    core(left, '基础 ATK', baseAtk, totals.atkPct);
+    core(left + statWidth + 8, '基础 HP', baseHp, totals.hpPct);
 
-    // ATK/HP are already in the two headline values. Up to eleven remaining
-    // totals fit in three lines. Reclaim unused space for the six move rows.
-    const extras = totals.items.filter(item => item.id !== 0 && item.id !== 9);
-    const columns = Math.min(4, extras.length);
-    const pillW = width / (columns || 1);
-    extras.forEach((item, i) => {
-      const x = left + i % columns * pillW;
-      const y = 277 + Math.floor(i / columns) * 27;
-      panel(x + 2, y, pillW - 4, 24, '#101a2d', 6);
-      text(item.text, x + pillW / 2, y + 12, pillW - 8, 17, 700, item.color, 'center');
+    // Show the complete 13-stat overview, including explicitly unraised
+    // stats. Core numbers above are absolute values; this table is percent.
+    text('属性总览', left + 3, 287, 230, 19, 800, finish.foil);
+    text('钻卡 Lv.60 满树 · 词条合计', right - 3, 287, 240, 17, 600, soft, 'right');
+    const totalsById = new Map(totals.items.map(item => [item.id, item.raw]));
+    let statIndex = 0;
+    [5, 4, 4].forEach((columns, row) => {
+      const cellW = width / columns;
+      for (let col = 0; col < columns; col++) {
+        const def = STAT_DEFS[statIndex++];
+        const raw = totalsById.get(def.id) || 0;
+        const x = left + col * cellW;
+        const y = 301 + row * 28;
+        panel(x + 1, y, cellW - 3, 25, '#101a2d', 6);
+        text(def.short, x + 7, y + 13, 36, 16, 650, soft);
+        const value = raw ? (def.neg ? '−' : '+') + raw + '%' : '0%';
+        text(value, x + cellW - 8, y + 13, cellW - 50, 16, 800, raw ? def.color : muted, 'right');
+      }
     });
-    const sectionY = 294 + Math.ceil(extras.length / 4) * 27;
-    text('钻卡 Lv.60 满树', left + 3, sectionY, 230, 18, 700, finish.foil);
-    text(totals.items.length ? '配装词条加成' : '未配置词条', right - 3, sectionY, 230, 18, 600, soft, 'right');
+    text('配装槽位', left + 3, 399, 230, 19, 800, finish.foil);
+    text('5 招式 · 1 客串', right - 3, 399, 230, 17, 650, soft, 'right');
 
-    const rowsTop = sectionY + 17;
+    const rowsTop = 414;
     const rowStep = (819 - rowsTop) / 6;
     slots.forEach((slot, i) => {
       const top = Math.round(rowsTop + rowStep * i);
@@ -509,9 +519,7 @@
       const label = guest ? guestDisplayName(move, slot.moveId)
         : move?.cn || move?.en || '未选择招式';
       const border = guest ? (ELEM_META[guestElementKey(move, slot.moveId)] || elem).foil : finish.foil;
-      const statLines = (slot.substats || []).slice(0, 3)
-        .filter(s => s && STAT_BY_ID[s.stat]);
-      const hasStats = statLines.length > 0;
+      const statLines = Array.from({ length: 3 }, (_, j) => slot.substats?.[j]);
       panel(left, top, width, bottom - top, guest ? finish.base : '#0e1729f7');
       if (guest) {
         ctx.strokeStyle = border + 'b3';
@@ -524,14 +532,18 @@
       else text(guest ? '客' : '0' + (i + 1), ix + iconSize / 2, cy, iconSize, 24, 700, muted, 'center');
 
       const tx = left + 76;
-      const titleY = cy - (hasStats ? 13 : 0);
-      text(label, tx, titleY, width - 187, hasStats ? 24 : 26, 750, move ? ink : muted);
-      const tag = guest ? '客串' : (move?.type || '槽位') + ' · ' + (i + 1);
+      const titleY = cy - 14;
+      text(label, tx, titleY, width - 187, 24, 750, move ? ink : muted);
+      const tag = guest ? 'Guest Star' : (move?.type || '槽位') + ' · ' + (i + 1);
       text(tag, right - 12, titleY, 93, 18, 700, border, 'right');
       statLines.forEach((s, j) => {
-        const d = STAT_BY_ID[s.stat];
-        const value = (d.neg ? '−' : '+') + Math.round(s.pct || 0) + '%';
+        const d = s && STAT_BY_ID[s.stat];
         const x = tx + j * 134;
+        if (!d) {
+          text('—', x, cy + 14, 46, 20, 550, muted);
+          return;
+        }
+        const value = (d.neg ? '−' : '+') + Math.round(s.pct || 0) + '%';
         text(d.short, x, cy + 14, 46, 20, 600, soft);
         text(value, x + 48, cy + 14, 81, 20, 750, d.color);
       });
