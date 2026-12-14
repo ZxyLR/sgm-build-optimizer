@@ -355,6 +355,14 @@ test('custom appearance stays local to a fighter, applies to the build export an
   const front=page.locator('#studioRelight');
   const original=await front.getAttribute('front-src');
   const stats=await page.locator('.studio-stats').innerText();
+  const originalBack=await backBytes(page);
+  const previewElement=async element=>{
+    await page.locator(`#stElemGrid [data-elem="${element}"]`).evaluate(button=>button.click());
+    await ready();
+    return backBytes(page);
+  };
+  assert.ok(!originalBack.equals(await previewElement('water')), 'the back should preview the selected element');
+  assert.ok(originalBack.equals(await previewElement('')), 'the original element should restore the same back');
   await page.locator('#stOpenDesigner').click();
   await page.locator('[data-design=name]').fill('Test Sun');
   await page.locator('[data-design=score]').fill('987654');

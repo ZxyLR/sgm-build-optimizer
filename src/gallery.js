@@ -1203,7 +1203,8 @@
     try {
       const canvas = await backApi.renderCardBackCanvas({
         variant: studio.variant, build: studio.backBuild, backStyle: studio.backStyle,
-        design:studio.design, charCn: studio.variant.chCN || '', contour: front.backContour,
+        design:{...studio.design, element:studio.targetElement},
+        charCn: studio.variant.chCN || '', contour: front.backContour,
       });
       if (request !== backRenderId || !dialog.open || front !== studio.latest) return;
       const backImage = relightEl.shadowRoot?.querySelector('[part=back-image]');
