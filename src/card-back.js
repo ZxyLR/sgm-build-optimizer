@@ -569,6 +569,49 @@
     edge.width = edge.height = 0;
   }
 
+  // The settings row shows an inline SVG egg; canvas cannot consume that SVG,
+  // so the same 24-unit outline is stroked here at print scale. Every call
+  // rebuilds the path: no Path2D, so a stubbed canvas in tests stays happy.
+  function drawTributeEgg(ctx, x, centerY, size, color) {
+    const unit = size / 24;
+    ctx.save();
+    ctx.translate(x, centerY - size / 2);
+    ctx.scale(unit, unit);
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(12, 2.8);
+    ctx.bezierCurveTo(15.8, 2.8, 18.4, 7.7, 18.4, 12.7);
+    ctx.bezierCurveTo(18.4, 16.2, 15.8, 21.2, 12, 21.2);
+    ctx.bezierCurveTo(8.2, 21.2, 5.6, 17.7, 5.6, 12.7);
+    ctx.bezierCurveTo(5.6, 7.7, 8.2, 2.8, 12, 2.8);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.lineWidth = 2.3;
+    ctx.beginPath();
+    ctx.moveTo(9.1, 9.8); ctx.lineTo(11.3, 11.6); ctx.lineTo(9.8, 12.9); ctx.lineTo(12.6, 14.6);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Fit the tribute line with its egg mark inside the print column: shrink the
+  // type until mark, gap and text share the width. Kept pure so it is testable.
+  function tributeLineLayout(measure, maxWidth, maxSize = 18, minSize = 12) {
+    const iconFor = value => Math.max(9, Math.round(value * 1.05));
+    const gapFor = value => Math.round(value * 0.45);
+    let size = maxSize;
+    let textWidth = measure(size);
+    while (size > minSize && iconFor(size) + gapFor(size) + textWidth > maxWidth) {
+      size -= 1;
+      textWidth = measure(size);
+    }
+    const icon = iconFor(size), gap = gapFor(size);
+    return { size, icon, gap, textWidth, groupWidth: icon + gap + textWidth };
+  }
+
   async function renderCardBackCanvas({
     variant,
     build,
@@ -755,9 +798,14 @@
     const serialWidth = Math.ceil(ctx.measureText(serial).width);
     const stack = markWidth + serialWidth > width - 60;
     if (reference) {
-      ctx.font = '600 18px ' + font;
-      const size = Math.max(12, Math.min(18, Math.floor(18 * (width - 18) / Math.max(1, ctx.measureText(reference).width))));
-      text(reference, mid, stack ? 811 : 818, width - 18, size, 600, soft, 'center', true);
+      // The egg mark leads the tribute line, so both share one centred group.
+      const maxWidth = width - 18;
+      const measure = value => { ctx.font = '600 ' + value + 'px ' + font; return ctx.measureText(reference).width; };
+      const { size, icon, gap, groupWidth } = tributeLineLayout(measure, maxWidth);
+      const startX = mid - groupWidth / 2;
+      const lineY = stack ? 811 : 818;
+      drawTributeEgg(ctx, startX, lineY, icon, soft);
+      text(reference, startX + icon + gap, lineY, maxWidth, size, 600, soft, 'left', true);
       description.push(reference);
     }
     const split = reference ? (stack ? 826 : 835) : 815;
@@ -789,6 +837,7 @@
     BACK_W,
     BACK_H,
     TIER_MAX_LEVEL,
+    tributeLineLayout,
     TIER_NAMES_ZH,
     STAT_DEFS,
     STAT_BY_ID,

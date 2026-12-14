@@ -344,3 +344,15 @@ test('localized prints use the same variant ID and preserve user credits', async
     if (lang !== 'zh') assert.ok(!draw.some(row => ['面板属性','属性总览','暴击率'].includes(row.text)), lang);
   }
 });
+
+test('the printed tribute line reserves room for its egg mark', () => {
+  const short = back.tributeLineLayout(() => 120, 470);
+  assert.equal(short.size, 18, 'short lines keep the maximum type size');
+  assert.equal(short.icon, 19);
+  assert.equal(short.gap, 8);
+  assert.equal(short.groupWidth, 19 + 8 + 120);
+  const wide = back.tributeLineLayout(size => size * 12, 200);
+  assert.ok(wide.size < 18, 'wide lines shrink');
+  assert.ok(wide.groupWidth <= 200, 'icon, gap and text must fit the column');
+  assert.ok(wide.size >= 12, 'never smaller than the print minimum');
+});
