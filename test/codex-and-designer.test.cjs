@@ -410,6 +410,9 @@ test('the gallery prints exact fighter scores and the designer computes OC max s
   const gallery = read('src/gallery.js');
   assert.ok(!gallery.includes('fsCompact'), 'src/gallery.js must not print the compact score twice');
   assert.match(gallery, /tile-fs">FS \$\{stats\.fsExact\}/);
+  assert.match(gallery, /<div class="tile-head">[\s\S]*<div class="tile-stats">/);
+  assert.match(gallery, /tile-atk"><b>ATK<\/b>\$\{stats\.atk\.toLocaleString\('en-US'\)\}/);
+  assert.match(gallery, /tile-hp"><b>HP<\/b>\$\{stats\.hp\.toLocaleString\('en-US'\)\}/);
   assert.ok(gallery.includes("sessionStorage.setItem('sgm_last_variant'"), 'gallery.js must remember the last variant');
 
   const designer = read('src/designer.js');

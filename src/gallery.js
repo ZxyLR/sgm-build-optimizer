@@ -402,12 +402,18 @@
       tile.tabIndex = 0;
       tile.setAttribute('role', 'button');
       tile.setAttribute('aria-haspopup', 'dialog');
-      tile.setAttribute('aria-label', `${v.chCN} · ${v.cn}，原生${TIER_ZH[v.tier]}卡，${ELEM_ZH[v.element]}属性，战力 ${stats.fsExact}，查看卡面和技能`);
+      tile.setAttribute('aria-label', `${v.chCN} · ${v.cn}，原生${TIER_ZH[v.tier]}卡，${ELEM_ZH[v.element]}属性，攻击 ${stats.atk}，生命 ${stats.hp}，战力 ${stats.fsExact}，查看卡面和技能`);
       tile._variant = v;
       tile.innerHTML = `
         <div class="tile-canvas-wrap"></div>
         <div class="tile-info">
-          <div class="tile-name">${v.cn} <small>${v.en}</small></div>
+          <div class="tile-head">
+            <div class="tile-name">${v.cn} <small>${v.en}</small></div>
+            <div class="tile-stats">
+              <span class="tile-atk"><b>ATK</b>${stats.atk.toLocaleString('en-US')}</span>
+              <span class="tile-hp"><b>HP</b>${stats.hp.toLocaleString('en-US')}</span>
+            </div>
+          </div>
           <span class="tile-tag">原生${TIER_ZH[v.tier]}卡 · ${ELEM_ZH[v.element]}属性</span>
           <div class="tile-sub">
             <span>${v.chCN}</span>
