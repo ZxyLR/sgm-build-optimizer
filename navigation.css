@@ -55,7 +55,7 @@
   .nav-short{display:block;max-width:100%;flex:none}
   .nav-full{display:none}
   .mobile-screen{
-    box-sizing:border-box;min-height:0;height:100vh;height:100dvh;overflow:hidden;
+    box-sizing:border-box;min-height:0;height:100vh;height:100dvh;height:var(--app-vh,100dvh);overflow:hidden;
     padding:calc(6px + env(safe-area-inset-top)) max(8px,env(safe-area-inset-right))
       calc(var(--nav-bottom) + var(--nav-height) + var(--nav-edge)) max(8px,env(safe-area-inset-left));
   }

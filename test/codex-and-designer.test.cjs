@@ -350,6 +350,70 @@ test('raid-codex switches currentBoss to goku and responds to a language change'
   assert.equal(root.dataset.theme, 'dark');
 });
 
+/* ---------- v142 compact card-back pane, clean stage and cross-page flow ---------- */
+
+test('gallery card-back pane offers a build picker and an always-open style section', () => {
+  const gallery = read('gallery.html');
+  for (const removed of ['id="stBackSlotList"', 'id="stBtnSyncOpt"', 'id="stBackMovesTitle"', 'studio-back-moves', 'back-status-row']) {
+    assert.ok(!gallery.includes(removed), `gallery.html must no longer contain ${removed}`);
+  }
+  for (const id of ['stBackBuildList', 'stBackBuildSection', 'stBackStyleSection', 'stBackGoOptimize', 'stBackSourceLabel']) {
+    assert.ok(gallery.includes(`id="${id}"`), `gallery.html must contain ${id}`);
+  }
+  assert.match(gallery, /id="stBackTitle"[^>]*>卡背方案与样式</);
+  assert.match(gallery, /data-studio-view="back"[\s\S]{0,220}<span>卡背<\/span>/);
+  assert.match(gallery, /id="stBackBuildList"[^>]*role="listbox"/);
+  assert.ok(!gallery.includes('studio-fold-content'), 'the style section must stay open, not folded');
+  assert.ok(gallery.includes('font-display: swap'), 'gallery.html must not block on the plaque font');
+  assert.ok(!gallery.includes('font-display: block'));
+  assert.match(gallery, /<div class="stage-pill" id="stStatusPill" role="status" hidden><\/div>/);
+});
+
+test('designer keeps a clean stage and never blocks first paint on the plaque font', () => {
+  const designer = read('designer.html');
+  assert.ok(designer.includes('font-display: swap'));
+  assert.ok(!designer.includes('font-display: block'));
+  assert.match(designer, /<div class="stage-pill" id="stStatusPill" role="status" hidden><\/div>/);
+});
+
+test('the optimizer exposes both codex cross-links and boots the mobile viewport synchronously', () => {
+  const indexHtml = read('index.html');
+  assert.match(indexHtml, /<a class="action fighter-codex-btn" id="openVariantGallery" href="\.\/gallery\.html">角色图鉴<\/a>/);
+  assert.match(indexHtml, /<a class="action mobile-codex-btn" id="mobileVariantGallery" href="\.\/gallery\.html"[^>]*>/);
+  assert.ok(indexHtml.includes('<span>图鉴</span>'));
+  assert.match(indexHtml, /<body class="home-page notranslate" translate="no">\s*<script>[\s\S]*?mobile-screen[\s\S]*?--app-vh[\s\S]*?<\/script>/);
+  assert.match(read('navigation.css'), /height:var\(--app-vh,100dvh\)/);
+
+  const app = read('src/app.js');
+  for (const hook of ['syncMobileViewport', "getItem('sgm_last_variant')", 'updateVariantCrossLinks', 'saveNavDraft']) {
+    assert.ok(app.includes(hook), `src/app.js must contain ${hook}`);
+  }
+  assert.match(app, /requestedVariant \|\| document\.body\.dataset\.page === 'guide'/);
+  assert.match(app, /visualViewport\?\.addEventListener\('resize', syncMobileViewport\)/);
+});
+
+test('the gallery and designer print the exact fighter score and share the last variant', () => {
+  for (const page of ['src/gallery.js', 'src/designer.js']) {
+    const src = read(page);
+    assert.ok(!src.includes('fsCompact'), `${page} must not print the compact score twice`);
+    assert.match(src, /textContent = (?:res|\$\()?[^;]*stats\.fsExact;|textContent = res\.stats\.fsExact;/, page);
+    assert.ok(src.includes("sessionStorage.setItem('sgm_last_variant'"), `${page} must remember the last variant`);
+  }
+  assert.match(read('src/gallery.js'), /tile-fs">FS \$\{stats\.fsExact\}/);
+  assert.match(read('src/designer.js'), /\$\('stFS'\)\.textContent = res\.stats\.fsExact;/);
+});
+
+test('the gallery paints tiles immediately and warms sibling pages once per session', () => {
+  const gallery = read('src/gallery.js');
+  assert.match(gallery, /renderGrid\(\);\s*const deepLink/, 'the grid must render before the font resolves');
+  assert.match(gallery, /PAINT_CONCURRENCY = 3/);
+  assert.ok(gallery.includes('refreshPaintedTiles'));
+  const nav = read('src/site-nav.js');
+  assert.ok(nav.includes('requestIdleCallback(prefetchSiblings, { timeout: 2500 })'));
+  assert.ok(nav.includes("setTimeout(prefetchSiblings, 1400)"));
+  assert.ok(nav.includes("fetch(target, { priority: 'low' })"));
+});
+
 /* ---------- card designer API ---------- */
 
 test('card-design exports listIds beside the existing API and clamps bounds safely', async () => {

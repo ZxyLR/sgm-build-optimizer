@@ -21,6 +21,8 @@
 
   const BACK_W = 720;
   const BACK_H = 960;
+  const TIER_MAX_LEVEL = [30, 40, 50, 60];
+  const TIER_NAMES_ZH = ['铜卡', '银卡', '金卡', '钻卡'];
 
   const STAT_DEFS = [
     { id: 0,  cn: '攻击',   short: '攻击',   neg: false, color: '#f87171' },
@@ -75,6 +77,44 @@
     if (isGuest) return 2 * (pts + 1);
     const startsAtSix = statId === 0 || statId === 9 || statId === 11;
     return 3 * (pts + 1) + (startsAtSix ? 3 : 0);
+  }
+
+  // Banker's rounding matches src/native-card.js evolution scaling exactly.
+  function roundHalfToEven(n) {
+    const f = Math.floor(n);
+    const diff = n - f;
+    if (Math.abs(diff - 0.5) < 1e-9) return (f % 2 === 0) ? f : f + 1;
+    return Math.round(n);
+  }
+
+  // Variant data stores Diamond Lv.1 base ATK/HP. Scale down to the requested
+  // tier, then apply the growth tree and level multipliers used by the exporter.
+  function computeBaseStats(variant, { targetTier = 3, level = null, fullTree = true, noCritTree = false } = {}) {
+    const tier = Math.max(0, Math.min(3, targetTier | 0));
+    const maxLvl = TIER_MAX_LEVEL[tier];
+    const lvl = Math.max(1, Math.min(maxLvl, level == null ? maxLvl : (level | 0)));
+    if (Number.isFinite(variant?.atk) && Number.isFinite(variant?.hp)) {
+      let baseAtk = variant.atk;
+      let baseHp = variant.hp;
+      for (let i = 0; i < 3 - tier; i++) {
+        baseAtk = roundHalfToEven(baseAtk / 1.95);
+        baseHp = roundHalfToEven(baseHp / 1.95);
+      }
+      const atkMul = fullTree ? (noCritTree ? 1.34 : 1.5) : 1.0;
+      const hpMul = fullTree ? 1.5 : 1.0;
+      const lvlMul = 1 + (lvl - 1) / 5;
+      return {
+        atk: Math.ceil(baseAtk * atkMul * lvlMul),
+        hp: Math.ceil(baseHp * hpMul * lvlMul),
+        tier, level: lvl, fullTree, noCritTree,
+      };
+    }
+    // Synthetic fixtures may carry pre-scaled diamond values instead.
+    return {
+      atk: Math.round(variant?.dAtk || 0),
+      hp: Math.round(variant?.dHp || 0),
+      tier, level: lvl, fullTree, noCritTree,
+    };
   }
 
   function readJsonLS(key) {
@@ -167,6 +207,8 @@
     return {
       source: 'optimizer',
       sourceLabel: `已读取优化器方案「${snap.name || '已保存'}」`,
+      tree: snap.tree !== false,
+      noCritTree: Boolean(snap.noCrit),
       moves: loadout.slots.map((moveId, i) => ({ moveId, substats: parseRow(snap.moves[i], false) })),
       guest: { moveId: guestEnabled ? loadout.guest : null, substats: guestEnabled ? parseRow(snap.moves[5], true) : [] },
     };
@@ -234,6 +276,90 @@
     if (!(variantId in store)) return true;
     delete store[variantId];
     return writeJsonLS(BACK_CUSTOM_KEY, store);
+  }
+
+  // Card-back preferences are display-only: the build snapshot comes from the
+  // optimizer, so a visitor never has to edit move slots to pick a build.
+  function saveBackPrefs(variantId, prefs = {}) {
+    const store = readJsonLS(BACK_CUSTOM_KEY);
+    const current = store[variantId] && typeof store[variantId] === 'object' ? store[variantId] : {};
+    const next = { ...current };
+    for (const key of ['selectedBuild', 'watermark', 'serial', 'backStyle']) {
+      if (key in prefs) next[key] = prefs[key];
+    }
+    store[variantId] = next;
+    return writeJsonLS(BACK_CUSTOM_KEY, store);
+  }
+
+  function listBuildsForVariant(variant, catalog, allVariants, { lang = 'zh' } = {}) {
+    const { moves = {}, guides = {}, easterEggs = {}, works = {} } = catalog || {};
+    const { credit, caption } = cardEditionText(variant, easterEggs.variants, lang, works);
+    const pref = readJsonLS(BACK_CUSTOM_KEY)[variant.id];
+    const loadoutState = readJsonLS(LOADOUT_KEY)[variant.ch];
+    const stored = validLoadout(loadoutState?.groups?.[loadoutState.active ?? 0], variant, moves);
+    const base = stored || resolveDefaultLoadout(variant, moves, guides);
+    const shared = {
+      easterEgg: credit || caption,
+      serial: typeof pref?.serial === 'string' ? pref.serial : defaultSerialForVariant(variant, allVariants),
+      watermark: typeof pref?.watermark === 'string' ? pref.watermark : readWatermark(),
+    };
+    const savedList = readJsonLS(SAVED_BUILDS_KEY)[variant.id];
+    const saved = (Array.isArray(savedList) ? savedList.filter(s => Array.isArray(s?.moves)) : [])
+      .sort((a, b) => Number(b.savedAt || 0) - Number(a.savedAt || 0));
+
+    const options = saved.map((snap, idx) => {
+      const build = {
+        ...shared,
+        ...extractFromOptimizerSnapshot(snap, validLoadout(snap.loadout, variant, moves) || base),
+      };
+      const totals = summarizeTotals(build);
+      return {
+        id: 'saved:' + (snap.name || idx),
+        kind: 'optimizer',
+        name: snap.name || '已保存方案',
+        savedAt: Number(snap.savedAt || 0),
+        objective: snap.objective === 'defense' ? 'defense' : 'attack',
+        tree: snap.tree !== false,
+        noCritTree: Boolean(snap.noCrit),
+        summary: totals.items.slice(0, 3).map(x => x.text).join(' · ') || '无额外词条',
+        build,
+      };
+    });
+
+    options.push({
+      id: '__base__',
+      kind: 'baseline',
+      name: '基础面板（不叠加词条）',
+      objective: null,
+      tree: true,
+      noCritTree: false,
+      summary: '仅展示角色基础面板属性',
+      build: {
+        ...shared,
+        source: stored ? 'loadout' : 'preset',
+        sourceLabel: '基础面板（未叠加配点词条）',
+        tree: true,
+        noCritTree: false,
+        moves: base.slots.map(moveId => ({ moveId, substats: [] })),
+        guest: { moveId: base.guest, substats: [] },
+      },
+    });
+
+    let selectedId = '__base__';
+    if (pref?.selectedBuild && options.some(option => option.id === pref.selectedBuild)) {
+      selectedId = pref.selectedBuild;
+    } else if (saved.length) {
+      selectedId = options[0].id;
+    }
+
+    return {
+      options,
+      selectedId,
+      backStyle: typeof pref?.backStyle === 'string' ? pref.backStyle : null,
+      watermark: shared.watermark,
+      serial: shared.serial,
+      easterEgg: shared.easterEgg,
+    };
   }
 
   function summarizeTotals(build) {
@@ -324,6 +450,34 @@
     5: '特招冷却', 6: '充条率', 11: '暴击抗性',
   };
 
+  // Base panel percentages mirror src/card-model.js and src/solver.js so the
+  // printed back reports the same numbers as the optimizer panel.
+  function panelLedgerStats(build, { fullTree = true, noCritTree = false } = {}) {
+    const totals = summarizeTotals(build);
+    const gearById = new Map(totals.items.map(item => [item.id, item.raw]));
+    const base = {
+      10: fullTree ? 15 : 0,
+      3: fullTree && !noCritTree ? 20 : 5,
+      2: fullTree && !noCritTree ? 35 : 20,
+      4: 20,
+      13: fullTree ? 15 : 0,
+      5: fullTree ? 15 : 0,
+    };
+    return LEDGER_ORDER.map(id => {
+      const def = STAT_BY_ID[id];
+      const gear = gearById.get(id) || 0;
+      const baseValue = base[id] || 0;
+      return {
+        id,
+        label: LEDGER_LABELS[id] || def.short,
+        base: baseValue,
+        gear,
+        total: baseValue + gear,
+        neg: def.neg,
+      };
+    });
+  }
+
   function chamfer(ctx, x, y, w, h, cut) {
     const c = Math.min(cut, w / 2, h / 2);
     ctx.beginPath();
@@ -369,6 +523,7 @@
     design = null,
     charCn = '',
     contour = null,
+    cardState = null,
   }) {
     const canvas = document.createElement('canvas');
     canvas.width = BACK_W;
@@ -420,7 +575,14 @@
     const character = design?.character || charCn || variant.chCN || variant.ch;
     const name = design?.name || variant.cn || variant.en;
     const subtitle = variant.cn && variant.cn !== variant.en ? variant.en?.toUpperCase() : '';
-    const description = [character, name, elem.cn + '属性', '钻卡 Lv.60 满树'];
+    const targetTier = cardState?.targetTier ?? 3;
+    const level = cardState?.level ?? null;
+    const fullTree = cardState?.fullTree ?? (build?.tree !== false);
+    const noCritTree = Boolean(cardState?.noCritTree ?? build?.noCritTree);
+    const stats = computeBaseStats(variant, { targetTier, level, fullTree, noCritTree });
+    const modeTag = `${TIER_NAMES_ZH[stats.tier]} Lv.${stats.level} ${
+      !fullTree ? '未点树' : noCritTree ? '无爆满树' : '满树'}`;
+    const description = [character, name, elem.cn + '属性', modeTag];
 
     // Center the icon and fighter name as one unit above the large variant name.
     ctx.save();
@@ -451,11 +613,9 @@
     }
 
     const totals = summarizeTotals(build);
-    const lv60 = globalScope.SGM_NATIVE_CARD?.computeFighterStats?.(variant, {
-      targetTier: 3, level: 60, fullTree: true, marqueeLevel: 0, prestigeLevel: 0,
-    });
-    const baseAtk = Math.round(lv60?.atk || variant.dAtk || variant.atk || 0);
-    const baseHp = Math.round(lv60?.hp || variant.dHp || variant.hp || 0);
+    const baseAtk = stats.atk;
+    const baseHp = stats.hp;
+    const ledgerRows = panelLedgerStats(build, { fullTree, noCritTree });
     const ledger = { x: left, y: 252, w: width, h: 540, cut: 12 };
     const statWidth = width / 2;
     const inset = 15;
@@ -488,36 +648,37 @@
     core(left, power, '基础 ATK', baseAtk, totals.atkPct);
     core(mid, health, '基础 HP', baseHp, totals.hpPct);
 
-    // Print all thirteen attributes, including zeroes, without an extra move list.
+    // Print all thirteen attributes, including base-only values, without an
+    // extra move list. Base bonuses stay legible but never read as gear gains.
     text('属性总览', left + inset, 386, 162, 23, 800, gold);
-    text('钻卡 Lv.60 满树 · 词条合计', right - inset, 386, 287, 19, 650, soft, 'right');
-    description.push('词条合计');
-    const totalsById = new Map(totals.items.map(item => [item.id, item.raw]));
+    text(`${modeTag} · 面板属性`, right - inset, 386, 287, 19, 650, soft, 'right');
+    description.push('面板属性');
     const start = 406, step = 54;
     rule(left + 8, start, right - 8, start, gilt);
     rule(mid, start, mid, ledger.y + ledger.h - 9, gilt);
-    LEDGER_ORDER.forEach((id, i) => {
-      const def = STAT_BY_ID[id], raw = totalsById.get(id) || 0;
-      const row = Math.floor(i / 2), x = i % 2 ? mid : left;
-      const top = start + row * step, y = top + step / 2;
+    ledgerRows.forEach((row, i) => {
+      const x = i % 2 ? mid : left;
+      const top = start + Math.floor(i / 2) * step, y = top + step / 2;
       if (i % 2 === 0) {
-        if (row % 2) {
+        if (Math.floor(i / 2) % 2) {
           ctx.fillStyle = 'rgba(248,250,255,.026)';
           ctx.fillRect(left + 7, top + 1, width - 14, step - 2);
         }
-        if (row) rule(left + 8, top, right - 8, top);
+        if (Math.floor(i / 2)) rule(left + 8, top, right - 8, top);
       }
-      if (raw) {
+      const boosted = row.gear > 0;
+      if (boosted) {
         const tint = ctx.createLinearGradient(x + 7, 0, x + statWidth - 10, 0);
         tint.addColorStop(0, 'rgba(125,242,104,.085)'); tint.addColorStop(1, 'rgba(125,242,104,0)');
         ctx.fillStyle = tint; ctx.fillRect(x + 7, top + 2, statWidth - 14, step - 4);
         ctx.fillStyle = gainColor; ctx.fillRect(x + 9, y - 9, 3, 18);
       }
-      const label = LEDGER_LABELS[id] || def.short;
-      const value = raw ? (def.neg ? '−' : '+') + percent(raw) + '%' : '0%';
-      text(label, x + 19, y, 103, 25, raw ? 750 : 650, raw ? ink : quiet);
-      text(value, x + statWidth - inset, y, 99, 29, raw ? 820 : 700, raw ? gainColor : quiet, 'right', true);
-      description.push(label + ' ' + value);
+      const value = row.total ? (row.neg ? '−' : '+') + percent(row.total) + '%' : '0%';
+      text(row.label, x + 19, y, 103, 25, boosted ? 750 : row.total ? 700 : 650,
+        boosted ? ink : row.total ? soft : quiet);
+      text(value, x + statWidth - inset, y, 99, 29, boosted ? 820 : row.total ? 750 : 700,
+        boosted ? gainColor : row.total ? ink : quiet, 'right', true);
+      description.push(row.label + ' ' + value);
     });
 
     // Never drop the identifying end of a long serial. If the owner's two
@@ -564,6 +725,8 @@
   const api = globalScope.SGM_CARD_BACK = {
     BACK_W,
     BACK_H,
+    TIER_MAX_LEVEL,
+    TIER_NAMES_ZH,
     STAT_DEFS,
     STAT_BY_ID,
     ELEM_META,
@@ -571,8 +734,12 @@
     guestElementKey,
     loadBackCatalog,
     resolveBuildForVariant,
+    listBuildsForVariant,
     saveCustomBuild,
+    saveBackPrefs,
     clearCustomBuild,
+    computeBaseStats,
+    panelLedgerStats,
     summarizeTotals,
     renderCardBackCanvas,
   };

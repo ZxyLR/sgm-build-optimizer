@@ -125,7 +125,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.locator('#fx-armor').waitFor();
   });
 
-  await t.test('holographic card back reads a saved build, edits independently and exports a PNG on mobile', async t => {
+  await t.test('holographic card back lists saved builds, keeps style separate and exports a PNG on mobile', async t => {
     const page = await workspace(t, 390);
     const base = 'http://127.0.0.1:' + server.address().port;
     const slots = ['bd_death_pendulum', null, null, null, null];
@@ -143,14 +143,25 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.locator('#stWorkspaceViews [data-studio-view="back"]').click();
     await page.waitForFunction(() => document.querySelector('#stBackSourceLabel').textContent.includes('Browser smoke'));
     const panel = page.locator('#stPaneBack');
-    assert.equal(await panel.locator('[data-field="moveId"]').count(), 6);
-    assert.equal(await panel.locator('[data-slot="5"][data-field="moveId"]').inputValue(), '');
-    assert.equal(await panel.locator('[data-slot="0"][data-sub="0"][data-field="pct"]').inputValue(), '21');
-    assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'card back editor overflows');
-    await panel.locator('details:has(#stBackWatermark) > summary').click();
+    const builds = panel.locator('#stBackBuildList .back-build-item');
+    assert.equal(await builds.count(), 2);
+    assert.equal(await builds.first().getAttribute('aria-selected'), 'true');
+    assert.match(await builds.first().innerText(), /Browser smoke/);
+    assert.match(await builds.last().innerText(), /基础面板/);
+    assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'card back pane overflows');
     await panel.locator('#stBackWatermark').fill('Card only');
     const [file] = await Promise.all([page.waitForEvent('download'), panel.locator('#stBtnSaveBackQuick').click()]);
     assert.equal(file.suggestedFilename(), 'sgm-card-back-unholy.png');
+    // The picker is a single tab stop: End and Home move the printed build
+    // without touching the optimizer's loadout or the shared watermark.
+    await builds.first().focus();
+    await page.keyboard.press('End');
+    assert.equal(await builds.last().getAttribute('aria-selected'), 'true');
+    assert.ok(await builds.last().evaluate(el => el.matches(':focus')));
+    assert.match(await panel.locator('#stBackSourceLabel').innerText(), /基础面板/);
+    assert.equal(await panel.locator('#stBackWatermark').inputValue(), 'Card only');
+    await page.keyboard.press('Home');
+    assert.equal(await builds.first().getAttribute('aria-selected'), 'true');
     await panel.locator('#stBtnFlipToBack').click();
     await page.waitForFunction(() => {
       const img = document.querySelector('relight-card').shadowRoot.querySelector('.back-custom-img');
@@ -158,18 +169,20 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     });
     await page.locator('#stWorkspaceViews [data-studio-view="back"]').click();
     assert.equal(await page.evaluate(() => localStorage.getItem('sgm_loadouts_v1')), loadouts);
-    page.once('dialog', d => d.dismiss());
-    await panel.locator('#stBtnSyncOpt').click();
-    assert.equal(await panel.locator('#stBackWatermark').inputValue(), 'Card only');
-    page.once('dialog', d => d.accept());
-    await panel.locator('#stBtnSyncOpt').click();
-    await page.waitForFunction(() => document.querySelector('#stBackSourceLabel').textContent.includes('Browser smoke'));
-    assert.notEqual(await panel.locator('#stBackWatermark').inputValue(), 'Card only');
-    await page.locator('#studioClose').click();
-    await page.locator('#gallerySearch').fill('Love Crafted');
-    await page.locator('.fighter-tile').filter({hasText:'Love Crafted'}).click();
+    // The card design owns its edge only until the visitor picks one here;
+    // the choice must survive a fresh load of the same variant.
+    await panel.locator('#stBackGrid [data-back="sakura"]').click();
+    await page.goto(base + '/gallery.html?variant=unholy&lang=zh');
+    await page.locator('#studioDialog[open]').waitFor();
     await page.locator('#stWorkspaceViews [data-studio-view="back"]').click();
-    await page.waitForFunction(() => document.querySelector('#stBackSourceLabel').textContent.includes('图鉴推荐'));
+    await page.waitForFunction(() => document.querySelector('#stBackSourceLabel').textContent.includes('Browser smoke'));
+    assert.equal(await page.locator('#stBackGrid [aria-pressed=true]').getAttribute('data-back'), 'sakura');
+    assert.equal(await page.locator('#stBackWatermark').inputValue(), 'Card only');
+    await page.goto(base + '/gallery.html?variant=loveCraft&lang=zh');
+    await page.locator('#studioDialog[open]').waitFor();
+    await page.locator('#stWorkspaceViews [data-studio-view="back"]').click();
+    await page.waitForFunction(() => document.querySelector('#stBackSourceLabel').textContent.includes('基础面板'));
+    assert.equal(await page.locator('#stBackBuildList .back-build-item').count(), 1);
   });
 
   await t.test('explicit gallery variant links take priority over a navigation draft', async t => {

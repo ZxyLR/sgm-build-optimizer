@@ -53,7 +53,6 @@
   const lightOrb = $('stLightOrb');
   const layerGrid = $('stLayerGrid');
   const studioFlip = $('stBtnFlip');
-  const studioNarrow = matchMedia('(max-width: 860px), (max-width: 1024px) and (max-height: 540px) and (pointer: coarse)');
   const studioFrontExports = ['stBtnSave2D', 'stBtnSaveGbuf'].map(id => $(id));
   const studio3DExport = $('stBtnSave3D');
   const gifButton = $('stBtnSaveGif');
@@ -99,21 +98,12 @@
     if (!statusPill) return;
     if (studio.latest && !relightEl.canRelight) {
       statusPill.textContent = '当前设备暂未启用 WebGL · 显示原画';
+      statusPill.hidden = false;
       return;
     }
-    const mode = '3D 全息闪卡 · 幻彩碎闪';
-    if (studioNarrow.matches) {
-      statusPill.textContent = mode;
-      return;
-    }
-    if (studio.isAtomicDiamond && Array.isArray(api.ATOMIC_DIAMOND_PARTS)) {
-      const total = api.ATOMIC_DIAMOND_PARTS.length;
-      const activeCount = api.ATOMIC_DIAMOND_PARTS.filter(d => studio.visibleParts[d.key] !== false).length;
-      statusPill.textContent = `${mode} · ${activeCount}/${total} 部件`;
-    } else {
-      const activeCount = LAYER_DEFS.filter(d => studio.visibleLayers[d.key]).length;
-      statusPill.textContent = `${mode} · ${activeCount}/6 图层`;
-    }
+    // A normal 3D preview needs no status text; keep the stage clean.
+    statusPill.textContent = '';
+    statusPill.hidden = true;
   }
 
   function renderLayerStrip(layers) {
@@ -261,7 +251,7 @@
       (layerId && btn.dataset.layer === layerId) || (partId && btn.dataset.part === partId)
     )?.focus({ preventScroll: true });
 
-    $('stFS').textContent = `${res.stats.fsExact} (${res.stats.fsCompact})`;
+    $('stFS').textContent = res.stats.fsExact;
     $('stATK').textContent = res.stats.atk.toLocaleString('en-US');
     $('stHP').textContent = res.stats.hp.toLocaleString('en-US');
     updateStatusPill();
@@ -273,6 +263,7 @@
     rebuildStudio().catch(() => {
       if (studio.seq !== request) return;
       invalidateFrontPreview();
+      statusPill.hidden = false;
       statusPill.textContent = '预览加载失败，请重新选择变体或调整设置后重试。';
     });
   }
@@ -342,6 +333,13 @@
         variant: studio.variant, build: studio.backBuild, backStyle: studio.backStyle,
         design: { ...studio.design, element: studio.targetElement },
         charCn: studio.variant.chCN || '', contour: front.backContour,
+        cardState: {
+          targetTier: studio.targetTier,
+          level: studio.level,
+          fullTree: studio.backBuild?.source === 'optimizer'
+            ? (studio.backBuild.tree !== false && studio.fullTree) : studio.fullTree,
+          noCritTree: Boolean(studio.backBuild?.noCritTree),
+        },
       });
       if (request !== backRenderId || front !== studio.latest) return;
       const backImage = relightEl.shadowRoot?.querySelector('[part=back-image]');
@@ -783,6 +781,7 @@
   async function loadVariant(variant, { updateUrl = true } = {}) {
     if (!variant) return;
     const current = ++session;
+    try { sessionStorage.setItem('sgm_last_variant', variant.id); } catch {}
     const design = await designer.read(variant.id).catch(() => null);
     if (current !== session) return;
     designFields.disabled = false;
@@ -814,7 +813,8 @@
     setStudioPressed($('stPresetMax'), true);
     setStudioPressed($('stPresetNative'), false);
     syncStudioUI();
-    statusPill.textContent = '正在生成预览…';
+    statusPill.textContent = '';
+    statusPill.hidden = true;
     requestStudioPreview();
     initStudioBack(variant);
   }
@@ -847,19 +847,27 @@
   }
 
   // Boot: the card renderer needs the Washington plaque font.
-  refreshCustomIds();
+  const customIdsReady = refreshCustomIds();
   Promise.all([
     document.fonts?.load('700 31px "Washington"').catch(() => {}),
     document.fonts?.ready || Promise.resolve(),
-  ]).then(() => {
+  ]).then(async () => {
+    await customIdsReady;
     const requested = new URLSearchParams(location.search).get('variant');
+    let last = null;
+    try { last = sessionStorage.getItem('sgm_last_variant'); } catch {}
     const initial = allVariants.find(v => v.id === requested)
+      || allVariants.find(v => v.id === last)
+      || allVariants.find(v => customIds.has(v.id))
       || allVariants.find(v => v.id === 'gGremlin')
       || allVariants[0];
     rebuildVariants();
     if (initial) {
       variantSel.value = initial.id;
-      loadVariant(initial, { updateUrl: false });
+      loadVariant(initial, { updateUrl: false }).catch(() => {
+        statusPill.hidden = false;
+        statusPill.textContent = '预览加载失败，请重新选择变体或调整设置后重试。';
+      });
     }
   });
 })();

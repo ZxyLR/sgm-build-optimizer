@@ -595,8 +595,9 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   background: var(--holo-panel, var(--n-canvas));
 }
 #stPaneBack .sec-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--back-gap);
   margin: 0;
 }
@@ -656,6 +657,75 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   font-variant-numeric: tabular-nums;
 }
 #stBackSummaryMini:empty { display: none; }
+
+/* Saved optimizer builds, newest first, plus a wordless baseline card. */
+#stPaneBack .back-build-list {
+  display: grid;
+  gap: 6px;
+}
+#stPaneBack .back-build-item {
+  display: grid;
+  gap: 3px;
+  text-align: start;
+  padding: 8px 10px;
+  min-height: 44px;
+  border: 1px solid var(--holo-line, var(--n-hairline));
+  border-radius: var(--n-r-ribbon);
+  background: var(--holo-well, var(--n-well));
+  color: var(--holo-ink, var(--n-ink));
+  cursor: pointer;
+}
+#stPaneBack .back-build-item[aria-selected="true"] {
+  border-color: var(--holo-accent, var(--n-tint));
+  background: var(--holo-selected, var(--n-seg-active));
+}
+#stPaneBack .back-build-item:focus-visible {
+  outline: 2px solid var(--holo-accent, var(--n-tint));
+  outline-offset: 2px;
+}
+#stPaneBack .back-build-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+#stPaneBack .back-build-head > :first-child {
+  min-width: 0;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+#stPaneBack .back-build-tags {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 3px;
+}
+#stPaneBack .back-build-tags span {
+  padding: 1px 6px;
+  border-radius: var(--n-r-full);
+  border: 1px solid var(--holo-line, var(--n-hairline));
+  color: var(--holo-muted, var(--n-ink-2));
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+#stPaneBack .back-build-item[aria-selected="true"] .back-build-tags span {
+  border-color: var(--holo-accent, var(--n-tint));
+  color: var(--holo-accent, var(--n-tint));
+}
+#stPaneBack .back-build-stats {
+  color: var(--holo-muted, var(--n-ink-2));
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+@media (hover: hover) {
+  #stPaneBack .back-build-item:hover { border-color: var(--holo-accent, var(--n-tint)); }
+}
 #stPaneBack .back-field {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -668,52 +738,6 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   font-weight: 600;
 }
 
-#stPaneBack .back-slot-list,
-#stPaneBack .back-slot-card,
-#stPaneBack .back-sub-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--back-gap);
-}
-#stPaneBack .back-slot-card {
-  container: back-slot / inline-size;
-  padding: var(--back-gap);
-  border-radius: var(--n-r-tile);
-  border: 1px solid var(--holo-line, var(--n-hairline));
-  background: var(--holo-well, var(--n-well));
-}
-#stPaneBack .back-slot-head {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--back-gap);
-}
-#stPaneBack .back-slot-badge {
-  min-width: 3.25rem;
-  text-align: center;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--holo-muted, var(--n-ink-2));
-  font-variant-numeric: tabular-nums;
-}
-#stPaneBack .back-slot-card.is-guest {
-  background: var(--holo-selected, var(--caution-bg));
-  border-color: var(--holo-selected-line, var(--caution-line));
-}
-#stPaneBack .is-guest .back-slot-badge { color: var(--caution-ink); }
-#stPaneBack .back-sub-cell {
-  display: grid;
-  align-items: center;
-  grid-template-columns: minmax(0, 1fr) 4.25rem auto;
-  gap: 5px;
-}
-#stPaneBack .back-sub-cell::after {
-  content: "%";
-  color: var(--holo-muted, var(--n-ink-2));
-  font-size: 13px;
-  font-weight: 600;
-  pointer-events: none;
-}
 #stPaneBack :is(input, select) {
   min-width: 0;
   width: 100%;
@@ -729,11 +753,6 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
 #stPaneBack select {
   padding-right: 26px;
   text-overflow: ellipsis;
-}
-#stPaneBack .back-sub-cell input {
-  padding-inline: 4px;
-  text-align: end;
-  font-variant-numeric: tabular-nums;
 }
 #stPaneBack input::placeholder { color: var(--n-ink-3); opacity: 1; }
 #stPaneBack :is(input, select):focus {
@@ -761,18 +780,6 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
     --back-control: var(--n-touch-target);
     --back-text: 16px;
   }
-}
-
-/* Keep the 3 stat/percentage pairs as rows at the narrowest widths. Once
-   each column can fit the longest "未设置" label and chevron, group vertically. */
-@container back-slot (min-width: 17.5rem) {
-  #stPaneBack .back-sub-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  #stPaneBack .back-sub-cell { grid-template-columns: minmax(0, 1fr) auto; }
-  #stPaneBack .back-sub-cell select { grid-column: 1 / -1; }
-}
-@container back-slot (min-width: 34rem) {
-  #stPaneBack .back-sub-cell { grid-template-columns: minmax(0, 1fr) 4.25rem auto; }
-  #stPaneBack .back-sub-cell select { grid-column: auto; }
 }
 
 .studio-stage :is(h3, h4), .studio-head p { margin-block: 0; }
@@ -890,81 +897,8 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
 :is(#studioDialog, .designer-shell) .studio-export:not([open]) .studio-export-options { display: none; }
 :is(#studioDialog, .designer-shell) .studio-export-options .sbtn { min-height: 44px; }
 :is(#studioDialog, .designer-shell) #stBtnSaveGif { grid-column:1 / -1; font-variant-numeric:tabular-nums; }
-#studioDialog .back-status-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-}
 #studioDialog .back-actions .sbtn { min-height: 44px; }
-#studioDialog .studio-back-moves .studio-panel-note { margin: 0; }
-#studioDialog .studio-fold .back-meta-grid { margin-top: 8px; }
-/* One editable slot at a time. Keep summary rows useful when collapsed. */
-#stPaneBack .back-slot-card {
-  display: block;
-  padding: 0;
-  scroll-margin-block: 6px;
-}
-#stPaneBack .back-slot-card[open] {
-  border-color: var(--holo-selected-line);
-  background: var(--holo-selected);
-}
-#stPaneBack .back-slot-head {
-  grid-template-columns: auto minmax(0, 1fr) .75rem;
-  min-height: var(--n-touch-target);
-  padding: 8px 12px 8px 8px;
-  border-radius: inherit;
-  row-gap: 4px;
-  list-style: none;
-  cursor: pointer;
-}
-#stPaneBack .back-slot-head::-webkit-details-marker { display: none; }
-#stPaneBack .back-slot-head::after {
-  content: "";
-  grid-area: 1 / 3;
-  width: 8px;
-  height: 8px;
-  justify-self: center;
-  border: solid currentColor;
-  border-width: 0 2px 2px 0;
-  color: var(--holo-muted);
-  transform: translateY(-2px) rotate(45deg);
-}
-#stPaneBack [open] > .back-slot-head::after {
-  color: var(--holo-accent);
-  transform: translateY(2px) rotate(225deg);
-}
-#stPaneBack .back-slot-head:focus-visible {
-  outline: 2px solid var(--holo-accent);
-  outline-offset: -2px;
-}
-#stPaneBack .back-slot-name {
-  min-width: 0;
-  font-weight: 650;
-  line-height: 1.35;
-}
-#stPaneBack .back-slot-stats {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 10px;
-  padding-inline-start: 4px;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  color: var(--holo-muted);
-}
-#stPaneBack .back-slot-stats:empty { display: none; }
-#stPaneBack .back-slot-stats span { white-space: nowrap; }
-#stPaneBack .back-slot-edit {
-  container: back-slot / inline-size;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--back-gap);
-  padding: 0 var(--back-gap) var(--back-gap);
-}
-@media (hover: hover) {
-  #stPaneBack .back-slot-head:hover { color: var(--holo-accent); }
-}
+#studioDialog #stBackStyleSection .back-meta-grid { margin-top: 8px; }
 
 /* The tools pane uses native disclosures, so hiding a group also removes
    its inner controls from keyboard navigation without extra JS. */
@@ -1035,38 +969,59 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
 
 #stAbilities { min-width: 0; overflow-wrap: anywhere; }
 #stAbilities .studio-section-heading {
-  display: flex; align-items: center; justify-content: space-between; margin: 2px 3px 12px;
+  display: flex; align-items: center; justify-content: space-between; margin: 0 2px 6px;
 }
+#stAbilities .studio-section-heading h3 { font-size: 15px; }
 #studioDialog #stJumpCard { display: none; }
-#stAbilityList { display: grid; gap: 10px; }
+#stAbilityList { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 #stAbilityList .ability {
-  min-width: 0; padding: 14px 16px; border: 1px solid var(--holo-line);
-  border-radius: var(--n-r-tile); background: var(--holo-surface);
+  min-width: 0; padding: 8px 10px; border: 1px solid var(--holo-line);
+  border-radius: 10px; background: var(--holo-surface);
 }
 #stAbilityList [data-ability="SA"] {
   border-color: var(--holo-selected-line);
   background: linear-gradient(125deg, var(--holo-selected), var(--holo-surface) 95%);
 }
 #stAbilityList header {
-  display: flex; justify-content: space-between; align-items: center; gap: 12px;
-  padding: 0; margin: 0 0 9px; position: static;
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  padding: 0; margin: 0 0 4px; position: static;
+}
+#stAbilityList header > div {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 7px; min-width: 0;
 }
 #stAbilityList header span {
-  display: block; font: 650 12px/1.4 var(--n-font); color: var(--holo-accent); letter-spacing: .045em;
+  display: inline; font: 650 11px/1.25 var(--n-font); color: var(--holo-accent); letter-spacing: .03em;
 }
-#stAbilityList h4 { margin: 3px 0 0; font: 750 17px/1.35 var(--n-font); }
+#stAbilityList h4 { margin: 0; font: 750 14px/1.25 var(--n-font); }
 #stAbilityList select {
-  width: auto; min-width: 88px; min-height: var(--holo-control-height); padding: 4px 8px;
+  width: auto; min-width: 70px; min-height: 28px; padding: 2px 6px;
   border-radius: var(--n-r-ribbon); border: 1px solid var(--holo-line); cursor: pointer;
-  font: 650 14px/1.3 var(--n-font); color: var(--holo-ink); background-color: var(--holo-well);
+  font: 650 12.5px/1.2 var(--n-font); color: var(--holo-ink); background-color: var(--holo-well);
 }
-#stAbilityList p { margin: 0; white-space: pre-line; font: 450 14px/1.68 var(--n-font); }
-#stAbilityList p + p { margin-top: 9px; border-top: 1px solid var(--holo-line); padding-top: 9px; }
-#stAbilityList b { display: block; margin-bottom: 2px; }
+#stAbilityList p { margin: 0; white-space: pre-line; font: 450 12.5px/1.42 var(--n-font); }
+#stAbilityList p + p { margin-top: 5px; border-top: 1px solid var(--holo-line); padding-top: 5px; }
+#stAbilityList b { display: inline; margin-inline-end: 5px; color: var(--holo-ink); font-weight: 700; }
 #stAbilityList strong { font-weight: 750; color: var(--holo-accent); font-variant-numeric: tabular-nums; }
 #stAbilityList a { color: inherit; text-decoration: underline dotted var(--holo-accent); text-underline-offset: 4px; }
 #stAbilityList a:hover, #stAbilityList a:focus-visible { color: var(--holo-accent); text-decoration-style: solid; }
-#stAbilityList small { display: block; color: var(--holo-muted); margin-block: 0 6px; }
+#stAbilityList small { display: block; color: var(--holo-muted); margin-block: 0 3px; font-size: 11.5px; }
+
+/* Two columns only when the inspector can hold both without shrinking the
+   text. Signature and marquee cards keep the full width so their effects fit. */
+@container holo-inspector (min-width: 410px) {
+  #stAbilityList { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #stAbilityList [data-ability="SA"],
+  #stAbilityList [data-ability="MA"] { grid-column: 1 / -1; }
+  #stAbilityList [data-ability="MA"] .ability-effects:has(p + p),
+  #stAbilityList [data-ability="SA"] .ability-effects:has(p + p) {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px;
+  }
+  #stAbilityList [data-ability="MA"] .ability-effects:has(p + p) p + p,
+  #stAbilityList [data-ability="SA"] .ability-effects:has(p + p) p + p {
+    margin-top: 0; padding-top: 0; border-top: 0;
+    border-inline-start: 1px solid var(--holo-line); padding-inline-start: 10px;
+  }
+}
 #stOpenDesigner { flex: none; }
 #stDesignFields {
   display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end;

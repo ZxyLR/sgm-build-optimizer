@@ -113,6 +113,7 @@ function onVariantChange() {
   }
   renderMobilePicker();
   try { sessionStorage.setItem('sgm_last_variant', id); } catch {}
+  updateVariantCrossLinks();
   updateBase();
   if (changed) {
     invalidateResult();
@@ -2410,6 +2411,16 @@ function showDraftShortcut() {
   if (draft) button.textContent = `${workflowLabel('resume')} · ${SGM_I18N.variantName(draft.variant)}`;
 }
 
+// Cross-page navigation keeps the unsaved configuration recoverable.
+function saveNavDraft() {
+  try {
+    const pending = readNavDraft(NAV_DRAFT_KEY);
+    const current = new URL(configLink()).hash;
+    if (pending && pending.hash !== current) sessionStorage.setItem(PAUSED_DRAFT_KEY, pending.hash);
+    sessionStorage.setItem(NAV_DRAFT_KEY, current);
+  } catch {}
+}
+
 $('#resumeDraft').addEventListener('click', () => {
   const draft = readNavDraft(NAV_DRAFT_KEY) || readNavDraft(PAUSED_DRAFT_KEY);
   if (!draft) return;
@@ -2444,6 +2455,20 @@ function updateVariantLabels() {
     option.textContent = SGM_I18N.lang === 'zh' ? `${name}（${tier}·${variant.en}）` : `${name} (${tier})`;
     if (mobileLayout.matches) option.label = name;
     else option.removeAttribute('label');
+  }
+}
+
+// The two codex links follow the selected variant, exactly like the studio links.
+function updateVariantCrossLinks() {
+  if (!curVariant) return;
+  const url = new URL('./gallery.html', location.href);
+  url.searchParams.set('variant', curVariant.id);
+  if (SGM_I18N.lang !== 'zh' || new URLSearchParams(location.search).has('lang')) {
+    url.searchParams.set('lang', SGM_I18N.lang);
+  }
+  for (const id of ['openVariantGallery', 'mobileVariantGallery']) {
+    const link = document.getElementById(id);
+    if (link) link.href = url.href;
   }
 }
 
@@ -2496,14 +2521,12 @@ $('#siteNav').addEventListener('click', event => {
     event.preventDefault();
     showView(link);
   } else {
-    try {
-      const pending = readNavDraft(NAV_DRAFT_KEY);
-      const current = new URL(configLink()).hash;
-      if (pending && pending.hash !== current) sessionStorage.setItem(PAUSED_DRAFT_KEY, pending.hash);
-      sessionStorage.setItem(NAV_DRAFT_KEY, current);
-    } catch {}
+    saveNavDraft();
   }
 });
+for (const id of ['openVariantGallery', 'mobileVariantGallery']) {
+  document.getElementById(id)?.addEventListener('click', saveNavDraft);
+}
 window.addEventListener('popstate', showLocationView);
 
 function placeCharacterPicker() {
@@ -2558,6 +2581,21 @@ function setupMobileWorkspace() {
   });
   let lastMobile = null;
   let lastShort = null;
+  // The browser chrome (and the soft keyboard) can change the visual viewport
+  // without firing a media query. Publish the real height once per change.
+  const syncMobileViewport = () => {
+    const root = document.documentElement;
+    if (!mobileLayout.matches) {
+      root.style.removeProperty('--app-vh');
+      return;
+    }
+    const active = document.activeElement;
+    // A focused field inside an open sheet owns the viewport; keep the page still.
+    if (active && active.closest?.('dialog[open]') && active.matches?.('input, select, textarea')) return;
+    const h = Math.round(window.visualViewport?.height || window.innerHeight);
+    if (h > 0) root.style.setProperty('--app-vh', h + 'px');
+    if (window.scrollY || root.scrollTop) window.scrollTo(0, 0);
+  };
   const adapt = () => {
     const mobile = mobileLayout.matches;
     const short = mobile && shortPortrait.matches;
@@ -2576,9 +2614,17 @@ function setupMobileWorkspace() {
     }
     placeCharacterPicker();
     updateVariantLabels();
+    syncMobileViewport();
   };
   mobileLayout.addEventListener('change', adapt);
   shortPortrait.addEventListener('change', adapt);
+  for (const event of ['resize', 'orientationchange']) window.addEventListener(event, syncMobileViewport);
+  window.visualViewport?.addEventListener('resize', syncMobileViewport);
+  // bfcache restores skip load/change events, so re-apply the workspace layout.
+  window.addEventListener('pageshow', () => {
+    adapt();
+    syncMobileViewport();
+  });
   adapt();
 
   document.querySelectorAll('#optimizerView button[aria-haspopup="dialog"]:not(.move-edit):not(.mv-quick-points):not(.mv-skill-trigger)').forEach(button => {
@@ -2633,8 +2679,9 @@ function setupIntroGuide() {
   trigger.addEventListener('click', open);
   dialog.addEventListener('close', () => trigger.focus({ preventScroll: true }));
   // Show once per browser. The ! button can reopen it at any time.
+  // An explicit ?variant= arrival from「去配点」skips the guide entirely.
   window.setTimeout(() => {
-    if (hasSeen() || document.body.dataset.page === 'guide') return;
+    if (hasSeen() || requestedVariant || document.body.dataset.page === 'guide') return;
     if (dialog.open || document.querySelector('dialog[open]')) return;
     open();
   }, 320);
@@ -4331,6 +4378,7 @@ window.addEventListener('sgm:langchange', () => {
   applyTheme();
   updateBase();
   updateVariantLabels();
+  updateVariantCrossLinks();
   renderMoveLoadouts();
   syncPlanMoveLabels();
   refreshPresetDropdown();

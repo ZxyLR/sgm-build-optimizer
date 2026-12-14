@@ -181,9 +181,40 @@
     }
   }
 
+  // Canvas composites are heavy; keep at most three in flight so scrolling
+  // 311 cards stays responsive instead of blocking on a long paint burst.
+  const PAINT_CONCURRENCY = 3;
+  const paintQueue = [];
+  let paintActive = 0;
+  let paintScheduled = false;
+  function drainPaintQueue() {
+    paintScheduled = false;
+    while (paintActive < PAINT_CONCURRENCY && paintQueue.length) {
+      const job = paintQueue.shift();
+      if (!job.tile.isConnected) continue;
+      paintActive++;
+      paintTile(job.tile, job.variant)
+        .catch(() => {})
+        .finally(() => {
+          paintActive--;
+          if (paintQueue.length) schedulePaintDrain();
+        });
+    }
+  }
+  function schedulePaintDrain() {
+    if (paintScheduled) return;
+    paintScheduled = true;
+    requestAnimationFrame(drainPaintQueue);
+  }
+  function queuePaint(tile, variant) {
+    paintQueue.push({ tile, variant });
+    schedulePaintDrain();
+  }
+
   function renderGrid() {
     clearTimeout(searchTimer);
     if (observer) observer.disconnect();
+    paintQueue.length = 0;
     const list = filteredVariants();
     galleryCount.textContent = hasFilters()
       ? `匹配 ${list.length} / ${allVariants.length} 个变体`
@@ -201,7 +232,7 @@
         const tile = entry.target;
         const v = tile._variant;
         current.unobserve(tile);
-        if (v) paintTile(tile, v);
+        if (v) queuePaint(tile, v);
       }
     }, { rootMargin: '260px 0px' });
 
@@ -216,7 +247,7 @@
       tile.tabIndex = 0;
       tile.setAttribute('role', 'button');
       tile.setAttribute('aria-haspopup', 'dialog');
-      tile.setAttribute('aria-label', `${v.chCN} · ${v.cn}，原生${TIER_ZH[v.tier]}卡，${ELEM_ZH[v.element]}属性，战力 ${stats.fsCompact}，查看卡面和技能`);
+      tile.setAttribute('aria-label', `${v.chCN} · ${v.cn}，原生${TIER_ZH[v.tier]}卡，${ELEM_ZH[v.element]}属性，战力 ${stats.fsExact}，查看卡面和技能`);
       tile._variant = v;
       tile.innerHTML = `
         <div class="tile-canvas-wrap"></div>
@@ -225,7 +256,7 @@
           <span class="tile-tag">原生${TIER_ZH[v.tier]}卡 · ${ELEM_ZH[v.element]}属性</span>
           <div class="tile-sub">
             <span>${v.chCN}</span>
-            <span class="tile-fs">FS ${stats.fsCompact}</span>
+            <span class="tile-fs">FS ${stats.fsExact}</span>
           </div>
         </div>
       `;
@@ -239,9 +270,25 @@
     cardGrid.appendChild(frag);
   }
 
+  // The plaque font may arrive after the first tiles painted. Re-observe only
+  // those tiles so they repaint with Washington without blocking first paint.
+  function refreshPaintedTiles() {
+    if (!observer) return;
+    for (const tile of cardGrid.querySelectorAll('.fighter-tile')) {
+      if (!tile.dataset.painted) continue;
+      tile.dataset.painted = '';
+      observer.observe(tile);
+    }
+  }
+
   quickStudio.addEventListener('click', () => {
     const list = filteredVariants();
-    const pick = hasFilters() ? list[0] : list.find(v => v.id === 'gGremlin') || list[0];
+    let pick = hasFilters() ? list[0] : null;
+    if (!pick && !hasFilters()) {
+      let last = null;
+      try { last = sessionStorage.getItem('sgm_last_variant'); } catch {}
+      pick = (last && list.find(v => v.id === last)) || list.find(v => v.id === 'gGremlin') || list[0];
+    }
     if (pick) openStudio(pick);
   });
 
@@ -499,7 +546,7 @@
   const frontHint = touchHint.textContent;
   relightEl.addEventListener('facechange', ({detail}) => {
     studioFlip.textContent = detail?.showingBack ? '翻回正面' : '翻转卡片';
-    touchHint.textContent = detail?.showingBack ? '左右拖动看镭射 · 点「配装」编辑词条' : frontHint;
+    touchHint.textContent = detail?.showingBack ? '左右拖动看镭射 · 点「卡背」切换方案或样式' : frontHint;
   });
   let loadedStudioSource = null;
   relightEl.shadowRoot?.querySelector('canvas')?.addEventListener('webglcontextlost', () => {
@@ -546,6 +593,8 @@
     debugMode: 'final',
     lightMode: 'follow', // 'follow' | 'orbit' | 'manual'
     backStyle: 'gemini',
+    backOptions: [],
+    selectedBackId: null,
     orbitRaf: 0,
     latest: null,
     seq: 0,
@@ -555,6 +604,7 @@
     if (!statusPill) return;
     if (studio.latest && !relightEl.canRelight) {
       statusPill.textContent = '当前设备暂未启用 WebGL · 显示原画';
+      statusPill.hidden = false;
       return;
     }
     const modeMap = {
@@ -562,19 +612,14 @@
       clay: '白模浮雕打光', quad: '2×2 G-Buffer 原表', depth: 'Depth 高度热图',
       normal: 'Normal 3D 法线', mask: 'Mask 主体/全息遮罩',
     };
-    const mode = studio.layerDiagnostic ? '分层诊断' : modeMap[studio.debugMode];
-    if (studioNarrow.matches && !studio.layerDiagnostic) {
-      statusPill.textContent = mode;
+    if (studio.layerDiagnostic || studio.debugMode !== 'final') {
+      statusPill.textContent = studio.layerDiagnostic ? '分层诊断' : modeMap[studio.debugMode];
+      statusPill.hidden = false;
       return;
     }
-    if (studio.isAtomicDiamond && Array.isArray(api.ATOMIC_DIAMOND_PARTS)) {
-      const total = api.ATOMIC_DIAMOND_PARTS.length;
-      const activeCount = api.ATOMIC_DIAMOND_PARTS.filter(d => studio.visibleParts[d.key] !== false).length;
-      statusPill.textContent = `${mode} · ${activeCount}/${total} 部件`;
-    } else {
-      const activeCount = LAYER_DEFS.filter(d => studio.visibleLayers[d.key]).length;
-      statusPill.textContent = `${mode} · ${activeCount}/6 图层`;
-    }
+    // A normal 3D preview needs no status text; keep the stage clean.
+    statusPill.textContent = '';
+    statusPill.hidden = true;
   }
 
   function renderLayerStrip(layers) {
@@ -702,6 +747,7 @@
       // A failed diagnostic must not disable the composed preview or exports.
       relightEl.setLayerAtlas(null);
       setLayerDiagnostic(false);
+      statusPill.hidden = false;
       statusPill.textContent = '此设备无法显示分层诊断。';
     }
   }
@@ -756,7 +802,7 @@
       (layerId && btn.dataset.layer === layerId) || (partId && btn.dataset.part === partId)
     )?.focus({preventScroll: true});
 
-    document.getElementById('stFS').textContent = `${res.stats.fsExact} (${res.stats.fsCompact})`;
+    document.getElementById('stFS').textContent = res.stats.fsExact;
     document.getElementById('stATK').textContent = res.stats.atk.toLocaleString('en-US');
     document.getElementById('stHP').textContent = res.stats.hp.toLocaleString('en-US');
     updateStatusPill();
@@ -770,6 +816,7 @@
       if (studio.seq !== request || !dialog.open) return;
       setLayerDiagnostic(false);
       invalidateFrontPreview();
+      statusPill.hidden = false;
       statusPill.textContent = '预览加载失败，请重新打开卡片或调整设置后重试。';
     });
   }
@@ -850,10 +897,12 @@
   function updateStudioLinks(variant) {
     document.getElementById('stBtnOptimize').href = variantHref('index.html', variant);
     document.getElementById('stOpenDesigner').href = variantHref('designer.html', variant);
+    document.getElementById('stBackGoOptimize').href = variantHref('index.html', variant);
   }
 
   async function openStudio(variant) {
     const session = ++studioSession;
+    try { sessionStorage.setItem('sgm_last_variant', variant.id); } catch {}
     const design = await designer.read(variant.id).catch(()=>null);
     if (session !== studioSession) return;
     selectPreviewMode('final');
@@ -898,7 +947,8 @@
     if (typeof relightEl.showFront === 'function') relightEl.showFront();
     for (const section of dialog.querySelectorAll('.studio-fold[open]')) section.open = false;
     studioWorkspace.reset();
-    statusPill.textContent = '正在生成预览…';
+    statusPill.textContent = '';
+    statusPill.hidden = true;
     requestStudioPreview();
     initStudioBack(variant);
   }
@@ -914,6 +964,14 @@
     invalidateFrontPreview();
     relightEl.setBackContour(null);
     resetStudioBack();
+    // A ?variant= deep link should not force the modal open again on refresh.
+    try {
+      const url = new URL(location.href);
+      if (url.searchParams.has('variant')) {
+        url.searchParams.delete('variant');
+        history.replaceState(history.state, '', url.href);
+      }
+    } catch {}
   });
 
   // Inspector tabs share one tab stop and keep the selected pane across studio visits.
@@ -1034,6 +1092,7 @@
     document.querySelectorAll('#stBackGrid .sbtn').forEach(b => setStudioPressed(b, b === btn));
     studio.backStyle = btn.dataset.back;
     relightEl.setAttribute('back-style', btn.dataset.back);
+    if (studio.variant) window.SGM_CARD_BACK?.saveBackPrefs(studio.variant.id, { backStyle: btn.dataset.back });
     renderStudioBack();
   });
 
@@ -1228,15 +1287,11 @@
   const backSave = document.getElementById('stBtnSaveBack');
   const backSaveQuick = document.getElementById('stBtnSaveBackQuick');
   const backFlip = document.getElementById('stBtnFlipToBack');
-  const backSync = document.getElementById('stBtnSyncOpt');
   const backSource = document.getElementById('stBackSourceLabel');
   const backMini = document.getElementById('stBackSummaryMini');
-  const backList = document.getElementById('stBackSlotList');
+  const backList = document.getElementById('stBackBuildList');
   const backInputs = ['stBackWatermark', 'stBackSerial'].map(id => document.getElementById(id));
   const backTribute = document.getElementById('stBackEasterEgg');
-  const escapeOption = value => String(value).replace(/[&<>"']/g, c => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  })[c]);
 
   // The back face rotates 180° about Y. Mirror only coverage, never
   // the readable labels, so asymmetric artwork aligns in physical space.
@@ -1268,8 +1323,9 @@
     ++backLoadId;
     invalidateBackRender();
     studio.backBuild = null;
+    studio.backOptions = [];
+    studio.selectedBackId = null;
     relightEl.removeAttribute('back-src');
-    backSync.disabled = true;
     backMini.textContent = '';
     if (backTribute) backTribute.value = '';
     backList.replaceChildren();
@@ -1295,6 +1351,13 @@
         variant: studio.variant, build: studio.backBuild, backStyle: studio.backStyle,
         design:{...studio.design, element:studio.targetElement},
         charCn: studio.variant.chCN || '', contour: front.backContour,
+        cardState: {
+          targetTier: studio.targetTier,
+          level: studio.level,
+          fullTree: studio.backBuild?.source === 'optimizer'
+            ? (studio.backBuild.tree !== false && studio.fullTree) : studio.fullTree,
+          noCritTree: Boolean(studio.backBuild?.noCritTree),
+        },
       });
       if (request !== backRenderId || !dialog.open || front !== studio.latest) return;
       const backImage = relightEl.shadowRoot?.querySelector('[part=back-image]');
@@ -1311,188 +1374,151 @@
     }
   }
 
-  // Only replace summary text on edits. The focused controls and the open
-  // disclosure must survive saves, preview renders and guest removal.
-  function refreshBackSlotSummary(card, slot) {
-    const select = card.querySelector('[data-field="moveId"]');
-    card.querySelector('.back-slot-name').textContent = select.value
-      ? select.selectedOptions[0].text
-      : card.classList.contains('is-guest') ? '未选择客串' : '未选择招式';
-    const stats = [];
-    for (const sub of slot.substats || []) {
-      if (!sub) continue;
-      const stat = window.SGM_CARD_BACK.STAT_DEFS.find(def => def.id === sub.stat);
-      if (!stat) continue;
-      const item = document.createElement('span');
-      item.textContent = `${stat.short} ${stat.neg ? '−' : '+'}${Math.round(sub.pct)}%`;
-      stats.push(item);
+  function backOptionById(id) {
+    return (studio.backOptions || []).find(option => option.id === id) || null;
+  }
+
+  // Build tags are short enough to scan: attack/defense, tree and crit branch.
+  function backBuildTags(option) {
+    const tags = [];
+    if (option.kind !== 'optimizer') return tags;
+    tags.push(option.objective === 'defense' ? '防御' : '输出');
+    if (option.tree === false) tags.push('无树');
+    if (option.noCritTree) tags.push('无爆');
+    return tags;
+  }
+
+  function renderBackBuildList() {
+    if (!backList) return;
+    const buttons = (studio.backOptions || []).map(option => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'back-build-item';
+      button.dataset.buildId = option.id;
+      button.setAttribute('role', 'option');
+      button.setAttribute('aria-selected', String(option.id === studio.selectedBackId));
+
+      const head = document.createElement('span');
+      head.className = 'back-build-head';
+      const name = document.createElement('span');
+      name.textContent = option.name;
+      head.append(name);
+      const tags = backBuildTags(option);
+      if (tags.length) {
+        const wrap = document.createElement('span');
+        wrap.className = 'back-build-tags';
+        for (const tag of tags) {
+          const pill = document.createElement('span');
+          pill.textContent = tag;
+          wrap.append(pill);
+        }
+        head.append(wrap);
+      }
+      const stats = document.createElement('span');
+      stats.className = 'back-build-stats';
+      stats.textContent = option.summary;
+      button.append(head, stats);
+      return button;
+    });
+    backList.replaceChildren(...buttons);
+  }
+
+  function selectBackBuild(id, { persist = true } = {}) {
+    const option = backOptionById(id);
+    if (!option || !studio.variant) return;
+    studio.selectedBackId = id;
+    studio.backBuild = option.build;
+    for (const button of backList.querySelectorAll('.back-build-item')) {
+      button.setAttribute('aria-selected', String(button.dataset.buildId === id));
     }
-    card.querySelector('.back-slot-stats').replaceChildren(...stats);
+    backSource.textContent = option.build.sourceLabel || option.name;
+    backMini.textContent = option.summary;
+    if (persist) window.SGM_CARD_BACK?.saveBackPrefs(studio.variant.id, { selectedBuild: id });
+    scheduleBackRender();
   }
 
-  function renderBackEditorUI() {
-    const backApi = window.SGM_CARD_BACK;
-    const listEl = document.getElementById('stBackSlotList');
-    if (!backApi || !listEl || !studio.variant || !studio.backBuild) return;
-    const moves = studio.backCatalog?.moves || {};
-    const build = studio.backBuild;
-
-    const srcEl = document.getElementById('stBackSourceLabel');
-    if (srcEl) srcEl.textContent = build.sourceLabel || '已加载配装';
-    const wmEl = document.getElementById('stBackWatermark');
-    if (wmEl) wmEl.value = build.watermark || '';
-    const serEl = document.getElementById('stBackSerial');
-    if (serEl) serEl.value = build.serial || '';
-    if (backTribute) backTribute.value = build.easterEgg || '';
-
-    const charMoves = Object.entries(moves)
-      .filter(([, m]) => m.ch === studio.variant.ch && m.type !== 'GUEST')
-      .map(([id, m]) => ({ id, label: `[${m.type}] ${m.cn || m.en}` }))
-      .sort((a, b) => a.label.localeCompare(b.label, 'zh'));
-    const guestMoves = Object.entries(moves)
-      .filter(([, m]) => m.type === 'GUEST')
-      .map(([id, m]) => ({ id, label: backApi.guestDisplayName(m, id) }))
-      .sort((a, b) => a.label.localeCompare(b.label, 'zh'));
-
-    const statOptionsHtml = (selId) => '<option value=""'+ (selId == null ? ' selected' : '') +'>未设置</option>' + backApi.STAT_DEFS.map(s =>
-      `<option value="${s.id}"${selId === s.id ? ' selected' : ''}>${s.short}</option>`
-    ).join('');
-
-    const allSlots = [
-      ...(build.moves || []).slice(0, 5).map((m, idx) => ({ isGuest: false, idx, data: m })),
-      { isGuest: true, idx: 5, data: build.guest },
-    ];
-
-    listEl.innerHTML = allSlots.map(({ isGuest, idx, data }) => {
-      const opts = '<option value="">不选择</option>' + (isGuest ? guestMoves : charMoves).map(o =>
-        `<option value="${escapeOption(o.id)}"${o.id === data.moveId ? ' selected' : ''}>${escapeOption(o.label)}</option>`
-      ).join('');
-      const subs = (data.substats || []).slice(0, 3);
-      while (subs.length < 3) subs.push(null);
-      const subHtml = subs.map((s, si) => `
-        <div class="back-sub-cell">
-          <select aria-label="槽位 ${idx+1} 词条 ${si+1}" data-slot="${idx}" data-sub="${si}" data-field="stat">${statOptionsHtml(s?.stat)}</select>
-          <input type="number" inputmode="numeric" min="0" max="99" step="1" value="${s == null ? '' : Math.round(s.pct)}" ${s == null ? 'disabled' : ''} data-slot="${idx}" data-sub="${si}" data-field="pct" aria-label="槽位 ${idx+1} 词条 ${si+1} 百分比">
-        </div>
-      `).join('');
-      return `
-        <details name="stBackSlots" class="back-slot-card${isGuest ? ' is-guest' : ''}">
-          <summary class="back-slot-head">
-            <span class="back-slot-badge">${isGuest ? '客串' : '招式 ' + (idx + 1)}</span>
-            <span class="back-slot-name"></span>
-            <span class="back-slot-stats"></span>
-          </summary>
-          <div class="back-slot-edit">
-            <select aria-label="${isGuest ? '客串角色' : '招式 ' + (idx+1)}" data-slot="${idx}" data-field="moveId">${opts}</select>
-            <div class="back-sub-grid">${subHtml}</div>
-          </div>
-        </details>
-      `;
-    }).join('');
-    allSlots.forEach(({ data }, i) => refreshBackSlotSummary(listEl.children[i], data));
-  }
-
-  async function initStudioBack(variant, { ignoreCustom = false } = {}) {
+  async function initStudioBack(variant) {
     resetStudioBack();
     const request = backLoadId;
-    backSource.textContent = '正在加载配装档案…';
+    backSource.textContent = '正在加载方案…';
     const backApi = window.SGM_CARD_BACK;
     if (!backApi || !variant) return;
     const catalog = studio.backCatalog || await backApi.loadBackCatalog();
     if (request !== backLoadId || !dialog.open || studio.variant !== variant) return;
     if (!Object.keys(catalog.moves).length) {
       backSource.textContent = '招式数据加载失败，请重新读取。';
-      backSync.disabled = false;
       return;
     }
     studio.backCatalog = catalog;
-    studio.backBuild = backApi.resolveBuildForVariant(variant, catalog, allVariants, { ignoreCustom, lang: LANG });
+    const listed = backApi.listBuildsForVariant(variant, catalog, allVariants, { lang: LANG });
+    studio.backOptions = listed.options;
+    studio.selectedBackId = listed.selectedId;
+    // A saved card design owns its edge; otherwise the card-back pref wins.
+    if (listed.backStyle && !studio.design) {
+      studio.backStyle = listed.backStyle;
+      relightEl.setAttribute('back-style', listed.backStyle);
+      document.querySelectorAll('#stBackGrid .sbtn')
+        .forEach(b => setStudioPressed(b, b.dataset.back === listed.backStyle));
+    }
+    const option = backOptionById(listed.selectedId) || listed.options[0] || null;
+    studio.backBuild = option ? option.build : null;
     for (const input of backInputs) input.disabled = false;
-    backSync.disabled = false;
-    renderBackEditorUI();
+    if (backInputs[0]) backInputs[0].value = listed.watermark || '';
+    if (backInputs[1]) backInputs[1].value = listed.serial || '';
+    if (backTribute) backTribute.value = listed.easterEgg || '';
+    renderBackBuildList();
+    backSource.textContent = option ? (option.build.sourceLabel || option.name) : '未找到可用方案。';
+    backMini.textContent = option ? option.summary : '';
     scheduleBackRender();
   }
 
-  function persistAndRefreshBack() {
-    if (!studio.variant || !studio.backBuild) return;
-    studio.backBuild.source = 'custom';
-    const saved = window.SGM_CARD_BACK.saveCustomBuild(studio.variant.id, studio.backBuild);
-    studio.backBuild.sourceLabel = saved ? '卡背自定义配置（已保存）' : '浏览器存储不可用，改动仅保留在本次编辑。';
-    backSource.textContent = studio.backBuild.sourceLabel;
-    scheduleBackRender();
+  // Watermark and serial are shared by every option so switching builds keeps
+  // the collector's own signature.
+  function syncBackField(field, value) {
+    for (const option of studio.backOptions || []) option.build[field] = value;
+    if (studio.backBuild) studio.backBuild[field] = value;
   }
 
   document.getElementById('stBackWatermark')?.addEventListener('input', (e) => {
-    if (!studio.backBuild) return;
-    studio.backBuild.watermark = e.target.value;
-    persistAndRefreshBack();
+    if (!studio.backBuild || !studio.variant) return;
+    syncBackField('watermark', e.target.value);
+    window.SGM_CARD_BACK?.saveBackPrefs(studio.variant.id, { watermark: e.target.value });
+    scheduleBackRender();
   });
   document.getElementById('stBackSerial')?.addEventListener('input', (e) => {
-    if (!studio.backBuild) return;
-    studio.backBuild.serial = e.target.value;
-    persistAndRefreshBack();
+    if (!studio.backBuild || !studio.variant) return;
+    syncBackField('serial', e.target.value);
+    window.SGM_CARD_BACK?.saveBackPrefs(studio.variant.id, { serial: e.target.value });
+    scheduleBackRender();
   });
-  backList?.addEventListener('toggle', (e) => {
-    const slot = e.target;
-    if (!slot.open || slot.parentElement !== backList) return;
-    // Older WebViews ignore the native exclusive <details name> group.
-    for (const other of backList.querySelectorAll('details[open]')) {
-      if (other !== slot) other.open = false;
-    }
-    slot.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }, true);
 
-  function editBackSlot(e) {
-    const el = e.target;
-    if (!studio.backBuild || el.dataset.slot == null) return;
-    if (e.type === 'input' && (el.dataset.field !== 'pct' || !el.value || !el.validity.valid)) return;
-    const slotIdx = Number(el.dataset.slot);
-    const target = slotIdx === 5 ? studio.backBuild.guest : studio.backBuild.moves[slotIdx];
-    if (!target) return;
-    const card = el.closest('.back-slot-card');
-    if (el.dataset.field === 'moveId') {
-      target.moveId = el.value || null;
-      if (!target.moveId && slotIdx === 5) {
-        target.substats = [];
-        for (const field of card.querySelectorAll('[data-sub]')) {
-          field.value = '';
-          if (field.dataset.field === 'pct') field.disabled = true;
-        }
-      }
-    } else if (el.dataset.sub != null) {
-      const si = Number(el.dataset.sub);
-      if (el.dataset.field === 'stat') {
-        target.substats[si] = el.value === '' ? null : {stat: Number(el.value), pct: target.substats[si]?.pct || 0};
-        const input = el.closest('.back-sub-cell').querySelector('input');
-        input.disabled = !target.substats[si];
-        input.value = target.substats[si]?.pct ?? '';
-      }
-      if (el.dataset.field === 'pct' && target.substats[si]) {
-        const pct = Math.max(0, Math.min(99, Math.round(Number(el.value) || 0)));
-        if (e.type === 'change') el.value = pct;
-        if (target.substats[si].pct === pct) return;
-        target.substats[si].pct = pct;
-      }
+  backList?.addEventListener('click', (e) => {
+    const button = e.target.closest('.back-build-item');
+    if (button) selectBackBuild(button.dataset.buildId);
+  });
+  // A listbox keeps one tab stop: arrows, Home and End move the selection.
+  backList?.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const buttons = [...backList.querySelectorAll('.back-build-item')];
+    if (!buttons.length) return;
+    const index = buttons.indexOf(document.activeElement);
+    let next;
+    switch (e.key) {
+      case 'ArrowUp': next = index <= 0 ? buttons.length - 1 : index - 1; break;
+      case 'ArrowDown': next = index < 0 || index === buttons.length - 1 ? 0 : index + 1; break;
+      case 'Home': next = 0; break;
+      case 'End': next = buttons.length - 1; break;
+      default: return;
     }
-    refreshBackSlotSummary(card, target);
-    persistAndRefreshBack();
-  }
-  backList?.addEventListener('input', editBackSlot);
-  backList?.addEventListener('change', editBackSlot);
+    e.preventDefault();
+    const button = buttons[next];
+    button.focus();
+    selectBackBuild(button.dataset.buildId);
+  });
   document.getElementById('stBtnFlipToBack')?.addEventListener('click', () => {
     studioWorkspace.show('preview');
     if (typeof relightEl.showBack === 'function') relightEl.showBack();
     else if (typeof relightEl.flip === 'function') relightEl.flip();
-  });
-  document.getElementById('stBtnSyncOpt')?.addEventListener('click', () => {
-    if (!studio.variant || !window.SGM_CARD_BACK) return;
-    if (studio.backBuild?.source === 'custom' && !window.confirm('读取优化器方案会替换此变种的自定义卡背。继续吗？')) return;
-    if (studio.backBuild?.source === 'custom' && !window.SGM_CARD_BACK.clearCustomBuild(studio.variant.id)) {
-      backSource.textContent = '无法清除本地卡背配置，请检查浏览器存储。';
-      return;
-    }
-    studio.backCatalog = null;
-    initStudioBack(studio.variant, { ignoreCustom: true });
   });
   function exportStudioBack() {
     if (!studio.backCanvas || !studio.variant) return;
@@ -1513,15 +1539,18 @@
   Locale.bindPicker(document.getElementById('langBtn'), setLanguage, () => LANG);
   if (!Locale.base.has(initialLang)) setLanguage(initialLang).catch(() => {});
 
-  // Boot after font is ready
-  Promise.all([
-    document.fonts?.load('700 31px "Washington"').catch(() => {}),
-    document.fonts?.ready || Promise.resolve(),
-  ]).then(() => {
-    renderGrid();
-    const deepLink = new URLSearchParams(location.search).get('variant');
-    if (!deepLink || activeCodex !== 'fighters') return;
+  // Boot immediately: the grid paints with the fallback plaque font and only
+  // the already-painted tiles refresh once Washington arrives.
+  renderGrid();
+  const deepLink = new URLSearchParams(location.search).get('variant');
+  if (deepLink && activeCodex === 'fighters') {
     const match = allVariants.find(v => v.id === deepLink);
     if (match) openStudio(match);
+  }
+  const fontReady = document.fonts?.load('700 31px "Washington"') || Promise.resolve();
+  fontReady.catch(() => {}).then(() => {
+    if ([...cardGrid.querySelectorAll('.fighter-tile')].some(tile => tile.dataset.painted)) {
+      refreshPaintedTiles();
+    }
   });
 })();

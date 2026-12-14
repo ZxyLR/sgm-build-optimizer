@@ -640,6 +640,9 @@
     '正在加载招式列表…': 'Loading moves…',
     '清空搜索': 'Clear search',
     '切换导出搭配': 'Switch export loadout',
+    /* v142 codex cross-links from the optimizer */
+    '角色图鉴': 'Fighter Codex',
+    '图鉴': 'Codex',
   };
 
   /* Longer keys first: several labels are substrings of others. */

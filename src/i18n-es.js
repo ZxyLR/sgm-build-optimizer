@@ -602,7 +602,9 @@ window.SGM_ES_UI = {
   "支援嘉宾技能": "Movimiento del invitado",
   "正在加载招式列表…": "Cargando lista de movimientos…",
   "清空搜索": "Borrar búsqueda",
-  "切换导出搭配": "Cambiar combinación de exportación"
+  "切换导出搭配": "Cambiar combinación de exportación",
+  "角色图鉴": "Galería",
+  "图鉴": "Códice"
 };
 
 

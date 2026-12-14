@@ -39,8 +39,11 @@
   }
   #studioDialog:not([data-studio-view="preview"]) #stWorkspacePreview { display: none; }
   #studioDialog #stJumpCard { display: inline-flex; }
-  #studioDialog #stAbilities { padding-top: 12px; }
-  #studioDialog #stAbilityList .ability { padding: 12px; }
+  #studioDialog #stAbilities { padding-top: 8px; }
+  #studioDialog #stAbilityList { gap: 5px; }
+  #studioDialog #stAbilityList .ability { padding: 7px 9px; }
+  #studioDialog #stAbilityList select { min-height: 32px; font-size: 12.5px; }
+  #studioDialog #stAbilityList p { font-size: 12.5px; line-height: 1.4; }
   #studioDialog :is(.studio-inspector, .studio-stage) {
     overflow: visible; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none;
   }

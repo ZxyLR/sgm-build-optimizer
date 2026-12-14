@@ -63,4 +63,28 @@
   if (initialLocale && !resolver.base.has(initialLocale)) {
     resolver.load(initialLocale).then(update).catch(() => {});
   }
+
+  // Warm the sibling pages and the shared data once per session. The HTTP and
+  // Service Worker caches then serve tab switches almost instantly.
+  function prefetchSiblings() {
+    if (!/^https?:$/.test(location.protocol)) return;
+    if (typeof navigator !== 'undefined' && navigator.connection?.saveData) return;
+    try {
+      if (sessionStorage.getItem('sgm_nav_prefetched') === '1') return;
+      sessionStorage.setItem('sgm_nav_prefetched', '1');
+    } catch {
+      return;
+    }
+    for (const target of [
+      './index.html', './gallery.html', './designer.html', './modifiers.html',
+      './data/moves.json', './data/guides-core.json',
+    ]) {
+      fetch(target, { priority: 'low' }).catch(() => {});
+    }
+  }
+  if (window.requestIdleCallback) {
+    window.requestIdleCallback(prefetchSiblings, { timeout: 2500 });
+  } else {
+    setTimeout(prefetchSiblings, 1400);
+  }
 })();

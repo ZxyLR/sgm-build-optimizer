@@ -556,26 +556,30 @@ test('holographic workbench', { skip: process.env.SGM_BROWSER_TEST !== '1' }, as
       await assertView(page, 'back', mobile);
       await assertOnScreen(page, '#stBtnFlipToBack, #stBtnSaveBackQuick');
       const first = await backBytes(page);
-      const slots = page.locator('#stBackSlotList details');
-      assert.equal(await slots.count(), 6);
-      assert.equal(await slots.locator('[data-field=moveId]').count(), 6);
-      await press(slots.first().locator('summary'));
-      await slots.first().locator('[data-sub="0"][data-field="stat"]').selectOption('0');
-      const pct = slots.first().locator('[data-sub="0"][data-field="pct"]');
-      await pct.fill('17');
-      const edited = await backBytes(page);
-      assert.ok(!first.equals(edited), 'editing a stat must repaint the card');
-      assert.ok(await pct.evaluate(el => el.matches(':focus')));
-      assert.match(await slots.first().locator('summary').innerText(), /\+17%/);
-      await press(slots.nth(1).locator('summary'));
-      assert.equal(await slots.first().evaluate(el => el.open), false);
-      assert.equal(await slots.nth(1).evaluate(el => el.open), true);
+      // The card-back pane never edits move slots: it offers the saved builds
+      // and always keeps the base panel as a fallback.
+      const builds = page.locator('#stBackBuildList .back-build-item');
+      await builds.first().waitFor();
+      assert.equal(await builds.count(), 1);
+      assert.equal(await builds.first().getAttribute('aria-selected'), 'true');
+      assert.match(await builds.first().innerText(), /基础面板/);
+      assert.equal(await page.locator('#stBackStyleSection').isVisible(), true);
+      assert.match(await page.locator('#stBackGoOptimize').getAttribute('href'), /index\.html\?variant=sShine/);
+      const repaint = async () => {
+        const previous = await page.locator('#studioRelight').getAttribute('back-src');
+        await page.waitForFunction(old => document.querySelector('#studioRelight').getAttribute('back-src') !== old, previous);
+        return backBytes(page);
+      };
+      const watermark = page.locator('#stBackWatermark');
+      await watermark.fill('Workbench');
+      const edited = await repaint();
+      assert.ok(!first.equals(edited), 'typing a watermark must repaint the card');
+      assert.ok(await watermark.evaluate(el => el.matches(':focus')));
       await assertBounded(page);
 
-      await click('#stPaneBack details:has(#stBackGrid) > summary');
       await click('#stBackGrid [data-back="cyber"]');
       assert.equal(await page.locator('#stBackGrid [aria-pressed=true]').getAttribute('data-back'), 'cyber');
-      const styled = await backBytes(page);
+      const styled = await repaint();
       assert.ok(!edited.equals(styled), 'changing the card back style must repaint the preview');
       if (checkAlpha) await assertAlignedFaces(page);
       await click('#stBtnFlipToBack');
@@ -710,7 +714,8 @@ test('reference export prints aggregate stats and foil while moves stay editable
   const { ink: print, description } = await page.evaluate(() => window.printAssertions);
   assert.ok(print.some(([s, color]) => s === '+11,104' && color === '#7df268'));
   assert.ok(print.some(([s, color]) => s === '+0' && color !== '#7df268'));
-  for (const s of ['嗜血名流', '10,004', '88,052', '合计 21,108', '+111%', '+50%', '+81%', '+72%']) {
+  // Gear affixes and the card's own base panel share the printed ledger.
+  for (const s of ['嗜血名流', '10,004', '88,052', '合计 21,108', '+111%', '+50%', '+15%', '+20%', '−15%', '+101%', '+107%']) {
     assert.ok(print.some(([v]) => v === s), s);
   }
   const credit = '《生化危机系列》 · 蒂米特雷斯库夫人';
@@ -726,16 +731,29 @@ test('reference export prints aggregate stats and foil while moves stay editable
   const tribute = page.locator('#stBackEasterEgg');
   assert.equal(await tribute.inputValue(), credit);
   assert.equal(await tribute.getAttribute('readonly'), '');
-  const slots = page.locator('#stBackSlotList details');
-  assert.match(await slots.last().locator('summary').innerText(), /水·精神杂烩/);
-  await slots.first().locator('summary').tap();
-  await slots.first().locator('[data-field=moveId]').selectOption('bd_counter_strike');
-  assert.match(await slots.first().locator('summary').innerText(), /反击精英/);
-  assert.ok(expectedPng.equals(await backBytes(page)), 'unchanged affixes should yield the identical print');
+  // Switching builds reprints the ledger; the picker never touches the
+  // optimizer's saved loadout or its move slots.
+  const builds = page.locator('#stBackBuildList .back-build-item');
+  assert.equal(await builds.count(), 2);
+  assert.match(await builds.first().innerText(), /参考配装/);
+  assert.match(await builds.first().innerText(), /输出/);
+  assert.equal(await builds.first().getAttribute('aria-selected'), 'true');
+  const repaint = async () => {
+    const previous = await page.locator('#studioRelight').getAttribute('back-src');
+    await page.waitForFunction(old => document.querySelector('#studioRelight').getAttribute('back-src') !== old, previous);
+    return backBytes(page);
+  };
+  await builds.last().tap();
+  assert.equal(await builds.last().getAttribute('aria-selected'), 'true');
+  assert.match(await page.locator('#stBackSourceLabel').innerText(), /基础面板/);
+  assert.ok(!expectedPng.equals(await repaint()), 'the base panel prints different totals');
+  await builds.first().tap();
+  assert.match(await page.locator('#stBackSourceLabel').innerText(), /参考配装/);
+  assert.ok(expectedPng.equals(await repaint()), 'returning to the saved build restores the identical print');
   await page.locator('#stBtnFlipToBack').tap();
   await assertAlignedFaces(page);
   await waitFace(page, true);
-  assert.match(await page.locator('#stTouchHint').innerText(), /镭射.*配装/);
+  assert.match(await page.locator('#stTouchHint').innerText(), /镭射.*卡背/);
   await assertBackFilm(page);
   await page.locator('#stExportSummary').tap();
   const [file] = await Promise.all([page.waitForEvent('download'), page.locator('#stBtnSaveBack').tap()]);
