@@ -1,6 +1,6 @@
 {
   "name": "sgm-build-optimizer",
-  "version": "57.0.91",
+  "version": "57.0.92",
   "private": true,
   "description": "SGM build point optimizer and damage comparison tool",
   "type": "commonjs",

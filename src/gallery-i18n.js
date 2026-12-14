@@ -141,7 +141,7 @@
     '玫瑰': ['Rose','Rosa','ローズ','로즈','Rose','Rosé','Роза','Rosa'],
     '卡背水印': ['Watermark','Marca de agua','透かし','워터마크','Filigrane','Wasserzeichen','Водяной знак','Marca-d’água'],
     '收藏编号': ['Collection number','N.º de colección','コレクション番号','수집 번호','N° de collection','Sammlernummer','Номер в коллекции','Nº da coleção'],
-    '致敬彩蛋（与导出卡一致）': ['Tribute (as on export)','Homenaje (como en la carta exportada)','オマージュ（書き出しと共通）','오마주 (내보낸 카드와 동일)','Hommage (identique à l’export)','Hommage (wie im Export)','Отсылка (как при экспорте)','Homenagem (igual à exportação)'],
+    '致敬彩蛋': ['Tribute','Homenaje','オマージュ','오마주','Hommage','Hommage','Отсылка','Homenagem'],
     '无致敬彩蛋': ['No tribute','Sin homenaje','オマージュなし','오마주 없음','Aucun hommage','Keine Hommage','Нет отсылки','Sem homenagem'],
     '工作台视图': ['Studio views','Vistas del editor','表示切替','편집실 보기','Vues de l’atelier','Studioansichten','Разделы редактора','Vistas do estúdio'],
     '技能': ['Abilities','Habilidades','能力','능력','Capacités','Fähigkeiten','Способности','Habilidades'],
