@@ -192,7 +192,7 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
 }
 
 /* Shared controls. Display of the jump links belongs to the responsive shell. */
-.studio-dialog :is(.sbtn, .swatch-btn, .insp-tab, .seg-mini :where(button), .layer-card) {
+.studio-dialog :is(.sbtn, .insp-tab, .seg-mini :where(button), .layer-card) {
   min-width: 0;
   min-height: var(--holo-control-height);
   padding: 6px 9px;
@@ -207,8 +207,7 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   cursor: pointer;
   transition: color var(--n-dur-fast), border-color var(--n-dur-fast), background-color var(--n-dur-fast);
 }
-.studio-dialog .sbtn:not(.studio-jump),
-.studio-dialog .swatch-btn {
+.studio-dialog .sbtn:not(.studio-jump) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -226,14 +225,14 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   border-color: var(--holo-selected-line);
   background: linear-gradient(115deg, var(--holo-selected), var(--n-mist)), var(--holo-surface);
 }
-.studio-dialog :is(.sbtn, .swatch-btn):is(.active, [aria-pressed="true"]) {
+.studio-dialog .sbtn:is(.active, [aria-pressed="true"]) {
   color: var(--caution-ink);
   border-color: var(--holo-selected-line);
   background: var(--holo-selected);
   box-shadow: inset 0 0 0 1px var(--caution-line);
   font-weight: 700;
 }
-.studio-dialog :is(.sbtn, .swatch-btn, .insp-tab, .seg-mini button, .layer-card):disabled {
+.studio-dialog :is(.sbtn, .insp-tab, .seg-mini button, .layer-card):disabled {
   background: var(--holo-well);
   color: var(--holo-muted);
   border-color: transparent;
@@ -241,12 +240,12 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   opacity: .65;
   cursor: not-allowed;
 }
-.studio-dialog :is(.sbtn, .swatch-btn, .insp-tab, .seg-mini button, .layer-card, .light-pad):focus-visible {
+.studio-dialog :is(.sbtn, .insp-tab, .seg-mini button, .layer-card, .light-pad):focus-visible {
   outline: 2px solid var(--holo-accent);
   outline-offset: 2px;
 }
 @media (hover: hover) {
-  .studio-dialog :is(.sbtn, .swatch-btn, .layer-card):not(:disabled):hover {
+  .studio-dialog :is(.sbtn, .layer-card):not(:disabled):hover {
     border-color: var(--holo-accent);
   }
   .studio-dialog :is(.insp-tab, .seg-mini button):enabled:hover { color: var(--holo-accent); }
@@ -354,39 +353,18 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   padding: 4px 9px;
   font-size: 12px;
 }
-.studio-dialog :is(.ctrl-grid-2, .ctrl-grid-4, .ctrl-grid-5, .swatch-grid) {
+.studio-dialog :is(.ctrl-grid-2, .ctrl-grid-4) {
   display: grid;
   grid-template-columns: repeat(var(--columns, 2), minmax(0, 1fr));
   gap: 6px;
 }
 .studio-dialog .ctrl-grid-4 { --columns: 4; }
-.studio-dialog .ctrl-grid-5 { --columns: 5; }
 .studio-dialog :is(.ctrl-grid-2, .ctrl-grid-4) + .ctrl-grid-4 { margin-top: 8px; }
 .studio-dialog [data-elem=""] { grid-column: span 2; }
-.studio-dialog :is(.ctrl-grid-4, .ctrl-grid-5) .sbtn {
+.studio-dialog .ctrl-grid-4 .sbtn {
   padding-inline: 4px;
   font-size: 12px;
 }
-
-/* Material samples stay independent of the active selection border. */
-.studio-dialog .sbtn[data-foil] {
-  flex-direction: column;
-  padding-block: 8px;
-  gap: 6px;
-}
-.studio-dialog .sbtn[data-foil]::before {
-  content: "";
-  width: min(92%, 56px);
-  height: 7px;
-  border-radius: var(--n-r-full);
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 10%);
-  background: var(--sample);
-}
-.studio-dialog [data-foil="prism"] { --sample: linear-gradient(108deg, #ef93be, #bfa3ff, #80deeb, #d4ee99, #ffcf8c); }
-.studio-dialog [data-foil="etch"] { --sample: repeating-linear-gradient(120deg, #8bafba 0 2px, #e7f4ff 2px 4px); }
-.studio-dialog [data-foil="cosmos"] { --sample: radial-gradient(circle, white 0 .6px, transparent 1px) 0 0 / 7px 5px, linear-gradient(110deg, #494685, #a183d8); }
-.studio-dialog [data-foil="gold"] { --sample: linear-gradient(115deg, #b47624, #ffecc1 44%, #bf853a 74%, #ffd180); }
-.studio-dialog [data-foil="pbr"] { --sample: linear-gradient(115deg, #808995, #eaedf3, #969eac); }
 
 /* Preserve the pad's entire square for the normalized pointer coordinates. */
 .studio-dialog .light-rig {
@@ -432,12 +410,7 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   box-shadow: 0 0 0 2px var(--holo-surface), 0 0 13px var(--n-glow);
   pointer-events: none;
 }
-.studio-dialog .swatch-btn {
-  padding-inline: 5px;
-  font-size: 12px;
-}
-.studio-dialog .swatch-btn:last-child { grid-column: 1 / -1; }
-.studio-dialog :is(.swatch-dot, .back-dot) {
+.studio-dialog .back-dot {
   width: 15px;
   height: 15px;
   flex: none;
@@ -574,16 +547,12 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
 }
 @container holo-inspector (max-width: 378px) {
   .studio-dialog .panel-sec { padding: 10px; }
-  .studio-dialog .ctrl-grid-5 { --columns: 6; }
-  .studio-dialog .ctrl-grid-5 .sbtn { grid-column: span 2; }
-  .studio-dialog .ctrl-grid-5 .sbtn:nth-last-child(-n+2) { grid-column: span 3; }
   .studio-dialog .layer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container holo-inspector (max-width: 352px) {
   .studio-dialog :is(.sl-grid, .chk-row) { grid-template-columns: minmax(0, 1fr); }
 }
 @container holo-inspector (max-width: 318px) {
-  .studio-dialog .swatch-btn:not(:last-child) { flex-direction: column; gap: 2px; padding: 4px 2px; }
   .studio-dialog .seg-mini { flex: 1 1 100%; }
   .studio-dialog .seg-mini button { flex: 1 1 0; }
   .studio-dialog .ctrl-grid-4 { --columns: 2; }
@@ -596,7 +565,7 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   .studio-dialog .studio-inspector { padding: 9px; }
 }
 @media (forced-colors: active) {
-  .studio-dialog :is(.insp-tab, .seg-mini button, .sbtn, .swatch-btn).active {
+  .studio-dialog :is(.insp-tab, .seg-mini button, .sbtn).active {
     outline: 2px solid Highlight;
     outline-offset: -3px;
   }
@@ -1055,9 +1024,6 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
 }
 .studio-dialog .studio-tool-grid + .sl-row { margin-top: 10px; }
 .studio-dialog .studio-tool-grid #stBtnAwaken { grid-column: span 2; }
-.studio-dialog #stLightSwatches { --columns: 6; }
-.studio-dialog #stLightSwatches .swatch-btn { grid-column: span 2; }
-.studio-dialog #stLightSwatches .swatch-btn:nth-last-child(-n+2) { grid-column: span 3; }
 .studio-dialog #stLightingDetails .light-rig { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
 .studio-dialog #stLightPadHelp { margin: 0; }
 

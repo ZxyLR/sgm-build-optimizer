@@ -11,46 +11,7 @@
   const TIER_ZH = ['铜', '银', '金', '钻'];
   const ELEM_ZH = { light: '光', dark: '暗', fire: '火', water: '水', wind: '风', neutral: '无' };
 
-  // Dynamic studio lighting palette matched to each SGM element
-  const ELEM_LIGHT = {
-    light:   { key: '#fff7e0', rim: '#fde047' },
-    dark:    { key: '#f0e7ff', rim: '#c084fc' },
-    fire:    { key: '#ffe4c4', rim: '#fb7185' },
-    water:   { key: '#e6f7ff', rim: '#38bdf8' },
-    wind:    { key: '#ecfdf5', rim: '#4ade80' },
-    neutral: { key: '#ffffff', rim: '#cbd5e1' },
-  };
-
-  const COLLECTOR_LIGHT = { key: '#fff5e0', rim: '#5cd6ff' };
-
-  const SHADER_DEFAULTS = {
-    // Collector lighting follows the live studio. Use less POM displacement
-    // for the card frame, lettering and badges than for an unframed portrait.
-    depth: 0.044,
-    layerSpread: 0,
-    normalScale: 1.35,
-    lightPower: 1.44,
-    metallic: 0.96,
-    foil: 0.88,
-    etch: 0.10,
-    shadow: 0.60,
-    tiltMax: 28,
-    foilMode: 'prism',
-    renderStyle: 'dramatic',
-    backStyle: 'gemini',
-    backBuild: null,
-    backCanvas: null,
-    backCatalog: null,
-  };
-
-  const LOOK_PRESETS = {
-    dramatic: SHADER_DEFAULTS,
-    fineart: {
-      ...SHADER_DEFAULTS, renderStyle: 'fineart', depth: 0.036, normalScale: 1,
-      lightPower: 1, metallic: 0.52, foil: 0.46, shadow: 0.38, tiltMax: 18,
-    },
-  };
-
+  const defaultBack = 'gemini';
   const LAYER_DEFS = [
     { key: 'bg',          label: '底纹背景', z: 'Z1 · 全息层' },
     { key: 'topFrame',    label: '顶部外框', z: 'Z2 · 金属框' },
@@ -344,7 +305,7 @@
   const studio3DExport = document.getElementById('stBtnSave3D');
   const studioFlip = document.getElementById('stBtnFlip');
   const studioPressables = dialog.querySelectorAll(
-    'button[data-debug], button[data-foil], button[data-look], button[data-rstyle], button[data-back], button[data-lmode], button[data-preset], button[data-key], button[data-tier], button[data-elem], #stPresetMax, #stPresetNative, #stBtnSpin, #stBtnFloat, #stBtnExplode, #stBtnLoupe, #stBtnGyro'
+    'button[data-debug], button[data-back], button[data-lmode], button[data-tier], button[data-elem], #stPresetMax, #stPresetNative, #stBtnSpin, #stBtnFloat, #stBtnExplode, #stBtnLoupe, #stBtnGyro'
   );
   function setStudioPressed(button, on) {
     if (!button) return;
@@ -410,28 +371,11 @@
     layerDiagnostic: false,
     debugMode: 'final',
     lightMode: 'follow', // 'follow' | 'orbit' | 'manual'
-    lightPreset: 'collector',
-    backStyle: SHADER_DEFAULTS.backStyle,
+    backStyle: defaultBack,
     orbitRaf: 0,
     latest: null,
     seq: 0,
   };
-
-  function currentElement() {
-    return (studio.targetElement || studio.variant?.element || 'light').toLowerCase();
-  }
-
-  function applyElementLightIfActive() {
-    const el = currentElement();
-    const pal = ELEM_LIGHT[el] || ELEM_LIGHT.light;
-    const dot = document.getElementById('stElemSwatchDot');
-    if (dot) dot.style.background = `linear-gradient(135deg,${pal.key},${pal.rim})`;
-    const light = studio.lightPreset === 'elem' ? pal : studio.lightPreset === 'collector' ? COLLECTOR_LIGHT : null;
-    if (light) {
-      relightEl.setAttribute('light-color', light.key);
-      relightEl.setAttribute('rim-color', light.rim);
-    }
-  }
 
   function updateStatusPill() {
     if (!statusPill) return;
@@ -440,23 +384,22 @@
       return;
     }
     const modeMap = {
-      final: '3D 全息闪卡', compare: '2D｜3D 实时分屏', albedo: '2D 原生卡面',
+      final: '3D 全息闪卡 · 幻彩碎闪', compare: '2D｜3D 实时分屏', albedo: '2D 原生卡面',
       clay: '白模浮雕打光', quad: '2×2 G-Buffer 原表', depth: 'Depth 高度热图',
       normal: 'Normal 3D 法线', mask: 'Mask 主体/全息遮罩',
     };
-    const foilName = document.querySelector('#stFoilGrid .sbtn.active')?.textContent || '幻彩全息';
     const mode = studio.layerDiagnostic ? '分层诊断' : modeMap[studio.debugMode];
     if (studioNarrow.matches && !studio.layerDiagnostic) {
-      statusPill.textContent = `${mode} · ${foilName}`;
+      statusPill.textContent = mode;
       return;
     }
     if (studio.isAtomicDiamond && Array.isArray(api.ATOMIC_DIAMOND_PARTS)) {
       const total = api.ATOMIC_DIAMOND_PARTS.length;
       const activeCount = api.ATOMIC_DIAMOND_PARTS.filter(d => studio.visibleParts[d.key] !== false).length;
-      statusPill.textContent = `${mode} · ${foilName} · ${activeCount}/${total} 部件`;
+      statusPill.textContent = `${mode} · ${activeCount}/${total} 部件`;
     } else {
       const activeCount = LAYER_DEFS.filter(d => studio.visibleLayers[d.key]).length;
-      statusPill.textContent = `${mode} · ${foilName} · ${activeCount}/6 图层`;
+      statusPill.textContent = `${mode} · ${activeCount}/6 图层`;
     }
   }
 
@@ -539,12 +482,11 @@
     document.getElementById('stChkZh').checked = studio.lang === 'zh';
     const chkBg = document.getElementById('stChkBgColor');
     if (chkBg) chkBg.checked = studio.colorizeBg;
-    applyElementLightIfActive();
     updateStatusPill();
   }
 
-  // Composited artwork is the normal render path. Only the diagnostic
-  // control can opt in to relative motion between the individual planes.
+  // The regular preview reads mounting heights from the composed sheet.
+  // Only an exploded diagnostic needs the separate full layer atlas.
   function releaseLayerAtlas() {
     if (!relightEl.hasAttribute('layer-diagnostic')) return;
     relightEl.removeAttribute('layer-diagnostic');
@@ -555,7 +497,7 @@
     studio.layerDiagnostic = on;
     setStudioPressed(diagnosticButton, on);
     if (!on) releaseLayerAtlas();
-    const value = on ? 1.35 : SHADER_DEFAULTS.layerSpread;
+    const value = on ? 1.35 : 0;
     spreadSlider.disabled = !on;
     spreadSlider.value = String(value);
     document.getElementById('stValSpread').textContent = `${value.toFixed(2)}×`;
@@ -684,58 +626,27 @@
     studio.orbitRaf = requestAnimationFrame(tick);
   }
 
-  // The two preset controls edit only front-face appearance. They do not
-  // rebuild the card, replace the saved loadout or reset a custom card back.
-  const lookControls = [
-    ['Depth', 'depth', 'depth'], ['Normal', 'normalScale', 'normal-scale'],
-    ['Light', 'lightPower', 'light-intensity'], ['Metal', 'metallic', 'metallic'],
-    ['Foil', 'foil', 'foil'], ['Etch', 'etch', 'etch'],
-    ['Shadow', 'shadow', 'shadow'], ['Tilt', 'tiltMax', 'tilt-max'],
-  ];
-  const lookButtons = dialog.querySelectorAll('#stPreviewLook button, #stRenderStyleSeg button');
-  function syncLookButtons() {
-    const look = LOOK_PRESETS[relightEl.getAttribute('render-style')];
-    const matches = look && relightEl.getAttribute('foil-mode') === look.foilMode &&
-      lookControls.every(([, key, attr]) => Number(relightEl.getAttribute(attr)) === look[key]);
-    for (const button of lookButtons) {
-      setStudioPressed(button, matches && (button.dataset.look || button.dataset.rstyle) === look.renderStyle);
-    }
-  }
-
-  function applyFrontLook(look) {
-    for (const [id, key, attr] of lookControls) {
-      const value = look[key];
-      document.getElementById('stSl' + id).value = String(value);
-      document.getElementById('stVal' + id).textContent = id === 'Tilt' ? value + '°' : value.toFixed(id === 'Depth' ? 3 : 2);
-      relightEl.setAttribute(attr, String(value));
-    }
-    relightEl.setAttribute('foil-mode', look.foilMode);
-    relightEl.setAttribute('render-style', look.renderStyle);
-    document.querySelectorAll('#stFoilGrid .sbtn').forEach(b => setStudioPressed(b, b.dataset.foil === look.foilMode));
-    syncLookButtons();
-    selectPreviewMode('final');
-  }
-
   function resetShaderParams() {
-    applyFrontLook(SHADER_DEFAULTS);
-    studio.backStyle = SHADER_DEFAULTS.backStyle;
+    selectPreviewMode('final');
+    for (const slider of shaderSliders) {
+      slider.value = slider.defaultValue;
+      slider.dispatchEvent(new Event('input'));
+    }
+    studio.backStyle = defaultBack;
     relightEl.setAttribute('back-style', studio.backStyle);
     scheduleBackRender();
     relightEl.setAttribute('spin-mode', 'none');
     relightEl.setAttribute('loupe', 'false');
     studio.lightMode = 'follow';
-    studio.lightPreset = 'collector';
     stopOrbitLight();
     if (typeof relightEl.setLightPosition === 'function') relightEl.setLightPosition(null, null, 1.25, false);
 
-    document.querySelectorAll('#stBackGrid .sbtn').forEach(b => setStudioPressed(b, b.dataset.back === SHADER_DEFAULTS.backStyle));
+    document.querySelectorAll('#stBackGrid .sbtn').forEach(b => setStudioPressed(b, b.dataset.back === defaultBack));
     document.querySelectorAll('#stLightModeSeg button').forEach(b => setStudioPressed(b, b.dataset.lmode === 'follow'));
-    document.querySelectorAll('#stLightSwatches .swatch-btn').forEach(b => setStudioPressed(b, b.dataset.key === COLLECTOR_LIGHT.key));
     setStudioPressed(document.getElementById('stBtnSpin'), false);
     setStudioPressed(document.getElementById('stBtnFloat'), false);
     setStudioPressed(document.getElementById('stBtnLoupe'), false);
     if (lightOrb) { lightOrb.style.left = '68%'; lightOrb.style.top = '28%'; }
-    applyElementLightIfActive();
     updateStatusPill();
   }
 
@@ -911,26 +822,6 @@
     }
   });
 
-  // Foil Mode, Render Style, Card Back
-  document.getElementById('stFoilGrid')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-foil]');
-    if (!btn) return;
-    document.querySelectorAll('#stFoilGrid .sbtn').forEach(b => setStudioPressed(b, b === btn));
-    relightEl.setAttribute('foil-mode', btn.dataset.foil);
-    if (btn.dataset.foil === 'etch') {
-      document.getElementById('stSlEtch').value = '0.78';
-      document.getElementById('stValEtch').textContent = '0.78';
-      relightEl.setAttribute('etch', '0.78');
-    }
-    syncLookButtons();
-    updateStatusPill();
-  });
-  for (const button of lookButtons) {
-    button.addEventListener('click', () => {
-      applyFrontLook(LOOK_PRESETS[button.dataset.look || button.dataset.rstyle]);
-      if (relightEl.isShowingBack?.()) relightEl.showFront();
-    });
-  }
   document.getElementById('stBackGrid')?.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-back]');
     if (!btn) return;
@@ -988,27 +879,14 @@
     lightPad.addEventListener(event, () => { padDrag = false; });
   }
 
-  document.getElementById('stLightSwatches')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('button.swatch-btn');
-    if (!btn) return;
-    document.querySelectorAll('#stLightSwatches .swatch-btn').forEach(b => setStudioPressed(b, b === btn));
-    if (btn.dataset.preset === 'elem') {
-      studio.lightPreset = 'elem';
-      applyElementLightIfActive();
-    } else {
-      studio.lightPreset = 'custom';
-      relightEl.setAttribute('light-color', btn.dataset.key);
-      relightEl.setAttribute('rim-color', btn.dataset.rim);
-    }
-  });
-
-  // 8 Physical Shader Sliders
+  const shaderSliders = [];
   function bindShaderSlider(slId, valId, attr, fmt) {
-    document.getElementById(slId)?.addEventListener('input', (e) => {
+    const slider = document.getElementById(slId);
+    shaderSliders.push(slider);
+    slider.addEventListener('input', (e) => {
       const v = Number(e.target.value);
       document.getElementById(valId).textContent = fmt(v);
       relightEl.setAttribute(attr, String(v));
-      if (attr !== 'layer-spread') syncLookButtons();
     });
   }
   bindShaderSlider('stSlDepth',  'stValDepth',  'depth',           v => v.toFixed(3));

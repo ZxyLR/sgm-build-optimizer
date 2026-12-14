@@ -9,7 +9,7 @@
  *   Top-Left     (Q1): RGB Albedo
  *   Top-Right    (Q2): Depth in red; material-map: green foil coverage, blue roughness.
  *   Bottom-Left  (Q3): OpenGL Tangent-Space 3D Normal Map
- *   Bottom-Right (Q4): Subject / Foil Mask; protected-detail: green anchors, blue inks.
+ *   Bottom-Right (Q4): Subject / Foil Mask; green mounting heights, blue ink guard.
  *
  * Features:
  *   - Parallax Occlusion Mapping (POM) with bounded raymarch and an edge anti-tear guard
@@ -56,7 +56,6 @@ uniform int   uFoilMode;      // 0: Prism, 1: Cosmos, 2: Gilded Gold, 3: Pure PB
 uniform float uEtch;          // Tactile SAR micro-etched ridge intensity (0.0 .. 1.2, default 0.52)
 uniform float uReveal;        // 0.0 = dead flat 2D card, 1.0 = full 3D relit holo card
 uniform float uWavePos;       // Awakening light sweep progress (-0.4 .. 1.5)
-uniform float uTime;          // Elapsed seconds for micro-shimmer
 uniform int   uDebugMode;     // 0: Final, 1: Albedo, 2: Depth, 3: Normal, 4: Mask, 5: 2x2 Quad, 6: Clay, 7: 2D|3D Compare
 uniform int   uRenderStyle;   // 0: Collector TCG (default), 1: Fine-Art Matte Portrait
 uniform float uSplitPos;      // Live 2D|3D split X coordinate (0.08 .. 0.92) when uDebugMode == 7
@@ -93,6 +92,31 @@ vec4 facePixel(vec3 color, float coverage) {
 float sampleDepth(vec2 uv)    { return texture2D(uTex, qUv(uv, vec2(1.0, 1.0))).r; }
 vec3 sampleNormalRaw(vec2 uv) { return texture2D(uTex, qUv(uv, vec2(0.0, 0.0))).rgb; }
 float sampleMask(vec2 uv)     { return texture2D(uTex, qUv(uv, vec2(1.0, 0.0))).r; }
+vec2 mountAndInk(vec2 uv)     { return texture2D(uTex, qUv(uv, vec2(1.0, 0.0))).gb; }
+float mountingHeight(vec2 uv) {
+  // Interpolating between the top plane and empty space would create
+  // a false middle plane. Snap just the ID lookup, never the printed art.
+  vec2 size = 0.5 * uTexSize;
+  return mountAndInk((floor(uv * size) + 0.5) / size).x;
+}
+
+// Project rigid fittings front to back. Their type and print travel together.
+// A newly exposed edge is the side of a fitting, never a second copy of its ink.
+vec2 projectMount(vec2 uv, vec2 ray, out float wall) {
+  wall = 0.0;
+  vec2 high = uv + ray;
+  if (mountingHeight(high) > 0.84) return high;
+  vec2 middle = uv + ray * 0.70;
+  float m = mountingHeight(middle);
+  if (m > 0.84) { wall = 1.0; return middle; }
+  if (m > 0.52) return middle;
+  vec2 low = uv + ray * 0.35;
+  float l = mountingHeight(low);
+  if (l > 0.52) { wall = 1.0; return low; }
+  if (l > 0.17) return low;
+  wall = step(0.17, mountingHeight(uv));
+  return uv;
+}
 
 float hash21(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -147,14 +171,14 @@ vec2 parallaxOcclusion(vec2 uv, vec2 tilt, float depthScale, float anchor) {
 // 100% Branchless 6-step Penumbra Relief Self-Shadow toward dynamic key spotlight
 float reliefShadow(vec2 uv, float startDepth, vec3 L, float depthScale) {
   vec2 rayDir = L.xy / max(L.z, 0.50);
-  vec2 stepUv = rayDir * min(depthScale, 0.095) * 0.085;
+  vec2 stepUv = rayDir * vec2(uTexSize.y / uTexSize.x, 1.0) * min(depthScale, 0.075) * 0.085;
   float occ = 0.0;
   float wSum = 0.0;
   for (int i = 1; i <= 6; i++) {
     float fi = float(i);
     float t = fi / 6.0;
     float sH = sampleDepth(clamp(uv + stepUv * fi, 0.002, 0.998));
-    float rayH = startDepth + max(L.z, 0.45) * (t * 0.22);
+    float rayH = startDepth + t * 0.34;
     float w = 1.0 - t * 0.68;
     occ += smoothstep(0.012, 0.20, sH - rayH) * w;
     wSum += w;
@@ -246,7 +270,7 @@ float cosmosSparkle(vec2 uv, vec2 tilt, float mask, float aspect) {
     float crossFlare = exp(-abs(p.x) * 30.0) * exp(-abs(p.y) * 6.0)
                      + exp(-abs(p.y) * 30.0) * exp(-abs(p.x) * 6.0);
     float core = 1.0 - smoothstep(0.0, 0.15, d);
-    float twinkle = pow(0.5 + 0.5 * sin(rnd * 25.0 + tilt.x * 11.0 - tilt.y * 9.0 + uTime * 1.4), 5.0);
+    float twinkle = pow(0.5 + 0.5 * sin(rnd * 25.0 + tilt.x * 11.0 - tilt.y * 9.0), 5.0);
     stars += step(0.74, rnd) * (core + crossFlare * 0.62) * twinkle;
   }
   return stars * mix(1.0, 0.32, mask);
@@ -1046,12 +1070,19 @@ void main() {
 
   // SGM packs rigid frame/badges and print coverage into Q4.gb. Do not
   // infer these channels from external grayscale material masks.
-  vec2 protection = uProtectedDetail == 1
-    ? texture2D(uTex, qUv(baseUv, vec2(1.0, 0.0))).gb : vec2(0.0);
-  float anchor = smoothstep(0.02, 0.80, max(protection.x, protection.y));
-  float printWeight = smoothstep(0.01, 0.70, protection.y);
   vec2 tiltRay = vec2(-uTilt.x / max(quadAspect, 0.5), uTilt.y);
-  vec2 pomUv = parallaxOcclusion(baseUv, tiltRay, uDepth * rev, anchor);
+  vec2 surface = baseUv;
+  float wall = 0.0;
+  bool mounted = uProtectedDetail == 1 && uTransparentFront == 1 && uMaterialMap == 1;
+  if (mounted && dot(tiltRay,tiltRay) > 0.00001 && uDepth * rev > 0.0) {
+    vec2 ray = tiltRay * (0.42 * uDepth * rev);
+    ray *= inversesqrt(1.0 + dot(ray,ray) / 0.00062);
+    surface = projectMount(baseUv, ray, wall);
+  }
+  vec2 protection = uProtectedDetail == 1 ? mountAndInk(surface) : vec2(0.0);
+  float anchor = smoothstep(0.02, mounted ? 0.28 : 0.80, max(protection.x, protection.y));
+  float printWeight = smoothstep(0.01, 0.70, protection.y);
+  vec2 pomUv = parallaxOcclusion(surface, tiltRay, uDepth * rev, anchor);
   if (uTransparentFront == 1) {
     // Fade displacement where either endpoint approaches a cutout.
     float sourceCoverage = min(coverage, sampleAlbedoTexel(pomUv).a);
@@ -1078,7 +1109,7 @@ void main() {
 
   float NdotL = max(dot(N, L), 0.0);
   float wrapDiff = clamp((dot(N, L) + 0.28) / 1.28, 0.0, 1.0);
-  float shadow = mix(reliefShadow(pomUv, hitDepth, L, uDepth * rev), 1.0, anchor * 0.72);
+  float shadow = reliefShadow(pomUv, hitDepth, L, uDepth * rev);
 
   float luma = dot(albedo, vec3(0.299, 0.587, 0.114));
   float slopeMag  = length(N.xy);
@@ -1122,7 +1153,7 @@ void main() {
   float fill = clamp(0.66 + 0.32 * uAmbient, 0.60, 0.98);
   float key = clamp(0.94 + 0.19 * uLightPower * atten * spotBeam, 0.88, 1.14);
   float sculpt = mix(fill, key, smoothstep(-0.22, 0.92, dot(N, L)));
-  sculpt *= mix(0.955, 1.025, smoothstep(0.08, 0.82, hitDepth)) * mix(1.0, shadow, 0.42);
+  sculpt *= mix(0.955, 1.025, smoothstep(0.08, 0.82, hitDepth));
   float contrast = (matte ? 0.48 : 0.86) * mix(1.0, 0.5, anchor);
   vec3 shadedColor = albedo * mix(1.0, sculpt, contrast * hiGuard);
 
@@ -1144,7 +1175,7 @@ void main() {
     coverage = mix(coverage, 0.48 + 0.34 * bevelMask, anchor);
     float roughness = mix(0.37, 0.25, anchor);
     if (uMaterialMap == 1) {
-      vec2 stock = texture2D(uTex, qUv(baseUv, vec2(1.0, 1.0))).gb;
+      vec2 stock = texture2D(uTex, qUv(surface, vec2(1.0, 1.0))).gb;
       float moved = texture2D(uTex, qUv(pomUv, vec2(1.0, 1.0))).g;
       coverage = min(stock.x, moved);
       roughness = stock.y;
@@ -1174,11 +1205,10 @@ void main() {
     vec3 tint = holoSpectrum(phase);
     vec3 silver = mix(uLightColor, vec3(1.0), 0.72);
     float reflection = ribbon * grain;
-    if (uFoilMode == 1) {
+    if ((uFoilMode == 0 || uFoilMode == 1) && coverage * safe > 0.001) {
       float stars = cosmosSparkle(baseUv, uTilt, mask, quadAspect);
-      float orbs = cosmosOrbs(baseUv, uTilt, mask, quadAspect);
-      tint = mix(silver, tint, 0.60);
-      reflection = 0.38 * reflection + 1.30 * stars + 0.70 * orbs;
+      tint = mix(tint, silver, min(0.80, stars));
+      reflection += 2.1 * stars * (0.62 + ribbon);
     } else if (uFoilMode == 2) {
       tint = mix(vec3(1.0, 0.57, 0.10), vec3(1.0, 0.91, 0.55), 0.5 + 0.5 * cos(phase * 5.0));
     } else if (uFoilMode == 4) {
@@ -1191,7 +1221,7 @@ void main() {
     // broad color lobe crosses the stock ahead of the narrow silver line.
     float strength = coverage * safe * uFoil * (matte ? 0.84 : 1.12);
     vec3 undertone = vec3(0.0);
-    if (uFoilMode == 0) {
+    if (uFoilMode == 0 || uFoilMode == 1) {
       float lobe = exp(-track * track * 9.0);
       float basePhase = dot(plate, vec2(1.78, 1.23)) + turn * 1.8 + lightShift + 0.02 * etch * grooves;
       undertone = holoSpectrum(basePhase) * (0.34 + 0.36 * lobe);
@@ -1212,7 +1242,11 @@ void main() {
 
   // Flat 2D reference (for 2D->3D awakening wave & live 2D|3D split comparison)
   vec3 flat2D = sampleAlbedo(baseUv);
-  shadedColor = mix(shadedColor, flat2D, printWeight);
+  shadedColor *= mix(1.0, shadow, mounted ? 0.82 : 0.36);
+  shadedColor = mix(shadedColor, albedo, printWeight);
+  vec3 bevel = mix(vec3(0.092,0.074,0.105), uLightColor * vec3(0.76,0.62,0.51),
+    0.18 + 0.54 * max(0.0, dot(normalize(vec3(-tiltRay,0.1)),L)));
+  shadedColor = mix(shadedColor, bevel, wall);
   float diagCoord = vUv.x * 0.55 + (1.0 - vUv.y) * 0.45;
   float waveEdge = smoothstep(uWavePos - 0.14, uWavePos + 0.02, diagCoord);
   float localReveal = (uWavePos > -0.35 && uWavePos < 1.45) ? (1.0 - waveEdge) * rev : rev;
@@ -1979,6 +2013,18 @@ class RelightCardElement extends HTMLElement {
         :host([transparent-front]:not([transparent-front="false"])) .slab:not([data-edge-on]) .edge-side {
           display: none;
         }
+        /* The contour is already mirrored for the back. Flip only the metal
+           slices back to front coordinates, keeping the three existing Zs. */
+        :host([transparent-front][matched-back]) .slab[data-cut] .edge-slice {
+          display: block;
+          scale: -1 1;
+          border: 0;
+          border-radius: 0;
+          box-shadow: none;
+          mask: var(--matched-back-mask) center / 100% 100% no-repeat;
+          background: linear-gradient(115deg,#241e2d,#967550 32%,#362a3a 55%,#dac189 78%,#534039);
+        }
+        :host([matched-back]) .slab[data-cut] .edge-s2 { background: #756046; }
         .rim-sheen {
           pointer-events: none;
           position: absolute;
@@ -2034,8 +2080,8 @@ class RelightCardElement extends HTMLElement {
             /* Mirrored die cut ∩ (side margins ∪ top/bottom margins).
                Feather to zero before x116..604, y89..885 on the 720×960 print. */
             mask-image: var(--matched-back-mask),
-              linear-gradient(90deg, #fff 13%, transparent 16%, transparent 84%, #fff 87%),
-              linear-gradient(#fff 7.3%, transparent 9.2%, transparent 92.2%, #fff 94%);
+              linear-gradient(90deg, #fff 14.8%, transparent 16%, transparent 84%, #fff 85.2%),
+              linear-gradient(#fff 8%, transparent 9.2%, transparent 92.2%, #fff 93%);
             mask-size: 100% 100%;
             mask-repeat: no-repeat;
             mask-composite: intersect, add;
@@ -2052,6 +2098,21 @@ class RelightCardElement extends HTMLElement {
             repeating-linear-gradient(120deg, transparent 0 7%, #fff1 8.4%, #fff9 8.62%, transparent 8.85% 20%),
             repeating-linear-gradient(120deg, transparent 0%, #31d7ff69 3.5%, #9586ffd9 5.7%,
               #ff75d4ba 7.4%, #ffe9bdb3 8.6%, #ffbd7975 9.4%, #74ffe777 11.6%, transparent 15% 20%);
+        }
+        /* A narrow, slow reflection at rest sweeps over the die-cut border.
+           Dragging controls the brighter, separate diffraction bands. */
+        @media (prefers-reduced-motion: no-preference) {
+          .back-film[data-sweep]::after {
+            content: '';
+            position: absolute; inset: -40%;
+            background: linear-gradient(127deg,transparent 43%,#41daff55 47%,#946effa6 49%,#fff9db 50%,#ff77c385 51%,#55ffe657 53%,transparent 57%);
+            animation: edge-light 6s ease-in-out infinite alternate;
+            opacity: var(--sweep-strength);
+          }
+        }
+        @keyframes edge-light {
+          from { transform: translate3d(-45%,-24%,0); }
+          to { transform: translate3d(45%,24%,0); }
         }
         .face-back[data-build-print] .rim-sheen {
           border-color: rgba(244, 209, 148, .68);
@@ -2488,8 +2549,9 @@ class RelightCardElement extends HTMLElement {
   setBackContour(pngUrl) {
     // The placeholder and moving film each use this mask independently.
     // Build PNGs include the same alpha; re-masking them would square it.
-    if (pngUrl) this._faceBack.style.setProperty('--matched-back-mask', `url("${pngUrl}")`);
-    else this._faceBack.style.removeProperty('--matched-back-mask');
+    if (pngUrl) this._slab.style.setProperty('--matched-back-mask', `url("${pngUrl}")`);
+    else this._slab.style.removeProperty('--matched-back-mask');
+    this._slab.toggleAttribute('data-cut', Boolean(pngUrl));
     this._faceBack.toggleAttribute('data-has-contour', Boolean(pngUrl));
   }
 
@@ -2809,7 +2871,7 @@ class RelightCardElement extends HTMLElement {
     const names = [
       'uTex', 'uTexSize', 'uTilt', 'uLightPos', 'uLightColor', 'uRimColor',
       'uDepth', 'uNormalScale', 'uLightPower', 'uAmbient', 'uMetallic',
-      'uShadowStr', 'uFoil', 'uFoilMode', 'uEtch', 'uReveal', 'uWavePos', 'uTime',
+      'uShadowStr', 'uFoil', 'uFoilMode', 'uEtch', 'uReveal', 'uWavePos',
       'uDebugMode', 'uRenderStyle', 'uSplitPos', 'uLoupe', 'uProtectedDetail', 'uMaterialMap', 'uTransparentFront',
       'uLayerAtlas', 'uAtlasSize', 'uAtlasGrid', 'uUseLayers', 'uPopOver', 'uLayerSpread',
     ];
@@ -3230,14 +3292,6 @@ class RelightCardElement extends HTMLElement {
       Math.abs(this._light.x - prevLx) > 0.0005 ||
       Math.abs(this._light.y - prevLy) > 0.0005;
 
-    const cosmosTwinkleActive =
-      s.foil > 0.001 &&
-      s.foilMode === 1 &&
-      (s.debugMode === 0 || s.debugMode === 7) &&
-      s.reveal > 0.01 &&
-      !isBackFacing &&
-      (motionActive || (this._pointerHover && !reduced));
-
     if (this._dirty || motionActive) {
       this._slab.style.transform = `rotateX(${o.curPitch.toFixed(2)}deg) rotateY(${o.curYaw.toFixed(2)}deg)`;
 
@@ -3246,8 +3300,15 @@ class RelightCardElement extends HTMLElement {
         if (this._slab.hasAttribute('data-edge-on') !== edgeOn) this._slab.toggleAttribute('data-edge-on', edgeOn);
       }
 
-      // Reuse the slab's motion clock. No wakeups for a stationary back,
-      // no per-frame image encoding and no second WebGL context on phones.
+      // Only the visible, motion-enabled print runs a CSS sweep at rest.
+      const film = this._backFilm.parentElement;
+      const sweep = isBackFacing && !this._backCustomImg.hidden && !reduced &&
+        s.foilMode !== FOIL_MAP.pbr && s.foil > .001 && s.reveal > .01;
+      if (film.hasAttribute('data-sweep') !== sweep) film.toggleAttribute('data-sweep', sweep);
+      if (sweep) {
+        const alpha = (clamp01(s.foil) * clamp01(s.reveal) * .66).toFixed(2);
+        if (film.style.getPropertyValue('--sweep-strength') !== alpha) film.style.setProperty('--sweep-strength', alpha);
+      }
       if (Math.abs(relYaw) > 86) {
         const backRelYaw = wrapYaw(o.curYaw - 180);
         const x = Math.sin((backRelYaw * Math.PI) / 180);
@@ -3271,14 +3332,14 @@ class RelightCardElement extends HTMLElement {
       }
     }
 
-    if (!isBackFacing && (this._dirty || motionActive || cosmosTwinkleActive || turnedToFront)) {
+    if (!isBackFacing && (this._dirty || motionActive || turnedToFront)) {
       this._render(elapsed, shaderTiltX, shaderTiltY);
       this._dirty = false;
     } else if (isBackFacing && this._dirty) {
       this._dirty = false;
     }
 
-    if (!this._raf && (motionActive || cosmosTwinkleActive)) {
+    if (!this._raf && motionActive) {
       this._raf = requestAnimationFrame(this._tick);
     }
   }
@@ -3360,7 +3421,6 @@ class RelightCardElement extends HTMLElement {
     gl.uniform1f(u.uEtch, s.etch);
     gl.uniform1f(u.uReveal, s.reveal);
     gl.uniform1f(u.uWavePos, s.wavePos);
-    gl.uniform1f(u.uTime, elapsed);
     gl.uniform1i(u.uDebugMode, s.debugMode);
     gl.uniform1i(u.uRenderStyle, s.renderStyle);
     gl.uniform1i(u.uProtectedDetail, s.protectedDetail ? 1 : 0);

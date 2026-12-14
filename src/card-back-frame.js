@@ -137,6 +137,73 @@
     stroke(ctx, [[x + cut, y + 3], [x + w - cut, y + 3]], glint);
   }
 
+  // The shoulder sockets, stepped rails and flutes run into the metal rim.
+  // Pair a dark channel with its lit lip so the recess survives downscaling.
+  function engravedStock(ctx, trim, edgeInk) {
+    function cut(points) {
+      ctx.save();
+      ctx.translate(0, 2);
+      for(const [ink, width, opacity] of [[trim,1.6,.48],['#080913',2,.70]]) {
+        ctx.beginPath();
+        ctx.moveTo(...points[0]);
+        for (let i=1; i<points.length; i++) ctx.lineTo(...points[i]);
+        ctx.strokeStyle = ink; ctx.lineWidth = width; ctx.globalAlpha = opacity; ctx.stroke();
+        ctx.translate(0,-2);
+      }
+      ctx.restore();
+    }
+    const alloy = gradient(ctx, 0, 45, 0, 920, [
+      [0,edgeInk],[.12,'#554960'],[.28,trim],[.54,'#211c30'],[.78,edgeInk],[1,'#584756']
+    ]);
+    for (const mirror of [false, true]) {
+      ctx.save();
+      if (mirror) { ctx.translate(720, 0); ctx.scale(-1, 1); }
+      // Inlaid stems follow the corners and meet at the centre of both rails.
+      for (const offset of [0, 7]) {
+        cut([[360,61-offset],[132,61-offset],[88-offset,105],[88-offset,855],[132,899+offset],[360,899+offset]]);
+      }
+      for (let y=145; y<875; y+=46) {
+        cut([[57,y-17],[82,y],[102,y-14]]);
+        cut([[82,y+7],[94,y+18],[82,y+29],[70,y+18],[82,y+7]]);
+      }
+      for (const y of [92,868]) {
+        ctx.save();
+        ctx.translate(125,y);
+        if (y>480) ctx.scale(1,-1);
+        const seat = [[-56,-4],[-27,-35],[22,-35],[43,-15],[-3,-15],[-18,0],[-18,51],[-42,27]];
+        facet(ctx, seat, '#171827');
+        stroke(ctx, seat, edgeInk, 2);
+        for(const r of [25,19,13]) cut([[-44,3],[-44,-r+13],[-31,-r],[-8,-r]]);
+        ctx.restore();
+      }
+      for(const y of [231,480,729]) {
+        const border = [[103,y-41],[103,y+41],[65,y+14],[65,y-14]];
+        facet(ctx,border,alloy);
+        stroke(ctx,border,'#090a12',2);
+        facet(ctx,[[101,y-31],[101,y+31],[72,y+10],[72,y-10]],'#131626');
+        facet(ctx,[[78,y],[88,y-13],[98,y],[88,y+13]],edgeInk);
+        facet(ctx,[[78,y],[88,y-13],[88,y+13]],'#796341');
+        pin(ctx,88,y);
+        stroke(ctx,[[100,y-36],[100,y+36]],edgeInk,2);
+      }
+      // Fine sunray engraving flanks the title without crossing the label.
+      ctx.save();
+      ctx.globalAlpha = .27;
+      for (let i=0;i<13;i++) {
+        const y=112+i*8;
+        stroke(ctx,[[112,y],[205-Math.abs(6-i)*9,158+(i-6)*3]],trim,1.3);
+      }
+      ctx.restore();
+      ctx.restore();
+    }
+    for (const y of [67,893]) {
+      const diamond = [[320,y],[360,y-13],[400,y],[360,y+13]];
+      facet(ctx,diamond,'#101425');
+      stroke(ctx,diamond,edgeInk,2);
+      for (let i=-2;i<=2;i++) pin(ctx,360+i*11,y);
+    }
+  }
+
   function paintCollectionFrame(ctx, { element, edgeInk = '#cad5ed', dividerY, emblem, ledger } = {}) {
     const [trim, svg] = ENGRAVING[element] || ENGRAVING.neutral;
     ctx.save();
@@ -144,6 +211,7 @@
       ctx.lineJoin = 'miter'; ctx.lineCap = 'butt';
       ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = 1; ctx.shadowColor = 'transparent';
+      engravedStock(ctx, trim, edgeInk);
       prismRail(ctx, trim, edgeInk);
       if (ledger) ledgerEdge(ctx, ledger, trim);
       if (Number.isFinite(dividerY)) cornice(ctx, dividerY, emblem);

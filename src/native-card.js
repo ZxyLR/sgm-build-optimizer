@@ -793,7 +793,7 @@
         bg: layerBg, portrait: layerPortrait,
         topFrame: layerTopFrame, bottomFrame: layerBottomFrame,
         badges: layerBadges, skulls: layerSkulls, text: layerText,
-        atomicParts, atomicVisibility, matteParts,
+        atomicParts, atomicVisibility, matteParts, visibleParts,
       },
       stats,
     };
@@ -879,6 +879,12 @@
     const sBadges = sampleLayer(layers.badges, vis.badges);
     const sText = sampleLayer(layers.text, vis.text);
     const matte = layers.matteParts?.length ? rasterize(layers.matteParts) : null;
+    // Keep the plate and its lettering on one rigid surface. Reuse the
+    // visible parts, including the smaller crown sitting above the plate.
+    const reliefMask = keys => layers.atomicVisibility && rasterize(keys
+      .filter(key => layers.visibleParts[key] !== false).map(key => layers.atomicParts[key]));
+    const plates = reliefMask(['bot_var_plate','bot_var_bezel','bot_char_plate','bot_char_bezel']);
+    const crown = reliefMask(['bot_skulls','bot_skull_bar']);
 
     // Reuse the painted silhouette, including antialiasing and any true holes.
     // Black ink/linework is not a mask. Leave legacy sheets opaque by default.
@@ -907,6 +913,11 @@
     const botDome = boxBlurFloat(sBotFrame.alpha, qW, qH, 5);
     const badgeDome = boxBlurFloat(sBadges.alpha, qW, qH, 4);
 
+    const gbuf = makeLayerCanvas(qW * 2, qH * 2);
+    const gCtx = gbuf.getContext('2d');
+    const q4Img = gCtx.createImageData(qW, qH);
+    const q4D = q4Img.data;
+    const inkGuard = boxBlurFloat(sText.alpha, qW, qH, 3);
     const depth = new Float32Array(qW * qH);
     const heroMask = new Float32Array(qW * qH);
     const visiblePort = new Float32Array(qW * qH);
@@ -963,10 +974,21 @@
         heroMask[i] = heroMask[i] * (1 - aPort) + 0.96 * aPort;
       }
 
-      // Z4: Bottom metallic nameplate + official 1..4 sculpted skulls
+      // The bottom support is below the plates. Only the crown and the
+      // badges share the highest plane. Standard frames have one bottom piece.
+      const raised = crown && crown[4 * i + 3] > 96;
+      const plate = !plates || plates[4 * i + 3] > 96;
+      // Q4.g stores the mounting height. Q4.b keeps a 3px guard on the
+      // lettering, including the strokes that extend past a fitting.
+      if (anchor[i] >= .35) {
+        const high = raised || aBadge > .35 || (aText > .35 && i < .5 * qW * qH);
+        const middle = (aBot > .35 && plate) || aText > .35;
+        q4D[4 * i + 1] = high ? 255 : middle ? 178 : 90;
+      }
+      q4D[4 * i + 2] = 255 * Math.max(aText, inkGuard[i] * 2.5);
       if (aBot > 0.05) {
         const lum = sBotFrame.luma[i];
-        depth[i] = depth[i] * (1 - aBot) + (0.78 + botDome[i] * 0.06 + lum * 0.06) * aBot;
+        depth[i] = depth[i] * (1 - aBot) + ((raised ? 0.92 : plate ? 0.76 : 0.50) + botDome[i] * 0.04 + lum * 0.04) * aBot;
         heroMask[i] = heroMask[i] * (1 - aBot) + 0.94 * aBot;
       }
 
@@ -987,25 +1009,11 @@
     const smoothDepth = boxBlurFloat(depth, qW, qH, 2);
 
     // Assemble 1440x1920 2x2 G-Buffer (Q1 Albedo, Q2 Metric Depth, Q3 Tangent Normal, Q4 Subject/Foil Mask)
-    const gbuf = makeLayerCanvas(qW * 2, qH * 2);
-    const gCtx = gbuf.getContext('2d');
     gCtx.drawImage(q1Canvas, 0, 0);
 
     const q2Img = gCtx.createImageData(qW, qH);
     const q3Img = gCtx.createImageData(qW, qH);
-    const q4Img = gCtx.createImageData(qW, qH);
-    const q2D = q2Img.data, q3D = q3Img.data, q4D = q4Img.data;
-
-    // Preserve narrow strokes and give bilinear samples a soft 3px guard
-    // outside the ink. Uint8ClampedArray saturates the solid interior.
-    function writeProtection(channel, alpha) {
-      const guard = boxBlurFloat(alpha, qW, qH, 3);
-      for (let i = 0; i < alpha.length; i++) {
-        q4D[i * 4 + channel] = 255 * Math.max(alpha[i], guard[i] * 2.5);
-      }
-    }
-    writeProtection(1, anchor);
-    writeProtection(2, sText.alpha);
+    const q2D = q2Img.data, q3D = q3Img.data;
 
     for (let y = 0; y < qH; y++) {
       const ym = Math.max(0, y - 1);

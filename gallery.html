@@ -166,15 +166,8 @@
   .tile-fs { color: var(--n-tint); font-weight: 700; font-variant-numeric: tabular-nums; }
   .tile-tag { color: var(--n-ink-2); font-size: 12px; }
 
-  /* Keep front-face presets available on phones without opening Tools. */
   #studioDialog .look-caption { min-width: 0; }
   #studioDialog #stStatusPill { text-align: start; }
-  #studioDialog #stPreviewLook { flex: none; }
-  #studioDialog #stPreviewLook button { min-height: var(--n-touch-target); padding-inline: 7px; }
-  #studioDialog #stPreviewLook [data-look="dramatic"]::before {
-    content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 5px;
-    border-radius: 50%; background: linear-gradient(120deg,#ef8eaa,#9576dc,#53c7c5,#e1ca71);
-  }
 </style>
 <link rel="stylesheet" href="./page-headings.css?v=20261213-v139">
 <link rel="stylesheet" href="./holographic-studio.css?v=20261213-v139">
@@ -276,10 +269,6 @@
           <h3 id="stPreviewTitle" tabindex="-1">卡面预览</h3>
           <div class="stage-pill" id="stStatusPill" role="status">准备预览…</div>
         </div>
-        <div class="seg-mini" id="stPreviewLook" role="group" aria-label="正面光效预设">
-          <button type="button" class="active" data-look="dramatic" aria-controls="studioRelight">收藏级 Prism</button>
-          <button type="button" data-look="fineart" aria-controls="studioRelight">清透原画</button>
-        </div>
       </div>
       <div class="studio-stats">
         <div class="studio-stat"><span>战斗力</span><strong id="stFS">—</strong></div>
@@ -344,53 +333,15 @@
         </div>
       <div class="insp-tabs" id="stInspTabs" role="tablist" aria-label="卡面编辑">
         <button type="button" class="insp-tab active" data-tab="relight" id="stTabRelight" role="tab"
-          aria-controls="stPaneRelight" aria-selected="true" tabindex="0">打光与材质</button>
+          aria-controls="stPaneRelight" aria-selected="true" tabindex="0">光效与动作</button>
         <button type="button" class="insp-tab" data-tab="layers" id="stTabLayers" role="tab"
           aria-controls="stPaneLayers" aria-selected="false" tabindex="-1">图层与养成</button>
       </div>
 
 
       <div class="insp-pane active" id="stPaneRelight" role="tabpanel" aria-labelledby="stTabRelight" tabindex="0">
-        <section class="panel-sec">
-          <div class="sec-head">
-            <h4 class="ctrl-title">卡面材质</h4>
-            <div class="seg-mini" id="stRenderStyleSeg" role="group" aria-label="正面光效预设">
-              <button type="button" class="active" data-rstyle="dramatic">收藏级 Prism</button>
-              <button type="button" data-rstyle="fineart">清透原画</button>
-            </div>
-          </div>
-          <div class="ctrl-grid-5" id="stFoilGrid" role="group" aria-label="材质预设">
-            <button type="button" class="sbtn active" data-foil="prism">幻彩全息</button>
-            <button type="button" class="sbtn" data-foil="etch">蚀刻纹理</button>
-            <button type="button" class="sbtn" data-foil="cosmos">星尘碎闪</button>
-            <button type="button" class="sbtn" data-foil="gold">鎏金浮雕</button>
-            <button type="button" class="sbtn" data-foil="pbr" title="关闭实时镭射，卡背保留印刷覆膜">无镭射</button>
-          </div>
-        </section>
-
-        <section class="panel-sec">
-          <div class="sec-head"><h4 class="ctrl-title">灯光预设</h4></div>
-          <div class="swatch-grid" id="stLightSwatches" role="group" aria-label="灯光预设">
-            <button type="button" class="swatch-btn" data-preset="elem">
-              <span class="swatch-dot" id="stElemSwatchDot" style="background:linear-gradient(135deg,#fff5d6,#60a5fa)"></span>跟随属性
-            </button>
-            <button type="button" class="swatch-btn active" data-key="#fff5e0" data-rim="#5cd6ff">
-              <span class="swatch-dot" style="background:linear-gradient(135deg,#ffe7b3,#4dd2ff)"></span>圣辉冰蓝
-            </button>
-            <button type="button" class="swatch-btn" data-key="#ffd2a6" data-rim="#ff5533">
-              <span class="swatch-dot" style="background:linear-gradient(135deg,#ffd099,#ff4d2e)"></span>熔岩炽金
-            </button>
-            <button type="button" class="swatch-btn" data-key="#e6f2ff" data-rim="#c06bff">
-              <span class="swatch-dot" style="background:linear-gradient(135deg,#e6f3ff,#bd66ff)"></span>霓虹星穹
-            </button>
-            <button type="button" class="swatch-btn" data-key="#ffffff" data-rim="#d8e6ff">
-              <span class="swatch-dot" style="background:linear-gradient(135deg,#ffffff,#a8c2e8)"></span>棚拍纯白
-            </button>
-          </div>
-        </section>
-
         <details class="panel-sec studio-fold" id="stLightingDetails">
-          <summary>灯位与材质微调</summary>
+          <summary>灯位与浮雕微调</summary>
           <div class="sec-head">
             <h4 class="ctrl-title">灯光位置</h4>
             <div class="seg-mini" id="stLightModeSeg" role="group" aria-label="灯光模式">
@@ -419,7 +370,7 @@
               <input type="range" id="stSlShadow" min="0" max="1.0" step="0.02" value="0.60">
             </div>
             <div class="sl-row">
-              <div class="sl-head"><label for="stSlFoil">镭射强度</label><strong id="stValFoil">0.88</strong></div>
+              <div class="sl-head"><label for="stSlFoil">全息与碎闪强度</label><strong id="stValFoil">0.88</strong></div>
               <input type="range" id="stSlFoil" min="0" max="1.5" step="0.02" value="0.88">
             </div>
             <div class="sl-row">

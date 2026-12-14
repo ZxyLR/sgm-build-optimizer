@@ -136,6 +136,33 @@ async function assertTransparentFront(page) {
   }
 }
 
+async function assertRaisedPrint(page) {
+  const result = await page.locator('#studioRelight').evaluate(card => {
+    const gl = card._gl, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+    const pixels = new Uint8Array(w*h*4);
+    // Star Shine has two isolated patches of white print on brown stock.
+    // Measure their centres in card coordinates, independent of display size.
+    function centre(x0, x1, y0, y1) {
+      let sum = 0, count = 0;
+      for (let y=Math.round(h*y0); y<h*y1; ++y) for (let x=Math.round(w*x0); x<w*x1; ++x) {
+        const i = 4*((h-1-y)*w+x);
+        if (Math.min(pixels[i],pixels[i+1],pixels[i+2]) > 235) { sum+=x; count++; }
+      }
+      return sum/count/w;
+    }
+    const read = tilt => {
+      card._render(0,tilt,0);
+      gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+      return { score:centre(.267,.50,.084,.126), plate:centre(.24,.76,.699,.772) };
+    };
+    const left = read(-.66), right = read(.66);
+    card._render(0,card._lastTiltX,card._lastTiltY);
+    return {score:right.score-left.score, plate:right.plate-left.plate};
+  });
+  assert.ok(result.score > result.plate && result.plate > .01, JSON.stringify(result));
+  assert.ok(result.score < .04, 'rigid print moved outside its fitting');
+}
+
 async function assertAlignedFaces(page, includeGpu = false) {
   const result = await page.locator('#studioRelight').evaluate(async (card, includeGpu) => {
     async function read(src) {
@@ -363,6 +390,7 @@ test('holographic workbench', { skip: process.env.SGM_BROWSER_TEST !== '1' }, as
         await assertTransparentFront(page);
         await assertAlignedFaces(page, true);
       }
+      if (width === 1280) await assertRaisedPrint(page);
       if (mobile) {
         const short = await page.locator(
           '#stBtnFlip,#stExportSummary,#stBtnOptimize,#studioClose,#stWorkspaceViews button'
@@ -399,7 +427,13 @@ test('holographic workbench', { skip: process.env.SGM_BROWSER_TEST !== '1' }, as
       await page.locator('#stLightPad').press('ArrowRight');
       assert.equal(await lightMode.getAttribute('data-lmode'), 'manual');
       assert.ok(await page.locator('#stLightPad').evaluate(el => el.matches(':focus')));
-      await click('[data-rstyle="dramatic"]');
+      assert.equal(await page.locator('#studioDialog :is([data-rstyle],[data-foil],[data-look],#stLightSwatches)').count(),0);
+      const foil = page.locator('#stSlFoil');
+      await foil.press('Home');
+      assert.equal(await page.locator('#studioRelight').getAttribute('foil'),'0');
+      await click('#stBtnResetShader');
+      assert.equal(await lightMode.getAttribute('data-lmode'),'follow');
+      assert.equal(await page.locator('#studioRelight').getAttribute('foil'),'0.88');
       assert.equal(await page.locator('#studioRelight').getAttribute('render-style'), 'dramatic');
       if (width === 1280) {
         const front = page.locator('#studioRelight');
@@ -495,7 +529,13 @@ async function assertBackFilm(page) {
   });
   assert.ok(atRest.masked && atRest.visible, 'the reflection must follow the actual die cut');
   assert.equal(atRest.pointer, 'none');
-  assert.equal(atRest.opacity, 0, 'at rest only the printed foil should show');
+  assert.equal(atRest.opacity, 0, 'the drag reflection is quiet at rest');
+  const sweep = () => spectrum.evaluate(el => getComputedStyle(el.parentElement,'::after').animationName);
+  assert.equal(await sweep(),'edge-light');
+  assert.ok(await card.locator('.edge-slice').evaluateAll(slices => slices.length===3 && slices.every(el=>{
+    const style=getComputedStyle(el);
+    return style.display !== 'none' && style.maskImage.includes('data:image/png');
+  })), 'the core should follow the same cut as both faces');
   await swipeCard(page, 42, 0);
   await settled();
   const tilted = await spectrum.evaluate(el => ({
@@ -510,11 +550,13 @@ async function assertBackFilm(page) {
     const original = await card.getAttribute(key);
     await card.evaluate((el, [k, v]) => el.setAttribute(k, v), [key, off]);
     await waitForLight(false);
+    assert.equal(await sweep(),'none');
     await card.evaluate((el, [k, v]) => el.setAttribute(k, v), [key, original]);
     await waitForLight(true);
   }
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await waitForLight(false);
+  assert.equal(await sweep(),'none');
 }
 
 test('reference export prints aggregate stats and foil while moves stay editable off the card', { skip: process.env.SGM_BROWSER_TEST !== '1' }, async t => {
