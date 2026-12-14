@@ -105,37 +105,41 @@
         const paragraph = formatter(text.statuses, lang);
         const content = document.createDocumentFragment();
         function section(type, label, name, describe) {
-          const article = node('article', '', type === 'CA' ? 'ability ability-ca' : 'ability');
+          const folded = type !== 'SA';
+          const article = node('article', '', type === 'CA' ? 'ability ability-ca' : folded ? 'ability ability-folded' : 'ability');
           article.dataset.ability = type;
-          if (type === 'CA') {
-            // The character ability is reference text. Keep it as a closed
-            // disclosure at the bottom so the three trained skills stay visible.
-            const fold = node('details', '', 'ability-fold');
-            const summary = node('summary', '', 'ability-fold-summary');
-            const names = node('div');
-            names.append(node('span', type + ' · ' + label), node('h4',name));
-            summary.append(names);
-            const body = node('div','','ability-effects');
-            body.append(paragraph(c.ca[1]));
-            fold.append(summary, body);
-            article.append(fold);
-            content.append(article);
-            return;
-          }
-          const header = node('header');
           const names = node('div');
           names.append(node('span', type + ' · ' + label), node('h4',name));
-          header.append(names);
           const body = node('div','','ability-effects');
-          article.append(header,body);
+          // Marquee, prestige and character skills are reference text, so they
+          // start folded: only the trained signature stays open. The level
+          // picker lives in the summary, so it works without expanding.
+          let mount = node('header');
+          if (folded) {
+            const fold = node('details', '', 'ability-fold');
+            mount = node('summary', '', 'ability-fold-summary');
+            fold.append(mount, body);
+            article.append(fold);
+          } else article.append(mount, body);
+          mount.append(names);
           content.append(article);
+          if (type === 'CA') {
+            body.append(paragraph(c.ca[1]));
+            return;
+          }
           const slider = sliders[type];
           const select = node('select');
           select.setAttribute('aria-label',label + ' · ' + type);
           const max = slider ? Number(slider.max) : tables.sa[id][0].length;
           for (let n=slider?0:1; n<=max; n++) select.add(new Option('Lv. ' + n,n));
           select.value = slider?.value || String(max);
-          header.append(select);
+          if (folded) {
+            const box = node('div','','ability-fold-level');
+            box.append(select);
+            mount.append(box);
+            // A level change must not fold the card back in or out.
+            box.addEventListener('click', event => event.stopPropagation());
+          } else mount.append(select);
           let last;
           function update() {
             if (slider) select.value = slider.value;

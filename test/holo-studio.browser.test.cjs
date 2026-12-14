@@ -301,7 +301,7 @@ test('gallery abilities load on demand, retry and follow the selected fighter an
   await list.getByRole('button', {name:/重试/}).tap();
   const ability = type => list.locator('[data-ability=' + type + ']');
   await ability('SA').waitFor();
-  assert.deepEqual(await list.locator('article').evaluateAll(nodes => nodes.map(a=>a.dataset.ability)), ['SA','CA','MA','PA']);
+  assert.deepEqual(await list.locator('article').evaluateAll(nodes => nodes.map(a=>a.dataset.ability)), ['SA','MA','PA','CA']);
   assert.match(await ability('SA').innerText(), /邪道名门.*20 秒.*2%/s);
   assert.match(await ability('CA').innerText(), /神枪手/);
   await ability('SA').locator('select').selectOption('1');
@@ -311,10 +311,16 @@ test('gallery abilities load on demand, retry and follow the selected fighter an
   const [codex] = await Promise.all([context.waitForEvent('page'),curse.tap()]);
   await codex.locator('#fx-curse').waitFor();
   await codex.close();
+  for (const type of ['MA', 'PA']) {
+    assert.equal(await ability(type).locator('details').evaluate(fold => fold.open), false, type + ' starts folded');
+  }
+  const expand = type => ability(type).locator('details').evaluate(fold => { fold.open = true; });
   await ability('MA').locator('select').selectOption('1');
+  await expand('MA');
   assert.match(await ability('MA').innerText(), /20%/);
   assert.equal(await page.locator('#stSlMA').inputValue(), '1');
   await ability('PA').locator('select').selectOption('0');
+  await expand('PA');
   assert.match(await ability('PA').innerText(), /未解锁.*10 秒/s);
   assert.equal(await page.locator('#stSlPA').inputValue(), '0');
   await page.locator('#stSlPA').evaluate(slider => {
