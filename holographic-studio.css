@@ -1021,8 +1021,10 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   }
 }
 
-/* Character ability: a compact, closed disclosure at the bottom of the list. */
-#stAbilityList .ability-ca { padding: 0; }
+/* Marquee, prestige and character abilities: compact, closed disclosures.
+   The summary carries the level picker, so the card never has to be opened
+   just to change a level. */
+#stAbilityList .ability-ca, #stAbilityList .ability-folded { padding: 0; }
 #stAbilityList .ability-fold > summary {
   display: flex; align-items: center; justify-content: space-between;
   gap: 8px; padding: 7px 10px; min-height: 36px; list-style: none; cursor: pointer;
@@ -1043,6 +1045,7 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
 #stAbilityList .ability-fold > summary > div {
   display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 7px; min-width: 0;
 }
+#stAbilityList .ability-fold-level { flex: none; margin-inline-start: auto; }
 #stAbilityList .ability-fold > summary span {
   font: 650 11px/1.25 var(--n-font); color: var(--holo-accent); letter-spacing: .03em;
 }

@@ -410,6 +410,9 @@ test('the gallery prints exact fighter scores and the designer computes OC max s
   const gallery = read('src/gallery.js');
   assert.ok(!gallery.includes('fsCompact'), 'src/gallery.js must not print the compact score twice');
   assert.match(gallery, /tile-fs">FS \$\{stats\.fsExact\}/);
+  assert.match(gallery, /<div class="tile-head">[\s\S]*<div class="tile-stats">/);
+  assert.match(gallery, /tile-atk"><b>ATK<\/b>\$\{stats\.atk\.toLocaleString\('en-US'\)\}/);
+  assert.match(gallery, /tile-hp"><b>HP<\/b>\$\{stats\.hp\.toLocaleString\('en-US'\)\}/);
   assert.ok(gallery.includes("sessionStorage.setItem('sgm_last_variant'"), 'gallery.js must remember the last variant');
 
   const designer = read('src/designer.js');
@@ -459,7 +462,7 @@ function mountAbilities() {
   return { dialog, list, api: module.exports };
 }
 
-test('v143 abilities rename 天元技 and fold CA last by default', async () => {
+test('v143 abilities rename 天元技 and fold MA, PA and CA by default', async () => {
   const { dialog, list, api } = mountAbilities();
   assert.equal(api.labels.zh[3], '天元技');
   const view = api.create(dialog);
@@ -477,6 +480,19 @@ test('v143 abilities rename 天元技 and fold CA last by default', async () => 
   assert.match(summary.textContent, /CA · 角色能力/);
   assert.ok(summary.querySelector('div'));
   assert.ok(fold.querySelector('.ability-effects'));
+  for (const [index, type, label] of [[1, 'MA', '天元技'], [2, 'PA', '威望能力']]) {
+    const card = articles[index];
+    assert.ok(card.className.split(' ').includes('ability-folded'), type + ' needs the compact article class');
+    const detail = card.querySelector('details');
+    assert.equal(detail.className, 'ability-fold', type + ' must use a details fold');
+    assert.equal(detail.hasAttribute('open'), false, type + ' fold starts closed');
+    const head = detail.querySelector('summary');
+    assert.equal(head.className, 'ability-fold-summary');
+    assert.match(head.textContent, new RegExp(type + ' · ' + label));
+    const level = head.querySelector('select');
+    assert.ok(level, 'the level picker must stay in the summary so it works while folded');
+    assert.ok(detail.querySelector('.ability-effects'));
+  }
   assert.ok(!articles[0].querySelector('details'), 'SA stays a plain article');
 });
 
