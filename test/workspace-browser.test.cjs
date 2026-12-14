@@ -86,12 +86,6 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       const frame = await shell.boundingBox();
       const head = await shell.locator('.sheet-head').boundingBox();
       positions.push({top:frame.y, height:frame.height, header:head.height});
-      if (id === 'settingsSheet') {
-        for (const mode of ['battle', 'mode', 'targets']) {
-          await shell.locator('[data-condition="' + mode + '"][aria-pressed]').click();
-          assert.ok(Math.abs((await shell.boundingBox()).height - frame.height) <= 1);
-        }
-      }
       await shell.locator('.sheet-head form button').click();
     }
     for (const frame of positions) for (const part of Object.keys(frame)) {
@@ -255,7 +249,6 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.locator('#loadoutBar button').first().waitFor();
     await page.locator('#presetsSheet form button').click();
     await page.locator('#openSettings').click();
-    await page.locator('#conditionTabs [data-condition="mode"]').click();
     await page.locator('#modeSeg button[data-v="custom"]').click();
     await page.locator('#settingsSheet form button').click();
     assert.equal(await page.locator('#mobileCustomExport').isVisible(), true);
@@ -354,13 +347,13 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
   await t.test('custom preview and export reject invalid battle inputs and recover on correction', async t => {
     const page = await workspace(t);
     await page.locator('#modeSeg [data-v="custom"]').click();
-    const defense = page.locator('#enemyDef');
-    await defense.fill('110');
-    await page.locator('#customStatus',{hasText:'对手防御'}).waitFor();
+    const hp = page.locator('#reqHp');
+    await hp.fill('400');
+    await page.locator('#customStatus',{hasText:'生命'}).waitFor();
     await page.locator('#customExportBtn').click();
     assert.equal(await page.locator('#exportDialog').isVisible(), false);
     assert.equal(await page.locator('#exportPng').isDisabled(), true);
-    await defense.fill('50');
+    await hp.fill('0');
     await page.locator('#exportPng:enabled').waitFor();
   });
 
@@ -719,10 +712,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     const page = await workspace(t, 390);
     await page.locator('#openSettings').click();
     await page.waitForFunction(() => document.querySelector('#settingsSheet')?.open);
-    assert.equal(await page.locator('#settingsSheet #fighterStats').count(), 1);
-    assert.equal(await page.locator('#settingsSheet #fighterStats .basebox').isVisible(), false);
-    assert.equal(await page.locator('#treeChk').isVisible(), false, 'tree controls belong only to Mode');
-    await page.locator('#conditionTabs [data-condition=mode]').click();
+    assert.equal(await page.locator('#settingsSheet #treeSettings').count(), 1);
     assert.equal(await page.locator('#treeChk').isVisible(), true);
     assert.equal(await page.locator('#noCritChk').isVisible(), true);
     await page.locator('#noCrit').check();

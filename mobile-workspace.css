@@ -21,18 +21,6 @@
   .mobile-screen .mobile-only{display:block}
   .mobile-screen .wide-label{display:none}
 
-  .mobile-screen .mobile-tabs{
-    display:flex;align-items:stretch;gap:3px;padding:3px;border-radius:11px;background:var(--n-well);
-  }
-  .mobile-tabs button{
-    flex:1;min-width:0;min-height:36px;padding:4px 6px;border:0;border-radius:8px;
-    background:transparent;color:var(--n-ink-2);font:inherit;font-size:12px;font-weight:600;line-height:1.25;
-    cursor:pointer;overflow-wrap:break-word;
-  }
-  .mobile-tabs button:is([aria-selected="true"],[aria-pressed="true"]){
-    background:var(--n-seg-active);color:var(--n-tint);box-shadow:var(--n-seg-shadow);
-  }
-
   .home-page #optimizerView{
     width:100%;flex:1;min-height:0;display:grid;
     grid-template:minmax(0,1fr) auto / minmax(0,1fr);gap:6px;
@@ -265,51 +253,46 @@
   #presetsSheet #copyLink{margin-top:7px;min-height:var(--sheet-control-height)}
   #presetsSheet #loadoutBar .loadout-groups button{min-height:var(--sheet-control-height)}
 
-  /* The heading and categories are fixed flex siblings, never overlays.
-     Only the active page scrolls, even with long locales or an open keyboard. */
-  #settingsSheet #conditionTabs{
-    flex:none;position:static;align-self:stretch;margin:6px var(--sheet-inset) 4px;
-    border:1px solid var(--n-hairline);
-  }
+  /* The heading is a fixed flex sibling, never an overlay. Only the page
+     scrolls, even with long locales or an open keyboard. */
   #settingsSheet #settingsSheetContent{padding-block-start:4px}
   #settingsSheet #settingsSheetContent:focus-visible{outline-offset:-2px}
   #settingsSheet #conditionPanel > h2{display:none}
-  #settingsSheetContent:not([data-condition="mode"]) #modeSettings,
-  #settingsSheetContent[data-condition="mode"] #conditionPanel,
-  #settingsSheetContent[data-condition="targets"] [data-condition-part]:not([data-condition-part="targets"]),
-  #settingsSheetContent[data-condition="battle"] [data-condition-part="targets"]{display:none}
   #settingsSheet .row{grid-template-columns:repeat(2,minmax(0,1fr))}
   #settingsSheet .row3 label{overflow-wrap:break-word}
-  #settingsSheet :is(.seg button,.chk,.action,summary),
-  #settingsSheet #conditionTabs button{min-height:var(--sheet-control-height);overflow-wrap:anywhere}
+  #settingsSheet :is(.seg button,.chk,.action,summary){min-height:var(--sheet-control-height);overflow-wrap:anywhere}
   #settingsSheet summary{align-content:center}
-  #settingsSheet #conditionTabs button:focus-visible{outline:2px solid var(--n-tint);outline-offset:-2px}
   #settingsSheet .allow-overflow{
     margin:0 0 7px;padding:7px 9px;align-items:center;
     border:1px solid var(--n-hairline);border-radius:10px;background:var(--n-well);
   }
-  #settingsSheet :is(.segwrap,.attack-effects,.extra-requirements,.opponent-settings){
+  #settingsSheet :is(.segwrap,.extra-requirements){
     min-inline-size:0;margin:0 0 7px;padding:7px 9px;
     border:1px solid var(--n-hairline);border-radius:10px;background:var(--n-seg-active);
   }
   #settingsSheet .settings-group-title{margin:0 0 4px;font-size:13px;font-weight:700}
-  #settingsSheet .settings-effect-options .chk{padding:4px 0}
-  #settingsSheet .effect-values{margin-top:4px;padding-top:6px;border-top:1px solid var(--n-hairline)}
-  #settingsSheet :is(.row,.row3,.row4) > div{min-width:0}
+  #settingsSheet :is(.row,.row3,.row4,.row5) > div{min-width:0}
   #settingsSheet .override-note{padding:6px 9px;border-inline-start:2px solid var(--n-tint)}
   #settingsSheet #manualCritStrict{margin:2px 0 0}
   #settingsSheet #retakeOptions{margin:0}
   #settingsSheet #retakeOptions :is(label,.f){overflow-wrap:anywhere}
   #settingsSheet .setting-detail{color:var(--n-ink-2)}
-  #settingsSheet .segwrap .lbl{gap:6px;margin:0 0 4px;color:var(--n-ink)}
+  #settingsSheet .target-head{gap:2px 8px;margin:0 0 4px}
+  #settingsSheet .target-head .lbl{gap:6px;margin:0;color:var(--n-ink)}
+  #settingsSheet .inline-effect-chk{min-height:var(--sheet-control-height);padding:0}
   #settingsSheet .seg{margin:0}
   #settingsSheet .seg button{min-width:0;padding-inline:5px}
   #settingsSheet .extra-requirements .note{margin-top:0;line-height:1.35}
-  #settingsSheet .extra-requirements .row4{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px}
+  #settingsSheet .extra-requirements .row5{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px}
   #settingsSheet .extra-requirements .f{margin-bottom:3px}
-  #modeSettings #formulaNotes{margin-top:8px}
-  #modeSettings :is(#customExportBtn,#customWatermark){display:none}
-  #modeSettings #customBar{margin:0}
+  #settingsSheet .tree-settings{
+    margin:0;padding:7px 9px;border:1px solid var(--n-hairline);
+    border-radius:10px;background:var(--n-seg-active);
+  }
+  #settingsSheet .tree-settings .chk{padding:4px 0}
+  #settingsSheetContent #formulaNotes{margin-top:8px}
+  #settingsSheetContent :is(#customExportBtn,#customWatermark){display:none}
+  #settingsSheetContent #customBar{margin:0}
 
   #movesBox .move-editor .sheet-content > .pts{gap:8px}
   #movesBox .move-editor .sheet-content > .pts .slot-input{
@@ -615,8 +598,6 @@
 /* Mobile fighter picker: compact character rail + visual variant grid */
 @media(max-width:768px), (max-width:950px) and (max-height:540px) and (pointer:coarse){
   #fighterSheet .shared-character .row{display:none}
-  #settingsSheet #fighterStats .basebox{display:none}
-  #settingsSheet #fighterStats{padding:1px 0 7px;margin-bottom:7px;border-bottom:1px solid var(--n-hairline)}
   #fighterSheet{
     --mp-thumb:clamp(32px,9vw,40px);
     --mp-face:42px;

@@ -566,6 +566,21 @@ const SHARE_FIELDS = new Function(
   `${constBlock(['DEFENSE_FIELDS', 'ATTACK_EFFECT_FIELDS', 'ATTACK_REQUIREMENT_FIELDS', 'SHARE_FIELDS'])}; return SHARE_FIELDS;`
 )();
 
+test('v144 field groups cover new targets and drop removed battle-effect controls', () => {
+  for (const field of ['resTarget', 'accTarget', 'defReqPierce', 'defReqMeter', 'defReqAtk', 'noCritRes']) {
+    assert.ok(SHARE_FIELDS.includes(field), `SHARE_FIELDS must include ${field}`);
+  }
+  for (const field of ['reqCooldown', 'reqAccuracy', 'reqMeter', 'reqTagCooldown', 'reqHp']) {
+    assert.ok(SHARE_FIELDS.includes(field), `SHARE_FIELDS must include ${field}`);
+  }
+  for (const field of ['precision', 'deadeye']) {
+    assert.ok(SHARE_FIELDS.includes(field), `SHARE_FIELDS must include ${field}`);
+  }
+  for (const field of ['enemyDef', 'enemyPierce', 'enemyCR', 'enemyCD', 'useEB', 'combatAtk', 'enrage', 'deathMark', 'useAccuracy']) {
+    assert.ok(!SHARE_FIELDS.includes(field), `SHARE_FIELDS must not include ${field}`);
+  }
+});
+
 const statValues = (() => {
   const { body } = extractFunction(appSrc, 'statValues');
   return new Function('row', 'selector', body);
@@ -594,7 +609,8 @@ test('snapshotCurrentBuild and applyBuildSnapshot keep mode, objective and every
     makeMoveRow([3, '', ''], [false, false, false], [7, 0, '']),
   );
   h.$('#tree').checked = true;
-  h.$('#enemyDef').value = '35';
+  h.$('#reqHp').value = '25';
+  h.$('#defReqPierce').value = '18';
   h.$('#costMetric').value = 'slots';
   h.$('#accTarget').value = '40';
 
@@ -611,7 +627,8 @@ test('snapshotCurrentBuild and applyBuildSnapshot keep mode, objective and every
     assert.ok(Object.prototype.hasOwnProperty.call(snap, field), `snapshot must include ${field}`);
   }
   assert.equal(snap.tree, true);
-  assert.equal(snap.enemyDef, 35);
+  assert.equal(snap.reqHp, 25);
+  assert.equal(snap.defReqPierce, 18);
   assert.equal(snap.costMetric, 'slots');
   assert.equal(snap.accTarget, 40);
   assert.equal(snap.moves.length, 2);
@@ -620,7 +637,8 @@ test('snapshotCurrentBuild and applyBuildSnapshot keep mode, objective and every
 
   // Restoring the snapshot puts every field and loadout back.
   h.nodes.get('tree').checked = false;
-  h.nodes.get('enemyDef').value = '0';
+  h.nodes.get('reqHp').value = '0';
+  h.nodes.get('defReqPierce').value = '0';
   h.nodes.get('costMetric').value = 'steps';
   h.rows[1].querySelectorAll('.pt')[2].value = '3';
   h.segmentClicks.length = 0;
@@ -630,7 +648,8 @@ test('snapshotCurrentBuild and applyBuildSnapshot keep mode, objective and every
     h.scheduleCustomLivePreview, h.invalidateResult, value => { restoredLoadout = value; })(snap);
   assert.deepEqual(restoredLoadout, loadout);
   assert.equal(h.nodes.get('tree').checked, true);
-  assert.equal(String(h.nodes.get('enemyDef').value), '35');
+  assert.equal(String(h.nodes.get('reqHp').value), '25');
+  assert.equal(String(h.nodes.get('defReqPierce').value), '18');
   assert.equal(h.nodes.get('costMetric').value, 'slots');
   assert.equal(String(h.nodes.get('accTarget').value), '40');
   assert.deepEqual(h.segmentClicks, [
@@ -640,7 +659,6 @@ test('snapshotCurrentBuild and applyBuildSnapshot keep mode, objective and every
     { seg: 'pieSeg', v: 'none' },
   ]);
   assert.ok(h.calls.includes('updateBase'));
-  assert.ok(h.calls.includes('syncAccuracy'));
   assert.ok(h.calls.includes('syncAttackEffects'));
   assert.equal(h.calls.at(-1), 'invalidateResult');
   assert.equal(String(h.rows[0].querySelectorAll('.cur')[0].dataset.prevStat), '0');
@@ -679,6 +697,12 @@ test('applyBuildSnapshot stays backward compatible with v1 snapshots', () => {
   assert.equal(String(h.nodes.get('reqTagCooldown').value), '8');
   assert.ok(!h.segmentClicks.some(call => call.v === 'undefined'));
   assert.deepEqual(h.rows[0].querySelectorAll('.cur').map(cur => String(cur.value)), ['4', '5', '6']);
+
+  // Old presets with the accuracy checkbox off must not inherit the 50% default.
+  applyBuildSnapshot(h.$, h.document, SHARE_FIELDS, h.PLAN_MODES, h.STAT_IDS, 'fixed',
+    h.state.planSource, setHardLock, syncMoveRowState, h.updateBase, h.syncAccuracy, h.syncAttackEffects,
+    h.scheduleCustomLivePreview, h.invalidateResult)({ ...v1, useAccuracy: false });
+  assert.equal(String(h.nodes.get('accTarget').value), '0');
 });
 
 const mergeBackup = (() => {

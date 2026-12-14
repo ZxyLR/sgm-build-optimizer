@@ -60,6 +60,7 @@
     "已录入词条需改动 {0} 格": "Entered slots to change: {0}",
     "相较满技能树：攻击加成少 16 个百分点，暴击率与暴伤各少 15 个百分点。": "Compared with a full skill tree: 16 percentage points less bonus ATK and 15 points less each in Crit Rate and Crit Damage.",
     "0 表示不设最低要求。": "0 means no minimum.",
+    "0 表示不设最低要求，分配仍以有效生命值为目标。": "0 means no minimum. Allocation still targets effective HP.",
     "对手属性": "Opponent stats",
     "己方局内效果": "Your combat effects",
     "已启用精准：必定暴击。": "Precision: guaranteed critical hits.",
@@ -341,6 +342,9 @@
     '换人冷却 %': 'Tag Cooldown %',
     '准度 %': 'Accuracy %',
     '充条率 %': 'Meter Gain %',
+    '生命 %': 'HP %',
+    '穿透 %': 'Piercing %',
+    '攻击 %': 'ATK %',
     '满 50%': '50%',
     '% （按比例削减对方防御）': '% (reduces enemy Defense proportionally)',
     '对手防御 DEF（决定每点穿透的减伤收益）': 'Enemy Defense (determines value per point of Piercing)',
@@ -900,15 +904,15 @@
     if ((m = core.match(/^(\d+)\s*步$/))) return `${m[1]} steps`;
     if ((m = core.match(/^(\d+)\s*层$/))) return `${m[1]} stacks`;
     if ((m = core.match(/^(.+?)\s*[x×]\s*(\d+)$/))) return `${m[1]} ×${m[2]}`;
-    if ((m = core.match(/^(特招冷却|准度|充条率|换人冷却)（目标 ≥([\d.]+)%）$/))) {
-      const label = { '特招冷却': 'Special Cooldown', '准度': 'Accuracy', '充条率': 'Meter Gain', '换人冷却': 'Tag Cooldown' }[m[1]];
+    if ((m = core.match(/^(特招冷却|准度|充条率|换人冷却|生命)（目标 ≥([\d.]+)%）$/))) {
+      const label = { '特招冷却': 'Special Cooldown', '准度': 'Accuracy', '充条率': 'Meter Gain', '换人冷却': 'Tag Cooldown', '生命': 'HP' }[m[1]];
       return `${label} (target ≥${m[2]}%)`;
     }
     if ((m = core.match(/^有效穿透 ([\d.]+)%，低于 ([\d.]+)% 的目标。$/))) {
       return `Effective Piercing ${m[1]}% is below the ${m[2]}% target.`;
     }
-    if ((m = core.match(/^(特招冷却|准度|充条率|换人冷却) ([\d.]+)%，低于额外要求 ([\d.]+)%。$/))) {
-      const label = { '特招冷却': 'Special Cooldown', '准度': 'Accuracy', '充条率': 'Meter Gain', '换人冷却': 'Tag Cooldown' }[m[1]];
+    if ((m = core.match(/^(特招冷却|准度|充条率|换人冷却|生命) ([\d.]+)%，低于额外要求 ([\d.]+)%。$/))) {
+      const label = { '特招冷却': 'Special Cooldown', '准度': 'Accuracy', '充条率': 'Meter Gain', '换人冷却': 'Tag Cooldown', '生命': 'HP' }[m[1]];
       return `${label} ${m[2]}% is below the extra target ${m[3]}%.`;
     }
     return '';

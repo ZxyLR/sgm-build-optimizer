@@ -806,10 +806,6 @@ function bindSeg(sel, onPick) {
     if (changed) planMode === 'custom' ? scheduleCustomLivePreview() : invalidateResult();
   });
 }
-function syncAccuracy() {
-  $('#accWrap').classList.toggle('hidden', !$('#useAccuracy').checked);
-}
-
 function syncManualCritStrict() {
   const target = +$('#crCust').value;
   const row = $('#manualCritStrict');
@@ -862,7 +858,6 @@ function selectObjective(value) {
   $('#defenseFields').classList.toggle('hidden', !defense);
   $('#defenseRules').classList.toggle('hidden', !defense);
   updateBase();
-  syncAccuracy();
   syncAttackEffects();
 }
 
@@ -876,20 +871,15 @@ bindSeg('#pieSeg', v => {
   pieMode = v;
   $('#pieCustWrap').classList.toggle('hidden', v !== 'custom');
   $('#pieHint').textContent = v === 'full' ? '满 50%' : v === 'none' ? '不要（0%）' : '自定义';
-  $('#defHint').classList.toggle('hidden', v !== 'none');
 });
 
 /* --- 计算 --- */
-function validateBattleInputs(precision, deadeye, useAccuracy) {
+function validateBattleInputs(precision, deadeye) {
   const defense = objective === 'defense';
-  const selectors = defense ? ['#enemyPierce', '#enemyCR', '#enemyCD', '#resTarget']
-    : ['#combatAtk', '#enrage', '#reqCooldown', '#reqTagCooldown', '#reqAccuracy', '#reqMeter'];
-  if (defense && useAccuracy) selectors.push('#accTarget');
+  const selectors = defense ? ['#resTarget', '#accTarget', '#defReqPierce', '#defReqMeter', '#defReqAtk']
+    : ['#reqCooldown', '#reqTagCooldown', '#reqAccuracy', '#reqMeter', '#reqHp'];
   if (!defense && !precision && crMode === 'custom') selectors.push('#crCust');
-  if (!defense && !deadeye) {
-    selectors.push('#enemyDef');
-    if (pieMode === 'custom') selectors.push('#pieCust');
-  }
+  if (!defense && !deadeye && pieMode === 'custom') selectors.push('#pieCust');
   const invalid = selectors.map($).find(input => !input.validity.valid || !Number.isFinite(+input.value));
   if (invalid) {
     const label = invalid.getAttribute('aria-label') || invalid.labels?.[0]?.textContent.trim();
@@ -905,8 +895,7 @@ function collect() {
   const baseAtk = Math.ceil(curVariant.atk * atkMul * 12.8);
   const precision = $('#precision').checked;
   const deadeye = $('#deadeye').checked;
-  const deathMark = $('#deathMark').checked;
-  const enemyDef = +$('#enemyDef').value;
+  const enemyDef = 50;
   const crTarget = crMode === 'full' ? 100 : crMode === 'none' ? 0 : +$('#crCust').value;
   const pierceTarget = pieMode === 'full' ? 50 : pieMode === 'none' ? 0 : +$('#pieCust').value;
   const coverage = enteredCoverage();
@@ -935,27 +924,36 @@ function collect() {
   // Each point adds at most 3%, plus at most 12% in initial lines per move.
   const maximumTotal = moves.reduce((sum, move) => sum + 12 + 3 * move.pts.reduce((a, b) => a + b, 0), 0);
   if (!Number.isSafeInteger(maximumTotal)) throw new Error('招式总点数超出了可精确计算的数值范围。');
-  const useAccuracy = $('#useAccuracy').checked;
+  const defense = objective === 'defense';
   const noCritRes = $('#noCritRes').checked;
   const reqCooldown = Math.max(0, +$('#reqCooldown').value || 0);
   const reqAccuracy = Math.max(0, +$('#reqAccuracy').value || 0);
   const reqMeter = Math.max(0, +$('#reqMeter').value || 0);
   const reqTagCooldown = Math.max(0, +$('#reqTagCooldown').value || 0);
-  validateBattleInputs(precision, deadeye, useAccuracy);
+  const reqHp = Math.max(0, +$('#reqHp').value || 0);
+  const resTarget = Math.max(0, +$('#resTarget').value || 0);
+  const accTarget = Math.max(0, +$('#accTarget').value || 0);
+  const defReqPierce = Math.max(0, +$('#defReqPierce').value || 0);
+  const defReqMeter = Math.max(0, +$('#defReqMeter').value || 0);
+  const defReqAtk = Math.max(0, +$('#defReqAtk').value || 0);
+  validateBattleInputs(precision, deadeye);
   return {
     objective, tree, noCritTree, baseAtk, baseHp: Math.ceil(curVariant.hp * (tree ? 1.5 : 1) * 12.8),
-    enemyDef, crTarget, pierceTarget, precision, deadeye, deathMark, moves, variant: curVariant.cn,
-    enemyPierce: +$('#enemyPierce').value, enemyCR: +$('#enemyCR').value, enemyCD: +$('#enemyCD').value,
+    enemyDef, crTarget, pierceTarget, precision, deadeye, deathMark: false, moves, variant: curVariant.cn,
+    enemyPierce: 50, enemyCR: 100, enemyCD: 110,
     defTarget: objective === 'defense' ? 50 : 0, critResTarget: objective === 'defense' && !noCritRes ? 100 : 0,
-    resTarget: +$('#resTarget').value, useAccuracy, accTarget: +$('#accTarget').value,
+    resTarget, useAccuracy: accTarget > 0, accTarget,
+    reqPierce: defReqPierce, reqAtk: defReqAtk,
+    reqMeter: defense ? defReqMeter : reqMeter,
+    reqHp: defense ? 0 : reqHp,
     noCritRes,
-    useEB: $('#useEB').checked, mode, unifiedPlanning, coverage:coverage.kind, crStrict: strictCritTarget(crTarget), allowOverflow: $('#allowOverflow').checked,
+    useEB: false, mode, unifiedPlanning, coverage:coverage.kind, crStrict: strictCritTarget(crTarget), allowOverflow: $('#allowOverflow').checked,
     maxOverflow: $('#allowOverflow').checked ? 3 : 0,
     retakeFullTargets: mode === 'retake', costMetric: $('#costMetric').value === 'slots' ? 'slots' : 'steps',
     tolerance: $('#retakeTolerance').validity.valid ? +$('#retakeTolerance').value : 1, keepGuest: $('#keepGuest').checked,
     requireRetakeTargets: true,
-    combatAtk: +$('#combatAtk').value, enrage: +$('#enrage').value,
-    reqCooldown, reqAccuracy, reqMeter, reqTagCooldown,
+    combatAtk: 0, enrage: 0,
+    reqCooldown, reqAccuracy, reqTagCooldown,
   };
 }
 
@@ -1073,17 +1071,14 @@ function syncResultActions() {
   syncUnifiedState();
 }
 
-// Navigate to the right settings tab only after an explicit submit, never
-// while the user is still typing in a live custom preview.
+// Navigate to the single-page settings sheet only after an explicit submit,
+// never while the user is still typing in a live custom preview.
 function focusSetting(field) {
   if (!field || $('#optimizerView').hidden) return;
   if (mobileLayout.matches) {
-    const part = field.closest('[data-condition-part]')?.dataset.conditionPart;
-    const tab = part === 'opponent' || part === 'combat' ? 'battle' : 'targets';
     if ($('#resultsSheet').open) $('#resultsSheet').close();
     if ($('#presetsSheet').open) $('#presetsSheet').close();
     $('#openSettings').click();
-    $(`#conditionTabs [data-condition="${tab}"]`).click();
   }
   field.focus({ preventScroll: true });
   field.scrollIntoView({ block: 'center' });
@@ -1177,7 +1172,9 @@ function run() {
   $('#cancelCalc').classList.remove('hidden');
   $('#planStatus').textContent = '';
   const started = performance.now();
-  const hasUtility = c.reqCooldown > 0 || c.reqAccuracy > 0 || c.reqMeter > 0 || c.reqTagCooldown > 0;
+  const hasUtility = c.objective === 'defense'
+    ? c.accTarget > 0 || c.reqPierce > 0 || c.reqMeter > 0 || c.reqAtk > 0
+    : c.reqCooldown > 0 || c.reqAccuracy > 0 || c.reqMeter > 0 || c.reqTagCooldown > 0 || c.reqHp > 0;
   if (hasUtility) status.textContent = '正在搜索满足额外属性要求的方案，请稍候…';
   const progressTimer = setInterval(() => {
     if (!btn.disabled) return;
@@ -1560,7 +1557,7 @@ function render(r, c) {
     cooldownBase: solverEngine.cooldownBase(c.tree),
     tagCooldownBase: solverEngine.tagCooldownBase(c.tree),
   });
-  const UTIL_ES = { '特招冷却': 'Recarga de mov. especial', '换人冷却': 'Recarga de relevo', '准度': 'Precisión', '充条率': 'Ganancia de medidor' };
+  const UTIL_ES = { '特招冷却': 'Recarga de mov. especial', '换人冷却': 'Recarga de relevo', '准度': 'Precisión', '充条率': 'Ganancia de medidor', '生命': 'Salud %' };
   for (const { label, value, target, cap } of utilityBars) {
     const shown = es ? (UTIL_ES[label] || label) : label;
     bars.push({
@@ -1589,7 +1586,7 @@ function render(r, c) {
     if (target > 0 && value < target - .001) {
       warns.push(`${label} ${fmt1(value)}%，低于额外要求 ${fmt1(target)}%。`);
     }
-    if (value > cap + .001) {
+    if (cap != null && value > cap + .001) {
       warns.push(`${label} ${fmt1(value)}%，超出显示上限 ${fmt1(cap)}%，溢出部分无收益。`);
     }
   }
@@ -1602,12 +1599,14 @@ function render(r, c) {
   const options = [
     c.precision ? '精准（必定暴击）' : `目标暴击率 ${fmt1(c.crTarget)}%${c.crStrict ? '（严格）' : ''}`,
     c.deadeye ? '死亡之眼（无视防御）' : `目标穿透 ${fmt1(pieCapUsed)}% · 对手 DEF ${fmt1(c.enemyDef)}%`,
-    c.deathMark ? '死亡标记（暴击伤害 ×1.5）' : '',
-    `局内 ATK +${fmt1(c.combatAtk)}%`, `激怒 ${c.enrage} 层`, c.useEB ? '属性克制' : '中性属性',
+    c.combatAtk > 0 ? `局内 ATK +${fmt1(c.combatAtk)}%` : '',
+    c.enrage > 0 ? `激怒 ${c.enrage} 层` : '',
+    c.useEB ? '属性克制' : '',
     [c.reqCooldown > 0 ? `特招冷却 ≥${fmt1(c.reqCooldown)}%` : '',
       c.reqAccuracy > 0 ? `准度 ≥${fmt1(c.reqAccuracy)}%` : '',
       c.reqMeter > 0 ? `充条率 ≥${fmt1(c.reqMeter)}%` : '',
-      c.reqTagCooldown > 0 ? `换人冷却 ≥${fmt1(c.reqTagCooldown)}%` : ''].filter(Boolean).join(' · '),
+      c.reqTagCooldown > 0 ? `换人冷却 ≥${fmt1(c.reqTagCooldown)}%` : '',
+      c.reqHp > 0 ? `生命 ≥${fmt1(c.reqHp)}%` : ''].filter(Boolean).join(' · '),
   ];
   $('#noteBox').textContent = [
     c.deadeye ? `死亡之眼 · 对手有效防御 ${fmt1(r.effectiveDef)}%`
@@ -1617,9 +1616,7 @@ function render(r, c) {
       : Math.abs(r.effectiveCR - r.crPct) > .001 || (crCapUsed > 0 && r.effectiveCR > crCapUsed + .001)
         ? `有效暴击率 ${fmt1(r.effectiveCR)}%` : '',
     c.noCritTree && c.crTarget === 0 ? '无爆分支 · 暴击不作为目标，余点补功能词条' : '',
-    c.deathMark ? '死亡标记 · 暴击伤害 ×1.5' : '',
     c.useEB ? `元素增益 ${fmt1(r.ebPct)}%（含基础 20%）${r.ebRawPct > r.ebPct + .001 ? `（面板 ${fmt1(r.ebRawPct)}%）` : ''}` : '',
-    c.enrage ? `激怒伤害 ×${fmt1(1 + c.enrage * .2)}` : '',
     c.allowOverflow === false ? '严格不溢出' : '最多溢出 3%（优先最佳攻防）',
   ].filter(Boolean).join(' · ');
   lastPlan = () => [
@@ -1649,7 +1646,10 @@ function renderDefense(r, c, rows) {
   ];
   if (!c.noCritRes) bars.push({ k: es ? 'Resistencia a críticos del movimiento' : '暴击抗性', v: r.critResPct, raw: r.critResPct, cap: 100, color: STAT_COLOR[GUARD.CR_RES] });
   if (c.resTarget || r.resPct) bars.push({ k: es ? 'Resistencia a efectos negativos' : '抗性', v: r.resPct, raw: r.resRaw ?? r.resPct, cap: 50, color: STAT_COLOR[GUARD.RES] });
-  if (c.useAccuracy || r.accPct) bars.push({ k: es ? 'Precisión' : '准度', v: r.accPct, raw: r.accRaw ?? r.accPct, cap: 50, color: STAT_COLOR[GUARD.ACC] });
+  if (c.accTarget > 0 || r.accPct) bars.push({ k: es ? 'Precisión' : '准度', v: r.accPct, raw: r.accRaw ?? r.accPct, cap: 50, color: STAT_COLOR[GUARD.ACC] });
+  if (c.reqPierce > 0 || (r.piercePct ?? 0) > 0) bars.push({ k: es ? 'Perforación' : '穿透', v: r.piercePct ?? 0, raw: r.pierceRaw ?? r.piercePct ?? 0, cap: 50, color: 'var(--pie)' });
+  if (c.reqMeter > 0 || (r.meterPct ?? 0) > 0) bars.push({ k: es ? 'Ganancia de medidor' : '充条率', v: Math.min(100, r.meterPct ?? 0), raw: r.meterPct ?? 0, cap: 100, color: 'var(--ink3)' });
+  if (c.reqAtk > 0 || (r.atkPct ?? 0) > 0) bars.push({ k: es ? 'Ataque %' : '攻击', v: r.atkPct ?? 0, raw: r.atkPct ?? 0, cap: null, color: 'var(--atk)' });
   renderBars(bars);
   $('#dmgAtk').textContent = fmt(r.finalHp);
   $('#dmgDps').textContent = fmt(r.ehp);
@@ -1662,7 +1662,10 @@ function renderDefense(r, c, rows) {
     ['防御', r.defPct, c.defTarget ?? 50],
     ['暴击抗性', r.critResPct, c.noCritRes ? 0 : (c.critResTarget ?? 100)],
     ['抗性', r.resPct, c.resTarget],
-    ['准度', r.accPct, c.useAccuracy ? c.accTarget : 0],
+    ['准度', r.accPct, c.accTarget],
+    ['穿透', r.piercePct ?? 0, c.reqPierce || 0],
+    ['充条率', r.meterPct ?? 0, c.reqMeter || 0],
+    ['攻击', r.atkPct ?? 0, c.reqAtk || 0],
   ]) {
     if (target > 0 && actual < target - defTol) warns.push(`${name} ${fmt1(actual)}%，低于目标 ${fmt1(target)}%。`);
   }
@@ -1675,18 +1678,18 @@ function renderDefense(r, c, rows) {
     `SGM 防御配装 · ${c.variant} · ${c.coverage === 'partial' || r.objectiveCertified === false ? SGM_I18N.translateText('推荐分配') : PLAN_NAMES[c.mode]}`,
     ...(c.mode === 'retake' ? [cost] : []),
     `对手穿透 ${fmt1(c.enemyPierce)}% · 暴击率 ${fmt1(c.enemyCR)}% · 暴伤 ${fmt1(c.enemyCD)}%`,
-    `目标防御 ${fmt1(c.defTarget ?? 50)}%${c.noCritRes ? ' · 不要暴击抗性' : ` · 目标暴击抗性 ${fmt1(c.critResTarget ?? 100)}%`} · 最低抗性 ${fmt1(c.resTarget)}%${c.useAccuracy ? ` · 准度 ${fmt1(c.accTarget)}%` : ''}`,
+    `目标防御 ${fmt1(c.defTarget ?? 50)}%${c.noCritRes ? ' · 不要暴击抗性' : ` · 目标暴击抗性 ${fmt1(c.critResTarget ?? 100)}%`} · 最低抗性 ${fmt1(c.resTarget)}%${c.accTarget > 0 ? ` · 准度 ${fmt1(c.accTarget)}%` : ''}${c.reqPierce > 0 ? ` · 穿透 ≥${fmt1(c.reqPierce)}%` : ''}${c.reqMeter > 0 ? ` · 充条率 ≥${fmt1(c.reqMeter)}%` : ''}${c.reqAtk > 0 ? ` · 攻击 ≥${fmt1(c.reqAtk)}%` : ''}`,
     ...rows.map(row => row()),
     `最终生命 ${fmt(r.finalHp)} · EHP ${fmt(r.ehp)}`,
   ].join('\n');
 }
 
-const DEFENSE_FIELDS = ['enemyPierce', 'enemyCR', 'enemyCD', 'resTarget', 'useAccuracy', 'accTarget', 'noCritRes'];
-const ATTACK_EFFECT_FIELDS = ['precision', 'deadeye', 'deathMark'];
-const ATTACK_REQUIREMENT_FIELDS = ['reqCooldown', 'reqAccuracy', 'reqMeter', 'reqTagCooldown'];
+const DEFENSE_FIELDS = ['resTarget', 'accTarget', 'defReqPierce', 'defReqMeter', 'defReqAtk', 'noCritRes'];
+const ATTACK_EFFECT_FIELDS = ['precision', 'deadeye'];
+const ATTACK_REQUIREMENT_FIELDS = ['reqCooldown', 'reqAccuracy', 'reqMeter', 'reqTagCooldown', 'reqHp'];
 const SHARE_FIELDS = [
-  'tree', 'noCrit', 'guestOn', 'useEB', 'crStrict', 'allowOverflow',
-  'crCust', 'pieCust', 'enemyDef', 'combatAtk', 'enrage',
+  'tree', 'noCrit', 'guestOn', 'crStrict', 'allowOverflow',
+  'crCust', 'pieCust',
   'costMetric', 'retakeTolerance', 'keepGuest', 'requireRetakeTargets', ...DEFENSE_FIELDS, ...ATTACK_EFFECT_FIELDS,
   ...ATTACK_REQUIREMENT_FIELDS,
 ];
@@ -1723,6 +1726,7 @@ function restoreConfig(raw = new URLSearchParams(location.hash.slice(1)).get('cf
     buildVars(variant.ch, id);
     for (const field of SHARE_FIELDS) {
       const el = $('#' + field);
+      if (!el) continue;
       const restoreDefault = DEFENSE_FIELDS.includes(field) || ATTACK_EFFECT_FIELDS.includes(field) ||
         ATTACK_REQUIREMENT_FIELDS.includes(field) || field === 'allowOverflow';
       const value = settings[field] ?? (restoreDefault ? el.type === 'checkbox' ? el.defaultChecked : +el.defaultValue : undefined);
@@ -1732,6 +1736,12 @@ function restoreConfig(raw = new URLSearchParams(location.hash.slice(1)).get('cf
         if ([...el.options].some(option => option.value === value)) el.value = value;
       } else if (typeof value === 'number' && Number.isFinite(value) && value >= +el.min &&
           (!el.max || value <= +el.max)) el.value = value;
+    }
+    // Old links stored the accuracy opt-out in a checkbox. The new single
+    // accuracy field must not silently inherit the old 50% default.
+    if (settings.useAccuracy === false) {
+      const accTarget = $('#accTarget');
+      if (accTarget) accTarget.value = '0';
     }
     document.querySelectorAll('.mv').forEach((el, i) => {
       const slot = slots[i];
@@ -2549,30 +2559,19 @@ function placeCharacterPicker() {
 }
 
 function setupMobileWorkspace() {
-  const conditionTabs = $('#conditionTabs');
-  conditionTabs.addEventListener('click', event => {
-    const button = event.target.closest('button');
-    if (!button) return;
-    blurActiveField();
-    $('#settingsSheetContent').dataset.condition = button.dataset.condition;
-    for (const tab of conditionTabs.children) tab.setAttribute('aria-pressed', tab === button);
-    $('#settingsSheetContent').scrollTop = 0;
-  });
-
   // Keep one set of form controls as the viewport switches between columns and sheets.
   const shortPortrait = matchMedia('(max-width:768px) and (max-height:650px) and (orientation:portrait)');
   const mounts = [
     ['#objectiveSeg', '#mobileObjective'],
-    ['#fighterStats', '#mobileFighterStats'],
     ['#fighterPresets', '#presetsSheetContent'],
     ['#copyLink', '#presetsSheetContent'],
+    ['#modeSeg', '#settingsSheetContent', true],
     ['#conditionPanel', '#settingsSheetContent'],
-    ['#moveOptions', '#modeSettings'],
-    ['#formulaNotes', '#modeSettings'],
+    ['#moveOptions', '#settingsSheetContent'],
+    ['#formulaNotes', '#settingsSheetContent'],
     ['#out', '#resultsSheetContent'],
     ['#resultActions', '#resultsSheetActions'],
     ['#loadoutBar', '#presetsSheetContent', true],
-    ['#modeSeg', '#modeSettings', true],
   ].map(([selector, destination, shortOnly]) => {
     const node = $(selector);
     const anchor = document.createComment(node.id);
@@ -3245,7 +3244,6 @@ $('#noCrit').addEventListener('change', () => {
   syncNoCritDefaults(true);
 });
 $('#calcBtn').addEventListener('click', run);
-$('#useAccuracy').addEventListener('change', syncAccuracy);
 $('#precision').addEventListener('change', syncAttackEffects);
 $('#deadeye').addEventListener('change', syncAttackEffects);
 $('#cancelCalc').addEventListener('click', () => {
@@ -3322,13 +3320,13 @@ function buildCustomChart() {
   if (!curVariant) throw new Error('请先选择角色与变体。');
   const precision = $('#precision').checked;
   const deadeye = $('#deadeye').checked;
-  const useAccuracy = $('#useAccuracy').checked;
-  validateBattleInputs(precision, deadeye, useAccuracy);
+  validateBattleInputs(precision, deadeye);
   const tree = $('#tree').checked;
   const noCritTree = $('#noCrit').checked;
   const atkMul = tree ? (noCritTree ? 1.34 : 1.5) : 1;
   const baseAtk = Math.ceil(curVariant.atk * atkMul * 12.8);
   const baseHp = Math.ceil(curVariant.hp * (tree ? 1.5 : 1) * 12.8);
+  const defense = objective === 'defense';
   const plan = [];
   let guest = null;
   const moveEls = [...document.querySelectorAll('.mv')];
@@ -3363,16 +3361,21 @@ function buildCustomChart() {
   if (guest) {
     for (const [stat, pts] of guest.arr) gear[stat] += solverEngine.linePercent(stat, pts, true);
   }
-  const deathMark = $('#deathMark').checked;
-  const enemyDef = +$('#enemyDef').value || 0;
-  const useEB = $('#useEB').checked;
-  const combatAtk = +$('#combatAtk').value || 0;
-  const enrage = +$('#enrage').value || 0;
-  const enemyPierce = +$('#enemyPierce').value || 0;
-  const enemyCR = +$('#enemyCR').value || 0;
-  const enemyCD = +$('#enemyCD').value || 0;
-  const resTarget = +$('#resTarget').value || 0;
-  const accTarget = +$('#accTarget').value;
+  const deathMark = false;
+  const enemyDef = 50;
+  const useEB = false;
+  const combatAtk = 0;
+  const enrage = 0;
+  const enemyPierce = 50;
+  const enemyCR = 100;
+  const enemyCD = 110;
+  const resTarget = Math.max(0, +$('#resTarget').value || 0);
+  const accTarget = Math.max(0, +$('#accTarget').value || 0);
+  const defReqPierce = Math.max(0, +$('#defReqPierce').value || 0);
+  const defReqMeter = Math.max(0, +$('#defReqMeter').value || 0);
+  const defReqAtk = Math.max(0, +$('#defReqAtk').value || 0);
+  const reqHp = Math.max(0, +$('#reqHp').value || 0);
+  const reqMeter = Math.max(0, +$('#reqMeter').value || 0);
   const crTarget = crMode === 'full' ? 100 : crMode === 'none' ? 0 : (+$('#crCust').value || 0);
   const pierceTarget = pieMode === 'full' ? 50 : pieMode === 'none' ? 0 : (+$('#pieCust').value || 0);
 
@@ -3391,19 +3394,24 @@ function buildCustomChart() {
   const ehp = finalHp / ((1 - effectiveDef / 100) * (1 + (effectiveCRDef / 100) * (enemyCD / 100)));
 
   const movesMeta = MOVE_DEFS.filter(d => !d.guest || $('#guestOn').checked).map(d => ({ label: d.label, guest: !!d.guest }));
-  const r = objective === 'defense'
-    ? { plan, guest, feasible: true, baseDef, finalHp, ehp, defRaw, defPct, hpPct, critResPct, resRaw, resPct, accRaw, accPct, effectiveDef, effectiveCR: effectiveCRDef }
+  const r = defense
+    ? { plan, guest, feasible: true, baseDef, finalHp, ehp, defRaw, defPct, hpPct, critResPct, resRaw, resPct, accRaw, accPct, effectiveDef, effectiveCR: effectiveCRDef,
+        pierceRaw: gear[1], piercePct: Math.min(50, gear[1]), meterPct: gear[6], atkPct: gear[0] }
     : { plan, guest, feasible: true,
         ...solverEngine.evaluateAttack(gear, { tree, noCritTree, baseAtk, precision, deadeye, deathMark, enemyDef, useEB, combatAtk, enrage }),
         cooldownPct: solverEngine.cooldownBase(tree) + gear[5],
         tagCooldownPct: solverEngine.tagCooldownBase(tree) + gear[13],
-        meterPct: gear[6], accuracyPct: gear[7] };
+        meterPct: gear[6], accuracyPct: gear[7], hpPct: gear[GUARD.HP] };
   const c = {
     objective, tree, noCritTree, baseAtk, baseHp, mode: 'custom', variant: curVariant.cn,
     moves: movesMeta, enemyDef, crTarget, pierceTarget, precision, deadeye, deathMark,
-    enemyPierce, enemyCR, enemyCD, defTarget: objective === 'defense' ? 50 : 0,
-    critResTarget: objective === 'defense' && !$('#noCritRes').checked ? 100 : 0,
-    resTarget, useAccuracy, accTarget, noCritRes: $('#noCritRes').checked,
+    enemyPierce, enemyCR, enemyCD, defTarget: defense ? 50 : 0,
+    critResTarget: defense && !$('#noCritRes').checked ? 100 : 0,
+    resTarget, useAccuracy: accTarget > 0, accTarget,
+    reqPierce: defReqPierce, reqAtk: defReqAtk,
+    reqMeter: defense ? defReqMeter : reqMeter,
+    reqHp: defense ? 0 : reqHp,
+    noCritRes: $('#noCritRes').checked,
     useEB, combatAtk, enrage, crStrict: strictCritTarget(crTarget), allowOverflow: $('#allowOverflow').checked,
   };
   return { custom: true, variant: curVariant, r, c };
@@ -4008,7 +4016,7 @@ function updateCustomLivePreview() {
 
 $('#movesBox')?.addEventListener('input', scheduleCustomLivePreview);
 $('#movesBox')?.addEventListener('change', scheduleCustomLivePreview);
-for (const sel of ['#tree', '#noCrit', '#precision', '#deadeye', '#deathMark', '#useEB', '#enemyDef', '#combatAtk', '#enrage', '#enemyPierce', '#enemyCR', '#enemyCD', '#resTarget', '#useAccuracy', '#noCritRes', '#accTarget', '#reqCooldown', '#reqTagCooldown', '#reqAccuracy', '#reqMeter', '#allowOverflow', '#crCust', '#pieCust', '#crStrict']) {
+for (const sel of ['#tree', '#noCrit', '#precision', '#deadeye', '#resTarget', '#accTarget', '#defReqPierce', '#defReqMeter', '#defReqAtk', '#noCritRes', '#reqCooldown', '#reqTagCooldown', '#reqAccuracy', '#reqMeter', '#reqHp', '#allowOverflow', '#crCust', '#pieCust', '#crStrict']) {
   $(sel)?.addEventListener('input', scheduleCustomLivePreview);
   $(sel)?.addEventListener('change', scheduleCustomLivePreview);
 }
@@ -4102,6 +4110,10 @@ function applyBuildSnapshot(snap) {
     } else if (typeof value === 'number' && Number.isFinite(value) && value >= +el.min &&
         (!el.max || value <= +el.max)) el.value = value;
   }
+  if (snap.useAccuracy === false) {
+    const accTarget = $('#accTarget');
+    if (accTarget) accTarget.value = '0';
+  }
   if (Array.isArray(snap.moves)) {
     document.querySelectorAll('.mv').forEach((el, i) => {
       const m = snap.moves[i];
@@ -4124,7 +4136,6 @@ function applyBuildSnapshot(snap) {
     });
   }
   updateBase();
-  syncAccuracy();
   syncAttackEffects();
   restoreLoadout(snap.loadout);
   planMode === 'custom' ? scheduleCustomLivePreview() : invalidateResult();

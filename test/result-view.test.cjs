@@ -33,6 +33,19 @@ test('utility bars use 50% accuracy and 100% cooldown/meter display caps', () =>
   assert.equal(byLabel['充条率'].cap, 100);
 });
 
+test('utility bars include an uncapped HP requirement', () => {
+  const rows = view.utilityBars(
+    { cooldownPct: 15, tagCooldownPct: 15, accuracyPct: 0, meterPct: 0, hpPct: 12 },
+    { reqCooldown: 0, reqTagCooldown: 0, reqAccuracy: 0, reqMeter: 0, reqHp: 30 },
+    { cooldownBase: 15, tagCooldownBase: 15 },
+  );
+  const hp = rows.find(row => row.label === '生命');
+  assert.ok(hp, 'HP requirement must produce a utility bar');
+  assert.equal(hp.cap, null);
+  assert.equal(hp.target, 30);
+  assert.equal(hp.value, 12);
+});
+
 test('unchanged full-tree cooldown bases stay out of the overview', () => {
   const rows = view.utilityBars(
     { cooldownPct: 15, tagCooldownPct: 15, accuracyPct: 0, meterPct: 0 },

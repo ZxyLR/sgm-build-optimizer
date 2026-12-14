@@ -178,21 +178,27 @@ test('createSolverEngine.toString() executes standalone in an isolated Web Worke
 
 test('fused loadout/optimizer UI contract and dead-code guardrails hold', () => {
   const indexHtml = readText('index.html');
-  for (const requiredId of ['id="loadoutBar"', 'id="movesBox"', 'id="movesCatalog"', 'id="reqTagCooldown"', 'id="noCritRes"']) {
+  for (const requiredId of ['id="loadoutBar"', 'id="movesBox"', 'id="movesCatalog"', 'id="reqTagCooldown"', 'id="noCritRes"',
+    'id="reqHp"', 'id="defReqPierce"', 'id="defReqMeter"', 'id="defReqAtk"', 'id="treeSettings"', 'id="precision"', 'id="deadeye"']) {
     assert.ok(indexHtml.includes(requiredId), `index.html must contain ${requiredId}`);
   }
-  for (const removedId of ['id="loadoutPanel"', 'id="guideTabs"', 'id="comboPanel"', 'id="comboNew"', 'id="comboEditor"']) {
+  for (const removedId of ['id="loadoutPanel"', 'id="guideTabs"', 'id="comboPanel"', 'id="comboNew"', 'id="comboEditor"',
+    'id="conditionTabs"', 'id="modeSettings"', 'id="mobileFighterStats"', 'id="useAccuracy"', 'id="accWrap"',
+    'id="enemyDef"', 'id="enemyPierce"', 'id="enemyCR"', 'id="enemyCD"', 'id="deathMark"', 'id="useEB"',
+    'id="combatAtk"', 'id="enrage"', 'data-condition-part', 'data-condition=']) {
     assert.ok(!indexHtml.includes(removedId), `index.html must not contain removed ${removedId}`);
   }
 
   const stylesCss = readText('styles.css');
   const mobileCss = readText('mobile-workspace.css');
-  for (const deadSelector of ['.move-icon', '.scene-tabs', '#loadoutPanel', '#guideTabs']) {
+  for (const deadSelector of ['.move-icon', '.scene-tabs', '#loadoutPanel', '#guideTabs', '.mobile-tabs',
+    '#conditionTabs', '#modeSettings', '.attack-effects', '.opponent-settings']) {
     assert.ok(!stylesCss.includes(deadSelector), `styles.css must not contain dead selector ${deadSelector}`);
     assert.ok(!mobileCss.includes(deadSelector), `mobile-workspace.css must not contain dead selector ${deadSelector}`);
   }
   assert.ok(!mobileCss.includes('.mobile-inactive'), 'mobile-workspace.css must not contain dead .mobile-inactive');
-  assert.ok(mobileCss.includes('.mobile-tabs'), 'mobile-workspace.css must keep active .mobile-tabs styles for #conditionTabs');
+  assert.ok(stylesCss.includes('.row5'), 'styles.css must define the five-column requirement row');
+  assert.ok(mobileCss.includes('.tree-settings'), 'mobile-workspace.css must style the single-page tree block');
 
   const appSrc = readText('src/app.js');
   assert.ok(!/function\s+moveIcon\b/.test(appSrc), 'src/app.js must not contain dead function moveIcon');

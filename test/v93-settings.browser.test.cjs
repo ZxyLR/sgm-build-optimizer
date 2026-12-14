@@ -23,26 +23,19 @@ test('settings, guest elements and full-crit target', {skip:process.env.SGM_BROW
     await p.waitForFunction(lang=>window.SGM_I18N?.lang===lang&&document.querySelector('#move-g .mv-pick')?.options.length>2,lang);
     return p;
   }
-  await t.test('320px dark settings keep tabs stationary, fields intact and relevant controls in the right tab',async t=>{
-    const p=await workspace(t,320,'de','dark'),tab=v=>p.locator('#conditionTabs [data-condition='+v+']');
+  await t.test('320px dark settings keep one scrolling page intact without horizontal overflow',async t=>{
+    const p=await workspace(t,320,'de','dark');
     await p.locator('#openSettings').tap();
-    assert.ok(!(await p.locator('#treeChk').isVisible()),'skill tree must not repeat in Attributes');
-    const controls=p.locator('#settingsSheetContent'),tabs=p.locator('#conditionTabs'),bounds=()=>tabs.boundingBox();
-    await p.locator('#crSeg [data-v=custom]').tap();await p.locator('#crCust').fill('72');
-    const before=await bounds();
-    const scrolled=await controls.evaluate(el=>{el.scrollTop=el.scrollHeight;return {
-      top:el.scrollTop,overflow:el.scrollWidth-el.clientWidth,
-      topOfScroll:el.getBoundingClientRect().top,tabBottom:document.querySelector('#conditionTabs').getBoundingClientRect().bottom};});
-    assert.ok(scrolled.top>0,'fixture actually scrolls');assert.ok(scrolled.overflow<=1);
-    assert.ok(scrolled.topOfScroll>=scrolled.tabBottom-1,'scrollable text cannot sit under sticky tabs');
-    assert.ok(Math.abs((await bounds()).y-before.y)<=1);
-    await tab('battle').tap();assert.ok(await p.locator('#precision').isVisible());assert.ok(!(await p.locator('#treeChk').isVisible()));
-    assert.equal(await controls.evaluate(el=>el.scrollTop),0);
-    await tab('mode').tap();assert.ok(await p.locator('#treeChk').isVisible());assert.ok(await p.locator('#noCritDelta').isVisible());
+    assert.ok(await p.locator('#treeChk').isVisible(),'skill tree lives on the single settings page');
+    assert.ok(await p.locator('#noCritDelta').isVisible());
     assert.match(await p.locator('#noCritDelta').innerText(),/16/);
-    await tab('targets').tap();assert.equal(await p.locator('#crCust').inputValue(),'72');
+    const controls=p.locator('#settingsSheetContent');
+    await p.locator('#crSeg [data-v=custom]').tap();await p.locator('#crCust').fill('72');
+    const scrolled=await controls.evaluate(el=>{el.scrollTop=el.scrollHeight;return {
+      top:el.scrollTop,overflow:el.scrollWidth-el.clientWidth};});
+    assert.ok(scrolled.top>0,'fixture actually scrolls');assert.ok(scrolled.overflow<=1);
+    assert.equal(await p.locator('#crCust').inputValue(),'72');
     await p.locator('#crSeg [data-v=full]').tap();assert.ok(!(await p.locator('#crStrict').isVisible()));
-    assert.equal(await controls.evaluate(el=>el.scrollTop),0);
   });
   for(const [width,lang] of [[320,'ja'],[1280,'en']]){
     await t.test(width+'px '+lang+': guest opens on equipped element, All is last, search scoped; browsing never equips',async t=>{

@@ -24,14 +24,14 @@ try {
 <link rel="preload" as="image" href="./data/art/card/badge/SM.webp" fetchpriority="high">
 <link rel="preload" as="image" href="./data/art/card/badge/Assist.webp" fetchpriority="high">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 7l7 4v6c0 5-3 7-7 8-4-1-7-3-7-8v-6z' fill='%23111113'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./tokens.css?v=20261214-v143">
-<link rel="stylesheet" href="./styles.css?v=20261214-v143">
-<link rel="stylesheet" href="./navigation.css?v=20261214-v143">
-<link rel="stylesheet" href="./mobile-workspace.css?v=20261214-v143">
-<link rel="stylesheet" href="./mobile-skill-picker.css?v=20261214-v143">
-<link rel="stylesheet" href="./mobile-points-editor.css?v=20261214-v143">
-<link rel="stylesheet" href="./mobile-affix-picker.css?v=20261214-v143">
-<link rel="stylesheet" href="./page-headings.css?v=20261214-v143">
+<link rel="stylesheet" href="./tokens.css?v=20261214-v144">
+<link rel="stylesheet" href="./styles.css?v=20261214-v144">
+<link rel="stylesheet" href="./navigation.css?v=20261214-v144">
+<link rel="stylesheet" href="./mobile-workspace.css?v=20261214-v144">
+<link rel="stylesheet" href="./mobile-skill-picker.css?v=20261214-v144">
+<link rel="stylesheet" href="./mobile-points-editor.css?v=20261214-v144">
+<link rel="stylesheet" href="./mobile-affix-picker.css?v=20261214-v144">
+<link rel="stylesheet" href="./page-headings.css?v=20261214-v144">
 </head>
 <body class="home-page notranslate" translate="no">
 <script>
@@ -117,8 +117,6 @@ try {
               <div class="s hidden" id="baseDefBox"><div class="k">DEF 防御</div><div class="v" id="baseDefV">—</div></div>
             </div>
           </div>
-          <label class="chk" id="treeChk"><input type="checkbox" id="tree" checked> <span>满技能树 <small class="setting-detail" id="treeDetails">攻 +50% · 暴击 20% · 暴伤 35% · 特招/换人冷却 -15%</small></span></label>
-          <label class="chk" id="noCritChk"><input type="checkbox" id="noCrit"> <span>无爆分支 <small class="setting-detail" id="noCritDelta">相较满技能树：攻击加成少 16 个百分点，暴击率与暴伤各少 15 个百分点。</small></span></label>
         </div>
         <div id="fighterPresets">
           <div class="preset-bar" id="presetBar">
@@ -213,16 +211,19 @@ try {
     <div class="optimizer-column">
       <section class="card work-panel" id="conditionPanel">
         <h2>目标参数</h2>
-        <label class="chk allow-overflow" data-condition-part="targets">
+        <label class="chk allow-overflow">
           <input type="checkbox" id="allowOverflow" checked style="margin-top:2px">
           <span>允许小幅溢出（≤ 3%）<span class="wide-label"><br>
           <span style="color:var(--ink3);font-size:11.5px;font-weight:400">优先在目标上限 +3 个百分点内优化；取消则按不溢出优化。</span></span></span>
         </label>
         <div id="attackFields">
 
-        <div data-condition-part="targets">
-        <div class="segwrap" id="critTargetControls">
+        <div class="target-group">
+        <div class="target-head">
           <div class="lbl" id="critTargetLabel">暴击率目标 <span id="crHint" hidden>满 100%</span></div>
+          <label class="chk inline-effect-chk"><input type="checkbox" id="precision"> 精准（必定暴击）</label>
+        </div>
+        <div class="segwrap" id="critTargetControls">
           <div class="seg" id="crSeg" role="group" aria-labelledby="critTargetLabel">
             <button data-v="full" class="on">满 100%</button>
             <button data-v="none">不要</button>
@@ -238,8 +239,13 @@ try {
           </label>
         </div>
         <p class="override-note" id="critEffectNotice">已启用精准：必定暴击。</p>
-        <div id="pierceTargetControls" class="segwrap">
+        </div>
+        <div class="target-group">
+        <div class="target-head">
           <div class="lbl" id="pierceTargetLabel">穿透目标 <span id="pieHint" hidden>满 50%</span></div>
+          <label class="chk inline-effect-chk"><input type="checkbox" id="deadeye"> 死亡之眼（无视防御）</label>
+        </div>
+        <div id="pierceTargetControls" class="segwrap">
           <div class="seg" id="pieSeg" role="group" aria-labelledby="pierceTargetLabel">
             <button data-v="full" class="on">满 50%</button>
             <button data-v="none">不要</button>
@@ -253,63 +259,37 @@ try {
         </div>
         <p class="override-note" id="pierceEffectNotice">已启用死亡之眼：忽略对手防御。</p>
         </div>
-        <section class="extra-requirements" data-condition-part="targets" role="group" aria-labelledby="extraTargetsTitle">
+        <section class="extra-requirements" role="group" aria-labelledby="extraTargetsTitle">
           <h3 class="settings-group-title" id="extraTargetsTitle">额外属性要求 <span class="wide-label">（至少）</span></h3>
           <div class="note">0 表示不设最低要求。</div>
-          <div class="row4">
+          <div class="row5">
             <div><label class="f" for="reqCooldown">特招冷却 %</label><input type="number" id="reqCooldown" min="0" max="100" step="1" value="0" inputmode="decimal"></div>
             <div><label class="f" for="reqTagCooldown">换人冷却 %</label><input type="number" id="reqTagCooldown" min="0" max="100" step="1" value="0" inputmode="decimal"></div>
             <div><label class="f" for="reqAccuracy">准度 %</label><input type="number" id="reqAccuracy" min="0" max="50" step="1" value="0" inputmode="decimal"></div>
             <div><label class="f" for="reqMeter">充条率 %</label><input type="number" id="reqMeter" min="0" max="100" step="1" value="0" inputmode="decimal"></div>
+            <div><label class="f" for="reqHp">生命 %</label><input type="number" id="reqHp" min="0" max="300" step="1" value="0" inputmode="decimal"></div>
           </div>
-        </section>
-        <section class="opponent-settings" data-condition-part="opponent" role="group" aria-labelledby="attackOpponentTitle">
-          <h3 class="settings-group-title" id="attackOpponentTitle">对手属性</h3>
-          <div class="opponent-field">
-            <label class="f" for="enemyDef">对手防御 %</label>
-            <input type="number" id="enemyDef" value="50" min="0" max="50" step="1">
-            <div id="defHint" class="note hidden">不堆穿透时，对手防御全额减伤。</div>
-          </div>
-          <p class="override-note" id="enemyEffectNotice">已启用死亡之眼：忽略对手防御。</p>
-        </section>
-        <section class="attack-effects" data-condition-part="combat" role="group" aria-labelledby="ownEffectsTitle">
-          <h3 class="settings-group-title" id="ownEffectsTitle">己方局内效果</h3>
-          <div class="settings-effect-options">
-            <label class="chk"><input type="checkbox" id="precision"> 精准（必定暴击）</label>
-            <label class="chk"><input type="checkbox" id="deadeye"> 死亡之眼（无视防御）</label>
-            <label class="chk"><input type="checkbox" id="deathMark"> 死亡标记（暴伤 +50%）</label>
-            <label class="chk"><input type="checkbox" id="useEB">
-              <span>属性克制 <span class="wide-label setting-detail">（基础元素增益 +20%）</span></span>
-            </label>
-          </div>
-        <div class="row effect-values">
-          <div><label class="f" for="combatAtk">局内 ATK% 加成</label><input type="number" id="combatAtk" min="0" max="1000" step="0.1" value="0"></div>
-          <div><label class="f" for="enrage">激怒层数<span class="wide-label">（每层 +20%）</span></label><input type="number" id="enrage" min="0" max="5" step="1" value="0"></div>
-        </div>
         </section>
         </div>
 
         <div id="defenseFields" class="hidden">
-          <section class="opponent-settings" data-condition-part="opponent" role="group" aria-labelledby="defenseOpponentTitle">
-          <h3 class="settings-group-title" id="defenseOpponentTitle">对手属性</h3>
-          <div class="row3">
-            <div><label class="f" for="enemyPierce">对手穿透 %</label><input type="number" id="enemyPierce" min="0" max="50" value="50" required></div>
-            <div><label class="f" for="enemyCR">对手暴击率 %</label><input type="number" id="enemyCR" min="0" max="100" value="100" required></div>
-            <div><label class="f" for="enemyCD">对手暴伤 %</label><input type="number" id="enemyCD" min="0" value="110" required></div>
-          </div>
+          <label class="chk" id="noCritResChk"><input type="checkbox" id="noCritRes"> 不要暴击抗性</label>
+          <div class="note">勾选后不分配暴击抗性词条，但对手暴击仍会照常计算。</div>
+          <section class="extra-requirements" role="group" aria-labelledby="defExtraTargetsTitle">
+            <h3 class="settings-group-title" id="defExtraTargetsTitle">额外属性要求 <span class="wide-label">（至少）</span></h3>
+            <div class="note">0 表示不设最低要求，分配仍以有效生命值为目标。</div>
+            <div class="row5">
+              <div><label class="f" for="resTarget">最低 Debuff 抗性 %</label><input type="number" id="resTarget" min="0" max="50" step="1" value="50" inputmode="decimal"></div>
+              <div><label class="f" for="accTarget">准度 %</label><input type="number" id="accTarget" min="0" max="50" step="1" value="0" inputmode="decimal"></div>
+              <div><label class="f" for="defReqPierce">穿透 %</label><input type="number" id="defReqPierce" min="0" max="50" step="1" value="0" inputmode="decimal"></div>
+              <div><label class="f" for="defReqMeter">充条率 %</label><input type="number" id="defReqMeter" min="0" max="100" step="1" value="0" inputmode="decimal"></div>
+              <div><label class="f" for="defReqAtk">攻击 %</label><input type="number" id="defReqAtk" min="0" max="300" step="1" value="0" inputmode="decimal"></div>
+            </div>
           </section>
-          <div style="margin-top:12px" data-condition-part="targets">
-            <label class="f" for="resTarget">最低 Debuff 抗性 %</label>
-            <input type="number" id="resTarget" min="0" max="50" value="50" required>
-          </div>
-          <label class="chk" style="margin-top:6px" data-condition-part="targets"><input type="checkbox" id="useAccuracy"> 加入准度目标</label>
-          <label class="chk" style="margin-top:6px" data-condition-part="targets"><input type="checkbox" id="noCritRes"> 不要暴击抗性</label>
-          <div class="note" data-condition-part="targets" style="margin-top:2px">勾选后不分配暴击抗性词条，但对手暴击仍会照常计算。</div>
-          <div id="accWrap" class="hidden" data-condition-part="targets">
-            <label class="f" for="accTarget">最低准度 %</label>
-            <input type="number" id="accTarget" class="cust" min="1" max="50" value="50" required>
-          </div>
-          <div class="note" data-condition-part="targets">最低抗性填 0 表示不限，分配仍以有效生命值为目标。</div>
+        </div>
+        <div class="tree-settings" id="treeSettings">
+          <label class="chk" id="treeChk"><input type="checkbox" id="tree" checked> <span>满技能树 <small class="setting-detail" id="treeDetails">攻 +50% · 暴击 20% · 暴伤 35% · 特招/换人冷却 -15%</small></span></label>
+          <label class="chk" id="noCritChk"><input type="checkbox" id="noCrit"> <span>无爆分支 <small class="setting-detail" id="noCritDelta">相较满技能树：攻击加成少 16 个百分点，暴击率与暴伤各少 15 个百分点。</small></span></label>
         </div>
       </section>
 
@@ -358,7 +338,7 @@ try {
           </div>
           <div id="planStatus" class="note" role="status"></div>
         </div>
-        <details id="resultConditions"><summary>对局与效果</summary><div class="note" id="noteBox"></div></details>
+        <details id="resultConditions"><summary>目标参数</summary><div class="note" id="noteBox"></div></details>
       </section>
     </div>
   </div>
@@ -393,16 +373,7 @@ try {
       <h2 id="settingsSheetTitle">配装设置</h2>
       <form method="dialog"><button class="action" type="submit" autofocus>完成</button></form>
     </div>
-    <div class="mobile-tabs" id="conditionTabs" role="group" aria-label="条件分类">
-      <button type="button" aria-pressed="true" data-condition="targets">属性目标</button>
-      <button type="button" aria-pressed="false" data-condition="battle">对局与效果</button>
-      <button type="button" aria-pressed="false" data-condition="mode">模式选项</button>
-    </div>
-    <div class="sheet-content" id="settingsSheetContent" data-condition="targets">
-      <div id="modeSettings">
-        <div class="mobile-only" id="mobileFighterStats" aria-label="角色属性"></div>
-      </div>
-    </div>
+    <div class="sheet-content" id="settingsSheetContent"></div>
   </dialog>
   <dialog class="optimizer-sheet" closedby="any" id="presetsSheet" aria-labelledby="presetsSheetTitle">
     <div class="sheet-head">
@@ -511,25 +482,25 @@ try {
   </dialog>
 </div>
 
-<script src="./src/solver.js?v=20261214-v143"></script>
-<script src="./src/card-model.js?v=20261214-v143"></script>
-<script src="./src/default-loadout.js?v=20261214-v143"></script>
-<script src="./data/variants.js?v=20261214-v143"></script>
-<script src="./data/i18n/es.js?v=20261214-v143"></script>
-<script src="./src/i18n-es.js?v=20261214-v143"></script>
-<script src="./src/locales.js?v=20261214-v143"></script>
-<script src="./src/i18n.js?v=20261214-v143"></script>
-<script src="./src/skill-badge.js?v=20261214-v143"></script>
-<script src="./src/result-view.js?v=20261214-v143"></script>
-<script src="./src/card-encode.js?v=20261214-v143"></script>
-<script src="./src/site-nav.js?v=20261214-v143"></script>
-<script src="./src/mobile-point-copy.js?v=20261214-v143"></script>
-<script src="./src/mobile-skill-picker.js?v=20261214-v143"></script>
-<script src="./src/mobile-affix-picker.js?v=20261214-v143"></script>
-<script src="./src/mobile-points.js?v=20261214-v143"></script>
-<script src="./src/card-edition.js?v=20261214-v143"></script>
-<script src="./src/card-design.js?v=20261214-v143"></script>
-<script src="./src/app.js?v=20261214-v143"></script>
+<script src="./src/solver.js?v=20261214-v144"></script>
+<script src="./src/card-model.js?v=20261214-v144"></script>
+<script src="./src/default-loadout.js?v=20261214-v144"></script>
+<script src="./data/variants.js?v=20261214-v144"></script>
+<script src="./data/i18n/es.js?v=20261214-v144"></script>
+<script src="./src/i18n-es.js?v=20261214-v144"></script>
+<script src="./src/locales.js?v=20261214-v144"></script>
+<script src="./src/i18n.js?v=20261214-v144"></script>
+<script src="./src/skill-badge.js?v=20261214-v144"></script>
+<script src="./src/result-view.js?v=20261214-v144"></script>
+<script src="./src/card-encode.js?v=20261214-v144"></script>
+<script src="./src/site-nav.js?v=20261214-v144"></script>
+<script src="./src/mobile-point-copy.js?v=20261214-v144"></script>
+<script src="./src/mobile-skill-picker.js?v=20261214-v144"></script>
+<script src="./src/mobile-affix-picker.js?v=20261214-v144"></script>
+<script src="./src/mobile-points.js?v=20261214-v144"></script>
+<script src="./src/card-edition.js?v=20261214-v144"></script>
+<script src="./src/card-design.js?v=20261214-v144"></script>
+<script src="./src/app.js?v=20261214-v144"></script>
 </body>
 </html>
 

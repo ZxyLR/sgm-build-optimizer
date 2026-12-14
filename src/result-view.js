@@ -29,6 +29,7 @@
       ['换人冷却', result.tagCooldownPct, config.reqTagCooldown, 100, tagCooldownBase],
       ['准度', result.accuracyPct, config.reqAccuracy, 50, 0],
       ['充条率', result.meterPct, config.reqMeter, 100, 0],
+      ['生命', result.hpPct ?? 0, config.reqHp ?? 0, null, 0],
     ].map(([label, value, target, cap, base]) => ({
       label, value, target, cap, base, changed: value > base + .001,
     })).filter(row => row.target > 0 || row.changed);
