@@ -316,7 +316,7 @@
     '换人冷却时间': '换人冷却', '特别招式冷却时间': '特招冷却',
   };
   const ALLOC_EN = {
-    '攻击加成': 'ATK', '血量加成': 'HP', 'Debuff 抗性': 'Resistance',
+    '攻击加成': 'ATK', '血量加成': 'HP', '抗性': 'Resistance', 'Debuff 抗性': 'Resistance',
     '生命%': 'HP%', '生命': 'HP', '暴击抗性': 'Crit Res',
     '暴伤': 'Crit DMG', '攻击%': 'ATK%', '元素增益值': 'Elem Bonus',
     '元素减益值': 'Elem Penalty', '特别招式冷却时间': 'Sp. CD', '特招冷却': 'Sp. CD',
