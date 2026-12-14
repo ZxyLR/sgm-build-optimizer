@@ -2,7 +2,7 @@ const solverEngine = createSolverEngine();
 const { linePercent, retakeChanges, GUARD, STAT_IDS } = solverEngine;
 const cardModel = createExportCardModel(solverEngine);
 const STAT_COLOR = ['var(--atk)', 'var(--pie)', 'var(--cd)', 'var(--cr)', 'var(--eb)', 'var(--ink3)', 'var(--ink3)', 'var(--ink3)', 'var(--ink3)', '#149166', '#3366b5', '#8b5cf6', '#927024', '#a3e635'];
-const STAT_NAME = ['攻击', '穿透', '暴伤', '暴击率', '元素增益', '特招冷却', '充条率', '准度', '其他功能', '生命', '防御', '暴击抗性', 'Debuff 抗性', '换人冷却'];
+const STAT_NAME = ['攻击', '穿透', '暴伤', '暴击率', '元素增益', '特招冷却', '充条率', '准度', '其他功能', '生命', '防御', '暴击抗性', '抗性', '换人冷却'];
 
 /* ================= UI ================= */
 const $ = s => document.querySelector(s);
@@ -1475,7 +1475,7 @@ function render(r, c) {
       const old = retake ? row.cur[i] : null;
       const changed = retake && old != null && old !== stat;
       const fill = c.coverage === 'partial' && (old == null || row.pts[i] == null);
-      const origin = changed ? `${STAT_NAME[old]} → ` : fill ? SGM_I18N.translateText('推荐') + ' · ' : '';
+      const origin = changed ? `${STAT_NAME[old]} → ` : '';
       const text = `${origin}${STAT_NAME[stat]} ${pts}${value}${locked ? '（锁）' : ''}`;
       const style = changed ? ' diff-changed' : fill ? ' diff-fill' : retake ? ' diff-muted' : '';
       return { stat, pts, percentage: value ? value.slice(3) : '', origin, locked, fill, text, style };
@@ -1643,11 +1643,11 @@ function renderBars(bars) {
 function renderDefense(r, c, rows) {
   const es = SGM_I18N?.lang === 'es';
   const bars = [
-    { k: es ? 'Salud %' : '生命 HP%', v: r.hpPct, color: STAT_COLOR[GUARD.HP] },
-    { k: es ? 'Defensa del panel' : '面板防御 DEF', v: r.defPct, raw: r.defRaw ?? r.defPct, cap: 50, color: STAT_COLOR[GUARD.DEF] },
+    { k: es ? 'Salud %' : '生命', v: r.hpPct, color: STAT_COLOR[GUARD.HP] },
+    { k: es ? 'Defensa del panel' : '防御', v: r.defPct, raw: r.defRaw ?? r.defPct, cap: 50, color: STAT_COLOR[GUARD.DEF] },
   ];
-  if (!c.noCritRes) bars.push({ k: es ? 'Resistencia a críticos del movimiento' : '招式暴击抗性', v: r.critResPct, raw: r.critResPct, cap: 100, color: STAT_COLOR[GUARD.CR_RES] });
-  if (c.resTarget || r.resPct) bars.push({ k: es ? 'Resistencia a efectos negativos' : 'Debuff 抗性', v: r.resPct, raw: r.resRaw ?? r.resPct, cap: 50, color: STAT_COLOR[GUARD.RES] });
+  if (!c.noCritRes) bars.push({ k: es ? 'Resistencia a críticos del movimiento' : '暴击抗性', v: r.critResPct, raw: r.critResPct, cap: 100, color: STAT_COLOR[GUARD.CR_RES] });
+  if (c.resTarget || r.resPct) bars.push({ k: es ? 'Resistencia a efectos negativos' : '抗性', v: r.resPct, raw: r.resRaw ?? r.resPct, cap: 50, color: STAT_COLOR[GUARD.RES] });
   if (c.useAccuracy || r.accPct) bars.push({ k: es ? 'Precisión' : '准度', v: r.accPct, raw: r.accRaw ?? r.accPct, cap: 50, color: STAT_COLOR[GUARD.ACC] });
   renderBars(bars);
   $('#dmgAtk').textContent = fmt(r.finalHp);
@@ -1660,7 +1660,7 @@ function renderDefense(r, c, rows) {
   for (const [name, actual, target] of [
     ['防御', r.defPct, c.defTarget ?? 50],
     ['暴击抗性', r.critResPct, c.noCritRes ? 0 : (c.critResTarget ?? 100)],
-    ['Debuff 抗性', r.resPct, c.resTarget],
+    ['抗性', r.resPct, c.resTarget],
     ['准度', r.accPct, c.useAccuracy ? c.accTarget : 0],
   ]) {
     if (target > 0 && actual < target - defTol) warns.push(`${name} ${fmt1(actual)}%，低于目标 ${fmt1(target)}%。`);
@@ -1674,7 +1674,7 @@ function renderDefense(r, c, rows) {
     `SGM 防御配装 · ${c.variant} · ${c.coverage === 'partial' || r.objectiveCertified === false ? SGM_I18N.translateText('推荐分配') : PLAN_NAMES[c.mode]}`,
     ...(c.mode === 'retake' ? [cost] : []),
     `对手穿透 ${fmt1(c.enemyPierce)}% · 暴击率 ${fmt1(c.enemyCR)}% · 暴伤 ${fmt1(c.enemyCD)}%`,
-    `目标防御 ${fmt1(c.defTarget ?? 50)}%${c.noCritRes ? ' · 不要暴击抗性' : ` · 目标暴击抗性 ${fmt1(c.critResTarget ?? 100)}%`} · 最低 Debuff 抗性 ${fmt1(c.resTarget)}%${c.useAccuracy ? ` · 准度 ${fmt1(c.accTarget)}%` : ''}`,
+    `目标防御 ${fmt1(c.defTarget ?? 50)}%${c.noCritRes ? ' · 不要暴击抗性' : ` · 目标暴击抗性 ${fmt1(c.critResTarget ?? 100)}%`} · 最低抗性 ${fmt1(c.resTarget)}%${c.useAccuracy ? ` · 准度 ${fmt1(c.accTarget)}%` : ''}`,
     ...rows.map(row => row()),
     `最终生命 ${fmt(r.finalHp)} · EHP ${fmt(r.ehp)}`,
   ].join('\n');
