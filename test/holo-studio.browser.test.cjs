@@ -182,7 +182,7 @@ async function assertView(page, name, mobile) {
   assert.equal(await nav.locator('button').count(), 3);
   assert.equal(await nav.locator('[aria-pressed=true]').getAttribute('data-studio-view'), name);
   assert.equal(await page.locator('#studioDialog').getAttribute('data-studio-view'), name);
-  assert.equal(await page.locator('#stWorkspacePreview').isVisible(), !mobile || name === 'preview');
+  assert.equal(await page.locator('#stWorkspacePreview').isVisible(), true, 'the card preview stays on screen');
   assert.equal(await page.locator('#stPaneBack').isVisible(), name === 'back');
   assert.equal(await page.locator('#stWorkspaceTools').isVisible(), name === 'tools');
   assert.equal(await page.locator('#stAbilities').isVisible(), name === 'preview');
@@ -731,10 +731,8 @@ test('holographic workbench', { skip: process.env.SGM_BROWSER_TEST !== '1' }, as
       assert.ok(await watermark.evaluate(el => el.matches(':focus')));
       await assertBounded(page);
 
-      await click('#stBackGrid [data-back="cyber"]');
-      assert.equal(await page.locator('#stBackGrid [aria-pressed=true]').getAttribute('data-back'), 'cyber');
-      const styled = await backBytes(page);
-      assert.ok(!edited.equals(styled), 'changing the card back style must repaint the preview');
+      // The edge picker is gone; the saved design alone owns the printed edge.
+      const styled = edited;
       if (checkAlpha) await assertAlignedFaces(page);
       await click('#stBtnFlipToBack');
       await waitFace(page, true);

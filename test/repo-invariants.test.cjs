@@ -245,6 +245,7 @@ test('merged codex and standalone card designer wiring holds', () => {
   for (const id of ['designerVariant', 'stBackGrid', 'stFS', 'stATK', 'stHP', 'stOpenDesigner']) {
     assert.ok(!designer.includes(`id="${id}"`), `designer.html must no longer contain ${id}`);
   }
+  assert.ok(!gallery.includes('id="stBackGrid"'), 'the gallery back pane no longer offers an edge picker');
   assert.ok(designer.includes('./src/designer.js?v='), 'designer.html must load src/designer.js');
 
   for (const page of ['src/abilities.js', 'gallery.html', 'designer.html']) {
@@ -275,6 +276,19 @@ test('every page swaps a moon and a sun inside the icon-only theme button', () =
   for (const source of ['src/app.js', 'src/designer.js', 'src/gallery.js']) {
     assert.ok(!readText(source).includes('themeBtn.textContent'), `${source} must not overwrite the icons`);
   }
+});
+
+
+test('the studio keeps the card visible while the back and tools panes scroll', () => {
+  const css = readText('studio-mobile.css');
+  assert.ok(!/not\(\[data-studio-view="preview"\]\) #stWorkspacePreview\s*\{\s*display:\s*none/.test(css),
+    'the preview must never be swapped out for a pane');
+  const compact = css.match(/\[data-studio-view="back"\], \[data-studio-view="tools"\]\) #stWorkspacePreview \{([\s\S]*?)\}/);
+  assert.ok(compact, 'back and tools share one compact preview strip');
+  assert.match(compact[1], /position: sticky/, 'the strip must stay on screen while panes scroll');
+  assert.match(compact[1], /grid-template-areas: "art" "actions"/, 'the strip keeps the card, not the stats');
+  assert.match(css, /\[data-studio-view="back"\] \.studio-quick-actions \{ display: none; \}/,
+    'the back pane already repeats flip and export');
 });
 
 test('the card-back tribute row reuses the export-card badge', () => {

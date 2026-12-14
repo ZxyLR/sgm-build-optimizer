@@ -1080,7 +1080,6 @@
     stopOrbitLight();
     if (typeof relightEl.setLightPosition === 'function') relightEl.setLightPosition(null, null, 1.25, false);
 
-    document.querySelectorAll('#stBackGrid .sbtn').forEach(b => setStudioPressed(b, b.dataset.back === 'gemini'));
     document.querySelectorAll('#stLightModeSeg button').forEach(b => setStudioPressed(b, b.dataset.lmode === 'follow'));
     setStudioPressed(document.getElementById('stBtnSpin'), false);
     setStudioPressed(document.getElementById('stBtnFloat'), false);
@@ -1101,7 +1100,6 @@
     studio.level = Math.min(look.level,api.TIER_MAX_LEVEL[look.tier]);
     studio.backStyle = look.edge;
     relightEl.setAttribute('back-style',look.edge);
-    document.querySelectorAll('#stBackGrid .sbtn').forEach(b => setStudioPressed(b,b.dataset.back === look.edge));
   }
 
   function variantHref(page, variant) {
@@ -1308,16 +1306,6 @@
       relightEl.setAttribute('gyro', 'false');
       setStudioPressed(btn, false);
     }
-  });
-
-  document.getElementById('stBackGrid')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-back]');
-    if (!btn) return;
-    document.querySelectorAll('#stBackGrid .sbtn').forEach(b => setStudioPressed(b, b === btn));
-    studio.backStyle = btn.dataset.back;
-    relightEl.setAttribute('back-style', btn.dataset.back);
-    if (studio.variant) window.SGM_CARD_BACK?.saveBackPrefs(studio.variant.id, { backStyle: btn.dataset.back });
-    renderStudioBack();
   });
 
   // Real-Time Spotlight Rig
@@ -1710,8 +1698,6 @@
     if (listed.backStyle && !studio.design) {
       studio.backStyle = listed.backStyle;
       relightEl.setAttribute('back-style', listed.backStyle);
-      document.querySelectorAll('#stBackGrid .sbtn')
-        .forEach(b => setStudioPressed(b, b.dataset.back === listed.backStyle));
     }
     const option = backOptionById(listed.selectedId) || listed.options[0] || null;
     studio.backBuild = option ? option.build : null;
