@@ -27,11 +27,46 @@
     { key: 'text',        label: '战力文字', z: 'Z6 · 浮雕字' },
   ];
   const DRAFT_KEY = 'sgm_oc_draft_v1';
-  const DEFAULT_NAME = '自创变体';
   const DEFAULT_SERIAL = 'OC · CUSTOM';
 
-  const LANG = Locale.initial();
-  document.documentElement.lang = Locale.langTag(LANG);
+  let LANG = Locale.initial();
+  let languageRequest = 0;
+  const t = (key, ...args) => Locale.fill(
+    window.SGM_DESIGNER_I18N.text(key, LANG) ?? window.SGM_GALLERY_I18N.text(key, LANG)
+      ?? window.SGM_LAYER_I18N.text(key, LANG) ?? key,
+    args
+  );
+  const formatNumber = value => value.toLocaleString(Locale.langTag(LANG));
+  const defaultName = () => t('自创变体');
+
+  // Capture only the shipped labels, once. Never traverse a draft, a generated
+  // character option, the language picker or a live status after it is rendered.
+  function collectLabels() {
+    const labels = [];
+    for (const root of document.querySelectorAll('header, #designerShell')) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (node.parentElement.closest('#themeBtn,#langBtn,#stBtnFlip,#stBtnSaveGif,.oc-ref-stat')) continue;
+        const original = node.data;
+        const key = original.trim();
+        if (/\p{Script=Han}/u.test(key)) {
+          labels.push(() => {
+            const value = key === '满技能树 · 钻 60 级最终数值' ? t(key, t('钻卡')) : t(key);
+            node.data = original.replace(key, () => value);
+          });
+        }
+      }
+      for (const elem of root.querySelectorAll('[aria-label],[placeholder],[data-tip]')) {
+        for (const attr of ['aria-label', 'placeholder', 'data-tip']) {
+          const key = elem.getAttribute(attr);
+          if (key && /\p{Script=Han}/u.test(key)) labels.push(() => elem.setAttribute(attr, t(key)));
+        }
+      }
+    }
+    return () => labels.forEach(render => render());
+  }
+  const translateLabels = collectLabels();
 
   // Theme sync matching the rest of the site.
   const themeBtn = document.getElementById('themeBtn');
@@ -43,7 +78,7 @@
   function applyTheme(theme) {
     document.documentElement.dataset.theme = theme;
     if (themeBtn) {
-      const label = theme === 'dark' ? '浅色模式' : '深色模式';
+      const label = t(theme === 'dark' ? '浅色模式' : '深色模式');
       themeBtn.setAttribute('aria-pressed', String(theme === 'dark'));
       themeBtn.setAttribute('aria-label', label);
       themeBtn.title = label;
@@ -71,7 +106,12 @@
   const studioFrontExports = ['stBtnSave2D', 'stBtnSaveGbuf'].map(id => $(id));
   const studio3DExport = $('stBtnSave3D');
   const gifButton = $('stBtnSaveGif');
-  const gifLabel = gifButton.textContent;
+  let showingBack = false;
+  let noticeKey = '空白 OC 卡面：上传立绘或调整数值后即可导出，图片仅留在本机。';
+  function setNotice(key) {
+    noticeKey = key;
+    notice.textContent = t(key);
+  }
   const backSave = $('stBtnSaveBack');
   let gifJob;
 
@@ -100,7 +140,8 @@
     marqueeLevel: 11,
     prestigeLevel: 100,
     compactScore: true,
-    lang: 'zh',
+    lang: LANG,
+    autoName: true,
     colorizeBg: true,
     ocBaseAtk: 664,
     ocBaseHp: 3798,
@@ -126,7 +167,7 @@
 
   function defaultDesign(overrides = {}) {
     return {
-      ...designer.clean({ blank: true, name: DEFAULT_NAME, ...overrides }),
+      ...designer.clean({ blank: true, name: defaultName(), ...overrides }),
       image: null,
       photo: null,
     };
@@ -134,7 +175,7 @@
 
   function currentOcVariant() {
     const info = charInfoMap.get(studio.ch) || { ch: studio.ch, chCN: studio.ch, chEN: studio.ch };
-    const name = (studio.design?.name || '').trim() || DEFAULT_NAME;
+    const name = (studio.design?.name || '').trim() || defaultName();
     return {
       id: '',
       ch: info.ch,
@@ -167,7 +208,7 @@
     try {
       localStorage.setItem(DRAFT_KEY, JSON.stringify({
         ch: studio.ch,
-        name: studio.design?.name || '',
+        name: studio.autoName ? '' : studio.design?.name || '',
         tier: studio.targetTier,
         element: studio.targetElement,
         atk: studio.ocBaseAtk,
@@ -195,8 +236,9 @@
       if (charInfoMap.has(draft.ch)) studio.ch = draft.ch;
       if (Number.isInteger(draft.tier) && draft.tier >= 0 && draft.tier <= 3) studio.targetTier = draft.tier;
       if (ELEM_ZH[draft.element]) studio.targetElement = draft.element;
+      studio.autoName = !(typeof draft.name === 'string' && draft.name.trim());
       studio.design = defaultDesign({
-        name: typeof draft.name === 'string' && draft.name.trim() ? draft.name : DEFAULT_NAME,
+        name: studio.autoName ? defaultName() : draft.name,
         zoom: draft.zoom, angle: draft.angle, x: draft.x, y: draft.y,
         frame: draft.frame, score: draft.score, energy: draft.energy,
       });
@@ -218,7 +260,14 @@
 
   function buildCharSelect() {
     const select = $('designerChar');
-    for (const info of charInfoMap.values()) select.append(new Option(info.chCN, info.ch));
+    const names = Locale.game(LANG)?.characters;
+    const english = Locale.game('en').characters;
+    select.replaceChildren();
+    for (const info of charInfoMap.values()) {
+      const name = LANG === 'zh' ? info.chCN : names?.[info.ch] || english[info.ch] || info.chCN;
+      select.append(new Option(name, info.ch));
+    }
+    select.value = studio.ch;
   }
 
   // === Compact readouts ===
@@ -229,7 +278,7 @@
     const outAtk = studio.ocBaseAtk < meta.atk[0] || studio.ocBaseAtk > meta.atk[1];
     const outHp = studio.ocBaseHp < meta.hp[0] || studio.ocBaseHp > meta.hp[1];
     hint.textContent = outAtk || outHp
-      ? `当前数值超出官方${meta.name} Lv.1 参考区间（仍可自由创作）`
+      ? t('当前数值超出官方{0} Lv.1 参考区间（仍可自由创作）', t(meta.name))
       : '';
   }
 
@@ -239,8 +288,8 @@
       marqueeLevel: studio.marqueeLevel, prestigeLevel: studio.prestigeLevel,
       isVariantDiamondBase: false,
     });
-    $('ocMaxAtk').textContent = stats.atk.toLocaleString('en-US');
-    $('ocMaxHp').textContent = stats.hp.toLocaleString('en-US');
+    $('ocMaxAtk').textContent = formatNumber(stats.atk);
+    $('ocMaxHp').textContent = formatNumber(stats.hp);
     $('ocMaxFs').textContent = stats.fsExact;
     $('ocMaxBadge').textContent = `MA ${studio.marqueeLevel} · PA ${studio.prestigeLevel}`;
   }
@@ -256,12 +305,12 @@
   function updateStatusPill() {
     if (!statusPill) return;
     if (studio.latest && !relightEl.canRelight) {
-      statusPill.textContent = '当前设备暂未启用 WebGL · 显示原画';
+      statusPill.textContent = t('当前设备暂未启用 WebGL · 显示原画');
       statusPill.hidden = false;
       return;
     }
     if (studio.error) {
-      statusPill.textContent = studio.error;
+      statusPill.textContent = t(studio.error);
       statusPill.hidden = false;
       return;
     }
@@ -330,7 +379,7 @@
         btn.className = 'layer-card' + (on ? '' : ' off');
         btn.dataset.part = def.key;
         btn.setAttribute('aria-pressed', String(on));
-        btn.title = `点击${on ? '隐藏' : '显示'}「${def.group} · ${def.label}」`;
+        btn.title = t(on ? '隐藏 {0}' : '显示 {0}', t(def.group) + ' · ' + t(def.label));
         const thumbWrap = document.createElement('div');
         thumbWrap.className = 'layer-thumb';
         const srcC = layers.atomicParts[def.key];
@@ -344,7 +393,7 @@
         const meta = document.createElement('div');
         meta.className = 'layer-meta';
         const zStr = (def.z >= 0 ? '+' : '') + def.z.toFixed(2);
-        meta.innerHTML = `<span>${on ? '●' : '○'} ${def.label}</span><span class="layer-z">Z${zStr}</span>`;
+        meta.innerHTML = `<span>${on ? '●' : '○'} ${t(def.label)}</span><span class="layer-z">Z${zStr}</span>`;
         btn.append(thumbWrap, meta);
         layerGrid.appendChild(btn);
       }
@@ -357,7 +406,7 @@
       btn.className = 'layer-card' + (on ? '' : ' off');
       btn.dataset.layer = def.key;
       btn.setAttribute('aria-pressed', String(on));
-      btn.title = `点击${on ? '隐藏' : '显示'}「${def.label}」图层`;
+      btn.title = t(on ? '隐藏 {0}' : '显示 {0}', t(def.label));
       const thumbWrap = document.createElement('div');
       thumbWrap.className = 'layer-thumb';
       const srcC = layers[def.key];
@@ -370,7 +419,7 @@
       }
       const meta = document.createElement('div');
       meta.className = 'layer-meta';
-      meta.innerHTML = `<span>${on ? '●' : '○'} ${def.label}</span><span class="layer-z">${def.z.split(' ')[0]}</span>`;
+      meta.innerHTML = `<span>${on ? '●' : '○'} ${t(def.label)}</span><span class="layer-z">${def.z.split(' ')[0]}</span>`;
       btn.append(thumbWrap, meta);
       layerGrid.appendChild(btn);
     }
@@ -486,7 +535,8 @@
     }
   });
   relightEl.addEventListener('facechange', ({ detail }) => {
-    studioFlip.textContent = detail?.showingBack ? '翻回正面' : '翻转卡片';
+    showingBack = Boolean(detail?.showingBack);
+    studioFlip.textContent = t(showingBack ? '翻回正面' : '翻转卡片');
   });
 
   // === Card back (preview + PNG export) ===
@@ -526,6 +576,7 @@
         backStyle: 'gemini',
         design: studio.design,
         charCn: variant.chCN,
+        lang: LANG,
         contour: front.backContour,
         cardState: {
           targetTier: studio.targetTier,
@@ -537,7 +588,7 @@
       });
       if (request !== backRenderId || front !== studio.latest) return;
       const backImage = relightEl.shadowRoot?.querySelector('[part=back-image]');
-      if (backImage) backImage.alt = canvas.ariaLabel || '卡背属性';
+      if (backImage) backImage.alt = canvas.ariaLabel || t('卡背属性');
       relightEl.setAttribute('back-src', canvas.toDataURL('image/png'));
       studio.backCanvas = canvas;
       backSave.disabled = false;
@@ -723,7 +774,7 @@
   }
   $('stChkTree').addEventListener('change', (e) => { studio.fullTree = e.target.checked; scheduleStudio(); });
   $('stChkCompact').addEventListener('change', (e) => { studio.compactScore = e.target.checked; scheduleStudio(); });
-  $('stChkZh').addEventListener('change', (e) => { studio.lang = e.target.checked ? 'zh' : 'en'; scheduleStudio(); });
+  $('stChkZh').addEventListener('change', (e) => { studio.lang = e.target.checked ? 'zh' : (LANG === 'zh' ? 'en' : LANG); scheduleStudio(); });
   $('stChkBgColor').addEventListener('change', (e) => { studio.colorizeBg = e.target.checked; scheduleStudio(); });
   $('ocBackWatermark').addEventListener('input', (e) => {
     studio.backWatermark = e.target.value;
@@ -786,6 +837,8 @@
     if (span) span.textContent = input.value + (input.dataset.design === 'angle' ? '°' : '%');
   }
 
+  // A user may intentionally enter the same text as a translated default.
+  $('ocVariantName').addEventListener('input', () => { studio.autoName = false; });
   for (const input of designInputs) {
     input.addEventListener('input', () => syncDesignFromInputs());
     input.addEventListener('change', () => syncDesignFromInputs());
@@ -797,15 +850,15 @@
     const file = artFile.files[0];
     if (!file) return;
     designFields.disabled = true;
-    notice.textContent = '正在处理立绘…';
+    setNotice('正在处理立绘…');
     try {
       const art = await designer.importArt(file);
       const values = readDesignValues();
       studio.design = { ...designer.clean({ ...values, blank: false }), image: art.image, photo: art.photo };
-      notice.textContent = '已载入立绘。';
+      setNotice('已载入立绘。');
       scheduleStudio();
     } catch {
-      notice.textContent = '无法读取，选择不超过 12 MB 的 PNG、JPEG 或 WebP。';
+      setNotice('无法读取，选择不超过 12 MB 的 PNG、JPEG 或 WebP。');
     } finally {
       designFields.disabled = false;
       artFile.value = '';
@@ -814,13 +867,13 @@
   $('stDesignBlank').onclick = () => {
     studio.design = { ...designer.clean({ ...readDesignValues(), blank: true }), image: null, photo: null };
     artFile.value = '';
-    notice.textContent = '已清空立绘，卡片保留框架与铭牌。';
+    setNotice('已清空立绘，卡片保留框架与铭牌。');
     scheduleStudio();
   };
   $('stDesignCenter').onclick = () => {
     for (const input of designInputs) if (input.type === 'range') input.value = input.defaultValue;
     syncDesignFromInputs();
-    notice.textContent = '已重置立绘位置。';
+    setNotice('已重置立绘位置。');
   };
   $('stDesignReset').onclick = () => {
     studio.design = defaultDesign();
@@ -835,7 +888,8 @@
     studio.marqueeLevel = 11;
     studio.prestigeLevel = 100;
     studio.compactScore = true;
-    studio.lang = 'zh';
+    studio.lang = LANG;
+    studio.autoName = true;
     studio.colorizeBg = true;
     studio.backWatermark = defaultWatermark();
     studio.backSerial = DEFAULT_SERIAL;
@@ -845,7 +899,7 @@
     artFile.value = '';
     syncDesignFields();
     syncStudioUI();
-    notice.textContent = '已重置工作台。';
+    setNotice('已重置工作台。');
     scheduleStudio();
   };
 
@@ -866,13 +920,13 @@
       gifJob = null;
       worker?.terminate();
       capture?.release();
-      gifButton.textContent = message || gifLabel;
+      gifButton.textContent = message || t('正面 GIF · 2D → 全息');
     } };
-    const fail = () => job.stop('GIF 生成失败 · 重试');
+    const fail = () => job.stop(t('GIF 生成失败 · 重试'));
     try {
       capture = relightEl.captureFrontSequence(360, 480);
       worker = new Worker('./src/card-gif-worker.mjs', { type: 'module' });
-      gifButton.textContent = '取消 GIF · 准备中';
+      gifButton.textContent = t('取消 GIF · 准备中');
       worker.onerror = worker.onmessageerror = fail;
       worker.onmessage = ({ data }) => {
         if (gifJob !== job) return;
@@ -885,7 +939,7 @@
           }
           const pixels = capture.render(data.t);
           worker.postMessage({ pixels }, [pixels.buffer]);
-          if (data.progress !== undefined) gifButton.textContent = `取消 GIF · ${data.progress}%`;
+          if (data.progress !== undefined) gifButton.textContent = t('取消 GIF · {0}%', data.progress);
         } catch { fail(); }
       };
     } catch { fail(); }
@@ -1018,14 +1072,65 @@
     chip.addEventListener('contextmenu', event => event.preventDefault());
   }
 
-  // === Boot: the card renderer needs the Washington plaque font. ===
-  buildCharSelect();
+  // Change the interface and rebuild only the preview: switching language
+  // must not resave the draft, re-import artwork or reset controls.
+  async function setLanguage(next, { boot = false } = {}) {
+    const request = ++languageRequest;
+    try {
+      await Locale.load(next);
+    } catch (error) {
+      if (!boot) {
+        // A failed choice can overtake the very first pack request.
+        if (request === languageRequest && !$('designerChar').options.length) {
+          await setLanguage(LANG, { boot: true });
+        }
+        throw error;
+      }
+      next = 'en'; // Keep the stored preference intact for the next online visit.
+    }
+    if (request !== languageRequest) return;
+    LANG = next;
+    if (!boot) Locale.persist(next);
+    document.documentElement.lang = Locale.langTag(next);
+    translateLabels();
+    document.title = t('自定义卡面') + ' · ' + t('SGM 招式配点优化器');
+    document.querySelector('meta[name="description"]').content = document.querySelector('header .sub').textContent;
+    applyTheme(preferredTheme());
+    hideTooltip();
+    buildCharSelect();
+    for (const row of document.querySelectorAll('#ocTierRefs [data-tier]')) {
+      const meta = TIER_META[row.dataset.tier];
+      const [atk, hp] = row.querySelectorAll('.oc-ref-stat');
+      atk.textContent = t('攻') + ' ' + meta.atk.map(formatNumber).join('–');
+      hp.textContent = t('血') + ' ' + meta.hp.map(formatNumber).join('–');
+    }
+    if (studio.autoName) $('ocVariantName').value = studio.design.name = defaultName();
+    studio.lang = next;
+    $('stChkZh').checked = next === 'zh';
+    studioFlip.textContent = t(showingBack ? '翻回正面' : '翻转卡片');
+    setNotice(noticeKey);
+    updateMaxReadout();
+    updateRangeHint();
+    updateStatusPill();
+    invalidateFrontPreview();
+    gifButton.textContent = t('正面 GIF · 2D → 全息');
+    window.dispatchEvent(new CustomEvent('sgm:langchange', { detail: { lang: next } }));
+    // A failed language request must not cancel an already valid render.
+    const preview = studio.seq;
+    fontReady.then(() => {
+      if (preview !== studio.seq) return;
+      clearTimeout(stTimer);
+      requestStudioPreview();
+    });
+  }
+
+  const fontReady = Promise.all([
+    document.fonts?.load('700 31px "Washington"').catch(() => {}),
+    document.fonts?.ready || Promise.resolve(),
+  ]);
   applyInitialState();
   syncDesignFields();
   syncStudioUI();
-  notice.textContent = '空白 OC 卡面：上传立绘或调整数值后即可导出，图片仅留在本机。';
-  Promise.all([
-    document.fonts?.load('700 31px "Washington"').catch(() => {}),
-    document.fonts?.ready || Promise.resolve(),
-  ]).then(() => requestStudioPreview());
+  Locale.bindPicker($('langBtn'), setLanguage, () => LANG);
+  setLanguage(LANG, { boot: true });
 })();

@@ -2,7 +2,7 @@
 
 对应游戏版本：9.0。参照固定的 [Krazete/sgm 游戏客户端文本镜像](https://github.com/Krazete/sgm/tree/e93dc10bf8d03b2eaa95c237aff771c4134cee4c/data)，它是社区维护的镜像，不是发行商的独立认证。发布文案和客户端的同一名称有时不同；按客户端文本键核对，不从补丁说明倒推并覆盖游戏用语。
 
-## 已逐键核对
+## 名称和首领：已逐键核对
 
 每种语言：18 名斗士、311 个可选变体、246 个普通招式、60 个嘉宾组合，以及 3 名首领的名称、称号、斗士名和 15 条能力全文。共 5,931 项游戏文本显示记录（每个嘉宾组合含对应配色名及技能名）。客户端导出的行尾控制字符不用于页面显示，正文内部空格及标点保留。
 
@@ -11,12 +11,28 @@
 - 首领全文使用对应语言的模板，保留该模板自己的效果措辞；不因同一角色在另一句中使用不同音译而统一替换。所展示的数值沿用本站原先选定的能力条目等级，不代表所有难度：暴击喵 1/4/3/2/1，末日陈述者 1/3/3/1/1，不朽者战士 5/1/3/1/2。查看 [数值级别原表](https://github.com/Krazete/sgm/blob/e93dc10bf8d03b2eaa95c237aff771c4134cee4c/data/variants.json)。
 - 英语 Air、西语 Aire、法语 Air、德语 Luft；内部元素 ID 仍为 wind，不影响旧备份和求解。
 
-## 明确不冒称发行方本地化
+## 角色技能和状态术语
 
-- 39 种效果的图鉴释义、规则、攻略、配点及导出按钮是本站内容。已纠正客户端语句能证实的术语，例如英语 AUTO-BLOCK、德语 BREMSE；现有镜像不含全部效果各自的独立标题、状态页完整释义和 GUI 词条，未逐字获证的条目不标榜官方。
+- 每种语言都从同一版本的角色与变体数据读取 311 组招牌能力（SA，622 条分支），以及 18 名斗士的角色能力（CA）、天元技（MA，两分支）、威望能力（PA），合计另有 72 条说明。名称和正文按键提取，去掉显示用颜色标签和两端空白；游戏数值由共享等级表填入，不改写技能句子来补译。
+- 13 处本地化模板少了一个参数：非英语的「史诗萨克斯」SA2（8 处）、西语 `nSense` SA1、日语 `aEgo` SA1 和 `twist` SA2、德语 `fEnds` SA1 和 `wresX` SA2。保留原语种正文，缺失信息以同等级的英文客户端原句**单独**列出，可展开查看。日语「カメレオンツイスト」SA2 连触发条件都不同，因此默认同时展示英文供核对。例外列表见 [referenceBranches](../data/game-localization-audit.json)，以 `变体ID:分支序号` 标识。
+- 只修正错误的数值绑定，例如德语中写错的百分数格式、日语 `twist` 的秒数下标、韩语 `bYaga` 写死的满级秒数。[发行方 8.11 说明](https://hub.skullgirlsmobile.com/ja/news/updates/game-update-811-patch-notes-hush-hush-restless-nightmare)补证 `nCrunch` 和 `pTalk` 缺失的触发间隔。英文 `mSonic` 的旧连击条件改用[发行方 8.2 原文](https://hub.skullgirlsmobile.com/news/updates/game-update-82-patch-notes-in-with-the-old-retro-reload-rumble)及当前等级表的 5 次连击。
+- 39 种状态 × 9 种语言，共 351 条术语均来自客户端说明中的实际用词。同步时在同一组技能键内核对英文含义和目标语种的原文片段，键见 [statusSourceKeys](../data/game-localization-audit.json)。例如日语「交代不可」来自 `SA_Catalyst_TagNGag`。部分语言使用了句中的变格或缩写。图鉴标题和技能链接共用这些术语，**不等于**镜像提供了独立的官方状态标题表。
+
+## 界面与游戏数据分开处理
+
+- 状态图鉴释义、规则、攻略、配点及导出按钮是本站内容。镜像不含完整的 GUI 词典、属性表短标签或全部元素与品质的独立键。这些界面文案不计入客户端原文统计。
 - 连招说明、社区攻略和收藏卡彩蛋题签不是发行方 UI 字符串。DIO 的「砸！瓦鲁多！」等彩蛋保留上次已确认的创作选择，不替换成游戏内变体名或当作官方译文。
+- 通过 `SGM_LOCALES.game(lang)` 按 ID 获取游戏数据。简中与英文变体、招式沿用原数据表；18 个英文斗士名跟优化器的表逐项比对，包括 `mf` → `Ms. Fortune`、`rf` → `Robo-Fortune`。西班牙语读取 `SGM_ES_DATA`，其他六个语言包读取 `game`。
 - 语言菜单显示各语言原生名称，已本地化的文本不二次替换。缺真实客户端词表的部分，应取得该游戏版本的界面截图或官方词表再补证，而不是把译稿升格为官方。
 
 ## 复验
 
-`node scripts/sync-game-localization.mjs /path/to/Krazete/sgm --check` 复核数据，并记录每语言的校验值。需要指定提交可用 `git fetch origin e93dc10bf8d03b2eaa95c237aff771c4134cee4c`。正常 CI 的单元测试使用已记录的校验值，不依赖在线镜像。
+普通 CI 在安装依赖后运行 `npm run validate:data`、`npm test` 和 `npm run test:browser`，无需下载客户端镜像。单元测试比较九语名称、首领与技能的 SHA-256，校验技能等级参数、补充英文与状态图鉴一致性。浏览器测试在 320 像素宽度从图鉴的原生语言选择器实际切换九语，核对可见标签、可访问名称、斗士和技能、首领，以及跳转到配装、卡面、状态页后的语言和刷新恢复。
+
+如需从源数据独立复验，请在本地有 [Krazete/sgm](https://github.com/Krazete/sgm) 仓库及该提交后，在本项目根目录运行：
+
+```sh
+node scripts/sync-game-localization.mjs /path/to/Krazete/sgm --check
+```
+
+此命令通过 `git show` 读取固定提交，不要求镜像工作树切换分支。缺少该版本时可在镜像仓库中执行 `git fetch origin e93dc10bf8d03b2eaa95c237aff771c4134cee4c`。`--check` 不写文件，发现文本漂移、来源键缺失或状态名未经证实时失败。更新镜像版本前须复核数值特例和原文缺项，不要只改校验值。

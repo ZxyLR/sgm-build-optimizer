@@ -526,11 +526,19 @@
     }
 
     // Pre-measure Fighter Score width using uniform 31px Washington font (exact official sgmcard)
-    const isZh = lang === 'zh';
+    // Prefer the exact client spelling, including punctuation and case. A
+    // custom OC name is user-authored and must never be run through i18n.
+    const game = globalScope.SGM_LOCALES?.game?.(lang);
+    const vName = design?.name || (lang === 'zh' ? variant.cn : game?.variants?.[variant.id]) || variant.en || variant.cn || '';
+    const cName = design?.character || (lang === 'zh' ? variant.chCN : game?.characters?.[variant.ch]) || CHAR_EN_NAMES[variant.ch] || variant.chCN || '';
+    const isCjkName = ['zh','ja','ko'].includes(lang) || /[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(vName + cName);
     const numFont = '"Washington", "Roboto Condensed", Impact, system-ui, sans-serif';
-    const textFont = isZh
-      ? '"Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Washington", sans-serif'
-      : numFont;
+    const cjkFonts = {
+      zh: '"Noto Sans SC", "PingFang SC", "Microsoft YaHei"',
+      ja: '"Noto Sans JP", "Hiragino Sans", "Yu Gothic"',
+      ko: '"Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic"',
+    };
+    const textFont = isCjkName ? (cjkFonts[lang] || 'system-ui') + ', sans-serif' : numFont;
 
     function autofitFontSize(ctx, str, maxSize, maxWidth, fontFamily, weight, minSize = 14) {
       for (let s = maxSize; s >= minSize; s--) {
@@ -541,8 +549,6 @@
     }
 
     const scoreText = design?.score ? String(design.score) : compactScore ? stats.fsCompact : stats.fsExact;
-    const vName = design?.name || (isZh ? (variant.cn || variant.en) : (variant.en || variant.cn || '').toUpperCase());
-    const cName = design?.character || (isZh ? (variant.chCN || '') : (CHAR_EN_NAMES[variant.ch] || variant.chCN || ''));
     let scoreFontSize = 31;
     let scoreTextWidth = 65;
     {
@@ -631,8 +637,8 @@
       drawCardText(scoreText, scorePillCenterX, slot.sy, 31, 'center', 146, numFont, false, scoreFontSize);
       drawCardText(String(stats.level), slot.lx, slot.ly, 31, 'center', 42, numFont, false);
 
-      drawCardText(vName, BASE_W / 2, slot.vy, isZh ? 40 : 56, 'center', isZh ? 314 : 320, textFont, isZh);
-      drawCardText(cName, BASE_W / 2, slot.cy, isZh ? 26 : 36, 'center', isZh ? 246 : 250, textFont, isZh);
+      drawCardText(vName, BASE_W / 2, slot.vy, isCjkName ? 40 : 56, 'center', isCjkName ? 314 : 320, textFont, isCjkName);
+      drawCardText(cName, BASE_W / 2, slot.cy, isCjkName ? 26 : 36, 'center', isCjkName ? 246 : 250, textFont, isCjkName);
     }
 
     // === ATOMIC DIAMOND 20-PART DISASSEMBLY (Diamond Tier Only) ===
@@ -746,10 +752,10 @@
         txt_tier1:        mkPart((cx) => {
           drawTextInto(cx, scoreText, scorePillCenterX, 36, 31, 'center', 146, numFont, false, scoreFontSize);
           drawTextInto(cx, String(stats.level), 327, 35, 31, 'center', 42, numFont, false);
-          drawTextInto(cx, vName, BASE_W / 2, 380, isZh ? 40 : 56, 'center', isZh ? 314 : 320, textFont, isZh);
+          drawTextInto(cx, vName, BASE_W / 2, 380, isCjkName ? 40 : 56, 'center', isCjkName ? 314 : 320, textFont, isCjkName);
         }),
         txt_tier2:        mkPart((cx) => {
-          drawTextInto(cx, cName, BASE_W / 2, 431, isZh ? 26 : 36, 'center', isZh ? 246 : 250, textFont, isZh);
+          drawTextInto(cx, cName, BASE_W / 2, 431, isCjkName ? 26 : 36, 'center', isCjkName ? 246 : 250, textFont, isCjkName);
         }),
         txt_all:          layerText,
       };

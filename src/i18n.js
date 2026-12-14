@@ -20,7 +20,7 @@
     if (['zh', 'en', 'es'].includes(requested)) localStorage.setItem(STORAGE_KEY, requested);
   } catch {}
 
-  const CHAR_EN = {
+  const CHAR_EN = locales?.game?.('en')?.characters || {
     an: 'Annie', bb: 'Big Band', bd: 'Black Dahlia', be: 'Beowulf', ce: 'Cerebella', do: 'Double',
     el: 'Eliza', fi: 'Filia', fu: 'Fukua', ma: 'Marie', mf: 'Ms. Fortune', pa: 'Parasoul',
     pe: 'Peacock', pw: 'Painwheel', rf: 'Robo-Fortune', sq: 'Squigly', um: 'Umbrella', va: 'Valentine',
@@ -38,6 +38,68 @@
   /* Interface copy. Game names are deliberately not listed here: they come from
      the official localization registry below. */
   const UI_EN = {
+    // Dynamic optimizer copy. Template numbers match the six deferred UI packs.
+    "攻击 ATK%": "ATK %",
+    "暴击伤害 Crit DMG": "Crit Damage",
+    "暴击率 Crit Rate": "Crit Rate",
+    "元素增益 Element Bonus": "Element Bonus",
+    "严格不溢出": "Strict caps",
+    "（严格）": " (strict)",
+    "无爆分支 · 暴击不作为目标，余点补功能词条": "No crit branch · spare points go to utility stats instead of Crit Rate",
+    "{1}（目标 ≥{2}%）": "{1} (target ≥{2}%)",
+    "有效穿透 {1}%，低于 {2}% 的目标。": "Effective Piercing: {1}%, below the {2}% target.",
+    "面板暴击率 {1}%，低于 {2}% 的目标。": "Crit Rate: {1}%, below the {2}% target.",
+    "{1} {2}%，低于额外要求 {3}%。": "{1}: {2}%, below the extra target of {3}%.",
+    "{1} {2}%，超出显示上限 {3}%，溢出部分无收益。": "{1}: {2}%. Values above {3}% have no effect.",
+    "放开配装目标后，模型期望伤害可提升 {1}%。": "Without build targets, expected damage could increase by {1}%.",
+    "目标暴击率 {1}%{2}": "Crit Rate target: {1}%{2}",
+    "目标穿透 {1}% · 对手 DEF {2}%": "Piercing target: {1}% · Enemy DEF: {2}%",
+    "局内 ATK +{1}%": "In-battle ATK +{1}%",
+    "激怒 {1} 层": "Enrage stacks: {1}",
+    "死亡之眼 · 对手有效防御 {1}%": "Deadeye · Effective enemy DEF: {1}%",
+    "有效穿透 {1}%{2}": "Effective Piercing: {1}%{2}",
+    "（面板 {1}%）": " (panel: {1}%)",
+    "{1}有效暴击率 {2}%": "{1}Effective Crit Rate: {2}%",
+    "元素增益 {1}%（含基础 20%）{2}": "Element Bonus: {1}% (includes base 20%){2}",
+    "SGM 招式配装 · {1} · {2}": "SGM Move Build · {1} · {2}",
+    "局内 ATK {1} · 期望伤害 {2} / 次": "In-Battle ATK: {1} · Expected damage per hit: {2}",
+    "{1} {2}%，低于目标 {3}%。": "{1}: {2}%, below the {3}% target.",
+    "放开最低词条目标后，EHP 可再提升 {1}%。": "Without minimum stat targets, EHP could increase by {1}%.",
+    "有效防御 {1}% · 对手有效暴击率 {2}% · 技能树防御 {3}% · {4}{5}": "Effective DEF: {1}% · Effective enemy Crit Rate: {2}% · Skill tree DEF: {3}% · {4}{5}",
+    "SGM 防御配装 · {1} · {2}": "SGM Defense Build · {1} · {2}",
+    "对手穿透 {1}% · 暴击率 {2}% · 暴伤 {3}%": "Enemy Piercing: {1}% · Crit Rate: {2}% · Crit Damage: {3}%",
+    "最终生命 {1} · EHP {2}": "Final HP: {1} · EHP: {2}",
+    "含互换 · 需中转 +{1} 步": "Swap · extra transfer steps: {1}",
+    "变动 {1} 处": "Changed slots: {1}",
+    "已将 {1} 的所选方案设为当前配装。": "Applied the selected build for {1}.",
+    "已载入方案「{1}」。": "Loaded “{1}”.",
+    "已保存方案「{1}」。": "Saved “{1}”.",
+    "已删除方案「{1}」。": "Deleted “{1}”.",
+    "删除「{1}」？": "Delete “{1}”?",
+    "{1}的点数须为可精确表示的非负整数。": "{1}: enter a whole number of zero or more, within the supported range.",
+    "{1}的词条有重复。": "{1} has duplicate stats.",
+    "{1}的点数须为非负整数。": "{1}: enter a whole number of zero or more.",
+    "{1}的词条有重复，请检查。": "Check {1} for duplicate stats.",
+    "{1}保存失败：浏览器本地存储空间不足或被禁用，请先导出备份。": "Could not save {1}. Browser storage is full or disabled. Export a backup first.",
+    "已导出 {1}": "Exported {1}",
+    "生成 {1}": "Create {1}",
+    "复制失败（可直接保存图片）：{1}": "Copy failed. You can save the image instead: {1}",
+    "导出失败：{1}": "Export failed: {1}",
+    "输入有误，预览未更新": "Invalid input · preview not updated",
+    "正在搜索满足额外属性要求的方案，请稍候…": "Looking for builds that meet your extra stat targets…",
+    "搜索数据量超出浏览器上限，已停止。请减少已选词条或锁定数量后重试。": "Search stopped at the browser limit. Select or lock fewer stats and try again.",
+    "计算超时：已选词条或锁定数量过多。请减少后重试。": "Calculation timed out. Select or lock fewer stats and try again.",
+    "当前锁定词条已超过属性上限，无法在严格不溢出条件下求解，已自动放宽上限限制。": "Locked stats exceed the caps. The solver relaxed the caps to find a build.",
+    "加载中…": "Loading…",
+    "自定义模式自动保存": "custom draft",
+    "配装方案库": "saved builds",
+    "技能配装": "move loadouts",
+    "部分本地配装数据无法读取，已使用安全默认值；原数据未被覆盖，可先导出备份再检查。": "Some local builds could not be read. Defaults are in use and the originals are intact. Export a backup before checking them.",
+    "防御方案": "Defense Build",
+    "进攻方案": "Offense Build",
+    "支援嘉宾的点数合计最多 19 点。": "Guest points are capped at 19.",
+    "处": "changes",
+    "步": "steps",
     "推荐": "Suggested",
     "重洗 {0} 步（含中转）": "Retake steps: {0} (incl. transfers)",
     "配点与配装": "Points and builds",
@@ -615,7 +677,8 @@
     '未录入 → ': 'Empty → ',
     '（锁）': ' (locked)',
     '中性属性': 'Neutral',
-    '精准 · ': 'Precision · ',
+    '精准 ·': 'Precision ·',
+    'BB3 超出上限': 'BB3 limit exceeded',
     '死亡标记 · 暴击伤害 ×1.5': 'Death Mark · Crit Damage ×1.5',
     '满技能树（无爆分支）': 'Full Skill Tree (No Crit Branch)',
     '生命 HP%': 'HP%',
@@ -784,12 +847,47 @@
     if (lang === 'es') return TIER_ES[tier] || '';
     return lang === 'en' ? (TIER_EN[tier] || '') : (TIER_ZH[tier] || '');
   }
+  // Browser, backup and export notices added after the downloadable packs.
+  // UI only; game strings must be looked up by ID, never translated as prose.
+  const noticeLanguages = ['en', 'es', 'pt-br', 'ja', 'ko', 'fr', 'de', 'ru'];
+  const notices = {
+    "已达满暴": ["100% Crit Rate reached", "100 % de prob. de crítico", "Taxa crítica de 100%", "クリティカル率100%達成", "치명타 확률 100% 달성", "Taux critique de 100 % atteint", "100 % Krit-Chance erreicht", "Шанс крита достиг 100%"],
+    "技能搭配保存失败。": ["Could not save the loadout.", "No se pudo guardar la combinación.", "Não foi possível salvar a combinação.", "技の組み合わせを保存できませんでした。", "기술 조합을 저장하지 못했습니다.", "Impossible d’enregistrer la combinaison.", "Set konnte nicht gespeichert werden.", "Не удалось сохранить набор приёмов."],
+    "当前画质生成失败，正在尝试较低分辨率。": ["Trying a lower resolution…", "Probando una resolución inferior…", "Tentando uma resolução mais baixa…", "解像度を下げて再試行中…", "더 낮은 해상도로 다시 시도 중…", "Nouvel essai avec une résolution inférieure…", "Versuch mit niedrigerer Auflösung…", "Пробуем более низкое разрешение…"],
+    "已复制 720P 配装卡到剪贴板（浏览器限制，使用 PNG）": ["Copied the 720p card as PNG (browser limit)", "Carta de 720p copiada como PNG (límite del navegador)", "Carta em 720p copiada como PNG (limite do navegador)", "ブラウザの制限により720pのカードをPNGでコピーしました", "브라우저 제한으로 720p 카드를 PNG로 복사했습니다", "Carte 720p copiée en PNG (limite du navigateur)", "720p-Karte als PNG kopiert (Browserbeschränkung)", "Карта 720p скопирована в PNG (ограничение браузера)"],
+    "部分素材未加载，可导出当前预览。": ["Some artwork is missing. You can export this preview.", "Faltan imágenes. Puedes exportar esta vista previa.", "Faltam imagens. Você pode exportar esta prévia.", "一部の画像を読み込めませんでした。現在のプレビューは書き出せます。", "일부 이미지를 불러오지 못했습니다. 현재 미리보기를 내보낼 수 있습니다.", "Certaines images manquent. Cet aperçu peut être exporté.", "Einige Bilder fehlen. Die Vorschau lässt sich exportieren.", "Часть изображений не загружена. Можно экспортировать текущий вид."],
+    "预览生成失败，可重试导出。": ["Preview failed. Try exporting again.", "Error en la vista previa. Vuelve a exportar.", "Falha na prévia. Tente exportar novamente.", "プレビューを生成できませんでした。もう一度書き出してください。", "미리보기 생성에 실패했습니다. 다시 내보내세요.", "Échec de l’aperçu. Relancez l’export.", "Vorschau fehlgeschlagen. Erneut exportieren.", "Ошибка предпросмотра. Повторите экспорт."],
+    "导出组件加载失败，请联网后重试。": ["Export unavailable. Retry when online.", "Exportación no disponible. Reconéctate y vuelve a intentarlo.", "Exportação indisponível. Tente de novo quando estiver online.", "書き出し機能を読み込めませんでした。オンラインで再試行してください。", "내보내기를 불러오지 못했습니다. 온라인 상태에서 다시 시도하세요.", "Export indisponible. Réessayez une fois en ligne.", "Export nicht verfügbar. Online erneut versuchen.", "Экспорт недоступен. Подключитесь к сети и повторите попытку."],
+    "原画质生成失败，已改用 {1} 导出 {2}": ["Original quality unavailable. Exported {2} at {1}.", "No se pudo usar la calidad original. Se ha exportado {2} en {1}.", "Qualidade original indisponível. {2} exportado em {1}.", "元の画質で生成できなかったため、{1}で{2}を書き出しました。", "원본 화질로 생성하지 못해 {2}을(를) {1}로 내보냈습니다.", "Qualité initiale indisponible. Export de {2} en {1}.", "Originalqualität nicht verfügbar. {2} in {1} exportiert.", "Исходное качество недоступно. Файл {2} экспортирован в качестве {1}."],
+    "保存失败，浏览器无法写入方案。": ["Could not save this build in your browser.", "El navegador no pudo guardar la build.", "O navegador não conseguiu salvar a configuração.", "ブラウザにビルドを保存できませんでした。", "브라우저에 빌드를 저장하지 못했습니다.", "Le navigateur n’a pas pu enregistrer la configuration.", "Der Browser konnte den Build nicht speichern.", "Браузеру не удалось сохранить сборку."],
+    "方案已更新，请重新选择。": ["Build changed. Select it again.", "La build ha cambiado. Vuelve a seleccionarla.", "A configuração mudou. Selecione-a novamente.", "ビルドが変更されました。選択し直してください。", "빌드가 변경되었습니다. 다시 선택하세요.", "La configuration a changé. Sélectionnez-la à nouveau.", "Build geändert. Bitte erneut auswählen.", "Сборка изменилась. Выберите её снова."],
+    "删除失败，浏览器无法写入方案。": ["Could not delete this build from your browser.", "El navegador no pudo eliminar la build.", "O navegador não conseguiu excluir a configuração.", "ブラウザからビルドを削除できませんでした。", "브라우저에서 빌드를 삭제하지 못했습니다.", "Le navigateur n’a pas pu supprimer la configuration.", "Der Browser konnte den Build nicht löschen.", "Браузеру не удалось удалить сборку."],
+    "导入失败：浏览器无法保存备份。": ["Import failed. The browser could not save the backup.", "Error al importar. El navegador no pudo guardar la copia.", "Falha na importação. O navegador não conseguiu salvar o backup.", "バックアップを保存できず、読み込みに失敗しました。", "브라우저에 백업을 저장할 수 없어 가져오기에 실패했습니다.", "Échec de l’import. Le navigateur n’a pas pu enregistrer la sauvegarde.", "Import fehlgeschlagen. Der Browser konnte die Sicherung nicht speichern.", "Ошибка импорта. Браузер не смог сохранить резервную копию."],
+    "备份中没有新增项目。": ["No new items in this backup.", "No hay elementos nuevos en esta copia.", "Não há itens novos neste backup.", "バックアップに新しい項目はありません。", "백업에 새 항목이 없습니다.", "Aucun nouvel élément dans cette sauvegarde.", "Keine neuen Einträge in der Sicherung.", "В резервной копии нет новых данных."],
+    "已合并导入 {1} 项。": ["Imported items: {1}.", "Elementos importados: {1}.", "Itens importados: {1}.", "{1}件を取り込みました。", "항목 {1}개를 가져왔습니다.", "Éléments importés : {1}.", "Importierte Einträge: {1}.", "Импортировано записей: {1}."],
+    "已保留 {1} 项现有草稿。": ["Existing drafts kept: {1}.", "Borradores conservados: {1}.", "Rascunhos mantidos: {1}.", "既存の下書き{1}件を保持しました。", "기존 초안 {1}개를 유지했습니다.", "Brouillons conservés : {1}.", "Beibehaltene Entwürfe: {1}.", "Сохранено черновиков: {1}."],
+  };
+  function notice(key, target) {
+    return notices[key]?.[noticeLanguages.indexOf(target)];
+  }
+
+  // Fill one dictionary entry at a time. Official names, custom names and
+  // preformatted numbers are opaque values, including dots and braces.
+  function formatUI(key, ...values) {
+    const dictionary = extra()?.ui || (lang === 'es' ? UI_ES : lang === 'en' ? UI_EN : null);
+    const template = dictionary?.[key] ?? notice(key, lang) ?? key;
+    const offset = key.includes('{0}') ? 0 : 1;
+    return template.replace(/\{(\d+)\}/g, (match, n) => values[Number(n) - offset] ?? match);
+  }
+
   function statName(zh) {
     if (extra()) return extra().ui[zh] || UI_EN[zh] || zh;
     if (lang === 'es') return UI_ES[zh] || zh;
     return lang === 'en' ? (UI_EN[zh] || zh) : zh;
   }
   function t(zh, en) {
+    const message = notice(zh, lang);
+    if (message) return message;
     if (extra()) return translateCore(zh) !== zh ? translateCore(zh) : (en || zh);
     if (lang === 'es') return UI_ES[zh] || en;
     return lang === 'en' ? en : zh;
@@ -1052,6 +1150,9 @@
   function translateCoreES(core) {
     if (!core) return core;
     if (Object.prototype.hasOwnProperty.call(UI_ES, core)) return UI_ES[core];
+    // UI input is authored in Chinese. Never run English substring replacement
+    // on already-localized text (e.g. Ultraviolenta -> Ultraviolentaa).
+    if (!/\p{Script=Han}/u.test(core)) return core;
     const cost = planCostCopy(core, UI_ES);
     if (cost) return cost;
     const critShortfall = core.match(/^面板暴击率 ([\d.]+)%，低于 ([\d.]+)% 的目标。$/u);
@@ -1095,10 +1196,14 @@
 
   function translateCore(core, target = lang) {
     if (!core) return core;
+    const message = notice(core, target);
+    if (message) return message;
     if (target === 'en') return translateCoreEN(core);
     if (target === 'es') return translateCoreES(core);
     const pack = extra(target);
     if (!pack) return core;
+    const slot = core.match(/^槽\s*([123])\s*·\s*(未录入|自动)$/u);
+    if (slot) return pack.ui['槽位 ' + slot[1]] + ' · ' + pack.ui[slot[2]];
     const {choices, localized, lexical, tokens} = localizedNames(pack);
     if (localized.has(core)) return core;
     const part = item => choices.get(item) || pack.ui[item] ||
@@ -1160,7 +1265,7 @@
         : (es ? 'bloquear estadísticas' : 'lock stats');
       return `${move} ${es ? 'ranura' : 'slot'} ${m[3]} ${kind}`;
     }
-    return translateText(value);
+    return translateText(value, target);
   }
 
   const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'CODE', 'PRE']);
@@ -1383,7 +1488,7 @@
     get lang() { return lang; },
     CHAR_EN, ELEMENT_EN, TIER_EN, UI_EN, UI_ES, ES_DATA,
     nextLanguage,
-    charName, variantName, moveName, guestTitle, elementName, tierName, statName, t,
+    charName, variantName, moveName, guestTitle, elementName, tierName, statName, t, formatUI,
     translateText, translateCore, translateAttr,
     registerVariants, registerMoves,
     localize: () => scheduleLocalize(document.body),

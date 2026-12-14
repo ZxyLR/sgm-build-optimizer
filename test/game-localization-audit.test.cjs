@@ -20,6 +20,8 @@ const entries = rows => Object.fromEntries(rows);
 
 test('nine language payloads reproduce the pinned in-game labels and raid ability text',()=>{
   assert.equal(localeIDs.length,9);
+  assert.deepEqual({...iframe.window.SGM_LOCALES.game('en').characters},{...english});
+  assert.equal(iframe.window.SGM_LOCALES.game('es'),es);
   const characters=[...new Set(roster.map(x=>x.ch))].sort();
   assert.equal(characters.length,18);
   assert.equal(roster.length,311);
@@ -28,6 +30,7 @@ test('nine language payloads reproduce the pinned in-game labels and raid abilit
   for(const l of localeIDs){
     const extra = !['zh','en','es'].includes(l) ? json('data/locales/'+l+'.json') : null;
     const dictionary = extra?.game || (l==='es'?es:null);
+    if(dictionary)assert.equal(dictionary.sourceUrl,'https://github.com/Krazete/sgm/blob/'+evidence.commit+'/data/'+l+'.json');
     const baseKey = l==='zh'?'cn':'en';
     const cMap = entries(characters.map(k=>[k,dictionary?.characters[k] ?? (l==='en'?english[k]:roster.find(x=>x.ch===k).chCN)]));
     const vMap = entries(roster.map(v=>[v.id,dictionary?.variants[v.id]??v[baseKey]]));
@@ -41,6 +44,28 @@ test('nine language payloads reproduce the pinned in-game labels and raid abilit
     }
   }
   assert.deepEqual(raid.meta.abilityLevels,evidence.displayLevels);
+});
+
+test('all client skills and paired status terms match both the offline audit and the codex',()=>{
+  const modifiers=json('data/modifiers.json').effects;
+  const esCtx={window:{}};
+  vm.runInNewContext(read('data/i18n/modifiers-es.js'),esCtx);
+  assert.equal(evidence.coverage.statusTerms,39);
+  assert.equal(evidence.coverage.signatureTemplates,622);
+  assert.equal(evidence.coverage.characterTemplates,72);
+  assert.deepEqual(Object.keys(evidence.statusSourceKeys),modifiers.map(e=>e.id));
+  for(const lang of localeIDs){
+    const skills=json('data/abilities/'+lang+'.json');
+    const hash=crypto.createHash('sha256').update(JSON.stringify(skills)).digest('hex');
+    assert.equal(hash,evidence.abilityHashes[lang],lang+' client skill text drift');
+    const dictionary=lang==='es' ? esCtx.window.SGM_MODIFIERS_ES
+      : ['en','zh'].includes(lang) ? null : json('data/locales/'+lang+'.json').modifiers;
+    for(const e of modifiers){
+      const name=dictionary ? dictionary[e.id].name : e[lang];
+      assert.equal(name,skills.statuses[e.id],lang+' status drift: '+e.id);
+      if(lang==='ja')assert.equal(name,e.jp,'secondary Japanese name: '+e.id);
+    }
+  }
 });
 
 test('localized display values do not get translated a second time',()=>{

@@ -317,3 +317,30 @@ test('the build picker lists newest saved builds first, keeps a baseline and per
   assert.deepEqual(empty.options.map(option => option.id), ['__base__']);
   assert.equal(empty.selectedId, '__base__');
 });
+
+test('localized prints use the same variant ID and preserve user credits', async t => {
+  const draw = stubPrint(t);
+  const vm = require('node:vm');
+  const fs = require('node:fs');
+  const spanish = { window: {} };
+  vm.runInNewContext(fs.readFileSync(require.resolve('../data/i18n/es.js'), 'utf8'), spanish);
+  const source = { zh: null, en: { characters: { bd: 'Black Dahlia' } }, es: spanish.window.SGM_ES_DATA };
+  for (const id of ['ja','ko','fr','de','ru','pt-br']) source[id] = require('../data/locales/' + id + '.json').game;
+  const old = global.SGM_LOCALES;
+  global.SGM_LOCALES = { normalize: id => id, game: id => source[id] };
+  t.after(() => { global.SGM_LOCALES = old; });
+  const catalog = { moves, guides, easterEggs: require('../data/variant-easter-eggs.json'), works: require('../data/variant-imprints.json').works };
+  for (const lang of Object.keys(source)) {
+    draw.length = 0;
+    const build = back.listBuildsForVariant(realFighter, catalog, VARIANTS, { lang }).options.at(-1).build;
+    build.watermark = 'Original watermark';
+    build.serial = 'MY-009';
+    const canvas = await back.renderCardBackCanvas({ variant: realFighter, build, lang });
+    const expected = source[lang]?.variants?.unholy || (lang === 'zh' ? realFighter.cn : realFighter.en);
+    const actual = draw.filter(row => row.y === 158).map(row => row.text);
+    assert.deepEqual(actual, [expected], lang);
+    for (const literal of [build.watermark, build.serial, build.easterEgg]) assert.ok(draw.some(row => row.text === literal), lang);
+    assert.ok(canvas.ariaLabel.includes(expected), lang);
+    if (lang !== 'zh') assert.ok(!draw.some(row => ['面板属性','属性总览','暴击率'].includes(row.text)), lang);
+  }
+});

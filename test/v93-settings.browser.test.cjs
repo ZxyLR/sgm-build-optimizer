@@ -115,4 +115,66 @@ test('settings, guest elements and full-crit target', {skip:process.env.SGM_BROW
     await p.locator('#reqAccuracy').fill('9');await p.locator('#presetSel').selectOption('0');
     assert.deepEqual(await vals(),['79','29','24','18']);
   });
+  await t.test('changing locale keeps the solution, official names and clipboard plan in sync', async t=>{
+    const p = await workspace(t,1280);
+    await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{
+      value:{writeText:async text=>{window.copiedBuild=text;}}
+    }));
+    const locales=['en','es','fr','de','pt-br','ru','ko','ja','zh'];
+    for (const objective of ['attack','defense']) {
+      await p.locator('#objectiveSeg [data-v='+objective+']').click();
+      await p.locator('#calcBtn').click();
+      await p.locator('#copyPlan:enabled').waitFor({timeout:30000});
+      const solution = await p.evaluate(()=>lastChart.r.plan);
+      for (const id of locales) {
+        await p.locator('#langBtn + select').selectOption(id);
+        await p.waitForFunction(id=>SGM_I18N.lang===id,id);
+        await p.locator('#copyPlan').click();
+        const result = await p.evaluate(()=>{
+          const selected=document.querySelector('#varSel').selectedOptions[0];
+          const moves=[...document.querySelectorAll('.mv-pick')].map(select=>select.selectedOptions[0]?.textContent);
+          return {
+            heading:selected.textContent.split(/[（(]/)[0].trim(), moves,
+            realNames:[...document.querySelectorAll('#planBox .idx-move')].map(node=>node.textContent),
+            plan:lastChart.r.plan, copy:window.copiedBuild, notes:document.querySelector('#noteBox').textContent,
+            slot:document.querySelector('#move-m1 .cur option').textContent,
+            bars:document.querySelector('#barsBox').innerText,
+          };
+        });
+        assert.deepEqual(result.plan,solution,id+' must not change the chosen plan');
+        assert.deepEqual(result.realNames,result.moves,id+' results must match the selected official names');
+        for (const name of [result.heading,...result.moves]) assert.ok(result.copy.includes(name),id+' missing '+name);
+        const content = [result.copy,result.notes,result.slot,result.bars].join('\n');
+        assert.doesNotMatch(content,/\{\d+\}|Crit Rate Crit Rate|Crit Damage Crit DMG/u,id);
+        if(id==='ja') assert.doesNotMatch(content,/配装|目标|对手|技能树|满技能|未录入|期望伤害|最终生命/u);
+        else if(id!=='zh') assert.doesNotMatch(content,/\p{Script=Han}/u,id);
+      }
+    }
+  });
+  await t.test('Spanish catalog names are not translated twice by the DOM observer',async t=>{
+    const p=await workspace(t,1280,'es');
+    await p.locator('#charSel').selectOption('pe');
+    await p.locator('#varSel').selectOption('uViolent');
+    await p.locator('#move-m1 .mv-pick').selectOption('pe_bang_bang_bang');
+    const catalog=await p.evaluate(()=>SGM_I18N.ES_DATA);
+    assert.equal(await p.locator('#mobileVariantName').textContent(),catalog.variants.uViolent);
+    assert.equal((await p.locator('#move-m1 .mv-pick').getAttribute('title')).split(' · ')[0],catalog.moves.pe_bang_bang_bang);
+    const drift=await p.evaluate(()=>['characters','variants','moves'].flatMap(key=>
+      Object.values(SGM_I18N.ES_DATA[key]).filter(name=>SGM_I18N.translateText(name)!==name)));
+    assert.deepEqual(drift,[]);
+  });
+  await t.test('language changes do not translate or deselect a named build',async t=>{
+    const p=await workspace(t,1280,'de');
+    const name='攻击 · 雷暴 {1} $&';
+    p.once('dialog',dialog=>dialog.accept(name));
+    await p.locator('#presetSave').click();
+    await p.waitForFunction(()=>document.querySelector('#presetSel').value==='0');
+    for (const id of ['de','es','ja','zh']) {
+      await p.locator('#langBtn + select').selectOption(id);
+      await p.waitForFunction(id=>SGM_I18N.lang===id,id);
+      assert.equal(await p.locator('#presetSel').inputValue(),'0');
+      assert.ok((await p.locator('#presetSel option:checked').textContent()).startsWith(name));
+      assert.ok((await p.locator('#presetStatus').textContent()).includes(name));
+    }
+  });
 });
