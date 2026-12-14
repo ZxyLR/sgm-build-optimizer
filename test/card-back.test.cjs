@@ -183,6 +183,36 @@ test('base panel stats match the native exporter across tier, level, tree and cr
   });
 });
 
+test('white-board OC stats evolve to Diamond Lv.60 identically in card-back and native-card', () => {
+  const native = require('../src/native-card.js');
+  const midpoints = [[72, 400], [150, 860], [316, 1808], [664, 3798]];
+  for (const [tier, [atk, hp]] of midpoints.entries()) {
+    const oc = { id: '', ch: 'an', tier, atk, hp, element: 'light' };
+    const expected = native.computeFighterStats(oc, {
+      targetTier: 3, level: 60, fullTree: true, marqueeLevel: 11, prestigeLevel: 100,
+      isVariantDiamondBase: false,
+    });
+    const actual = back.computeBaseStats(oc, {
+      targetTier: 3, level: 60, fullTree: true, isVariantDiamondBase: false,
+    });
+    assert.deepEqual([actual.atk, actual.hp], [expected.atk, expected.hp], `tier ${tier} must match the native exporter`);
+  }
+  // Evolving down divides by 1.95 with the same banker's rounding.
+  const down = { id: '', ch: 'an', tier: 3, atk: 664, hp: 3798, element: 'light' };
+  const downNative = native.computeFighterStats(down, {
+    targetTier: 1, level: 40, fullTree: true, isVariantDiamondBase: false,
+  });
+  const downBack = back.computeBaseStats(down, {
+    targetTier: 1, level: 40, fullTree: true, isVariantDiamondBase: false,
+  });
+  assert.deepEqual([downBack.atk, downBack.hp], [downNative.atk, downNative.hp]);
+  // Same tier leaves the white-board base untouched before tree/level scaling.
+  assert.deepEqual(back.computeBaseStats(
+    { tier: 0, atk: 72, hp: 400 },
+    { targetTier: 0, level: 30, fullTree: false, isVariantDiamondBase: false },
+  ), { atk: 490, hp: 2720, tier: 0, level: 30, fullTree: false, noCritTree: false });
+});
+
 test('the printed ledger adds the base panel table to gear affixes only', () => {
   const rows = back.panelLedgerStats({ moves: [{ substats: [{ stat: 13, pct: 5 }, { stat: 1, pct: 8 }] }], guest: {} });
   assert.equal(rows.length, 13);

@@ -336,106 +336,118 @@ test('gallery abilities load on demand, retry and follow the selected fighter an
   assert.deepEqual(requests.sort(),['levels.json','zh.json','zh.json']);
 });
 
-test('custom appearance stays local to a fighter, applies to the build export and can be removed', {
+test('OC custom card creator renders white-board stats, validates artwork and exports every face', {
   skip:process.env.SGM_BROWSER_TEST !== '1',
 }, async t=>{
   const {chromium}=require('playwright');
   const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||undefined});
   t.after(()=>browser.close());
-  const context=await browser.newContext({viewport:{width:1280,height:850},serviceWorkers:'block'});
+  const context=await browser.newContext({viewport:{width:1280,height:900},serviceWorkers:'block'});
   await context.route('**/*',serve);
   const page=await context.newPage();
-  page.setDefaultTimeout(15000);
-  await page.goto(origin+'/gallery.html?lang=zh');
-  await page.locator('#gallerySearch').fill('sShine');
-  const tile=page.locator('.fighter-tile:only-child');
-  await tile.click();
+  page.setDefaultTimeout(20000);
+  const officialArt=[];
+  page.on('request',request=>{
+    if(/\/data\/art\/(?:cutouts|card-art|portraits)\//.test(request.url())) officialArt.push(request.url());
+  });
+  await page.goto(origin+'/designer.html?lang=zh');
   const ready=()=>page.locator('#stBtnSave3D:enabled').waitFor({state:'attached'});
   await ready();
-  const front=page.locator('#studioRelight');
-  const original=await front.getAttribute('front-src');
-  const stats=await page.locator('.studio-stats').innerText();
-  const originalBack=await backBytes(page);
-  const previewElement=async element=>{
-    await page.locator(`#stElemGrid [data-elem="${element}"]`).evaluate(button=>button.click());
-    await ready();
-    return backBytes(page);
-  };
-  assert.ok(!originalBack.equals(await previewElement('water')), 'the back should preview the selected element');
-  assert.ok(originalBack.equals(await previewElement('')), 'the original element should restore the same back');
-  assert.equal(await page.locator('#stOpenDesigner').getAttribute('href'), origin+'/designer.html?variant=sShine&lang=zh');
-  await page.locator('#stOpenDesigner').click();
-  await page.waitForURL(/designer\.html\?variant=sShine&lang=zh/);
-  await page.locator('#stBtnSave3D:enabled').waitFor({state:'attached'});
-  assert.equal(await page.locator('#designerVariant').inputValue(),'sShine');
-  await page.locator('[data-design=name]').fill('Test Sun');
-  await page.locator('[data-design=score]').fill('987654');
+
+  // The default OC card is blank: no official portrait is requested.
+  assert.deepEqual(officialArt,[]);
+  assert.equal(await page.locator('#designerChar').inputValue(),'sq');
+  assert.equal(await page.locator('#ocVariantName').inputValue(),'自创变体');
+  assert.equal(await page.locator('#ocBaseAtk').inputValue(),'664');
+  assert.equal(await page.locator('#ocBaseHp').inputValue(),'3798');
+  assert.match(await page.locator('#ocMaxReadout').innerText(),/满技能树 · 钻 60 级最终数值[\s\S]*MA 11 · PA 100/);
+
+  const maxFor=(tier,atk,hp)=>page.evaluate(({tier,atk,hp})=>{
+    const stats=SGM_NATIVE_CARD.computeFighterStats(
+      {id:'',ch:'sq',tier,atk,hp,element:'light'},
+      {targetTier:3,level:60,fullTree:true,marqueeLevel:11,prestigeLevel:100,isVariantDiamondBase:false},
+    );
+    return [stats.atk,stats.hp,stats.fsExact];
+  },{tier,atk,hp});
+  const diamond=await maxFor(3,664,3798);
+  assert.equal(await page.locator('#ocMaxAtk').innerText(),diamond[0].toLocaleString('en-US'));
+  assert.equal(await page.locator('#ocMaxHp').innerText(),diamond[1].toLocaleString('en-US'));
+  assert.equal(await page.locator('#ocMaxFs').innerText(),diamond[2]);
+
+  // Switching tier keeps untouched stats at the official midpoint.
+  await page.locator('#stTierGrid [data-tier="1"]').click();
+  await ready();
+  assert.equal(await page.locator('#ocBaseAtk').inputValue(),'150');
+  assert.equal(await page.locator('#ocBaseHp').inputValue(),'860');
+
+  // A reference row always fills its midpoint and updates the max readout.
+  await page.locator('#ocTierRefs [data-tier="0"]').click();
+  await ready();
+  assert.equal(await page.locator('#ocBaseAtk').inputValue(),'72');
+  assert.equal(await page.locator('#ocBaseHp').inputValue(),'400');
+  const bronze=await maxFor(0,72,400);
+  assert.equal(await page.locator('#ocMaxAtk').innerText(),bronze[0].toLocaleString('en-US'));
+  assert.equal(await page.locator('#ocMaxFs').innerText(),bronze[2]);
+
+  // Manual edits survive a tier change and surface the non-blocking range hint.
+  await page.locator('#ocBaseAtk').fill('9999');
+  await page.locator('#stElemGrid [data-elem="water"]').click();
+  await ready();
+  assert.match(await page.locator('#ocRangeHint').innerText(),/超出官方铜卡 Lv\.1 参考区间/);
+
+  // Icon selectors use the fixed tooltip and never a native title.
+  assert.equal(await page.locator('#stTierGrid [data-tier="3"]').getAttribute('title'),null);
+  assert.equal(await page.locator('#stTierGrid [data-tier="3"]').getAttribute('data-tip'),'钻卡');
+  await page.locator('#stElemGrid [data-elem="light"]').hover();
+  await page.locator('#iconTooltip:not([hidden])').waitFor();
+  assert.equal(await page.locator('#iconTooltip').innerText(),'光属性');
+
+  await page.locator('#ocVariantName').fill('Test Sun');
   const file=page.locator('#stDesignFile');
   await file.setInputFiles({name:'bad.png',mimeType:'image/png',buffer:Buffer.from('<svg/>')});
   await page.getByText(/无法读取，选择/).waitFor();
   await file.setInputFiles(path.join(root,'data/art/app-icon-192.png'));
-  await page.locator('#stDesignApply:enabled').waitFor();
+  await page.locator('#stDesignPreview img[src^="data:image/png"]').waitFor();
   await ready();
-  assert.notEqual(await front.getAttribute('front-src'),original);
-  assert.equal(await page.locator('.studio-stats').innerText(),stats);
-  assert.equal(await page.evaluate(()=>SGM_CARD_DESIGN.read('sShine')),null);
-  await page.locator('#stDesignApply').click();
-  await page.getByText(/已应用。此变体/).waitFor();
-  assert.equal(await page.evaluate(()=>SGM_CARD_DESIGN.read('unholy')),null);
-  assert.ok(await page.evaluate(async()=>(await SGM_CARD_DESIGN.read('sShine')).image.naturalWidth>0));
-  const saved=await front.getAttribute('front-src');
-  await page.locator('#stDesignPreview').click();
-  await page.locator('#stBtnFlip').click();
-  await waitFace(page,true);
-  await page.locator('#stExportSummary').click();
+  await page.locator('#stBtnSaveBack:enabled').waitFor({state:'attached'});
+  assert.deepEqual(officialArt,[],'uploaded OC artwork must never fall back to official art');
+
+  // Every export uses the OC filename prefix.
+  const openMenu=async()=>{ await page.locator('#stExportSummary').click(); };
+  const download=async(selector,name)=>{
+    await openMenu();
+    const [saved]=await Promise.all([page.waitForEvent('download'),page.locator(selector).click()]);
+    assert.equal(saved.suggestedFilename(),name);
+    return saved;
+  };
+  await download('#stBtnSave2D','sgm-oc-sq-2d.png');
+  await download('#stBtnSaveGbuf','sgm-oc-sq-gbuf.png');
+  await download('#stBtnSaveBack','sgm-oc-sq-back.png');
+  await download('#stBtnSave3D','sgm-oc-sq-3d.png');
+
+  await openMenu();
   const gif=page.locator('#stBtnSaveGif');
   await gif.click();
   await page.getByText(/取消 GIF/).click();
   assert.match(await gif.innerText(),/正面 GIF/);
-  const [download]=await Promise.all([page.waitForEvent('download'),gif.click()]);
-  assert.equal(download.suggestedFilename(),'sgm-holo-sShine-front.gif');
-  const bytes=await fs.readFile(await download.path());
+  const [gifDownload]=await Promise.all([page.waitForEvent('download'),gif.click()]);
+  assert.equal(gifDownload.suggestedFilename(),'sgm-oc-sq-front.gif');
+  const bytes=await fs.readFile(await gifDownload.path());
   assert.equal(bytes.toString('ascii',0,6),'GIF89a');
   assert.deepEqual([bytes.readUInt16LE(6),bytes.readUInt16LE(8)],[360,480]);
   assert.equal(bytes.at(-1),0x3b);
-  await waitFace(page,true);
-  assert.equal(await front.getAttribute('front-src'),saved);
-  await page.locator('#stExportSummary').click();
-  const build=await context.newPage();
-  await build.addInitScript(()=>localStorage.setItem('sgm_intro_seen_v1','1'));
-  build.setDefaultTimeout(15000);
-  await build.goto(await page.locator('#stBtnOptimize').getAttribute('href'));
-  await build.locator('#calcBtn').click();
-  await build.waitForFunction(()=>lastChart?.variant?.id==='sShine'&&!document.querySelector('#exportPng').disabled);
-  const chart=await build.evaluate(()=>JSON.stringify(lastChart));
-  await build.evaluate(()=>{
-    window.ink=[];
-    const draw=CanvasRenderingContext2D.prototype.fillText;
-    CanvasRenderingContext2D.prototype.fillText=function(label,...args){
-      window.ink.push(String(label));
-      return draw.call(this,label,...args);
-    };
-  });
-  await build.locator('#exportPng').click();
-  await build.waitForFunction(()=>window.ink.includes('Test Sun'));
-  assert.ok(!await build.evaluate(()=>window.ink.includes('987654')));
-  assert.equal(await build.evaluate(()=>JSON.stringify(lastChart)),chart);
-  await build.close();
-  // The merged gallery deep-links the variant and renders the saved look.
-  await page.goto(origin+'/gallery.html?variant=sShine&lang=zh');
-  await page.locator('#studioDialog[open] #stBtnSave3D:enabled').waitFor({state:'attached'});
-  assert.equal(await front.getAttribute('front-src'),saved);
-  assert.equal(await page.locator('#stOpenDesigner').getAttribute('href'), origin+'/designer.html?variant=sShine&lang=zh');
-  // Reset from the dedicated designer tab.
-  await page.goto(origin+'/designer.html?variant=sShine&lang=zh');
-  await page.locator('#stBtnSave3D:enabled').waitFor({state:'attached'});
+
+  // No official variant slot is written; only the local OC draft is stored.
+  assert.equal(await page.evaluate(()=>SGM_CARD_DESIGN.read('sq')),null);
+  assert.ok(await page.evaluate(()=>JSON.parse(localStorage.getItem('sgm_oc_draft_v1')).name==='Test Sun'));
+
+  // A full reset returns to the blank diamond default.
   await page.locator('#stDesignReset').click();
-  await page.locator('#stDesignApply').click();
-  await page.getByText('已恢复原卡。').waitFor();
   await ready();
-  assert.equal(await front.getAttribute('front-src'),original);
-  assert.equal(await page.evaluate(()=>SGM_CARD_DESIGN.read('sShine')),null);
-  assert.equal(await page.locator('#designerCustomCount').textContent(),'0');
+  assert.equal(await page.locator('#ocVariantName').inputValue(),'自创变体');
+  assert.equal(await page.locator('#ocBaseAtk').inputValue(),'664');
+  assert.equal(await page.locator('#ocBaseHp').inputValue(),'3798');
+  assert.deepEqual(officialArt,[]);
 });
 
 test('holographic workbench', { skip: process.env.SGM_BROWSER_TEST !== '1' }, async t => {

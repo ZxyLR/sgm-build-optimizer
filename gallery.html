@@ -10,9 +10,9 @@
 <title>角色与首领图鉴 · SGM 招式配点优化器</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 7l7 4v6c0 5-3 7-7 8-4-1-7-3-7-8v-6z' fill='%23111113'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./tokens.css?v=20261214-v142">
-<link rel="stylesheet" href="./styles.css?v=20261214-v142">
-<link rel="stylesheet" href="./navigation.css?v=20261214-v142">
+<link rel="stylesheet" href="./tokens.css?v=20261214-v143">
+<link rel="stylesheet" href="./styles.css?v=20261214-v143">
+<link rel="stylesheet" href="./navigation.css?v=20261214-v143">
 <style>
   @font-face {
     font-family: 'Washington';
@@ -81,6 +81,29 @@
     color: var(--n-tint); border-color: var(--n-tint); background: var(--n-seg-active);
   }
   .chip-row .chip:focus-visible { outline-offset: -3px; }
+  .chip-row .chip.icon-chip {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 36px; min-height: 36px; padding: 4px; border-radius: 9px;
+    -webkit-touch-callout: none; user-select: none;
+  }
+  .chip-row .chip.icon-chip img {
+    width: 22px; height: 22px; object-fit: contain; display: block;
+    pointer-events: none; -webkit-user-drag: none;
+  }
+  .chip-row .chip.icon-chip.char-totem img { width: 28px; height: 28px; }
+  .chip-row .chip.icon-chip.active {
+    border-color: var(--n-tint); background: var(--n-seg-active);
+    box-shadow: 0 0 0 1px var(--n-tint) inset;
+  }
+  @media (pointer: coarse) {
+    .chip-row .chip.icon-chip { min-width: 42px; min-height: 42px; }
+  }
+  .icon-tooltip {
+    position: fixed; z-index: 200; pointer-events: none;
+    background: var(--n-ink); color: var(--n-canvas);
+    font: 600 12px/1.2 var(--n-font); padding: 5px 9px; border-radius: 7px;
+    box-shadow: 0 6px 18px rgb(0 0 0 / .24); white-space: nowrap;
+  }
   .character-strip { min-width: 0; padding-top: 10px; border-top: 1px solid var(--n-rim-subtle); }
   #charFilter { flex-wrap: wrap; }
   #toggleCharacters { display: none; }
@@ -362,9 +385,9 @@
     .raid-pane .raid-footer { margin-top: 10px; padding-block: 8px; font-size: 11px; }
   }
 </style>
-<link rel="stylesheet" href="./page-headings.css?v=20261214-v142">
-<link rel="stylesheet" href="./holographic-studio.css?v=20261214-v142">
-<link rel="stylesheet" href="./studio-mobile.css?v=20261214-v142">
+<link rel="stylesheet" href="./page-headings.css?v=20261214-v143">
+<link rel="stylesheet" href="./holographic-studio.css?v=20261214-v143">
+<link rel="stylesheet" href="./studio-mobile.css?v=20261214-v143">
 </head>
 <body class="gallery-page notranslate" translate="no">
 <div class="wrap" id="top">
@@ -413,20 +436,20 @@
     </div>
     <div class="filter-strip">
       <div class="chip-row" id="tierFilter" role="group" aria-label="原生品级">
-        <button type="button" class="chip active" data-tier="all">全品级</button>
-        <button type="button" class="chip" data-tier="3">钻卡</button>
-        <button type="button" class="chip" data-tier="2">金卡</button>
-        <button type="button" class="chip" data-tier="1">银卡</button>
-        <button type="button" class="chip" data-tier="0">铜卡</button>
+        <button type="button" class="chip active" data-tier="all">全部</button>
+        <button type="button" class="chip icon-chip" data-tier="3" data-tip="钻卡" aria-label="钻卡"><img src="./data/art/official/DiamondLevel.png" alt="" width="22" height="22" decoding="async"></button>
+        <button type="button" class="chip icon-chip" data-tier="2" data-tip="金卡" aria-label="金卡"><img src="./data/art/official/GoldLevel.png" alt="" width="22" height="22" decoding="async"></button>
+        <button type="button" class="chip icon-chip" data-tier="1" data-tip="银卡" aria-label="银卡"><img src="./data/art/official/SilverLevel.png" alt="" width="22" height="22" decoding="async"></button>
+        <button type="button" class="chip icon-chip" data-tier="0" data-tip="铜卡" aria-label="铜卡"><img src="./data/art/official/BronzeLevel.png" alt="" width="22" height="22" decoding="async"></button>
       </div>
       <div class="chip-row" id="elemFilter" role="group" aria-label="属性">
-        <button type="button" class="chip active" data-elem="all">全属性</button>
-        <button type="button" class="chip" data-elem="light">光</button>
-        <button type="button" class="chip" data-elem="dark">暗</button>
-        <button type="button" class="chip" data-elem="fire">火</button>
-        <button type="button" class="chip" data-elem="water">水</button>
-        <button type="button" class="chip" data-elem="wind">风</button>
-        <button type="button" class="chip" data-elem="neutral">无</button>
+        <button type="button" class="chip active" data-elem="all">全部</button>
+        <button type="button" class="chip icon-chip" data-elem="light" data-tip="光属性" aria-label="光属性"><img src="./data/art/official/ElementalIconLight.png" alt="" width="22" height="22" decoding="async"></button>
+        <button type="button" class="chip icon-chip" data-elem="dark" data-tip="暗属性" aria-label="暗属性"><img src="./data/art/official/ElementalIconDark.png" alt="" width="22" height="22" decoding="async"></button>
+        <button type="button" class="chip icon-chip" data-elem="fire" data-tip="火属性" aria-label="火属性"><img src="./data/art/official/ElementalIconFire.png" alt="" width="22" height="22" decoding="async"></button>
+        <button type="button" class="chip icon-chip" data-elem="water" data-tip="水属性" aria-label="水属性"><img src="./data/art/official/ElementalIconWater.png" alt="" width="22" height="22" decoding="async"></button>
+        <button type="button" class="chip icon-chip" data-elem="wind" data-tip="风属性" aria-label="风属性"><img src="./data/art/official/ElementalIconWind.png" alt="" width="22" height="22" decoding="async"></button>
+        <button type="button" class="chip icon-chip" data-elem="neutral" data-tip="无属性" aria-label="无属性"><img src="./data/art/official/ElementalIconNeutral.png" alt="" width="22" height="22" decoding="async"></button>
       </div>
     </div>
     <div class="character-strip">
@@ -491,7 +514,6 @@
           <h3 id="stPreviewTitle" tabindex="-1">卡面预览</h3>
           <div class="stage-pill" id="stStatusPill" role="status" hidden></div>
         </div>
-        <a class="sbtn" id="stOpenDesigner" href="designer.html">自定义卡面</a>
       </div>
       <div class="studio-stats">
         <div class="studio-stat"><span>战斗力</span><strong id="stFS">—</strong></div>
@@ -648,7 +670,7 @@
             <input type="range" id="stSlLvl" min="1" max="60" value="60">
           </div>
           <div class="sl-row">
-            <div class="sl-head"><label for="stSlMA">荣耀能力 MA</label><strong id="stValMA">11 (+11%)</strong></div>
+            <div class="sl-head"><label for="stSlMA">天元技 MA</label><strong id="stValMA">11 (+11%)</strong></div>
             <input type="range" id="stSlMA" min="0" max="11" value="11">
           </div>
           <div class="sl-row">
@@ -783,24 +805,26 @@
   </nav>
 </dialog>
 
-<script src="./data/variants.js?v=20261214-v142"></script>
-<script src="./src/locales.js?v=20261214-v142"></script>
+<div class="icon-tooltip" id="iconTooltip" role="tooltip" hidden></div>
+
+<script src="./data/variants.js?v=20261214-v143"></script>
+<script src="./src/locales.js?v=20261214-v143"></script>
 <script>
   // Keep ?lang=… in every navigation before the shared nav reads document.lang.
   document.documentElement.lang = SGM_LOCALES.langTag(SGM_LOCALES.initial());
 </script>
-<script src="./src/site-nav.js?v=20261214-v142"></script>
-<script src="./src/native-card.js?v=20261214-v142"></script>
-<script src="./src/relight-card.js?v=20261214-v142"></script>
-<script src="./src/default-loadout.js?v=20261214-v142"></script>
-<script src="./src/card-back-film.js?v=20261214-v142"></script>
-<script src="./src/card-back-frame.js?v=20261214-v142"></script>
-<script src="./src/card-edition.js?v=20261214-v142"></script>
-<script src="./src/card-design.js?v=20261214-v142"></script>
-<script src="./src/card-back.js?v=20261214-v142"></script>
-<script src="./src/studio-workspace.js?v=20261214-v142"></script>
-<script src="./src/abilities.js?v=20261214-v142"></script>
-<script src="./src/raid-codex.js?v=20261214-v142"></script>
-<script src="./src/gallery.js?v=20261214-v142"></script>
+<script src="./src/site-nav.js?v=20261214-v143"></script>
+<script src="./src/native-card.js?v=20261214-v143"></script>
+<script src="./src/relight-card.js?v=20261214-v143"></script>
+<script src="./src/default-loadout.js?v=20261214-v143"></script>
+<script src="./src/card-back-film.js?v=20261214-v143"></script>
+<script src="./src/card-back-frame.js?v=20261214-v143"></script>
+<script src="./src/card-edition.js?v=20261214-v143"></script>
+<script src="./src/card-design.js?v=20261214-v143"></script>
+<script src="./src/card-back.js?v=20261214-v143"></script>
+<script src="./src/studio-workspace.js?v=20261214-v143"></script>
+<script src="./src/abilities.js?v=20261214-v143"></script>
+<script src="./src/raid-codex.js?v=20261214-v143"></script>
+<script src="./src/gallery.js?v=20261214-v143"></script>
 </body>
 </html>

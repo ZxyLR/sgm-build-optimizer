@@ -6,10 +6,10 @@
       'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6'],
     ['gallery', 'gallery.html', '图鉴', '角色与首领图鉴', 'Codex', 'Fighter & Boss Codex', 'Códice', 'Luchadores y jefes',
       'M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5zm4 4h8M8 13h8M8 17h5'],
-    ['designer', 'designer.html', '卡面', '自定义卡面', 'Card', 'Card Designer', 'Carta', 'Editor de carta',
-      'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm6 4.5 1.2 2.8 2.8 1.2-2.8 1.2L12 15.5l-1.2-2.8L8 11.5l2.8-1.2L12 7.5z'],
     ['modifiers', 'modifiers.html', '状态', '状态图鉴', 'Status', 'Modifier Codex', 'Estados', 'Guía de estados',
       'M12 2l7 4v6c0 5-3 8-7 10-4-2-7-5-7-10V6l7-4z'],
+    ['designer', 'designer.html', '卡面', '自定义卡面', 'Card', 'Card Designer', 'Carta', 'Editor de carta',
+      'M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm6 4.5 1.2 2.8 2.8 1.2-2.8 1.2L12 15.5l-1.2-2.8L8 11.5l2.8-1.2L12 7.5z'],
   ];
   const links = routes.map(([page, , , , , , , , path]) => {
     const link = document.createElement('a');

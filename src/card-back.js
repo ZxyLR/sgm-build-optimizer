@@ -89,16 +89,28 @@
 
   // Variant data stores Diamond Lv.1 base ATK/HP. Scale down to the requested
   // tier, then apply the growth tree and level multipliers used by the exporter.
-  function computeBaseStats(variant, { targetTier = 3, level = null, fullTree = true, noCritTree = false } = {}) {
+  // OC white-board stats live at the variant's own tier and evolve either way.
+  function computeBaseStats(variant, {
+    targetTier = 3, level = null, fullTree = true, noCritTree = false, isVariantDiamondBase = true,
+  } = {}) {
     const tier = Math.max(0, Math.min(3, targetTier | 0));
     const maxLvl = TIER_MAX_LEVEL[tier];
     const lvl = Math.max(1, Math.min(maxLvl, level == null ? maxLvl : (level | 0)));
     if (Number.isFinite(variant?.atk) && Number.isFinite(variant?.hp)) {
       let baseAtk = variant.atk;
       let baseHp = variant.hp;
-      for (let i = 0; i < 3 - tier; i++) {
-        baseAtk = roundHalfToEven(baseAtk / 1.95);
-        baseHp = roundHalfToEven(baseHp / 1.95);
+      if (isVariantDiamondBase) {
+        for (let i = 0; i < 3 - tier; i++) {
+          baseAtk = roundHalfToEven(baseAtk / 1.95);
+          baseHp = roundHalfToEven(baseHp / 1.95);
+        }
+      } else {
+        const nativeTier = Math.max(0, Math.min(3, (variant?.tier ?? tier) | 0));
+        const steps = tier - nativeTier;
+        for (let i = 0; i < Math.abs(steps); i++) {
+          baseAtk = roundHalfToEven(steps > 0 ? baseAtk * 1.95 : baseAtk / 1.95);
+          baseHp = roundHalfToEven(steps > 0 ? baseHp * 1.95 : baseHp / 1.95);
+        }
       }
       const atkMul = fullTree ? (noCritTree ? 1.34 : 1.5) : 1.0;
       const hpMul = fullTree ? 1.5 : 1.0;
@@ -579,7 +591,8 @@
     const level = cardState?.level ?? null;
     const fullTree = cardState?.fullTree ?? (build?.tree !== false);
     const noCritTree = Boolean(cardState?.noCritTree ?? build?.noCritTree);
-    const stats = computeBaseStats(variant, { targetTier, level, fullTree, noCritTree });
+    const isVariantDiamondBase = cardState?.isVariantDiamondBase ?? true;
+    const stats = computeBaseStats(variant, { targetTier, level, fullTree, noCritTree, isVariantDiamondBase });
     const modeTag = `${TIER_NAMES_ZH[stats.tier]} Lv.${stats.level} ${
       !fullTree ? '未点树' : noCritTree ? '无爆满树' : '满树'}`;
     const description = [character, name, elem.cn + '属性', modeTag];

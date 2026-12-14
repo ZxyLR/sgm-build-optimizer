@@ -97,10 +97,31 @@
   let searchTimer;
   const filter = { query: search.value, ch: 'all', tier: 'all', elem: 'all', view: 'max' };
 
-  // Build character chips dynamically
-  const charMap = new Map();
+  // Official character mastery totems. Names live in the tooltip only.
+  const CHAR_MASTERY_ICON = {
+    an: 'Annie', be: 'Beowulf', bb: 'BigBand', bd: 'BlackDahlia',
+    ce: 'Cerebella', db: 'Double', do: 'Double', el: 'Eliza', fi: 'Filia',
+    fu: 'Fukua', ma: 'Marie', mf: 'MsFortune', pw: 'Painwheel',
+    pa: 'Parasoul', pe: 'Peacock', rf: 'Robofortune', sq: 'Squigly',
+    um: 'Umbrella', va: 'Valentine',
+  };
+  // VARIANTS carries no English character name, so the tooltip reads this map.
+  // Double is keyed 'do' in the data; 'db' is kept as an alias.
+  const CHAR_EN = {
+    an: 'Annie', bb: 'Big Band', bd: 'Black Dahlia', be: 'Beowulf',
+    ce: 'Cerebella', db: 'Double', do: 'Double', el: 'Eliza',
+    fi: 'Filia', fu: 'Fukua', ma: 'Marie', mf: 'Ms. Fortune',
+    pa: 'Parasoul', pe: 'Peacock', pw: 'Painwheel', rf: 'Robo-Fortune',
+    sq: 'Squigly', um: 'Umbrella', va: 'Valentine',
+  };
+  const charInfoMap = new Map();
   for (const v of allVariants) {
-    if (!charMap.has(v.ch)) charMap.set(v.ch, v.chCN || v.ch);
+    if (!charInfoMap.has(v.ch)) charInfoMap.set(v.ch, { ch: v.ch, chCN: v.chCN || v.ch, chEN: v.chEN || '' });
+  }
+  function charTip(ch) {
+    const info = charInfoMap.get(ch);
+    if (!info) return ch;
+    return LANG === 'zh' ? info.chCN : (CHAR_EN[ch] || info.chEN || info.chCN || ch);
   }
   const charFilter = document.getElementById('charFilter');
   if (charFilter) {
@@ -108,16 +129,137 @@
     allBtn.type = 'button';
     allBtn.className = 'chip active';
     allBtn.dataset.ch = 'all';
-    allBtn.textContent = '全部角色';
+    allBtn.textContent = '全部';
     charFilter.appendChild(allBtn);
-    for (const [ch, chCN] of charMap.entries()) {
+    for (const ch of charInfoMap.keys()) {
+      const icon = CHAR_MASTERY_ICON[ch];
+      if (!icon) continue;
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'chip';
+      btn.className = 'chip icon-chip char-totem';
       btn.dataset.ch = ch;
-      btn.textContent = chCN;
+      btn.dataset.tip = charTip(ch);
+      btn.setAttribute('aria-label', charTip(ch));
+      const img = document.createElement('img');
+      img.src = `./data/art/official/${icon}_MasteryIcon.png`;
+      img.alt = '';
+      img.width = 28;
+      img.height = 28;
+      img.decoding = 'async';
+      btn.appendChild(img);
       charFilter.appendChild(btn);
     }
+  }
+
+  function syncCharTotemTips() {
+    if (!charFilter) return;
+    for (const btn of charFilter.querySelectorAll('.char-totem')) {
+      const tip = charTip(btn.dataset.ch);
+      btn.dataset.tip = tip;
+      btn.setAttribute('aria-label', tip);
+    }
+  }
+
+  // Shared fixed tooltip for icon chips: mouse hover, keyboard focus and a
+  // 360 ms mobile long-press. Labels never print inside the buttons.
+  const iconTooltip = document.getElementById('iconTooltip');
+  const LONG_PRESS_MS = 360;
+  let tipTarget = null;
+  let tipHideTimer = 0;
+  let pressTimer = 0;
+  let pressStart = null;
+  let pressTarget = null;
+  let suppressClick = false;
+
+  function placeTooltip(target) {
+    if (!iconTooltip) return;
+    const box = target.getBoundingClientRect();
+    const tip = iconTooltip.getBoundingClientRect();
+    const above = box.top >= 40;
+    const top = above ? box.top - tip.height - 7 : box.bottom + 7;
+    const left = Math.max(8, Math.min(innerWidth - tip.width - 8, box.left + box.width / 2 - tip.width / 2));
+    iconTooltip.style.top = `${Math.round(top)}px`;
+    iconTooltip.style.left = `${Math.round(left)}px`;
+  }
+  function showTooltip(target) {
+    if (!iconTooltip || !target?.dataset.tip) return;
+    clearTimeout(tipHideTimer);
+    tipTarget = target;
+    iconTooltip.textContent = target.dataset.tip;
+    iconTooltip.hidden = false;
+    placeTooltip(target);
+  }
+  function hideTooltip() {
+    clearTimeout(tipHideTimer);
+    tipTarget = null;
+    if (iconTooltip) iconTooltip.hidden = true;
+  }
+  function cancelPress() {
+    clearTimeout(pressTimer);
+    pressTimer = 0;
+    pressTarget = null;
+    pressStart = null;
+  }
+
+  document.addEventListener('pointerover', event => {
+    if (event.pointerType === 'touch') return;
+    const target = event.target.closest?.('[data-tip]');
+    if (target && target !== tipTarget) showTooltip(target);
+  });
+  document.addEventListener('pointerout', event => {
+    if (event.pointerType === 'touch') return;
+    const target = event.target.closest?.('[data-tip]');
+    if (!target) return;
+    if (!event.relatedTarget || !target.contains(event.relatedTarget)) hideTooltip();
+  });
+  document.addEventListener('focusin', event => {
+    const target = event.target.closest?.('[data-tip]');
+    if (target?.matches(':focus-visible')) showTooltip(target);
+  });
+  document.addEventListener('focusout', event => {
+    const target = event.target.closest?.('[data-tip]');
+    if (target && target === tipTarget) hideTooltip();
+  });
+  document.addEventListener('pointerdown', event => {
+    const target = event.target.closest?.('[data-tip]');
+    if (event.pointerType !== 'touch' || !target) {
+      if (!target) hideTooltip();
+      return;
+    }
+    hideTooltip();
+    cancelPress();
+    pressTarget = target;
+    pressStart = [event.clientX, event.clientY];
+    pressTimer = setTimeout(() => {
+      pressTimer = 0;
+      if (!pressTarget) return;
+      // The finger release must not also toggle the filter.
+      suppressClick = true;
+      showTooltip(pressTarget);
+    }, LONG_PRESS_MS);
+  });
+  document.addEventListener('pointermove', event => {
+    if (!pressTimer || !pressStart) return;
+    if (Math.hypot(event.clientX - pressStart[0], event.clientY - pressStart[1]) > 10) cancelPress();
+  });
+  function endPress() {
+    const shown = !pressTimer && Boolean(pressTarget);
+    cancelPress();
+    if (shown) tipHideTimer = setTimeout(hideTooltip, 1200);
+  }
+  document.addEventListener('pointerup', endPress);
+  document.addEventListener('pointercancel', endPress);
+  document.addEventListener('click', event => {
+    if (!suppressClick) return;
+    suppressClick = false;
+    if (event.target.closest?.('[data-tip]')) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }, true);
+  window.addEventListener('scroll', hideTooltip, true);
+  for (const chip of document.querySelectorAll('.icon-chip')) {
+    chip.addEventListener('contextmenu', event => event.preventDefault());
   }
 
   const cardGrid = document.getElementById('cardGrid');
@@ -126,6 +268,21 @@
 
   function hasFilters() {
     return Boolean(filter.query.trim()) || filter.ch !== 'all' || filter.tier !== 'all' || filter.elem !== 'all';
+  }
+
+  // FS-descending is the default gallery order. Cache per view so filtering
+  // and tile painting never recompute the same fighter twice.
+  const statsCache = new Map();
+  function statsFor(v) {
+    const view = filter.view === 'native' ? 'native' : 'max';
+    let byView = statsCache.get(view);
+    if (!byView) statsCache.set(view, byView = new Map());
+    if (!byView.has(v.id)) {
+      byView.set(v.id, view === 'native'
+        ? api.computeFighterStats(v, { targetTier: v.tier, fullTree: false, marqueeLevel: 0, prestigeLevel: 0 })
+        : api.computeFighterStats(v, { targetTier: 3, level: 60, fullTree: true, marqueeLevel: 11, prestigeLevel: 100 }));
+    }
+    return byView.get(v.id);
   }
 
   function filteredVariants() {
@@ -139,7 +296,7 @@
         if (!hay.includes(q)) return false;
       }
       return true;
-    });
+    }).sort((a, b) => statsFor(b).fs - statsFor(a).fs || b.tier - a.tier || a.id.localeCompare(b.id));
   }
 
   async function paintTile(tile, variant) {
@@ -238,9 +395,7 @@
 
     const frag = document.createDocumentFragment();
     for (const v of list) {
-      const stats = filter.view === 'native'
-        ? api.computeFighterStats(v, { targetTier: v.tier, fullTree: false, marqueeLevel: 0, prestigeLevel: 0 })
-        : api.computeFighterStats(v, { targetTier: 3, level: 60, fullTree: true, marqueeLevel: 11, prestigeLevel: 100 });
+      const stats = statsFor(v);
 
       const tile = document.createElement('article');
       tile.className = 'fighter-tile';
@@ -488,6 +643,7 @@
     Locale.persist(next);
     document.documentElement.lang = Locale.langTag(LANG);
     renderChrome();
+    syncCharTotemTips();
     raidCodex.renderAll();
     if (dialog.open && studio.variant) {
       updateStudioLinks(studio.variant);
@@ -896,7 +1052,6 @@
 
   function updateStudioLinks(variant) {
     document.getElementById('stBtnOptimize').href = variantHref('index.html', variant);
-    document.getElementById('stOpenDesigner').href = variantHref('designer.html', variant);
     document.getElementById('stBackGoOptimize').href = variantHref('index.html', variant);
   }
 

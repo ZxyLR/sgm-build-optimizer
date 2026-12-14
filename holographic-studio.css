@@ -320,7 +320,7 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
 .studio-dialog .insp-pane[hidden] { display: none; }
 :is(.studio-dialog, .designer-shell) .panel-sec {
   min-width: 0;
-  padding: 12px;
+  padding: 10px 12px;
   border: 1px solid var(--holo-line);
   border-radius: var(--n-r-tile);
   background: var(--holo-surface);
@@ -1009,9 +1009,7 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
 /* Two columns only when the inspector can hold both without shrinking the
    text. Signature and marquee cards keep the full width so their effects fit. */
 @container holo-inspector (min-width: 410px) {
-  #stAbilityList { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #stAbilityList [data-ability="SA"],
-  #stAbilityList [data-ability="MA"] { grid-column: 1 / -1; }
+  #stAbilityList { grid-template-columns: minmax(0, 1fr); }
   #stAbilityList [data-ability="MA"] .ability-effects:has(p + p),
   #stAbilityList [data-ability="SA"] .ability-effects:has(p + p) {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px;
@@ -1022,21 +1020,49 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
     border-inline-start: 1px solid var(--holo-line); padding-inline-start: 10px;
   }
 }
-#stOpenDesigner { flex: none; }
+
+/* Character ability: a compact, closed disclosure at the bottom of the list. */
+#stAbilityList .ability-ca { padding: 0; }
+#stAbilityList .ability-fold > summary {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; padding: 7px 10px; min-height: 36px; list-style: none; cursor: pointer;
+}
+#stAbilityList .ability-fold > summary::-webkit-details-marker { display: none; }
+#stAbilityList .ability-fold > summary::after {
+  content: ''; flex: none; width: 7px; height: 7px; margin-inline-end: 2px;
+  border-right: 1.5px solid var(--holo-accent); border-bottom: 1.5px solid var(--holo-accent);
+  transform: rotate(45deg); transition: transform .16s ease;
+}
+#stAbilityList .ability-fold[open] > summary::after { transform: rotate(-135deg); }
+#stAbilityList .ability-fold > summary:focus-visible {
+  outline: 2px solid var(--holo-accent); outline-offset: -2px; border-radius: 9px;
+}
+@media (hover: hover) {
+  #stAbilityList .ability-fold > summary:hover { color: var(--holo-accent); }
+}
+#stAbilityList .ability-fold > summary > div {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 7px; min-width: 0;
+}
+#stAbilityList .ability-fold > summary span {
+  font: 650 11px/1.25 var(--n-font); color: var(--holo-accent); letter-spacing: .03em;
+}
+#stAbilityList .ability-fold > .ability-effects {
+  padding: 7px 10px 9px; border-top: 1px solid var(--holo-line);
+}
 #stDesignFields {
   display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end;
-  gap:12px; min-width:0; border:0; padding:0; margin:12px 0;
+  gap:8px; min-width:0; border:0; padding:0; margin:8px 0 0;
 }
-#stDesignFields label { display:grid; gap:5px; min-width:0; font-size:13px; }
+#stDesignFields label { display:grid; gap:4px; min-width:0; font-size:12.5px; }
 #stDesignFields .wide { grid-column:1/-1; }
 #stDesignFields :is(input,select) { width:100%; min-width:0; max-width:100%; }
 #stDesignFields :is(input:not([type=range]),select) {
-  min-height:44px; border:1px solid var(--holo-line); color:var(--holo-ink);
-  background-color:var(--holo-well); padding:8px; border-radius:var(--n-r-ribbon); font:inherit;
+  min-height:36px; border:1px solid var(--holo-line); color:var(--holo-ink);
+  background-color:var(--holo-well); padding:6px 9px; border-radius:var(--n-r-ribbon); font:inherit;
 }
-#stDesignFields input[type=range] { min-height:32px; margin:0; grid-column:1/-1; accent-color:var(--holo-accent); }
+#stDesignFields input[type=range] { min-height:28px; margin:0; grid-column:1/-1; accent-color:var(--holo-accent); }
 #stDesignFields label span { grid-column:2; text-align:end; font-variant-numeric:tabular-nums; color:var(--holo-accent); }
-#stDesignFields .design-art { display:flex; gap:10px; }
+#stDesignFields .design-art { display:flex; gap:8px; }
 #stDesignPreview { border:0; background:#191c23; padding:0; border-radius:9px; cursor:pointer; }
 #stDesignPreview img { width:63px; height:84px; display:block; }
 #stDesignFields .design-art label {

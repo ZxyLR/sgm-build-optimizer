@@ -150,7 +150,7 @@
 
   const CHAR_EN_NAMES = {
     an: 'ANNIE', bb: 'BIG BAND', bd: 'BLACK DAHLIA', be: 'BEOWULF',
-    ce: 'CEREBELLA', do: 'DOUBLE', el: 'ELIZA', fi: 'FILIA',
+    ce: 'CEREBELLA', db: 'DOUBLE', do: 'DOUBLE', el: 'ELIZA', fi: 'FILIA',
     fu: 'FUKUA', ma: 'MARIE', mf: 'MS. FORTUNE', pa: 'PARASOUL',
     pe: 'PEACOCK', pw: 'PAINWHEEL', rf: 'ROBO-FORTUNE', sq: 'SQUIGLY',
     um: 'UMBRELLA', va: 'VALENTINE',
@@ -192,10 +192,13 @@
         baseHp = roundHalfToEven(baseHp / 1.95);
       }
     } else {
-      const stepsUp = Math.max(0, tier - (variant?.tier ?? 0));
-      for (let i = 0; i < stepsUp; i++) {
-        baseAtk = roundHalfToEven(baseAtk * 1.95);
-        baseHp = roundHalfToEven(baseHp * 1.95);
+      // White-board OC stats live at the variant's own tier. Evolve up or
+      // down to the requested tier with the in-game 1.95x step.
+      const nativeTier = Math.max(0, Math.min(3, (variant?.tier ?? tier) | 0));
+      const steps = tier - nativeTier;
+      for (let i = 0; i < Math.abs(steps); i++) {
+        baseAtk = roundHalfToEven(steps > 0 ? baseAtk * 1.95 : baseAtk / 1.95);
+        baseHp = roundHalfToEven(steps > 0 ? baseHp * 1.95 : baseHp / 1.95);
       }
     }
 
@@ -378,6 +381,7 @@
     colorizeBg = true,
     showEnergy = false,
     design = null,
+    isVariantDiamondBase = true,
     visibleLayers = null,
     visibleParts = null,
     atomicBase = 'data/art/atomic-kit/diamond',
@@ -388,13 +392,15 @@
     portraitBase = 'data/art/portraits/',
   } = {}) {
     const stats = computeFighterStats(variant, {
-      targetTier, level, fullTree, noCritTree, marqueeLevel, prestigeLevel,
+      targetTier, level, fullTree, noCritTree, marqueeLevel, prestigeLevel, isVariantDiamondBase,
     });
     const energy = design?.energy ?? (showEnergy ? 10 : 0);
     const tierName = stats.tierName;
     const tierPrefix = TIER_PREFIX[stats.tier];
     const element = (targetElement || variant?.element || 'light').toLowerCase();
     const gradFile = GRADIENT_FILE[tierName](element);
+    // A blank OC card must not probe official cutouts, card art or portraits.
+    const skipOfficialArt = Boolean(design?.blank || (!variant?.id && !design?.image));
 
     const [
       bgGrey, topImg, bottomImg, elemPlateImg, levelPlateImg,
@@ -408,18 +414,20 @@
       loadAssetImage(`fragment/${ELEMENT_ICON_FILE[element] || ELEMENT_ICON_FILE.light}`, assetBase),
       loadAssetImage('fragment/SkullTier.png', assetBase),
       loadAssetImage(`gradient/${gradFile}`, assetBase),
-      design?.image || loadAssetImage(`${cutoutBase}${variant.ch}/${variant.id}.webp`, assetBase),
+      design?.image ? Promise.resolve(design.image) : (skipOfficialArt
+        ? Promise.resolve(null)
+        : loadAssetImage(`${cutoutBase}${variant.ch}/${variant.id}.webp`, assetBase)),
       energy ? loadAssetImage('fragment/EnergyIcon.png', assetBase) : Promise.resolve(null),
     ]);
 
     let usedCutout = Boolean(cutoutImg);
     let usedCardArt = false;
     let artImg = cutoutImg;
-    if (!artImg) {
+    if (!artImg && !skipOfficialArt) {
       artImg = await loadAssetImage(`${cardArtBase}${variant.ch}/${variant.id}.webp`, assetBase);
       usedCardArt = Boolean(artImg);
     }
-    if (!artImg) {
+    if (!artImg && !skipOfficialArt) {
       artImg = await loadAssetImage(`${portraitBase}${variant.ch}/${variant.id}.png`, assetBase);
     }
 

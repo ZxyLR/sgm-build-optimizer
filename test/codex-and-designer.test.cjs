@@ -61,6 +61,11 @@ class El {
       this.children.push(node);
     }
   }
+  add(node) { this.append(node); }
+  prepend(...nodes) {
+    for (const node of nodes) if (node && typeof node === 'object') node.parentElement = this;
+    this.children.unshift(...nodes);
+  }
   appendChild(node) { this.append(node); return node; }
   replaceChildren(...nodes) { this.children = []; this._text = null; this.append(...nodes); }
   setAttribute(key, value) { this.attrs.set(String(key).toLowerCase(), String(value)); }
@@ -152,6 +157,7 @@ function makeDocument() {
   return {
     documentElement,
     createElement: tag => new El(tag),
+    createDocumentFragment: () => new El('fragment'),
     getElementById: id => registry.get(id) || null,
     querySelector: () => null,
     querySelectorAll: () => [],
@@ -179,6 +185,12 @@ function makeContext({ search = '', hash = '', lang = 'zh-CN', doc = makeDocumen
     matchMedia: () => ({ matches: false, addEventListener() {} }),
     MutationObserver: class { observe() {} disconnect() {} },
     CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init?.detail; } },
+    Option: function Option(text, value) {
+      const el = new El('option');
+      el.textContent = text;
+      el.value = String(value);
+      return el;
+    },
     fetch: async url => {
       const target = typeof url === 'string' ? url : url.pathname;
       const rel = decodeURIComponent(String(target).replace(/^.*?\/(?=(data|src|test)\/)/, ''));
@@ -215,18 +227,19 @@ function mountNav({ search, lang, page = 'gallery' }) {
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 20));
 
-test('site-nav renders the four codex routes with the designer right after the gallery', async () => {
+test('site-nav renders the four codex routes with the designer last', async () => {
   const { nav } = mountNav({ search: '', lang: 'zh-CN' });
   const links = nav.children;
-  assert.deepEqual(links.map(link => link.id), ['optimizerTab', 'galleryTab', 'designerTab', 'modifiersTab']);
-  assert.equal(links[2].dataset.page, 'designer');
+  assert.deepEqual(links.map(link => link.id), ['optimizerTab', 'galleryTab', 'modifiersTab', 'designerTab']);
+  assert.equal(links[2].dataset.page, 'modifiers');
+  assert.equal(links[3].dataset.page, 'designer');
   assert.equal(links[1].dataset.page, 'gallery');
   assert.equal(links[0].querySelector('.nav-full').textContent, '配点优化器');
   assert.equal(links[1].querySelector('.nav-full').textContent, '角色与首领图鉴');
-  assert.equal(links[2].querySelector('.nav-full').textContent, '自定义卡面');
-  assert.equal(links[3].querySelector('.nav-full').textContent, '状态图鉴');
+  assert.equal(links[2].querySelector('.nav-full').textContent, '状态图鉴');
+  assert.equal(links[3].querySelector('.nav-full').textContent, '自定义卡面');
   assert.equal(links[1].getAttribute('aria-current'), 'page');
-  assert.equal(links[2].getAttribute('aria-current'), null);
+  assert.equal(links[3].getAttribute('aria-current'), null);
   for (const link of links) assert.equal(link.querySelectorAll('path').length, 1, 'each route needs its icon path');
 });
 
@@ -239,9 +252,10 @@ test('site-nav preserves ?lang=es on every codex link', () => {
     assert.equal(url.searchParams.get('lang'), 'es', link.id);
   }
   assert.equal(new URL(links[1].href).pathname, '/gallery.html');
-  assert.equal(new URL(links[2].href).pathname, '/designer.html');
+  assert.equal(new URL(links[2].href).pathname, '/modifiers.html');
+  assert.equal(new URL(links[3].href).pathname, '/designer.html');
   assert.equal(links[1].querySelector('.nav-short').textContent, 'Códice');
-  assert.equal(links[2].querySelector('.nav-full').textContent, 'Editor de carta');
+  assert.equal(links[3].querySelector('.nav-full').textContent, 'Editor de carta');
 });
 
 test('site-nav localizes an async pack and keeps ?lang=ja across all four links', async () => {
@@ -252,8 +266,8 @@ test('site-nav localizes an async pack and keeps ?lang=ja across all four links'
   for (const link of links) assert.equal(new URL(link.href).searchParams.get('lang'), 'ja', link.id);
   assert.equal(links[1].querySelector('.nav-short').textContent, '図鑑');
   assert.equal(links[1].querySelector('.nav-full').textContent, 'ファイター＆ボス図鑑');
-  assert.equal(links[2].querySelector('.nav-short').textContent, 'カード');
-  assert.equal(links[2].querySelector('.nav-full').textContent, 'カスタムカード');
+  assert.equal(links[3].querySelector('.nav-short').textContent, 'カード');
+  assert.equal(links[3].querySelector('.nav-full').textContent, 'カスタムカード');
 });
 
 /* ---------- raid boss codex ---------- */
@@ -392,15 +406,18 @@ test('the optimizer exposes both codex cross-links and boots the mobile viewport
   assert.match(app, /visualViewport\?\.addEventListener\('resize', syncMobileViewport\)/);
 });
 
-test('the gallery and designer print the exact fighter score and share the last variant', () => {
-  for (const page of ['src/gallery.js', 'src/designer.js']) {
-    const src = read(page);
-    assert.ok(!src.includes('fsCompact'), `${page} must not print the compact score twice`);
-    assert.match(src, /textContent = (?:res|\$\()?[^;]*stats\.fsExact;|textContent = res\.stats\.fsExact;/, page);
-    assert.ok(src.includes("sessionStorage.setItem('sgm_last_variant'"), `${page} must remember the last variant`);
-  }
-  assert.match(read('src/gallery.js'), /tile-fs">FS \$\{stats\.fsExact\}/);
-  assert.match(read('src/designer.js'), /\$\('stFS'\)\.textContent = res\.stats\.fsExact;/);
+test('the gallery prints exact fighter scores and the designer computes OC max stats', () => {
+  const gallery = read('src/gallery.js');
+  assert.ok(!gallery.includes('fsCompact'), 'src/gallery.js must not print the compact score twice');
+  assert.match(gallery, /tile-fs">FS \$\{stats\.fsExact\}/);
+  assert.ok(gallery.includes("sessionStorage.setItem('sgm_last_variant'"), 'gallery.js must remember the last variant');
+
+  const designer = read('src/designer.js');
+  assert.ok(!designer.includes('fsCompact'), 'src/designer.js must not print the compact score');
+  assert.ok(designer.includes('ocMaxFs'), 'designer.js must fill the max fighter score readout');
+  assert.ok(designer.includes('isVariantDiamondBase: false'), 'OC cards evolve from white-board stats');
+  assert.ok(designer.includes('blank: true'), 'the default portrait must stay blank');
+  assert.ok(!designer.includes("$('stFS')"), 'the OC creator has no official FS stat strip');
 });
 
 test('the gallery paints tiles immediately and warms sibling pages once per session', () => {
@@ -412,6 +429,132 @@ test('the gallery paints tiles immediately and warms sibling pages once per sess
   assert.ok(nav.includes('requestIdleCallback(prefetchSiblings, { timeout: 2500 })'));
   assert.ok(nav.includes("setTimeout(prefetchSiblings, 1400)"));
   assert.ok(nav.includes("fetch(target, { priority: 'low' })"));
+});
+
+/* ---------- v143 gallery totems, 天元技 and OC creator ---------- */
+
+function mountAbilities() {
+  const doc = makeDocument();
+  const dialog = new El('dialog');
+  const list = new El('div');
+  list.id = 'stAbilityList';
+  const heading = new El('h3');
+  heading.id = 'stAbilitiesTitle';
+  const ma = new El('input');
+  ma.id = 'stSlMA';
+  ma.max = '11';
+  ma.value = '11';
+  const pa = new El('input');
+  pa.id = 'stSlPA';
+  pa.max = '100';
+  pa.value = '100';
+  dialog.append(list, heading, ma, pa);
+  for (const el of [list, heading, ma, pa]) doc.register(el);
+  const ctx = makeContext({ doc });
+  ctx.sandbox.SGM_LOCALES = { langTag: lang => lang === 'zh' ? 'zh-CN' : lang };
+  const module = { exports: {} };
+  ctx.sandbox.module = module;
+  ctx.sandbox.exports = module.exports;
+  vm.runInContext(read('src/abilities.js'), ctx.context, { filename: 'src/abilities.js' });
+  return { dialog, list, api: module.exports };
+}
+
+test('v143 abilities rename 天元技 and fold CA last by default', async () => {
+  const { dialog, list, api } = mountAbilities();
+  assert.equal(api.labels.zh[3], '天元技');
+  const view = api.create(dialog);
+  await view.open({ id: 'unholy', ch: 'bd' }, 'zh');
+  const articles = list.querySelectorAll('article');
+  assert.deepEqual(articles.map(a => a.dataset.ability), ['SA', 'MA', 'PA', 'CA']);
+  const ca = articles[3];
+  assert.ok(ca.className.split(' ').includes('ability-ca'), 'CA needs the compact article class');
+  const fold = ca.querySelector('details');
+  assert.ok(fold, 'CA must use a details fold');
+  assert.equal(fold.className, 'ability-fold');
+  assert.equal(fold.hasAttribute('open'), false, 'CA fold starts closed');
+  const summary = fold.querySelector('summary');
+  assert.equal(summary.className, 'ability-fold-summary');
+  assert.match(summary.textContent, /CA · 角色能力/);
+  assert.ok(summary.querySelector('div'));
+  assert.ok(fold.querySelector('.ability-effects'));
+  assert.ok(!articles[0].querySelector('details'), 'SA stays a plain article');
+});
+
+test('v143 gallery iconizes tier, element and character filters and sorts by FS', () => {
+  const gallery = read('gallery.html');
+  const script = read('src/gallery.js');
+  for (const medal of ['BronzeLevel.png', 'SilverLevel.png', 'GoldLevel.png', 'DiamondLevel.png']) {
+    assert.ok(gallery.includes(`./data/art/official/${medal}`), `gallery.html must use ${medal}`);
+  }
+  for (const elem of ['Light', 'Dark', 'Fire', 'Water', 'Wind', 'Neutral']) {
+    assert.ok(gallery.includes(`./data/art/official/ElementalIcon${elem}.png`), `gallery.html must use ElementalIcon${elem}.png`);
+  }
+  const chars = {
+    an: 'Annie', be: 'Beowulf', bb: 'BigBand', bd: 'BlackDahlia',
+    ce: 'Cerebella', db: 'Double', el: 'Eliza', fi: 'Filia',
+    fu: 'Fukua', ma: 'Marie', mf: 'MsFortune', pw: 'Painwheel',
+    pa: 'Parasoul', pe: 'Peacock', rf: 'Robofortune', sq: 'Squigly',
+    um: 'Umbrella', va: 'Valentine',
+  };
+  for (const icon of Object.values(chars)) {
+    assert.ok(fs.existsSync(path.join(ROOT, 'data/art/official', `${icon}_MasteryIcon.png`)),
+      `missing ${icon}_MasteryIcon.png`);
+  }
+  for (const [ch, icon] of Object.entries(chars)) {
+    assert.ok(script.includes(`${ch}: '${icon}'`), `CHAR_MASTERY_ICON must map ${ch} to ${icon}`);
+  }
+
+  // Every character that actually appears in the data needs a totem, so a
+  // key mismatch (Double is 'do' in the data, not 'db') cannot silently drop
+  // a chip from #charFilter.
+  const variants = vm.runInNewContext(read('data/variants.js') + '; VARIANTS');
+  const uniqueCh = [...new Set(variants.map(v => v.ch))];
+  assert.equal(uniqueCh.length, 18);
+  const masteryBlock = script.match(/const CHAR_MASTERY_ICON = \{([\s\S]*?)\};/);
+  assert.ok(masteryBlock, 'src/gallery.js must declare CHAR_MASTERY_ICON');
+  const mastery = vm.runInNewContext('({' + masteryBlock[1] + '})');
+  for (const ch of uniqueCh) {
+    const icon = mastery[ch];
+    assert.ok(icon, `CHAR_MASTERY_ICON must map ${ch}`);
+    assert.ok(fs.existsSync(path.join(ROOT, 'data/art/official', `${icon}_MasteryIcon.png`)),
+      `missing ${icon}_MasteryIcon.png for ${ch}`);
+  }
+
+  assert.ok(gallery.includes('id="iconTooltip"'), 'gallery.html must append the fixed tooltip');
+  assert.ok(script.includes("pointerType !== 'touch'"), 'hover tooltips must ignore touch pointers');
+  assert.ok(script.includes('360'), 'touch long-press must use a 360 ms timer');
+  assert.match(script, /filteredVariants[\s\S]{0,900}\.sort\(\(a, b\) => statsFor\(b\)\.fs - statsFor\(a\)\.fs/);
+  assert.ok(!gallery.includes('stOpenDesigner'));
+  assert.ok(!script.includes('stOpenDesigner'));
+});
+
+test('v143 designer is an OC white-board creator with exact tier references', () => {
+  const designer = read('designer.html');
+  const script = read('src/designer.js');
+  assert.equal((designer.match(/<select id="designerChar"/g) || []).length, 1);
+  for (const id of ['ocVariantName', 'ocBaseAtk', 'ocBaseHp', 'ocTierRefs', 'ocMaxReadout', 'stDesignFields', 'stDesignFile']) {
+    assert.ok(designer.includes(`id="${id}"`), `designer.html must contain ${id}`);
+  }
+  for (const text of [
+    '攻 49–95', '血 300–500', '攻 104–198', '血 567–1,155',
+    '攻 218–415', '血 1,191–2,426', '攻 457–872', '血 2,501–5,094',
+  ]) assert.ok(designer.includes(text), `designer.html must show ${text}`);
+  for (const medal of ['BronzeLevel.png', 'SilverLevel.png', 'GoldLevel.png', 'DiamondLevel.png']) {
+    assert.ok(designer.includes(`./data/art/official/${medal}`), `designer.html must use ${medal}`);
+  }
+  for (const elem of ['Light', 'Dark', 'Fire', 'Water', 'Wind', 'Neutral']) {
+    assert.ok(designer.includes(`./data/art/official/ElementalIcon${elem}.png`), `designer.html must use ElementalIcon${elem}.png`);
+  }
+  assert.ok(!designer.includes('原属性'), 'the OC element picker has no original-element option');
+  assert.ok(!designer.includes('stBackGrid'), 'the back edge picker is gone');
+  assert.ok(designer.includes('天元技 MA'), 'designer.html must label the marquee slider 天元技 MA');
+  assert.ok(designer.includes('id="iconTooltip"'), 'designer.html must append the fixed tooltip');
+  assert.ok(script.includes('ocMaxFs'), 'designer.js must fill the max fighter score readout');
+  assert.ok(script.includes('isVariantDiamondBase: false'), 'OC cards evolve from white-board stats');
+  assert.ok(script.includes('blank: true'), 'the default portrait must stay blank');
+  assert.ok(script.includes('sgm_oc_draft_v1'), 'designer.js must restore the OC draft');
+  assert.ok(!script.includes('fsCompact'), 'designer.js must not print the compact score');
+  assert.ok(!script.includes('stFS'), 'designer.js must not reference the removed stat strip');
 });
 
 /* ---------- card designer API ---------- */

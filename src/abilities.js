@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   const labels = {
-    zh: ['技能说明','招牌能力','角色能力','荣耀能力','威望能力','未解锁 · 预览 1 级','技能资料加载失败，点击重试'],
+    zh: ['技能说明','招牌能力','角色能力','天元技','威望能力','未解锁 · 预览 1 级','技能资料加载失败，点击重试'],
     en: ['Abilities','Signature','Character','Marquee','Prestige','Locked · Lv. 1 preview','Reload abilities'],
     es: ['Habilidades','Distintiva','Personaje','Estelar','Prestigio','Bloqueada · Vista Nv. 1','Recargar habilidades'],
     ja: ['能力詳細','固有能力','キャラクター能力','スター・パワー','名声能力','未解放 · Lv. 1 プレビュー','能力を再読み込み'],
@@ -105,8 +105,23 @@
         const paragraph = formatter(text.statuses, lang);
         const content = document.createDocumentFragment();
         function section(type, label, name, describe) {
-          const article = node('article', '', 'ability');
+          const article = node('article', '', type === 'CA' ? 'ability ability-ca' : 'ability');
           article.dataset.ability = type;
+          if (type === 'CA') {
+            // The character ability is reference text. Keep it as a closed
+            // disclosure at the bottom so the three trained skills stay visible.
+            const fold = node('details', '', 'ability-fold');
+            const summary = node('summary', '', 'ability-fold-summary');
+            const names = node('div');
+            names.append(node('span', type + ' · ' + label), node('h4',name));
+            summary.append(names);
+            const body = node('div','','ability-effects');
+            body.append(paragraph(c.ca[1]));
+            fold.append(summary, body);
+            article.append(fold);
+            content.append(article);
+            return;
+          }
           const header = node('header');
           const names = node('div');
           names.append(node('span', type + ' · ' + label), node('h4',name));
@@ -114,7 +129,6 @@
           const body = node('div','','ability-effects');
           article.append(header,body);
           content.append(article);
-          if (type === 'CA') { body.append(paragraph(c.ca[1])); return; }
           const slider = sliders[type];
           const select = node('select');
           select.setAttribute('aria-label',label + ' · ' + type);
@@ -140,7 +154,6 @@
         }
         section('SA',sa,signature[0],level=>tables.sa[id].map((tiers,i)=>
           paragraph(fill(signature[i+1],tiers[level-1]))));
-        section('CA',ca,c.ca[0]);
         section('MA',ma,c.ma[0],level=>tables.ma[ch].map((tiers,i)=>{
           const [name,desc] = c.ma[i+1];
           const p = paragraph(fill(desc,tiers[level-1]));
@@ -148,6 +161,7 @@
           return p;
         }));
         section('PA',pa,c.pa[0],level=>[paragraph(fill(c.pa[1],prestige(ch,tables.pa[ch],level)))]);
+        section('CA',ca,c.ca[0]);
         sync();
         list.replaceChildren(content);
       } catch {
@@ -164,6 +178,6 @@
     return {open,sync};
   }
 
-  if (typeof module !== 'undefined') module.exports = {fill,prestige};
+  if (typeof module !== 'undefined') module.exports = {fill,prestige,labels,create};
   else window.SGM_ABILITIES = {create};
 })();

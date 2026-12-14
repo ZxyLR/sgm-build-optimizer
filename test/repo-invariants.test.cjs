@@ -218,23 +218,32 @@ test('all pages opt out of machine translation and expose the v50 interaction ho
 test('merged codex and standalone card designer wiring holds', () => {
   const nav = readText('src/site-nav.js');
   const order = [...nav.matchAll(/\['(optimizer|gallery|designer|modifiers)',\s*'/g)].map(m => m[1]);
-  assert.deepEqual(order, ['optimizer', 'gallery', 'designer', 'modifiers'],
-    'site-nav routes must be optimizer, gallery, designer, modifiers in that order');
+  assert.deepEqual(order, ['optimizer', 'gallery', 'modifiers', 'designer'],
+    'site-nav routes must be optimizer, gallery, modifiers, designer in that order');
 
   const gallery = readText('gallery.html');
   for (const id of ['codexTabFighters', 'codexTabBosses', 'codexPaneFighters', 'codexPaneBosses']) {
     assert.ok(gallery.includes(`id="${id}"`), `gallery.html must contain ${id}`);
   }
-  for (const id of ['stDesignFields', 'stDesignFile', 'stDesignApply']) {
+  for (const id of ['stDesignFields', 'stDesignFile', 'stDesignApply', 'stOpenDesigner']) {
     assert.ok(!gallery.includes(`id="${id}"`), `gallery.html must no longer host ${id}`);
   }
+  assert.ok(gallery.includes('id="iconTooltip"'), 'gallery.html must contain the fixed icon tooltip');
   assert.ok(gallery.includes('./src/raid-codex.js?v='), 'gallery.html must load src/raid-codex.js');
 
   const designer = readText('designer.html');
-  for (const id of ['designerVariant', 'stDesignFields', 'stDesignFile', 'stDesignApply', 'studioRelight']) {
+  for (const id of ['designerChar', 'ocVariantName', 'ocBaseAtk', 'ocBaseHp', 'ocTierRefs', 'ocMaxReadout',
+    'stDesignFields', 'stDesignFile', 'studioRelight']) {
     assert.ok(designer.includes(`id="${id}"`), `designer.html must contain ${id}`);
   }
+  for (const id of ['designerVariant', 'stBackGrid', 'stFS', 'stATK', 'stHP', 'stOpenDesigner']) {
+    assert.ok(!designer.includes(`id="${id}"`), `designer.html must no longer contain ${id}`);
+  }
   assert.ok(designer.includes('./src/designer.js?v='), 'designer.html must load src/designer.js');
+
+  for (const page of ['src/abilities.js', 'gallery.html', 'designer.html']) {
+    assert.ok(!readText(page).includes('荣耀能力'), `${page} must not contain 荣耀能力`);
+  }
 
   const raid = readText('raid.html');
   assert.ok(raid.includes('translate="no"'), 'raid.html must contain translate="no"');

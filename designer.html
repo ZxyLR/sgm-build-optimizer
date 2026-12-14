@@ -6,13 +6,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <meta name="theme-color" content="#F6F6F4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0B0B0D" media="(prefers-color-scheme: dark)">
-<meta name="description" content="自定义卡面：为任意 SGM 角色变体定制名称、本地立绘、品级属性与光效，应用后同步到图鉴全息卡与配装导出卡。">
+<meta name="description" content="自定义卡面：自创角色卡面工作台，选定角色、品级与属性，自定义变体名和 Lv.1 初始数值，上传立绘并导出全息卡。">
 <title>自定义卡面 · SGM 招式配点优化器</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M10 7h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm6 4 1.4 3.2 3.4 1.4-3.4 1.4L16 20.4l-1.4-3.4L11.2 15.6l3.4-1.4z' fill='%23111113'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./tokens.css?v=20261214-v142">
-<link rel="stylesheet" href="./styles.css?v=20261214-v142">
-<link rel="stylesheet" href="./navigation.css?v=20261214-v142">
+<link rel="stylesheet" href="./tokens.css?v=20261214-v143">
+<link rel="stylesheet" href="./styles.css?v=20261214-v143">
+<link rel="stylesheet" href="./navigation.css?v=20261214-v143">
 <style>
   @font-face {
     font-family: 'Washington';
@@ -30,37 +30,6 @@
   }
 
   .designer-page > .wrap { max-width: 1240px; }
-  .designer-picker {
-    display: grid; gap: 10px; margin-bottom: var(--n-panel-gap);
-    padding: var(--n-panel-pad); border-radius: var(--n-r-panel);
-    border: 1px solid var(--n-hero-stroke); background: var(--n-glass); box-shadow: var(--n-shadow);
-  }
-  .picker-row { display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,.85fr) minmax(0,1.2fr); gap: 8px; }
-  .designer-picker :is(input, select) {
-    min-width: 0; width: 100%; min-height: var(--n-touch-target);
-    padding: 7px 11px; border-radius: var(--n-r-ribbon);
-    border: 1px solid var(--n-rim-subtle); background: var(--n-well);
-    color: var(--n-ink); font: 400 15px/1.3 var(--n-font);
-  }
-  .designer-picker input[type="search"] { border-radius: var(--n-r-full); padding-inline: 13px; }
-  .designer-picker :is(input, select):focus { border-color: var(--n-tint); background: var(--field-focus); }
-  .picker-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-  .picker-actions .action {
-    display: inline-flex; align-items: center; justify-content: center;
-    min-height: var(--n-touch-target); padding: 6px 14px;
-    border: 1px solid var(--n-rim); border-radius: var(--n-r-full);
-    background: var(--n-glass); color: var(--n-ink);
-    font: 600 13px/1.25 var(--n-font); text-decoration: none; white-space: nowrap;
-  }
-  .picker-actions .action:is(:hover, :active) { border-color: var(--n-tint); color: var(--n-tint); }
-  .picker-actions .action[aria-pressed="true"] {
-    border-color: var(--n-tint); background: var(--n-seg-active); color: var(--n-tint); font-weight: 700;
-  }
-  .picker-actions .primary-link {
-    border-color: var(--n-primary-edge);
-    background: linear-gradient(var(--n-primary-top), var(--n-primary-bottom)); color: var(--n-primary-ink);
-  }
-
   .designer-shell { min-width: 0; }
   .designer-layout {
     display: grid; grid-template-columns: minmax(0,1.02fr) minmax(380px,1fr);
@@ -71,12 +40,94 @@
   }
   .designer-shell .studio-stage-head { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; }
   .designer-shell .studio-stage-head h2 { min-width: 0; font: 700 18px/1.3 var(--n-font); color: var(--holo-ink); }
-  .designer-shell #designerSub { margin: 0; color: var(--holo-muted); font: 400 12.5px/1.45 var(--n-font); }
+  .designer-shell .stage-sub { margin: 0; color: var(--holo-muted); font: 400 12.5px/1.45 var(--n-font); }
   .designer-shell .stage-pill { flex: 1 1 100%; text-align: start; }
-  .designer-controls { container: holo-inspector / inline-size; display: grid; gap: 10px; min-width: 0; }
+  .designer-controls { container: holo-inspector / inline-size; display: grid; gap: 8px; min-width: 0; }
   .designer-controls > * { min-width: 0; }
-  .designer-shell .panel-sec { display: grid; gap: 8px; }
+  .designer-shell .panel-sec { display: grid; gap: 8px; padding: 10px 12px; }
   .designer-shell .panel-sec > .ctrl-title { margin: 0; }
+  .designer-shell .studio-panel-note { margin: 0; }
+
+  .oc-identity-grid, .oc-stats-grid, .oc-back-fields {
+    display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px;
+  }
+  .oc-identity-grid label, .oc-stats-grid label, .oc-back-fields label {
+    display: grid; gap: 4px; min-width: 0; font-size: 12.5px; color: var(--holo-muted);
+  }
+  .oc-identity-grid :is(input,select), .oc-stats-grid input, .oc-back-fields input {
+    width: 100%; min-width: 0; min-height: 36px; padding: 6px 9px;
+    border: 1px solid var(--holo-line); border-radius: var(--n-r-ribbon);
+    background: var(--holo-well); color: var(--holo-ink); font: 600 13px/1.25 var(--n-font);
+  }
+  .oc-identity-grid :is(input,select):focus, .oc-stats-grid input:focus, .oc-back-fields input:focus {
+    border-color: var(--holo-accent); outline: none;
+  }
+  .oc-select { display: grid; gap: 6px; }
+  .oc-select-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .oc-select-label { flex: none; font: 650 12px/1.25 var(--n-font); color: var(--holo-muted); }
+  .oc-icon-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; min-width: 0; }
+  .sbtn.icon-chip {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 38px; min-height: 38px; padding: 5px;
+    -webkit-touch-callout: none; user-select: none;
+  }
+  .sbtn.icon-chip img {
+    width: 26px; height: 26px; object-fit: contain; display: block;
+    pointer-events: none; -webkit-user-drag: none;
+  }
+  @media (pointer: coarse) {
+    .sbtn.icon-chip { min-width: 44px; min-height: 44px; }
+  }
+  .icon-tooltip {
+    position: fixed; z-index: 200; pointer-events: none;
+    background: var(--n-ink); color: var(--n-canvas);
+    font: 600 12px/1.2 var(--n-font); padding: 5px 9px; border-radius: 7px;
+    box-shadow: 0 6px 18px rgb(0 0 0 / .24); white-space: nowrap;
+  }
+
+  .oc-range-hint { margin: 0; min-height: 0; color: var(--holo-accent); font: 500 11.5px/1.4 var(--n-font); }
+  .oc-range-hint:empty { display: none; }
+  .oc-tier-refs { display: grid; gap: 4px; }
+  .oc-tier-ref {
+    display: grid; grid-template-columns: 20px minmax(0,1fr) auto auto; align-items: center;
+    gap: 7px; min-height: 32px; padding: 4px 7px; text-align: start; cursor: pointer;
+    border: 1px solid transparent; border-radius: 8px;
+    background: var(--holo-well); color: var(--holo-ink); font: 600 11.5px/1.25 var(--n-font);
+  }
+  .oc-tier-ref img { width: 20px; height: 20px; object-fit: contain; display: block; pointer-events: none; }
+  .oc-tier-ref .oc-ref-name { font-weight: 700; }
+  .oc-tier-ref .oc-ref-stat { color: var(--holo-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .oc-tier-ref.active {
+    border-color: var(--holo-selected-line); background: var(--holo-selected); color: var(--caution-ink);
+  }
+  .oc-tier-ref.active .oc-ref-stat { color: var(--caution-ink); }
+  .oc-tier-ref:focus-visible { outline: 2px solid var(--holo-accent); outline-offset: -2px; }
+  @media (hover: hover) { .oc-tier-ref:not(.active):hover { border-color: var(--holo-line); } }
+
+  .oc-max-readout {
+    display: grid; gap: 6px; padding: 8px 10px; border-radius: 9px;
+    border: 1px solid var(--holo-selected-line);
+    background: linear-gradient(125deg, var(--holo-selected), var(--holo-surface) 95%);
+  }
+  .oc-max-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .oc-max-head > span:first-child { font: 700 12px/1.3 var(--n-font); color: var(--holo-ink); }
+  .oc-max-badge {
+    font: 650 10.5px/1.2 var(--n-font); color: var(--holo-accent);
+    padding: 2px 6px; border-radius: 999px; border: 1px solid var(--holo-selected-line);
+    white-space: nowrap;
+  }
+  .oc-max-cells { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; }
+  .oc-max-cell { display: grid; gap: 1px; min-width: 0; }
+  .oc-max-cell span { font: 600 10.5px/1.25 var(--n-font); color: var(--holo-muted); }
+  .oc-max-cell strong {
+    font: 750 15px/1.2 var(--n-font); color: var(--holo-ink);
+    font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+  }
+
+  .oc-design-actions { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+  .oc-design-actions .sbtn { padding-inline: 4px; font-size: 12px; text-wrap: balance; }
+  .oc-design-row { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+  .oc-design-row label { display: grid; gap: 4px; min-width: 0; font-size: 12.5px; }
 
   @media (max-width: 860px), (max-width: 1024px) and (max-height: 540px) and (pointer: coarse) {
     .designer-layout { grid-template-columns: minmax(0,1fr); }
@@ -92,17 +143,19 @@
       padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
       padding-bottom: calc(var(--nav-height, 0px) + var(--nav-bottom, 0px) + 16px);
     }
-    .designer-picker { padding: var(--sheet-inset); gap: 6px; }
-    .picker-row { grid-template-columns: minmax(0,1fr); gap: 6px; }
     .designer-shell .studio-stage { padding-bottom: 0; }
     .designer-controls { gap: 8px; }
+  }
+  @media (max-width: 380px) {
+    .oc-design-row { grid-template-columns: minmax(0,1fr); }
+    .oc-design-actions .sbtn { font-size: 11.5px; }
   }
   @media (display-mode: browser) and (max-width: 768px) {
     body.designer-page { padding-top: 10px; }
   }
 </style>
-<link rel="stylesheet" href="./page-headings.css?v=20261214-v142">
-<link rel="stylesheet" href="./holographic-studio.css?v=20261214-v142">
+<link rel="stylesheet" href="./page-headings.css?v=20261214-v143">
+<link rel="stylesheet" href="./holographic-studio.css?v=20261214-v143">
 </head>
 <body class="designer-page notranslate" translate="no">
 <div class="wrap" id="top">
@@ -111,7 +164,7 @@
       <div class="title-row">
         <h1 id="pageTitle">自定义卡面</h1>
       </div>
-      <div class="sub">为任意角色变体定制名称、本地立绘、品级属性与光效，应用后同步至图鉴全息卡与配装导出卡。</div>
+      <div class="sub">自创角色卡面工作台：选定角色、品级与属性，自定义变体名和 Lv.1 初始数值，上传立绘并导出全息卡。</div>
     </div>
     <div class="head-tools">
       <a class="action repo-link" href="https://github.com/ZxyLR/sgm-build-optimizer" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 上查看并 Star 项目" id="repoLink">
@@ -125,33 +178,11 @@
 
   <nav class="site-nav" id="siteNav" data-page="designer" data-i18n-skip></nav>
 
-  <section class="designer-picker" aria-label="选择角色变体">
-    <div class="picker-row">
-      <input id="designerSearch" type="search" placeholder="搜索角色、变体或 ID" aria-label="搜索角色、变体或 ID" autocomplete="off">
-      <select id="designerChar" aria-label="筛选角色"></select>
-      <select id="designerVariant" aria-label="选择变体"></select>
-    </div>
-    <div class="picker-actions">
-      <button type="button" class="action" id="designerCustomOnly" aria-pressed="false">已自定义 (<span id="designerCustomCount">0</span>)</button>
-      <a class="action" id="designerBackGallery" href="gallery.html">图鉴详情</a>
-      <a class="action primary-link" id="stBtnOptimize" href="index.html">去配点</a>
-    </div>
-  </section>
-
   <main class="designer-shell" id="designerShell">
     <div class="designer-layout">
-      <section class="studio-stage" id="stWorkspacePreview" aria-labelledby="designerTitle">
+      <section class="studio-stage" id="stWorkspacePreview" aria-label="全息卡预览">
         <div class="studio-stage-head">
-          <div class="look-caption">
-            <h2 id="designerTitle">正在加载…</h2>
-            <p id="designerSub"></p>
-          </div>
           <div class="stage-pill" id="stStatusPill" role="status" hidden></div>
-        </div>
-        <div class="studio-stats">
-          <div class="studio-stat"><span>战斗力</span><strong id="stFS">—</strong></div>
-          <div class="studio-stat"><span>攻击</span><strong id="stATK">—</strong></div>
-          <div class="studio-stat"><span>生命</span><strong id="stHP">—</strong></div>
         </div>
 
         <div class="studio-viewport" id="studioViewport">
@@ -199,72 +230,109 @@
       </section>
 
       <div class="designer-controls">
+        <section class="panel-sec" id="stOcIdentity" aria-labelledby="stOcIdentityHeading">
+          <h3 class="ctrl-title" id="stOcIdentityHeading">身份、品级与属性</h3>
+          <div class="oc-identity-grid">
+            <label>角色<select id="designerChar" aria-label="选择角色"></select></label>
+            <label>变体名<input id="ocVariantName" data-design="name" maxlength="32" value="自创变体" placeholder="输入自定义变体名"></label>
+          </div>
+          <div class="oc-select" id="stCardForm">
+            <div class="oc-select-row">
+              <span class="oc-select-label">品级</span>
+              <div class="oc-icon-row" id="stTierGrid" role="group" aria-label="卡片品质">
+                <button type="button" class="sbtn icon-chip" data-tier="0" data-tip="铜卡" aria-label="铜卡"><img src="./data/art/official/BronzeLevel.png" alt="" width="26" height="26" decoding="async"></button>
+                <button type="button" class="sbtn icon-chip" data-tier="1" data-tip="银卡" aria-label="银卡"><img src="./data/art/official/SilverLevel.png" alt="" width="26" height="26" decoding="async"></button>
+                <button type="button" class="sbtn icon-chip" data-tier="2" data-tip="金卡" aria-label="金卡"><img src="./data/art/official/GoldLevel.png" alt="" width="26" height="26" decoding="async"></button>
+                <button type="button" class="sbtn icon-chip active" data-tier="3" data-tip="钻卡" aria-label="钻卡"><img src="./data/art/official/DiamondLevel.png" alt="" width="26" height="26" decoding="async"></button>
+              </div>
+            </div>
+            <div class="oc-select-row">
+              <span class="oc-select-label">属性</span>
+              <div class="oc-icon-row" id="stElemGrid" role="group" aria-label="卡片属性">
+                <button type="button" class="sbtn icon-chip active" data-elem="light" data-tip="光属性" aria-label="光属性"><img src="./data/art/official/ElementalIconLight.png" alt="" width="26" height="26" decoding="async"></button>
+                <button type="button" class="sbtn icon-chip" data-elem="dark" data-tip="暗属性" aria-label="暗属性"><img src="./data/art/official/ElementalIconDark.png" alt="" width="26" height="26" decoding="async"></button>
+                <button type="button" class="sbtn icon-chip" data-elem="fire" data-tip="火属性" aria-label="火属性"><img src="./data/art/official/ElementalIconFire.png" alt="" width="26" height="26" decoding="async"></button>
+                <button type="button" class="sbtn icon-chip" data-elem="water" data-tip="水属性" aria-label="水属性"><img src="./data/art/official/ElementalIconWater.png" alt="" width="26" height="26" decoding="async"></button>
+                <button type="button" class="sbtn icon-chip" data-elem="wind" data-tip="风属性" aria-label="风属性"><img src="./data/art/official/ElementalIconWind.png" alt="" width="26" height="26" decoding="async"></button>
+                <button type="button" class="sbtn icon-chip" data-elem="neutral" data-tip="无属性" aria-label="无属性"><img src="./data/art/official/ElementalIconNeutral.png" alt="" width="26" height="26" decoding="async"></button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-sec" id="stOcStats" aria-labelledby="stOcStatsHeading">
+          <h3 class="ctrl-title" id="stOcStatsHeading">Lv.1 初始白板数值 &amp; 满技能树钻 60 终值</h3>
+          <div class="oc-stats-grid">
+            <label>Lv.1 初始攻击<input id="ocBaseAtk" type="number" min="1" max="9999" step="1" value="664"></label>
+            <label>Lv.1 初始生命<input id="ocBaseHp" type="number" min="1" max="99999" step="1" value="3798"></label>
+          </div>
+          <p class="oc-range-hint" id="ocRangeHint" role="status"></p>
+          <div class="oc-tier-refs" id="ocTierRefs" role="group" aria-label="官方 Lv.1 初始白板参考区间">
+            <button type="button" class="oc-tier-ref" data-tier="0" aria-pressed="false">
+              <img src="./data/art/official/BronzeLevel.png" alt="" width="20" height="20" decoding="async">
+              <span class="oc-ref-name">铜卡</span><span class="oc-ref-stat">攻 49–95</span><span class="oc-ref-stat">血 300–500</span>
+            </button>
+            <button type="button" class="oc-tier-ref" data-tier="1" aria-pressed="false">
+              <img src="./data/art/official/SilverLevel.png" alt="" width="20" height="20" decoding="async">
+              <span class="oc-ref-name">银卡</span><span class="oc-ref-stat">攻 104–198</span><span class="oc-ref-stat">血 567–1,155</span>
+            </button>
+            <button type="button" class="oc-tier-ref" data-tier="2" aria-pressed="false">
+              <img src="./data/art/official/GoldLevel.png" alt="" width="20" height="20" decoding="async">
+              <span class="oc-ref-name">金卡</span><span class="oc-ref-stat">攻 218–415</span><span class="oc-ref-stat">血 1,191–2,426</span>
+            </button>
+            <button type="button" class="oc-tier-ref" data-tier="3" aria-pressed="false">
+              <img src="./data/art/official/DiamondLevel.png" alt="" width="20" height="20" decoding="async">
+              <span class="oc-ref-name">钻卡</span><span class="oc-ref-stat">攻 457–872</span><span class="oc-ref-stat">血 2,501–5,094</span>
+            </button>
+          </div>
+          <div class="oc-max-readout" id="ocMaxReadout">
+            <div class="oc-max-head">
+              <span>满技能树 · 钻 60 级最终数值</span>
+              <span class="oc-max-badge" id="ocMaxBadge">MA 11 · PA 100</span>
+            </div>
+            <div class="oc-max-cells">
+              <div class="oc-max-cell"><span>最终攻击</span><strong id="ocMaxAtk">—</strong></div>
+              <div class="oc-max-cell"><span>最终生命</span><strong id="ocMaxHp">—</strong></div>
+              <div class="oc-max-cell"><span>最终战力</span><strong id="ocMaxFs">—</strong></div>
+            </div>
+          </div>
+        </section>
+
         <section class="panel-sec" id="stDesigner" aria-labelledby="stDesignerHeading">
-          <h3 class="ctrl-title" id="stDesignerHeading">自定义卡面</h3>
-          <p class="studio-panel-note">改动先在全息卡预览。应用后，当前变体的图鉴全息卡和配装导出卡都会使用这套名称、立绘和配色，配装数值保持原样。</p>
+          <h3 class="ctrl-title" id="stDesignerHeading">立绘与版式</h3>
           <fieldset id="stDesignFields">
-            <label>变体名<input data-design="name" maxlength="32"></label>
-            <label>角色名<input data-design="character" maxlength="32"></label>
-            <label>展示战力<input data-design="score" type="number" min="1" max="999999" placeholder="自动计算"></label>
-            <label>能量格<input data-design="energy" type="number" min="0" max="10" value="0"></label>
             <div class="wide design-art">
               <button type="button" id="stDesignPreview" aria-label="回到卡面预览"><img alt=""></button>
               <label>选择本地立绘<small>PNG / JPEG / WebP · ≤ 12 MB</small>
                 <input id="stDesignFile" type="file" accept="image/png,image/jpeg,image/webp">
               </label>
             </div>
-            <button type="button" class="sbtn" id="stDesignArt">使用原立绘</button>
-            <button type="button" class="sbtn" id="stDesignBlank">留空立绘</button>
+            <div class="wide oc-design-actions">
+              <button type="button" class="sbtn" id="stDesignBlank">清空立绘</button>
+              <button type="button" class="sbtn" id="stDesignCenter">重置位置</button>
+              <button type="button" class="sbtn" id="stDesignReset">重置工作台</button>
+            </div>
             <label>缩放<span></span><input data-design="zoom" type="range" min="25" max="250" value="100"></label>
             <label>旋转<span></span><input data-design="angle" type="range" min="-180" max="180" value="0"></label>
             <label>水平位置<span></span><input data-design="x" type="range" min="-80" max="80" value="0"></label>
             <label>垂直位置<span></span><input data-design="y" type="range" min="-80" max="80" value="0"></label>
-            <label>出框方式<select data-design="frame"><option value="auto">自动</option><option value="inside">框内</option><option value="over">跨过上框</option></select></label>
-            <button type="button" class="sbtn" id="stDesignCenter">重置位置</button>
-            <button type="button" class="sbtn accent wide" id="stDesignApply">应用到全息卡和配装导出</button>
-            <button type="button" class="sbtn" id="stDesignUndo">放弃预览</button>
-            <button type="button" class="sbtn" id="stDesignReset">恢复原卡</button>
+            <div class="wide oc-design-row">
+              <label>出框方式<select data-design="frame"><option value="auto">自动</option><option value="inside">框内</option><option value="over">跨过上框</option></select></label>
+              <label>展示战力<input data-design="score" type="number" min="1" max="999999" placeholder="自动"></label>
+              <label>能量格<input data-design="energy" type="number" min="0" max="10" value="0"></label>
+            </div>
           </fieldset>
           <p class="studio-panel-note" id="stDesignNotice" role="status"></p>
         </section>
 
-        <section class="panel-sec" id="stCardForm" aria-labelledby="stCardFormHeading">
-          <h3 class="ctrl-title" id="stCardFormHeading">卡片形态与配色</h3>
-          <div class="ctrl-grid-2">
-            <button type="button" class="sbtn active" id="stPresetMax">满级钻卡</button>
-            <button type="button" class="sbtn" id="stPresetNative">初始形态</button>
-          </div>
-          <div class="ctrl-grid-4" id="stTierGrid" role="group" aria-label="卡片品质">
-            <button type="button" class="sbtn" data-tier="0">铜卡</button>
-            <button type="button" class="sbtn" data-tier="1">银卡</button>
-            <button type="button" class="sbtn" data-tier="2">金卡</button>
-            <button type="button" class="sbtn active" data-tier="3">钻卡</button>
-          </div>
-          <div class="ctrl-grid-4" id="stElemGrid" role="group" aria-label="卡片属性">
-            <button type="button" class="sbtn active" data-elem="">原属性</button>
-            <button type="button" class="sbtn" data-elem="light">光系</button>
-            <button type="button" class="sbtn" data-elem="dark">暗系</button>
-            <button type="button" class="sbtn" data-elem="fire">火系</button>
-            <button type="button" class="sbtn" data-elem="water">水系</button>
-            <button type="button" class="sbtn" data-elem="wind">风系</button>
-            <button type="button" class="sbtn" data-elem="neutral">无属性</button>
-          </div>
-          <div class="ctrl-grid-4" id="stBackGrid" role="group" aria-label="卡背边缘色">
-            <button type="button" class="sbtn active" data-back="gemini"><span class="back-dot" style="background:#cad5ed"></span>雾银</button>
-            <button type="button" class="sbtn" data-back="astrolabe"><span class="back-dot" style="background:#ddbd86"></span>鎏金</button>
-            <button type="button" class="sbtn" data-back="cyber"><span class="back-dot" style="background:#8cd8de"></span>青钛</button>
-            <button type="button" class="sbtn" data-back="sakura"><span class="back-dot" style="background:#e4a9bb"></span>玫瑰</button>
-          </div>
-        </section>
-
         <details class="panel-sec studio-fold" id="stGrowthDetails">
-          <summary>养成进度与铭牌</summary>
+          <summary>养成进度、铭牌与卡背落款</summary>
           <div class="sl-row">
             <div class="sl-head"><label for="stSlLvl">等级</label><strong id="stValLvl">60</strong></div>
             <input type="range" id="stSlLvl" min="1" max="60" value="60">
           </div>
           <div class="sl-row">
-            <div class="sl-head"><label for="stSlMA">荣耀能力 MA</label><strong id="stValMA">11 (+11%)</strong></div>
+            <div class="sl-head"><label for="stSlMA">天元技 MA</label><strong id="stValMA">11 (+11%)</strong></div>
             <input type="range" id="stSlMA" min="0" max="11" value="11">
           </div>
           <div class="sl-row">
@@ -276,6 +344,10 @@
             <label><input type="checkbox" id="stChkCompact" checked> 简写战力</label>
             <label><input type="checkbox" id="stChkZh" checked> 中文铭牌</label>
             <label><input type="checkbox" id="stChkBgColor" checked> 底纹随属性上色</label>
+          </div>
+          <div class="oc-back-fields">
+            <label>卡背落款<input id="ocBackWatermark" type="text" maxlength="36" placeholder="SGM Build Optimizer"></label>
+            <label>卡背编号<input id="ocBackSerial" type="text" maxlength="24" placeholder="OC · CUSTOM"></label>
           </div>
         </details>
 
@@ -344,21 +416,23 @@
   </main>
 </div>
 
-<script src="./data/variants.js?v=20261214-v142"></script>
-<script src="./src/locales.js?v=20261214-v142"></script>
+<div class="icon-tooltip" id="iconTooltip" role="tooltip" hidden></div>
+
+<script src="./data/variants.js?v=20261214-v143"></script>
+<script src="./src/locales.js?v=20261214-v143"></script>
 <script>
   // Keep ?lang=… in every navigation before the shared nav reads document.lang.
   document.documentElement.lang = SGM_LOCALES.langTag(SGM_LOCALES.initial());
 </script>
-<script src="./src/site-nav.js?v=20261214-v142"></script>
-<script src="./src/native-card.js?v=20261214-v142"></script>
-<script src="./src/relight-card.js?v=20261214-v142"></script>
-<script src="./src/default-loadout.js?v=20261214-v142"></script>
-<script src="./src/card-back-film.js?v=20261214-v142"></script>
-<script src="./src/card-back-frame.js?v=20261214-v142"></script>
-<script src="./src/card-edition.js?v=20261214-v142"></script>
-<script src="./src/card-design.js?v=20261214-v142"></script>
-<script src="./src/card-back.js?v=20261214-v142"></script>
-<script src="./src/designer.js?v=20261214-v142"></script>
+<script src="./src/site-nav.js?v=20261214-v143"></script>
+<script src="./src/native-card.js?v=20261214-v143"></script>
+<script src="./src/relight-card.js?v=20261214-v143"></script>
+<script src="./src/default-loadout.js?v=20261214-v143"></script>
+<script src="./src/card-back-film.js?v=20261214-v143"></script>
+<script src="./src/card-back-frame.js?v=20261214-v143"></script>
+<script src="./src/card-edition.js?v=20261214-v143"></script>
+<script src="./src/card-design.js?v=20261214-v143"></script>
+<script src="./src/card-back.js?v=20261214-v143"></script>
+<script src="./src/designer.js?v=20261214-v143"></script>
 </body>
 </html>

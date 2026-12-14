@@ -1,7 +1,8 @@
 /*
- * src/designer.js — Standalone Custom Card Designer (自定义卡面).
- * One saved appearance per fighter, shared with the gallery preview and every
- * build export card. The solver input never reads anything from this page.
+ * src/designer.js — OC Custom Card Creator (自定义卡面).
+ * Builds a synthetic Lv.1 white-board variant from the chosen fighter, tier,
+ * element and base ATK/HP, then renders the holographic card locally.
+ * Nothing here touches the solver or the official variant slots.
  */
 (function () {
   'use strict';
@@ -10,8 +11,13 @@
   const designer = window.SGM_CARD_DESIGN;
   const Locale = window.SGM_LOCALES;
   const allVariants = typeof VARIANTS !== 'undefined' ? VARIANTS.slice() : [];
-  const TIER_ZH = ['铜', '银', '金', '钻'];
   const ELEM_ZH = { light: '光', dark: '暗', fire: '火', water: '水', wind: '风', neutral: '无' };
+  const TIER_META = [
+    { name: '铜卡', medal: 'BronzeLevel.png', atk: [49, 95], hp: [300, 500], atkMid: 72, hpMid: 400 },
+    { name: '银卡', medal: 'SilverLevel.png', atk: [104, 198], hp: [567, 1155], atkMid: 150, hpMid: 860 },
+    { name: '金卡', medal: 'GoldLevel.png', atk: [218, 415], hp: [1191, 2426], atkMid: 316, hpMid: 1808 },
+    { name: '钻卡', medal: 'DiamondLevel.png', atk: [457, 872], hp: [2501, 5094], atkMid: 664, hpMid: 3798 },
+  ];
   const LAYER_DEFS = [
     { key: 'bg',          label: '底纹背景', z: 'Z1 · 全息层' },
     { key: 'topFrame',    label: '顶部外框', z: 'Z2 · 金属框' },
@@ -20,6 +26,9 @@
     { key: 'badges',      label: '属性/等级', z: 'Z5 · 徽章' },
     { key: 'text',        label: '战力文字', z: 'Z6 · 浮雕字' },
   ];
+  const DRAFT_KEY = 'sgm_oc_draft_v1';
+  const DEFAULT_NAME = '自创变体';
+  const DEFAULT_SERIAL = 'OC · CUSTOM';
 
   const LANG = Locale.initial();
   document.documentElement.lang = Locale.langTag(LANG);
@@ -53,11 +62,21 @@
   const lightOrb = $('stLightOrb');
   const layerGrid = $('stLayerGrid');
   const studioFlip = $('stBtnFlip');
+  const designFields = $('stDesignFields');
+  const notice = $('stDesignNotice');
+  const artFile = $('stDesignFile');
+  const designInputs = [...document.querySelectorAll('[data-design]')];
   const studioFrontExports = ['stBtnSave2D', 'stBtnSaveGbuf'].map(id => $(id));
   const studio3DExport = $('stBtnSave3D');
   const gifButton = $('stBtnSaveGif');
   const gifLabel = gifButton.textContent;
+  const backSave = $('stBtnSaveBack');
   let gifJob;
+
+  const charInfoMap = new Map();
+  for (const v of allVariants) {
+    if (!charInfoMap.has(v.ch)) charInfoMap.set(v.ch, { ch: v.ch, chCN: v.chCN || v.ch, chEN: v.chEN || '' });
+  }
 
   function setStudioPressed(button, on) {
     if (!button) return;
@@ -65,15 +84,15 @@
     button.setAttribute('aria-pressed', String(on));
   }
   const studioPressables = document.querySelectorAll(
-    'button[data-back], button[data-lmode], button[data-tier], button[data-elem], #stPresetMax, #stPresetNative'
+    'button[data-lmode], #stTierGrid button[data-tier], #stElemGrid button[data-elem]'
   );
   for (const button of studioPressables) setStudioPressed(button, button.classList.contains('active'));
 
   const studio = {
-    variant: null,
+    ch: '',
     design: null,
     targetTier: 3,
-    targetElement: '',
+    targetElement: 'light',
     level: 60,
     fullTree: true,
     marqueeLevel: 11,
@@ -81,18 +100,156 @@
     compactScore: true,
     lang: 'zh',
     colorizeBg: true,
+    ocBaseAtk: 664,
+    ocBaseHp: 3798,
+    atkTouched: false,
+    hpTouched: false,
+    backWatermark: '',
+    backSerial: DEFAULT_SERIAL,
     visibleLayers: { bg: true, topFrame: true, portrait: true, bottomFrame: true, badges: true, text: true },
     visibleParts: {},
     isAtomicDiamond: false,
     lightMode: 'follow',
-    backStyle: 'gemini',
     orbitRaf: 0,
     latest: null,
-    seq: 0,
     backCanvas: null,
-    backBuild: null,
-    backCatalog: null,
+    error: '',
+    seq: 0,
   };
+
+  function defaultWatermark() {
+    try { return localStorage.getItem('sgm_export_watermark') || 'SGM Build Optimizer'; }
+    catch { return 'SGM Build Optimizer'; }
+  }
+
+  function defaultDesign(overrides = {}) {
+    return {
+      ...designer.clean({ blank: true, name: DEFAULT_NAME, ...overrides }),
+      image: null,
+      photo: null,
+    };
+  }
+
+  function currentOcVariant() {
+    const info = charInfoMap.get(studio.ch) || { ch: studio.ch, chCN: studio.ch, chEN: studio.ch };
+    const name = (studio.design?.name || '').trim() || DEFAULT_NAME;
+    return {
+      id: '',
+      ch: info.ch,
+      chCN: info.chCN,
+      chEN: info.chEN,
+      cn: name,
+      en: name,
+      tier: studio.targetTier,
+      element: studio.targetElement,
+      atk: studio.ocBaseAtk,
+      hp: studio.ocBaseHp,
+    };
+  }
+
+  function clampNumber(value, low, high, fallback) {
+    return Number.isFinite(value) ? Math.max(low, Math.min(high, Math.round(value))) : fallback;
+  }
+
+  // === Draft persistence (text and numbers only; artwork stays in memory) ===
+  function readDraft() {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      return data && typeof data === 'object' ? data : null;
+    } catch { return null; }
+  }
+
+  function writeDraft() {
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({
+        ch: studio.ch,
+        name: studio.design?.name || '',
+        tier: studio.targetTier,
+        element: studio.targetElement,
+        atk: studio.ocBaseAtk,
+        hp: studio.ocBaseHp,
+        zoom: studio.design?.zoom,
+        angle: studio.design?.angle,
+        x: studio.design?.x,
+        y: studio.design?.y,
+        frame: studio.design?.frame,
+        score: studio.design?.score || 0,
+        energy: studio.design?.energy || 0,
+        watermark: studio.backWatermark,
+        serial: studio.backSerial,
+      }));
+    } catch {}
+  }
+
+  function applyInitialState() {
+    const draft = readDraft();
+    const chars = [...charInfoMap.keys()];
+    studio.ch = chars[0] || '';
+    studio.design = defaultDesign();
+    studio.backWatermark = defaultWatermark();
+    if (draft) {
+      if (charInfoMap.has(draft.ch)) studio.ch = draft.ch;
+      if (Number.isInteger(draft.tier) && draft.tier >= 0 && draft.tier <= 3) studio.targetTier = draft.tier;
+      if (ELEM_ZH[draft.element]) studio.targetElement = draft.element;
+      studio.design = defaultDesign({
+        name: typeof draft.name === 'string' && draft.name.trim() ? draft.name : DEFAULT_NAME,
+        zoom: draft.zoom, angle: draft.angle, x: draft.x, y: draft.y,
+        frame: draft.frame, score: draft.score, energy: draft.energy,
+      });
+      if (Number.isFinite(draft.atk)) {
+        studio.ocBaseAtk = clampNumber(draft.atk, 1, 9999, TIER_META[studio.targetTier].atkMid);
+        studio.atkTouched = true;
+      }
+      if (Number.isFinite(draft.hp)) {
+        studio.ocBaseHp = clampNumber(draft.hp, 1, 99999, TIER_META[studio.targetTier].hpMid);
+        studio.hpTouched = true;
+      }
+      if (typeof draft.watermark === 'string' && draft.watermark) studio.backWatermark = draft.watermark;
+      if (typeof draft.serial === 'string' && draft.serial) studio.backSerial = draft.serial;
+    }
+    if (!studio.atkTouched) studio.ocBaseAtk = TIER_META[studio.targetTier].atkMid;
+    if (!studio.hpTouched) studio.ocBaseHp = TIER_META[studio.targetTier].hpMid;
+    studio.level = Math.min(studio.level, api.TIER_MAX_LEVEL[studio.targetTier]);
+  }
+
+  function buildCharSelect() {
+    const select = $('designerChar');
+    for (const info of charInfoMap.values()) select.append(new Option(info.chCN, info.ch));
+  }
+
+  // === Compact readouts ===
+  function updateRangeHint() {
+    const hint = $('ocRangeHint');
+    if (!hint) return;
+    const meta = TIER_META[studio.targetTier];
+    const outAtk = studio.ocBaseAtk < meta.atk[0] || studio.ocBaseAtk > meta.atk[1];
+    const outHp = studio.ocBaseHp < meta.hp[0] || studio.ocBaseHp > meta.hp[1];
+    hint.textContent = outAtk || outHp
+      ? `当前数值超出官方${meta.name} Lv.1 参考区间（仍可自由创作）`
+      : '';
+  }
+
+  function updateMaxReadout() {
+    const stats = api.computeFighterStats(currentOcVariant(), {
+      targetTier: 3, level: 60, fullTree: true,
+      marqueeLevel: studio.marqueeLevel, prestigeLevel: studio.prestigeLevel,
+      isVariantDiamondBase: false,
+    });
+    $('ocMaxAtk').textContent = stats.atk.toLocaleString('en-US');
+    $('ocMaxHp').textContent = stats.hp.toLocaleString('en-US');
+    $('ocMaxFs').textContent = stats.fsExact;
+    $('ocMaxBadge').textContent = `MA ${studio.marqueeLevel} · PA ${studio.prestigeLevel}`;
+  }
+
+  function syncTierRefs() {
+    for (const row of document.querySelectorAll('#ocTierRefs [data-tier]')) {
+      const on = Number(row.dataset.tier) === studio.targetTier;
+      row.classList.toggle('active', on);
+      row.setAttribute('aria-pressed', String(on));
+    }
+  }
 
   function updateStatusPill() {
     if (!statusPill) return;
@@ -101,9 +258,63 @@
       statusPill.hidden = false;
       return;
     }
+    if (studio.error) {
+      statusPill.textContent = studio.error;
+      statusPill.hidden = false;
+      return;
+    }
     // A normal 3D preview needs no status text; keep the stage clean.
     statusPill.textContent = '';
     statusPill.hidden = true;
+  }
+
+  function syncDesignFields() {
+    for (const input of designInputs) {
+      const key = input.dataset.design;
+      const value = studio.design?.[key];
+      if (key === 'score') input.value = value ? String(value) : '';
+      else if (input.type === 'number' || input.type === 'range') input.value = String(value ?? input.defaultValue);
+      else input.value = value ?? '';
+      showDesignNumber(input);
+    }
+    $('ocBaseAtk').value = String(studio.ocBaseAtk);
+    $('ocBaseHp').value = String(studio.ocBaseHp);
+    $('ocBackWatermark').value = studio.backWatermark;
+    $('ocBackSerial').value = studio.backSerial;
+  }
+
+  function syncStudioUI() {
+    for (const b of document.querySelectorAll('#stTierGrid button[data-tier]')) {
+      setStudioPressed(b, Number(b.dataset.tier) === studio.targetTier);
+    }
+    for (const b of document.querySelectorAll('#stElemGrid button[data-elem]')) {
+      setStudioPressed(b, b.dataset.elem === studio.targetElement);
+    }
+    const maxL = api.TIER_MAX_LEVEL[studio.targetTier];
+    if (studio.level > maxL) studio.level = maxL;
+    const slLvl = $('stSlLvl');
+    slLvl.max = String(maxL);
+    slLvl.value = String(studio.level);
+    $('stValLvl').textContent = String(studio.level);
+    $('stSlMA').value = String(studio.marqueeLevel);
+    $('stValMA').textContent = `${studio.marqueeLevel} (+${studio.marqueeLevel}%)`;
+    $('stSlPA').value = String(studio.prestigeLevel);
+    const pa = studio.prestigeLevel;
+    const pct = ((pa + (pa > 0 ? 9 : 0) + (pa > 99 ? 9 : 0)) / 10).toFixed(1);
+    $('stValPA').textContent = `${pa} (+${pct}%)`;
+    $('stChkTree').checked = studio.fullTree;
+    $('stChkCompact').checked = studio.compactScore;
+    $('stChkZh').checked = studio.lang === 'zh';
+    $('stChkBgColor').checked = studio.colorizeBg;
+    $('designerChar').value = studio.ch;
+    $('ocBaseAtk').value = String(studio.ocBaseAtk);
+    $('ocBaseHp').value = String(studio.ocBaseHp);
+    $('ocBackWatermark').value = studio.backWatermark;
+    $('ocBackSerial').value = studio.backSerial;
+    updateRangeHint();
+    updateMaxReadout();
+    syncTierRefs();
+    updateStatusPill();
   }
 
   function renderLayerStrip(layers) {
@@ -163,28 +374,6 @@
     }
   }
 
-  function syncStudioUI() {
-    document.querySelectorAll('#stTierGrid .sbtn').forEach(b => setStudioPressed(b, Number(b.dataset.tier) === studio.targetTier));
-    document.querySelectorAll('#stElemGrid .sbtn').forEach(b => setStudioPressed(b, b.dataset.elem === studio.targetElement));
-    document.querySelectorAll('#stBackGrid .sbtn').forEach(b => setStudioPressed(b, b.dataset.back === studio.backStyle));
-    const maxL = api.TIER_MAX_LEVEL[studio.targetTier];
-    const slLvl = $('stSlLvl');
-    slLvl.max = String(maxL);
-    slLvl.value = String(studio.level);
-    $('stValLvl').textContent = String(studio.level);
-    $('stSlMA').value = String(studio.marqueeLevel);
-    $('stValMA').textContent = `${studio.marqueeLevel} (+${studio.marqueeLevel}%)`;
-    $('stSlPA').value = String(studio.prestigeLevel);
-    const pa = studio.prestigeLevel;
-    const pct = ((pa + (pa > 0 ? 9 : 0) + (pa > 99 ? 9 : 0)) / 10).toFixed(1);
-    $('stValPA').textContent = `${pa} (+${pct}%)`;
-    $('stChkTree').checked = studio.fullTree;
-    $('stChkCompact').checked = studio.compactScore;
-    $('stChkZh').checked = studio.lang === 'zh';
-    $('stChkBgColor').checked = studio.colorizeBg;
-    updateStatusPill();
-  }
-
   // The back face rotates 180° about Y. Mirror only coverage, never
   // the readable labels, so asymmetric artwork aligns in physical space.
   function mirrorCardContour(source) {
@@ -203,13 +392,13 @@
   }
 
   async function rebuildStudio() {
-    if (!studio.variant) return;
     const seq = ++studio.seq;
+    const variant = currentOcVariant();
     const res = await api.renderModularNativeCard({
-      variant: studio.variant,
+      variant,
       design: studio.design,
       targetTier: studio.targetTier,
-      targetElement: studio.targetElement || null,
+      targetElement: studio.targetElement,
       level: studio.level,
       fullTree: studio.fullTree,
       marqueeLevel: studio.marqueeLevel,
@@ -219,9 +408,11 @@
       colorizeBg: studio.colorizeBg,
       visibleLayers: studio.visibleLayers,
       visibleParts: studio.targetTier === 3 ? studio.visibleParts : null,
+      isVariantDiamondBase: false,
       scale: 2,
     });
     if (seq !== studio.seq) return;
+    studio.error = '';
     const useAtomic = Boolean(studio.targetTier === 3 && res.layers.atomicParts && typeof api.buildAtomicDiamondAtlas === 'function');
     studio.isAtomicDiamond = useAtomic;
     const built = api.buildModularCardGBuffer(res.canvas, res.layers, {
@@ -250,10 +441,6 @@
     if (focusedLayer) [...layerGrid.querySelectorAll('button')].find(btn =>
       (layerId && btn.dataset.layer === layerId) || (partId && btn.dataset.part === partId)
     )?.focus({ preventScroll: true });
-
-    $('stFS').textContent = res.stats.fsExact;
-    $('stATK').textContent = res.stats.atk.toLocaleString('en-US');
-    $('stHP').textContent = res.stats.hp.toLocaleString('en-US');
     updateStatusPill();
   }
 
@@ -263,8 +450,8 @@
     rebuildStudio().catch(() => {
       if (studio.seq !== request) return;
       invalidateFrontPreview();
-      statusPill.hidden = false;
-      statusPill.textContent = '预览加载失败，请重新选择变体或调整设置后重试。';
+      studio.error = '预览加载失败，请调整设置后重试。';
+      updateStatusPill();
     });
   }
 
@@ -278,6 +465,7 @@
 
   function scheduleStudio() {
     invalidateFrontPreview();
+    writeDraft();
     clearTimeout(stTimer);
     stTimer = setTimeout(requestStudioPreview, 35);
   }
@@ -299,11 +487,9 @@
     studioFlip.textContent = detail?.showingBack ? '翻回正面' : '翻转卡片';
   });
 
-  // === Saved build card back (preview + PNG export) ===
+  // === Card back (preview + PNG export) ===
   let backRenderTimer;
   let backRenderId = 0;
-  let backLoadId = 0;
-  const backSave = $('stBtnSaveBack');
 
   function invalidateBackRender() {
     clearTimeout(backRenderTimer);
@@ -312,33 +498,39 @@
     return ++backRenderId;
   }
 
-  function resetStudioBack() {
-    ++backLoadId;
-    invalidateBackRender();
-    studio.backBuild = null;
-    relightEl.removeAttribute('back-src');
-  }
-
   function scheduleBackRender() {
     const request = invalidateBackRender();
-    if (studio.backBuild && studio.latest?.backContour) backRenderTimer = setTimeout(() => renderStudioBack(request), 60);
+    if (studio.latest?.backContour) backRenderTimer = setTimeout(() => renderStudioBack(request), 60);
   }
 
   async function renderStudioBack(request = invalidateBackRender()) {
     const backApi = window.SGM_CARD_BACK;
     const front = studio.latest;
-    if (!backApi || !studio.variant || !studio.backBuild || !front?.backContour) return;
+    if (!backApi || !front?.backContour) return;
+    const variant = currentOcVariant();
     try {
       const canvas = await backApi.renderCardBackCanvas({
-        variant: studio.variant, build: studio.backBuild, backStyle: studio.backStyle,
-        design: { ...studio.design, element: studio.targetElement },
-        charCn: studio.variant.chCN || '', contour: front.backContour,
+        variant,
+        build: {
+          source: 'base',
+          tree: studio.fullTree,
+          noCritTree: false,
+          moves: Array.from({ length: 5 }, () => ({ moveId: null, substats: [] })),
+          guest: { moveId: null, substats: [] },
+          watermark: studio.backWatermark,
+          serial: studio.backSerial,
+          easterEgg: '',
+        },
+        backStyle: 'gemini',
+        design: studio.design,
+        charCn: variant.chCN,
+        contour: front.backContour,
         cardState: {
           targetTier: studio.targetTier,
           level: studio.level,
-          fullTree: studio.backBuild?.source === 'optimizer'
-            ? (studio.backBuild.tree !== false && studio.fullTree) : studio.fullTree,
-          noCritTree: Boolean(studio.backBuild?.noCritTree),
+          fullTree: studio.fullTree,
+          noCritTree: false,
+          isVariantDiamondBase: false,
         },
       });
       if (request !== backRenderId || front !== studio.latest) return;
@@ -351,19 +543,6 @@
       if (request !== backRenderId) return;
       relightEl.removeAttribute('back-src');
     }
-  }
-
-  async function initStudioBack(variant) {
-    resetStudioBack();
-    const request = backLoadId;
-    const backApi = window.SGM_CARD_BACK;
-    if (!backApi || !variant) return;
-    const catalog = studio.backCatalog || await backApi.loadBackCatalog();
-    if (request !== backLoadId || studio.variant !== variant) return;
-    if (!Object.keys(catalog.moves).length) return;
-    studio.backCatalog = catalog;
-    studio.backBuild = backApi.resolveBuildForVariant(variant, catalog, allVariants, { lang: LANG });
-    scheduleBackRender();
   }
 
   // === Spotlight rig ===
@@ -456,9 +635,7 @@
       slider.value = slider.defaultValue;
       slider.dispatchEvent(new Event('input'));
     }
-    studio.backStyle = 'gemini';
-    relightEl.setAttribute('back-style', studio.backStyle);
-    document.querySelectorAll('#stBackGrid .sbtn').forEach(b => setStudioPressed(b, b.dataset.back === 'gemini'));
+    relightEl.setAttribute('back-style', 'gemini');
     scheduleBackRender();
     relightEl.setAttribute('spin-mode', 'none');
     relightEl.setAttribute('loupe', 'false');
@@ -471,44 +648,65 @@
   }
   $('stBtnResetShader').addEventListener('click', resetShaderParams);
 
-  // === Card form, growth and layers ===
-  $('stPresetMax').addEventListener('click', (e) => {
-    studio.targetTier = 3; studio.level = 60; studio.fullTree = true; studio.marqueeLevel = 11; studio.prestigeLevel = 100;
-    setStudioPressed(e.currentTarget, true);
-    setStudioPressed($('stPresetNative'), false);
-    syncStudioUI(); scheduleStudio();
+  // === Identity, tier, element and Lv.1 stats ===
+  $('designerChar').addEventListener('change', (e) => {
+    studio.ch = e.target.value;
+    writeDraft();
+    updateMaxReadout();
+    scheduleStudio();
   });
-  $('stPresetNative').addEventListener('click', (e) => {
-    if (!studio.variant) return;
-    studio.targetTier = studio.variant.tier;
-    studio.targetElement = '';
-    studio.level = api.TIER_MAX_LEVEL[studio.targetTier];
-    studio.fullTree = false; studio.marqueeLevel = 0; studio.prestigeLevel = 0;
-    setStudioPressed(e.currentTarget, true);
-    setStudioPressed($('stPresetMax'), false);
-    syncStudioUI(); scheduleStudio();
-  });
+
+  function setTier(tier, { resetStats = false } = {}) {
+    const meta = TIER_META[tier];
+    // Moving from a maxed tier to a higher one restores the new ceiling.
+    const wasAtMax = studio.level >= api.TIER_MAX_LEVEL[studio.targetTier];
+    studio.targetTier = tier;
+    if (resetStats || !studio.atkTouched) studio.ocBaseAtk = meta.atkMid;
+    if (resetStats || !studio.hpTouched) studio.ocBaseHp = meta.hpMid;
+    if (resetStats) { studio.atkTouched = false; studio.hpTouched = false; }
+    studio.level = wasAtMax ? api.TIER_MAX_LEVEL[tier] : Math.min(studio.level, api.TIER_MAX_LEVEL[tier]);
+    syncStudioUI();
+    scheduleStudio();
+  }
+
   $('stTierGrid').addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-tier]');
     if (!btn) return;
-    studio.targetTier = Number(btn.dataset.tier);
-    studio.level = api.TIER_MAX_LEVEL[studio.targetTier];
-    syncStudioUI(); scheduleStudio();
+    setTier(Number(btn.dataset.tier));
+  });
+  $('ocTierRefs').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-tier]');
+    if (!btn) return;
+    setTier(Number(btn.dataset.tier), { resetStats: true });
   });
   $('stElemGrid').addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-elem]');
     if (!btn) return;
     studio.targetElement = btn.dataset.elem;
-    syncStudioUI(); scheduleStudio();
+    syncStudioUI();
+    scheduleStudio();
   });
-  $('stBackGrid').addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-back]');
-    if (!btn) return;
-    document.querySelectorAll('#stBackGrid .sbtn').forEach(b => setStudioPressed(b, b === btn));
-    studio.backStyle = btn.dataset.back;
-    relightEl.setAttribute('back-style', btn.dataset.back);
-    renderStudioBack();
+
+  $('ocBaseAtk').addEventListener('input', (e) => {
+    const n = e.target.valueAsNumber;
+    if (Number.isFinite(n)) studio.ocBaseAtk = clampNumber(n, 1, 9999, studio.ocBaseAtk);
+    studio.atkTouched = true;
+    updateRangeHint();
+    updateMaxReadout();
+    writeDraft();
+    scheduleStudio();
   });
+  $('ocBaseHp').addEventListener('input', (e) => {
+    const n = e.target.valueAsNumber;
+    if (Number.isFinite(n)) studio.ocBaseHp = clampNumber(n, 1, 99999, studio.ocBaseHp);
+    studio.hpTouched = true;
+    updateRangeHint();
+    updateMaxReadout();
+    writeDraft();
+    scheduleStudio();
+  });
+
+  // === Growth, badges and back print ===
   $('stSlLvl').addEventListener('input', (e) => {
     studio.level = Number(e.target.value);
     $('stValLvl').textContent = String(studio.level);
@@ -525,6 +723,16 @@
   $('stChkCompact').addEventListener('change', (e) => { studio.compactScore = e.target.checked; scheduleStudio(); });
   $('stChkZh').addEventListener('change', (e) => { studio.lang = e.target.checked ? 'zh' : 'en'; scheduleStudio(); });
   $('stChkBgColor').addEventListener('change', (e) => { studio.colorizeBg = e.target.checked; scheduleStudio(); });
+  $('ocBackWatermark').addEventListener('input', (e) => {
+    studio.backWatermark = e.target.value;
+    writeDraft();
+    scheduleBackRender();
+  });
+  $('ocBackSerial').addEventListener('input', (e) => {
+    studio.backSerial = e.target.value;
+    writeDraft();
+    scheduleBackRender();
+  });
 
   layerGrid.addEventListener('click', (e) => {
     const card = e.target.closest('button[data-part], button[data-layer]');
@@ -548,6 +756,97 @@
     if (typeof relightEl.flip === 'function') relightEl.flip();
   });
 
+  // === Portrait and layout ===
+  function readDesignValues() {
+    const values = { ...(studio.design || {}) };
+    for (const input of designInputs) {
+      const key = input.dataset.design;
+      values[key] = input.type === 'number' || input.type === 'range' ? input.valueAsNumber : input.value;
+      showDesignNumber(input);
+    }
+    return values;
+  }
+
+  function syncDesignFromInputs() {
+    const values = readDesignValues();
+    studio.design = {
+      ...designer.clean({ ...values, blank: studio.design?.blank === true }),
+      image: studio.design?.image || null,
+      photo: studio.design?.photo || null,
+    };
+    updateMaxReadout();
+    scheduleStudio();
+  }
+
+  function showDesignNumber(input) {
+    if (input.type !== 'range') return;
+    const span = input.previousElementSibling;
+    if (span) span.textContent = input.value + (input.dataset.design === 'angle' ? '°' : '%');
+  }
+
+  for (const input of designInputs) {
+    input.addEventListener('input', () => syncDesignFromInputs());
+    input.addEventListener('change', () => syncDesignFromInputs());
+  }
+  $('stDesignPreview').onclick = () => {
+    $('stWorkspacePreview').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  artFile.onchange = async () => {
+    const file = artFile.files[0];
+    if (!file) return;
+    designFields.disabled = true;
+    notice.textContent = '正在处理立绘…';
+    try {
+      const art = await designer.importArt(file);
+      const values = readDesignValues();
+      studio.design = { ...designer.clean({ ...values, blank: false }), image: art.image, photo: art.photo };
+      notice.textContent = '已载入立绘。';
+      scheduleStudio();
+    } catch {
+      notice.textContent = '无法读取，选择不超过 12 MB 的 PNG、JPEG 或 WebP。';
+    } finally {
+      designFields.disabled = false;
+      artFile.value = '';
+    }
+  };
+  $('stDesignBlank').onclick = () => {
+    studio.design = { ...designer.clean({ ...readDesignValues(), blank: true }), image: null, photo: null };
+    artFile.value = '';
+    notice.textContent = '已清空立绘，卡片保留框架与铭牌。';
+    scheduleStudio();
+  };
+  $('stDesignCenter').onclick = () => {
+    for (const input of designInputs) if (input.type === 'range') input.value = input.defaultValue;
+    syncDesignFromInputs();
+    notice.textContent = '已重置立绘位置。';
+  };
+  $('stDesignReset').onclick = () => {
+    studio.design = defaultDesign();
+    studio.targetTier = 3;
+    studio.targetElement = 'light';
+    studio.ocBaseAtk = TIER_META[3].atkMid;
+    studio.ocBaseHp = TIER_META[3].hpMid;
+    studio.atkTouched = false;
+    studio.hpTouched = false;
+    studio.level = 60;
+    studio.fullTree = true;
+    studio.marqueeLevel = 11;
+    studio.prestigeLevel = 100;
+    studio.compactScore = true;
+    studio.lang = 'zh';
+    studio.colorizeBg = true;
+    studio.backWatermark = defaultWatermark();
+    studio.backSerial = DEFAULT_SERIAL;
+    studio.visibleLayers = { bg: true, topFrame: true, portrait: true, bottomFrame: true, badges: true, text: true };
+    studio.visibleParts = {};
+    try { localStorage.removeItem(DRAFT_KEY); } catch {}
+    artFile.value = '';
+    syncDesignFields();
+    syncStudioUI();
+    notice.textContent = '已重置工作台。';
+    scheduleStudio();
+  };
+
   // === Exports ===
   function triggerDownload(href, filename) {
     const a = document.createElement('a');
@@ -557,8 +856,8 @@
   }
   gifButton.addEventListener('click', () => {
     if (gifJob) return gifJob.stop();
-    if (!studio.latest || !studio.variant || !relightEl.canRelight) return;
-    const filename = `sgm-holo-${studio.variant.id}-front.gif`;
+    if (!studio.latest || !relightEl.canRelight) return;
+    const filename = `sgm-oc-${studio.ch}-front.gif`;
     let capture, worker;
     const job = gifJob = { stop(message) {
       if (gifJob !== job) return;
@@ -590,23 +889,23 @@
     } catch { fail(); }
   });
   $('stBtnSave2D').addEventListener('click', () => {
-    if (!studio.latest || !studio.variant) return;
-    triggerDownload(studio.latest.png2dUrl, `sgm-2d-${studio.variant.id}-t${studio.targetTier}-lv${studio.level}.png`);
+    if (!studio.latest) return;
+    triggerDownload(studio.latest.png2dUrl, `sgm-oc-${studio.ch}-2d.png`);
   });
-  $('stBtnSaveBack').addEventListener('click', () => {
-    if (!studio.backCanvas || !studio.variant) return;
-    triggerDownload(studio.backCanvas.toDataURL('image/png'), `sgm-card-back-${studio.variant.id}.png`);
+  backSave.addEventListener('click', () => {
+    if (!studio.backCanvas) return;
+    triggerDownload(studio.backCanvas.toDataURL('image/png'), `sgm-oc-${studio.ch}-back.png`);
   });
   $('stBtnSave3D').addEventListener('click', () => {
-    if (!studio.variant || !studio.latest) return;
+    if (!studio.latest) return;
     const url = typeof relightEl.captureSnapshot === 'function'
       ? relightEl.captureSnapshot('image/png', undefined, { width: 720, height: 960 })
       : relightEl.shadowRoot?.querySelector('canvas')?.toDataURL('image/png');
-    if (url) triggerDownload(url, `sgm-3d-holo-${studio.variant.id}.png`);
+    if (url) triggerDownload(url, `sgm-oc-${studio.ch}-3d.png`);
   });
   $('stBtnSaveGbuf').addEventListener('click', () => {
-    if (!studio.latest || !studio.variant) return;
-    triggerDownload(studio.latest.gbufUrl, `sgm-gbuffer-2x2-${studio.variant.id}.png`);
+    if (!studio.latest) return;
+    triggerDownload(studio.latest.gbufUrl, `sgm-oc-${studio.ch}-gbuf.png`);
   });
   $('stExportMenu').addEventListener('click', event => {
     // GIF generation is cancellable. Keep the progress button reachable.
@@ -616,258 +915,115 @@
     $('stExportSummary').focus({ preventScroll: true });
   });
 
-  // === Appearance editor ===
-  const designFields = $('stDesignFields');
-  const notice = $('stDesignNotice');
-  const artFile = $('stDesignFile');
-  const inputs = [...designFields.querySelectorAll('[data-design]')];
-  let session = 0;
-  let savedDesign;
-  let originalLook;
+  // === Shared fixed tooltip for the icon chips ===
+  const iconTooltip = $('iconTooltip');
+  const LONG_PRESS_MS = 360;
+  let tipTarget = null;
+  let tipHideTimer = 0;
+  let pressTimer = 0;
+  let pressStart = null;
+  let pressTarget = null;
+  let suppressClick = false;
 
-  function showDesignNumber(input) {
-    if (input.type === 'range') input.previousElementSibling.textContent =
-      input.value + (input.dataset.design === 'angle' ? '°' : '%');
+  function placeTooltip(target) {
+    if (!iconTooltip) return;
+    const box = target.getBoundingClientRect();
+    const tip = iconTooltip.getBoundingClientRect();
+    const above = box.top >= 40;
+    const top = above ? box.top - tip.height - 7 : box.bottom + 7;
+    const left = Math.max(8, Math.min(innerWidth - tip.width - 8, box.left + box.width / 2 - tip.width / 2));
+    iconTooltip.style.top = `${Math.round(top)}px`;
+    iconTooltip.style.left = `${Math.round(left)}px`;
+  }
+  function showTooltip(target) {
+    if (!iconTooltip || !target?.dataset.tip) return;
+    clearTimeout(tipHideTimer);
+    tipTarget = target;
+    iconTooltip.textContent = target.dataset.tip;
+    iconTooltip.hidden = false;
+    placeTooltip(target);
+  }
+  function hideTooltip() {
+    clearTimeout(tipHideTimer);
+    tipTarget = null;
+    if (iconTooltip) iconTooltip.hidden = true;
+  }
+  function cancelPress() {
+    clearTimeout(pressTimer);
+    pressTimer = 0;
+    pressTarget = null;
+    pressStart = null;
   }
 
-  function restoreLook(saved) {
-    const look = saved || originalLook;
-    studio.design = saved;
-    studio.targetTier = look.tier;
-    studio.targetElement = look.element;
-    studio.level = Math.min(look.level, api.TIER_MAX_LEVEL[look.tier]);
-    studio.backStyle = look.edge;
-    relightEl.setAttribute('back-style', look.edge);
-    document.querySelectorAll('#stBackGrid .sbtn').forEach(b => setStudioPressed(b, b.dataset.back === look.edge));
-    artFile.value = '';
-    const values = saved || designer.clean();
-    for (const input of inputs) {
-      const key = input.dataset.design;
-      input.value = key === 'score' && !values.score ? '' : values[key];
-      showDesignNumber(input);
-      if (key === 'name') input.placeholder = studio.variant?.cn || '';
-      if (key === 'character') input.placeholder = studio.variant?.chCN || '';
-    }
-    notice.textContent = saved ? '已应用本机保存的卡面。' : '当前使用原卡。图片仅保存在本机。';
-  }
-
-  function previewDesign(change = {}) {
-    const values = { ...studio.design, ...change };
-    for (const input of inputs) {
-      values[input.dataset.design] = input.type === 'number' || input.type === 'range' ? input.valueAsNumber : input.value;
-      showDesignNumber(input);
-    }
-    studio.design = { ...designer.clean(values), image: values.image };
-    notice.textContent = '预览中，尚未应用。';
-    scheduleStudio();
-  }
-
-  for (const input of inputs) input.addEventListener('input', () => previewDesign());
-  $('stDesignPreview').onclick = () => {
-    $('stWorkspacePreview').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-  artFile.onchange = async () => {
-    const file = artFile.files[0];
-    if (!file) return;
-    const current = session;
-    designFields.disabled = true;
-    notice.textContent = '正在处理立绘…';
-    try {
-      const art = await designer.importArt(file);
-      if (current === session) previewDesign({ ...art, blank: false });
-    } catch {
-      if (current === session) notice.textContent = '无法读取，选择不超过 12 MB 的 PNG、JPEG 或 WebP。原立绘已保留。';
-    } finally {
-      if (current === session) { designFields.disabled = false; artFile.value = ''; }
-    }
-  };
-  $('stDesignArt').onclick = () => previewDesign({ photo: null, image: null, blank: false });
-  $('stDesignBlank').onclick = () => previewDesign({ photo: null, image: null, blank: true });
-  $('stDesignCenter').onclick = () => {
-    for (const input of inputs) if (input.type === 'range') input.value = input.defaultValue;
-    previewDesign();
-  };
-  $('stDesignUndo').onclick = () => {
-    restoreLook(savedDesign); syncStudioUI(); scheduleStudio();
-  };
-  $('stDesignReset').onclick = () => {
-    restoreLook(null); syncStudioUI(); scheduleStudio();
-    notice.textContent = '已预览原卡。点击应用可清除本机保存的设计。';
-  };
-  $('stDesignApply').onclick = async () => {
-    if (!inputs.every(input => input.reportValidity())) return;
-    const current = session;
-    const view = { tier: studio.targetTier, level: studio.level, element: studio.targetElement, edge: studio.backStyle };
-    const reset = !studio.design && Object.keys(view).every(k => view[k] === originalLook[k]);
-    const value = reset ? null : { ...designer.clean(), ...studio.design, ...view };
-    designFields.disabled = true;
-    try {
-      await designer.save(studio.variant.id, value);
-      if (current !== session) return;
-      savedDesign = studio.design = value;
-      notice.textContent = value ? '已应用。此变体的图鉴全息卡与配装导出将沿用新卡面。' : '已恢复原卡。';
-    } catch {
-      if (current === session) notice.textContent = '本机存储不可用，当前预览仍可导出。';
-    } finally {
-      if (current === session) designFields.disabled = false;
-    }
-    refreshCustomIds();
-  };
-
-  // === Variant picker ===
-  const charSel = $('designerChar');
-  const variantSel = $('designerVariant');
-  const searchInput = $('designerSearch');
-  const customBtn = $('designerCustomOnly');
-  const customCount = $('designerCustomCount');
-  let customIds = new Set();
-  let customOnly = false;
-  let searchTimer;
-
-  const charMap = new Map();
-  for (const v of allVariants) if (!charMap.has(v.ch)) charMap.set(v.ch, v.chCN || v.ch);
-  charSel.append(new Option('全部角色', 'all'));
-  for (const [ch, label] of charMap) charSel.append(new Option(label, ch));
-
-  function variantLabel(v) {
-    return `${v.chCN} · ${v.cn}`;
-  }
-
-  function filteredVariants() {
-    const q = searchInput.value.trim().toLowerCase();
-    return allVariants.filter((v) => {
-      if (charSel.value !== 'all' && v.ch !== charSel.value) return false;
-      if (customOnly && !customIds.has(v.id)) return false;
-      if (q && !`${v.cn || ''} ${v.en || ''} ${v.chCN || ''} ${v.id || ''}`.toLowerCase().includes(q)) return false;
-      return true;
-    });
-  }
-
-  function rebuildVariants() {
-    const list = filteredVariants();
-    variantSel.replaceChildren(...list.map(v => new Option(variantLabel(v), v.id)));
-    const keep = studio.variant && list.find(v => v.id === studio.variant.id);
-    const pick = keep || list[0] || null;
-    if (pick) variantSel.value = pick.id;
-    variantSel.disabled = !pick;
-    return pick;
-  }
-
-  function syncPicker({ load = true } = {}) {
-    const pick = rebuildVariants();
-    if (load && pick && pick.id !== studio.variant?.id) loadVariant(pick);
-  }
-
-  function variantHref(page, variant) {
-    const target = new URL(page, location.href);
-    if (variant) target.searchParams.set('variant', variant.id);
-    if (LANG !== 'zh' || new URLSearchParams(location.search).has('lang')) target.searchParams.set('lang', LANG);
-    return target.href;
-  }
-
-  function updateLinks(variant) {
-    $('stBtnOptimize').href = variantHref('index.html', variant);
-    $('designerBackGallery').href = variantHref('gallery.html', variant);
-  }
-
-  function setVariantUrl(variant) {
-    try {
-      const url = new URL(location.href);
-      url.searchParams.set('variant', variant.id);
-      history.replaceState(history.state, '', url.href);
-    } catch {}
-  }
-
-  async function loadVariant(variant, { updateUrl = true } = {}) {
-    if (!variant) return;
-    const current = ++session;
-    try { sessionStorage.setItem('sgm_last_variant', variant.id); } catch {}
-    const design = await designer.read(variant.id).catch(() => null);
-    if (current !== session) return;
-    designFields.disabled = false;
-    invalidateFrontPreview();
-    relightEl.setBackContour(null);
-    relightEl.removeAttribute('front-src');
-    clearTimeout(stTimer);
-    studio.variant = variant;
-    studio.isAtomicDiamond = false;
-    studioFlip.textContent = '翻转卡片';
-    if (typeof relightEl.showFront === 'function') relightEl.showFront();
-    for (const id of ['stFS', 'stATK', 'stHP']) $(id).textContent = '—';
-    layerGrid.replaceChildren();
-    studio.targetTier = 3;
-    studio.targetElement = '';
-    studio.level = api.TIER_MAX_LEVEL[studio.targetTier];
-    originalLook = { tier: studio.targetTier, level: studio.level, element: '', edge: 'gemini' };
-    savedDesign = design;
-    restoreLook(design);
-    studio.fullTree = true;
-    studio.marqueeLevel = 11;
-    studio.prestigeLevel = 100;
-    studio.visibleLayers = { bg: true, topFrame: true, portrait: true, bottomFrame: true, badges: true, text: true };
-    studio.visibleParts = {};
-    $('designerTitle').textContent = variantLabel(variant);
-    $('designerSub').textContent = `原生品级：${TIER_ZH[variant.tier]}卡 · ${ELEM_ZH[variant.element] || ''}属性`;
-    updateLinks(variant);
-    if (updateUrl) setVariantUrl(variant);
-    setStudioPressed($('stPresetMax'), true);
-    setStudioPressed($('stPresetNative'), false);
-    syncStudioUI();
-    statusPill.textContent = '';
-    statusPill.hidden = true;
-    requestStudioPreview();
-    initStudioBack(variant);
-  }
-
-  charSel.addEventListener('change', () => syncPicker());
-  variantSel.addEventListener('change', () => {
-    const pick = allVariants.find(v => v.id === variantSel.value);
-    if (pick && pick.id !== studio.variant?.id) loadVariant(pick);
+  document.addEventListener('pointerover', event => {
+    if (event.pointerType === 'touch') return;
+    const target = event.target.closest?.('[data-tip]');
+    if (target && target !== tipTarget) showTooltip(target);
   });
-  searchInput.addEventListener('input', (e) => {
-    if (e.isComposing) return;
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => syncPicker(), 140);
+  document.addEventListener('pointerout', event => {
+    if (event.pointerType === 'touch') return;
+    const target = event.target.closest?.('[data-tip]');
+    if (!target) return;
+    if (!event.relatedTarget || !target.contains(event.relatedTarget)) hideTooltip();
   });
-  searchInput.addEventListener('compositionend', () => {
-    clearTimeout(searchTimer);
-    syncPicker();
+  document.addEventListener('focusin', event => {
+    const target = event.target.closest?.('[data-tip]');
+    if (target?.matches(':focus-visible')) showTooltip(target);
   });
-  customBtn.addEventListener('click', () => {
-    customOnly = !customOnly;
-    customBtn.setAttribute('aria-pressed', String(customOnly));
-    syncPicker();
+  document.addEventListener('focusout', event => {
+    const target = event.target.closest?.('[data-tip]');
+    if (target && target === tipTarget) hideTooltip();
   });
-
-  async function refreshCustomIds() {
-    const ids = await designer.listIds().catch(() => []);
-    customIds = new Set(ids);
-    customCount.textContent = String(customIds.size);
-    if (customOnly) syncPicker({ load: false });
+  document.addEventListener('pointerdown', event => {
+    const target = event.target.closest?.('[data-tip]');
+    if (event.pointerType !== 'touch' || !target) {
+      if (!target) hideTooltip();
+      return;
+    }
+    hideTooltip();
+    cancelPress();
+    pressTarget = target;
+    pressStart = [event.clientX, event.clientY];
+    pressTimer = setTimeout(() => {
+      pressTimer = 0;
+      if (!pressTarget) return;
+      // The finger release must not also toggle the selector.
+      suppressClick = true;
+      showTooltip(pressTarget);
+    }, LONG_PRESS_MS);
+  });
+  document.addEventListener('pointermove', event => {
+    if (!pressTimer || !pressStart) return;
+    if (Math.hypot(event.clientX - pressStart[0], event.clientY - pressStart[1]) > 10) cancelPress();
+  });
+  function endPress() {
+    const shown = !pressTimer && Boolean(pressTarget);
+    cancelPress();
+    if (shown) tipHideTimer = setTimeout(hideTooltip, 1200);
+  }
+  document.addEventListener('pointerup', endPress);
+  document.addEventListener('pointercancel', endPress);
+  document.addEventListener('click', event => {
+    if (!suppressClick) return;
+    suppressClick = false;
+    if (event.target.closest?.('[data-tip]')) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }, true);
+  window.addEventListener('scroll', hideTooltip, true);
+  for (const chip of document.querySelectorAll('.icon-chip')) {
+    chip.addEventListener('contextmenu', event => event.preventDefault());
   }
 
-  // Boot: the card renderer needs the Washington plaque font.
-  const customIdsReady = refreshCustomIds();
+  // === Boot: the card renderer needs the Washington plaque font. ===
+  buildCharSelect();
+  applyInitialState();
+  syncDesignFields();
+  syncStudioUI();
+  notice.textContent = '空白 OC 卡面：上传立绘或调整数值后即可导出，图片仅留在本机。';
   Promise.all([
     document.fonts?.load('700 31px "Washington"').catch(() => {}),
     document.fonts?.ready || Promise.resolve(),
-  ]).then(async () => {
-    await customIdsReady;
-    const requested = new URLSearchParams(location.search).get('variant');
-    let last = null;
-    try { last = sessionStorage.getItem('sgm_last_variant'); } catch {}
-    const initial = allVariants.find(v => v.id === requested)
-      || allVariants.find(v => v.id === last)
-      || allVariants.find(v => customIds.has(v.id))
-      || allVariants.find(v => v.id === 'gGremlin')
-      || allVariants[0];
-    rebuildVariants();
-    if (initial) {
-      variantSel.value = initial.id;
-      loadVariant(initial, { updateUrl: false }).catch(() => {
-        statusPill.hidden = false;
-        statusPill.textContent = '预览加载失败，请重新选择变体或调整设置后重试。';
-      });
-    }
-  });
+  ]).then(() => requestStudioPreview());
 })();
