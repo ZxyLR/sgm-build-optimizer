@@ -303,6 +303,9 @@
   const studioNarrow = studioWorkspace.narrow;
   const studioFrontExports = ['stBtnSave2D', 'stBtnSaveGbuf'].map(id => document.getElementById(id));
   const studio3DExport = document.getElementById('stBtnSave3D');
+  const gifButton = document.getElementById('stBtnSaveGif');
+  const gifLabel = gifButton.textContent;
+  let gifJob;
   const studioFlip = document.getElementById('stBtnFlip');
   const studioPressables = dialog.querySelectorAll(
     'button[data-debug], button[data-back], button[data-lmode], button[data-tier], button[data-elem], #stPresetMax, #stPresetNative, #stBtnSpin, #stBtnFloat, #stBtnExplode, #stBtnLoupe, #stBtnGyro'
@@ -333,25 +336,27 @@
   let loadedStudioSource = null;
   relightEl.shadowRoot?.querySelector('canvas')?.addEventListener('webglcontextlost', () => {
     loadedStudioSource = null;
-    studio3DExport.disabled = true;
+    gifJob?.stop();
+    gifButton.disabled = studio3DExport.disabled = true;
     setLayerDiagnostic(false);
   });
   relightEl.addEventListener('load', () => {
     loadedStudioSource = relightEl.getAttribute('src');
     if (dialog.open && studio.latest) {
-      studio3DExport.disabled = false;
+      gifButton.disabled = studio3DExport.disabled = false;
       diagnosticButton.disabled = false;
       updateStatusPill();
     }
   });
 
   function invalidateFrontPreview() {
+    gifJob?.stop();
     ++studio.seq;
     studio.latest = null;
     invalidateBackRender();
     diagnosticButton.disabled = !studio.layerDiagnostic;
     releaseLayerAtlas();
-    for (const button of [...studioFrontExports, studio3DExport]) button.disabled = true;
+    for (const button of [...studioFrontExports, studio3DExport, gifButton]) button.disabled = true;
   }
 
   const studio = {
@@ -573,7 +578,7 @@
     diagnosticButton.disabled = !relightEl.canRelight;
 
     relightEl.setAttribute('front-src', png2dUrl);
-    if (relightEl.getAttribute('src') === gbufUrl && loadedStudioSource === gbufUrl) studio3DExport.disabled = false;
+    if (relightEl.getAttribute('src') === gbufUrl && loadedStudioSource === gbufUrl) gifButton.disabled = studio3DExport.disabled = false;
     else relightEl.setAttribute('src', gbufUrl);
     const focusedLayer = layerGrid.contains(document.activeElement) ? document.activeElement : null;
     const layerId = focusedLayer?.dataset.layer;
@@ -1073,6 +1078,40 @@
     a.download = filename;
     a.click();
   }
+  gifButton.addEventListener('click', () => {
+    if (gifJob) return gifJob.stop();
+    if (!studio.latest || !studio.variant || !relightEl.canRelight) return;
+    const filename = `sgm-holo-${studio.variant.id}-front.gif`;
+    let capture, worker;
+    const job = gifJob = {stop(message) {
+      if (gifJob !== job) return;
+      gifJob = null;
+      worker?.terminate();
+      capture?.release();
+      gifButton.textContent = message || gifLabel;
+    }};
+    const fail = () => job.stop('GIF 生成失败 · 重试');
+    try {
+      capture = relightEl.captureFrontSequence(360,480);
+      worker = new Worker('./src/card-gif-worker.mjs',{type:'module'});
+      gifButton.textContent = '取消 GIF · 准备中';
+      worker.onerror = worker.onmessageerror = fail;
+      worker.onmessage = ({data}) => {
+        if (gifJob !== job) return;
+        try {
+          if (data.bytes) {
+            const url = URL.createObjectURL(new Blob([data.bytes],{type:'image/gif'}));
+            setTimeout(()=>URL.revokeObjectURL(url),30000);
+            triggerDownload(url,filename);
+            return job.stop();
+          }
+          const pixels = capture.render(data.t);
+          worker.postMessage({pixels},[pixels.buffer]);
+          if (data.progress !== undefined) gifButton.textContent = `取消 GIF · ${data.progress}%`;
+        } catch { fail(); }
+      };
+    } catch { fail(); }
+  });
   document.getElementById('stBtnSave2D')?.addEventListener('click', () => {
     if (!studio.latest || !studio.variant) return;
     triggerDownload(studio.latest.png2dUrl, `sgm-2d-${studio.variant.id}-t${studio.targetTier}-lv${studio.level}.png`);
@@ -1371,6 +1410,8 @@
   backSave.addEventListener('click', exportStudioBack);
   backSaveQuick.addEventListener('click', exportStudioBack);
   document.getElementById('stExportMenu').addEventListener('click', event => {
+    // GIF generation is cancellable. Keep the progress button reachable.
+    if (gifButton.contains(event.target)) return;
     if (!event.target.closest('.studio-export-options button:enabled')) return;
     document.getElementById('stExportMenu').open = false;
     document.getElementById('stExportSummary').focus({preventScroll: true});

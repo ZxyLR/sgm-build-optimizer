@@ -27,9 +27,18 @@
 const VERT_SRC = `#version 100
 attribute vec2 aPos;
 varying vec2 vUv;
+uniform vec2 uCapturePose;
 void main() {
   vUv = aPos * 0.5 + 0.5;
   gl_Position = vec4(aPos, 0.0, 1.0);
+  // Interactive rotation belongs to the DOM slab. During capture rotate the
+  // actual front quad in perspective, with a fixed 3:4 projection.
+  if (dot(uCapturePose,uCapturePose) > 0.0) {
+    vec2 c = cos(uCapturePose), s = sin(uCapturePose);
+    float z = -0.75 * aPos.x * s.x;
+    vec2 screen = vec2(aPos.x*c.x,aPos.y*c.y-z*s.y);
+    gl_Position = vec4(screen,0.0,1.0-(z*c.y+aPos.y*s.y)*0.21);
+  }
 }
 `;
 
@@ -2555,6 +2564,57 @@ class RelightCardElement extends HTMLElement {
     this._faceBack.toggleAttribute('data-has-contour', Boolean(pngUrl));
   }
 
+  // A separate framebuffer on the existing context leaves both the live
+  // preview and its camera untouched, even when the user is on the back.
+  captureFrontSequence(width,height) {
+    const gl = this._gl;
+    if (!this.canRelight || !this._ready) throw Error('WebGL unavailable');
+    const buffer = gl.createFramebuffer(), color = gl.createTexture();
+    const release = () => { gl.deleteFramebuffer(buffer); gl.deleteTexture(color); };
+    const state = {...this._state,debugMode:0,layerDiagnostic:false};
+    const light = {...this._light};
+    try {
+      if (!buffer || !color) throw Error('No capture buffer');
+      gl.bindTexture(gl.TEXTURE_2D,color);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,buffer);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,color,0);
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE) throw Error('Incomplete capture');
+    } catch (err) { release(); throw err; }
+    finally { gl.bindFramebuffer(gl.FRAMEBUFFER,null); }
+    const render = t => {
+      if (!this._ready || gl.isContextLost()) throw Error('WebGL context lost');
+      const smooth = x => { const p=clamp01(x); return p*p*(3-2*p); };
+      const enter = smooth((t-.085)/.29), exit = smooth((t-.82)/.18);
+      // Start rotating after the scan has cleared the score lettering.
+      // A hard 2D/3D mix over moving type would print every glyph twice.
+      const amount = smooth((t-.23)/.14)*(1-smooth((t-.77)/.15));
+      const yaw = .49*Math.sin((t-.42)*Math.PI*2.55)*amount;
+      const pitch = .19*Math.cos((t-.39)*Math.PI*2.55)*amount;
+      state.reveal = smooth((t-.085)/.085)*(1-exit);
+      state.wavePos = -.18+enter*1.52;
+      light.x = .45+1.45*Math.sin((t-.44)*Math.PI*3.4);
+      light.y = .55+.49*Math.cos(t*Math.PI*3);
+      const pixels = new Uint8Array(width*height*4);
+      try {
+        gl.bindFramebuffer(gl.FRAMEBUFFER,buffer);
+        gl.viewport(0,0,width,height);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        this._render(0,Math.sin(yaw)*1.48,-Math.sin(pitch)*1.38,{state,light,yaw,pitch});
+        gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+        if (gl.getError()!==gl.NO_ERROR) throw Error('Failed to read frame');
+        return pixels;
+      } finally {
+        gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+        gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);
+      }
+    };
+    return {render,release};
+  }
+
   _clearTilt() {
     this._orbit.hoverYaw = this._orbit.hoverPitch = 0;
     if (!this._light.manual) {
@@ -2869,7 +2929,7 @@ class RelightCardElement extends HTMLElement {
     }
 
     const names = [
-      'uTex', 'uTexSize', 'uTilt', 'uLightPos', 'uLightColor', 'uRimColor',
+      'uTex', 'uTexSize', 'uTilt', 'uLightPos', 'uLightColor', 'uRimColor', 'uCapturePose',
       'uDepth', 'uNormalScale', 'uLightPower', 'uAmbient', 'uMetallic',
       'uShadowStr', 'uFoil', 'uFoilMode', 'uEtch', 'uReveal', 'uWavePos',
       'uDebugMode', 'uRenderStyle', 'uSplitPos', 'uLoupe', 'uProtectedDetail', 'uMaterialMap', 'uTransparentFront',
@@ -3393,10 +3453,11 @@ class RelightCardElement extends HTMLElement {
     return true;
   }
 
-  _render(elapsed, tiltX, tiltY) {
+  _render(elapsed, tiltX, tiltY, capture = null) {
     const gl = this._gl;
     if (!gl || !this._ready || !this._prog || gl.isContextLost()) return;
-    const s = this._state;
+    const s = capture?.state || this._state;
+    const light = capture?.light || this._light;
     const diag = s.layerDiagnostic && this._layerTex && this._layerProgram;
     const u = diag ? diag.uniforms : this._u;
     const ls = this._loupeState;
@@ -3407,7 +3468,8 @@ class RelightCardElement extends HTMLElement {
     gl.uniform1i(u.uTex, 0);
     gl.uniform2f(u.uTexSize, this._texSize[0], this._texSize[1]);
     gl.uniform2f(u.uTilt, tiltX, tiltY);
-    gl.uniform3f(u.uLightPos, this._light.x, this._light.y, this._light.z);
+    gl.uniform2f(u.uCapturePose,capture?.yaw || 0,capture?.pitch || 0);
+    gl.uniform3f(u.uLightPos, light.x, light.y, light.z);
     gl.uniform3fv(u.uLightColor, s.lightColor);
     gl.uniform3fv(u.uRimColor, s.rimColor);
     gl.uniform1f(u.uDepth, s.depth);
@@ -3427,7 +3489,7 @@ class RelightCardElement extends HTMLElement {
     gl.uniform1i(u.uMaterialMap, s.materialMap ? 1 : 0);
     gl.uniform1i(u.uTransparentFront, this._uploadedTransparentFront ? 1 : 0);
     gl.uniform1f(u.uSplitPos, this._splitState.pos);
-    gl.uniform3f(u.uLoupe, ls.x, ls.y, ls.open);
+    gl.uniform3f(u.uLoupe, ls.x, ls.y, capture ? 0 : ls.open);
 
     if (diag) {
       gl.activeTexture(gl.TEXTURE1);
@@ -3441,6 +3503,7 @@ class RelightCardElement extends HTMLElement {
     }
 
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (capture) return;
     if (this._faceFront.dataset.gpu !== 'ready') this._faceFront.dataset.gpu = 'ready';
     if (s.materialMap) {
       const tilt = Math.min(1, Math.hypot(tiltX, tiltY) * .72);

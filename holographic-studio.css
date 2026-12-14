@@ -889,6 +889,7 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
 }
 #studioDialog .studio-export:not([open]) .studio-export-options { display: none; }
 #studioDialog .studio-export-options .sbtn { min-height: 44px; }
+#studioDialog #stBtnSaveGif { grid-column:1 / -1; font-variant-numeric:tabular-nums; }
 #studioDialog .back-status-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
