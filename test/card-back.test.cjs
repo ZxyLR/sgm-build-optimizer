@@ -345,12 +345,28 @@ test('localized prints use the same variant ID and preserve user credits', async
   }
 });
 
-test('the printed tribute line reserves room for its egg mark', () => {
+test('the printed tribute row borrows the export card badge layers', () => {
+  const layers = [{ d: 'M2 2L20 2L20 20Z', fill: '#343044' }, { d: 'M4 4L10 4Z', stroke: 'accent', sw: 1.4 }];
+  const catalog = {
+    moves, guides,
+    easterEggs: { variants: { unholy: { status: 'documented' } } },
+    icons: { unholy: layers },
+  };
+  assert.deepEqual(back.badgeForVariant(variant, catalog), layers);
+  assert.equal(back.badgeForVariant(variant, { ...catalog, easterEggs: { variants: { unholy: { status: 'unsure' } } } }), null,
+    'unverified origins stay unmarked');
+  assert.equal(back.badgeForVariant(variant, { ...catalog, icons: { unholy: [{ d: '<script>', fill: '#343044' }] } }), null,
+    'malformed path data never reaches the canvas');
+  const build = back.resolveBuildForVariant(variant, catalog, [variant]);
+  assert.deepEqual(build.badge, layers, 'the print build carries the badge');
+});
+
+test('the printed tribute line reserves room for its edition badge', () => {
   const short = back.tributeLineLayout(() => 120, 470);
   assert.equal(short.size, 18, 'short lines keep the maximum type size');
-  assert.equal(short.icon, 19);
-  assert.equal(short.gap, 8);
-  assert.equal(short.groupWidth, 19 + 8 + 120);
+  assert.equal(short.icon, 22);
+  assert.equal(short.gap, 9);
+  assert.equal(short.groupWidth, 22 + 9 + 120);
   const wide = back.tributeLineLayout(size => size * 12, 200);
   assert.ok(wide.size < 18, 'wide lines shrink');
   assert.ok(wide.groupWidth <= 200, 'icon, gap and text must fit the column');

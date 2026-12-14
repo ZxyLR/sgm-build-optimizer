@@ -217,13 +217,39 @@
         loadJson('./data/variant-easter-eggs.json', 'easterEggs'),
         loadJson('./data/variant-imprints.json', 'imprints'),
       ]);
-      return { moves: moves || {}, guides: guides || {}, easterEggs: easterEggs || {}, works: imprints?.schema === 1 && imprints?.icons ? imprints.works || {} : {} };
+      const imprintsOk = imprints?.schema === 1 && imprints?.icons;
+      return {
+        moves: moves || {}, guides: guides || {}, easterEggs: easterEggs || {},
+        works: imprintsOk ? imprints.works || {} : {},
+        icons: imprintsOk ? imprints.icons : {},
+      };
     })();
     catalogPromise = catalogPromise.then(catalog => {
       if (!Object.keys(catalog.moves).length) catalogPromise = null;
       return catalog;
     });
     return catalogPromise;
+  }
+
+  // Export-card badges ship as validated 24-unit layers; anything malformed
+  // stays off the print so a bad asset can never break a card render.
+  const EDITION_DIRECT = new Set(['confirmed', 'documented', 'original']);
+  const isBadgeRecord = value => value && typeof value === 'object' && !Array.isArray(value);
+  const isBadgeColor = value => typeof value === 'string' && (value === 'accent' || /^#[0-9a-f]{6}$/i.test(value));
+  function editionBadge(layers) {
+    if (!Array.isArray(layers) || !layers.length || layers.length > 18) return null;
+    return layers.every(layer => isBadgeRecord(layer)
+      && typeof layer.d === 'string' && layer.d.length <= 1300 && /^M[\s\d.,+AaCcHhLlMmQqSsTtVvZzEe-]+$/.test(layer.d)
+      && (isBadgeColor(layer.fill) || isBadgeColor(layer.stroke))
+      && (layer.fill === undefined || isBadgeColor(layer.fill))
+      && (layer.stroke === undefined || isBadgeColor(layer.stroke))
+      && (layer.sw === undefined || (Number.isFinite(layer.sw) && layer.sw >= .4 && layer.sw <= 3)))
+      ? layers : null;
+  }
+  function badgeForVariant(variant, catalog) {
+    const row = catalog?.easterEggs?.variants?.[variant?.id];
+    if (!EDITION_DIRECT.has(row?.status)) return null;
+    return editionBadge(catalog?.icons?.[variant.id]);
   }
 
   function defaultSerialForVariant(variant, allVariants) {
@@ -267,10 +293,11 @@
   }
 
   function resolveBuildForVariant(variant, catalog, allVariants, { ignoreCustom = false, lang = 'zh' } = {}) {
-    const { moves = {}, guides = {}, easterEggs = {}, works = {} } = catalog || {};
+    const { moves = {}, guides = {}, easterEggs = {}, works = {}, icons = {} } = catalog || {};
     const { credit, caption } = cardEditionText(variant, easterEggs.variants, lang, works);
     const shared = {
       easterEgg: credit || caption,
+      badge: badgeForVariant(variant, { easterEggs, icons }),
       serial: defaultSerialForVariant(variant, allVariants),
       watermark: readWatermark(),
     };
@@ -344,7 +371,7 @@
   }
 
   function listBuildsForVariant(variant, catalog, allVariants, { lang = 'zh' } = {}) {
-    const { moves = {}, guides = {}, easterEggs = {}, works = {} } = catalog || {};
+    const { moves = {}, guides = {}, easterEggs = {}, works = {}, icons = {} } = catalog || {};
     const { credit, caption } = cardEditionText(variant, easterEggs.variants, lang, works);
     const pref = readJsonLS(BACK_CUSTOM_KEY)[variant.id];
     const loadoutState = readJsonLS(LOADOUT_KEY)[variant.ch];
@@ -352,6 +379,7 @@
     const base = stored || resolveDefaultLoadout(variant, moves, guides);
     const shared = {
       easterEgg: credit || caption,
+      badge: badgeForVariant(variant, { easterEggs, icons }),
       serial: typeof pref?.serial === 'string' ? pref.serial : defaultSerialForVariant(variant, allVariants),
       watermark: typeof pref?.watermark === 'string' ? pref.watermark : readWatermark(),
     };
@@ -569,39 +597,44 @@
     edge.width = edge.height = 0;
   }
 
-  // The settings row shows an inline SVG egg; canvas cannot consume that SVG,
-  // so the same 24-unit outline is stroked here at print scale. Every call
-  // rebuilds the path: no Path2D, so a stubbed canvas in tests stays happy.
-  function drawTributeEgg(ctx, x, centerY, size, color) {
-    const unit = size / 24;
+  // The export card already prints the variant's edition badge ahead of its
+  // caption. The print side reuses those same 24-unit vector layers, so both
+  // faces carry one emblem instead of a second, hand-drawn mark.
+  const badgePaths = new Map();
+  function drawEditionBadge(ctx, layers, x, centerY, size) {
+    if (!Array.isArray(layers) || !layers.length || typeof Path2D === 'undefined') return false;
     ctx.save();
-    ctx.translate(x, centerY - size / 2);
-    ctx.scale(unit, unit);
-    ctx.strokeStyle = color;
-    ctx.fillStyle = color;
-    ctx.lineWidth = 3;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(12, 2.8);
-    ctx.bezierCurveTo(15.8, 2.8, 18.4, 7.7, 18.4, 12.7);
-    ctx.bezierCurveTo(18.4, 16.2, 15.8, 21.2, 12, 21.2);
-    ctx.bezierCurveTo(8.2, 21.2, 5.6, 17.7, 5.6, 12.7);
-    ctx.bezierCurveTo(5.6, 7.7, 8.2, 2.8, 12, 2.8);
-    ctx.closePath();
-    ctx.stroke();
-    ctx.lineWidth = 2.3;
-    ctx.beginPath();
-    ctx.moveTo(9.1, 9.8); ctx.lineTo(11.3, 11.6); ctx.lineTo(9.8, 12.9); ctx.lineTo(12.6, 14.6);
-    ctx.stroke();
-    ctx.restore();
+    try {
+      ctx.translate(x, centerY - size / 2);
+      ctx.scale(size / 24, size / 24);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const layer of layers) {
+        let path = badgePaths.get(layer.d);
+        if (!path) {
+          path = new Path2D(layer.d);
+          badgePaths.set(layer.d, path);
+        }
+        if (layer.fill) {
+          ctx.fillStyle = layer.fill === 'accent' ? PRINT.gold : layer.fill;
+          ctx.fill(path);
+        }
+        if (layer.stroke) {
+          ctx.strokeStyle = layer.stroke === 'accent' ? PRINT.gold : layer.stroke;
+          ctx.lineWidth = layer.sw ?? 1.4;
+          ctx.stroke(path);
+        }
+      }
+      return true;
+    } catch { return false; }
+    finally { ctx.restore(); }
   }
 
-  // Fit the tribute line with its egg mark inside the print column: shrink the
+  // Fit the tribute line with its badge inside the print column: shrink the
   // type until mark, gap and text share the width. Kept pure so it is testable.
   function tributeLineLayout(measure, maxWidth, maxSize = 18, minSize = 12) {
-    const iconFor = value => Math.max(9, Math.round(value * 1.05));
-    const gapFor = value => Math.round(value * 0.45);
+    const iconFor = value => Math.max(11, Math.round(value * 1.2));
+    const gapFor = value => Math.round(value * 0.5);
     let size = maxSize;
     let textWidth = measure(size);
     while (size > minSize && iconFor(size) + gapFor(size) + textWidth > maxWidth) {
@@ -798,14 +831,15 @@
     const serialWidth = Math.ceil(ctx.measureText(serial).width);
     const stack = markWidth + serialWidth > width - 60;
     if (reference) {
-      // The egg mark leads the tribute line, so both share one centred group.
+      // The edition badge leads the tribute line, so both share one centred group.
       const maxWidth = width - 18;
       const measure = value => { ctx.font = '600 ' + value + 'px ' + font; return ctx.measureText(reference).width; };
-      const { size, icon, gap, groupWidth } = tributeLineLayout(measure, maxWidth);
-      const startX = mid - groupWidth / 2;
+      const { size, icon, gap, textWidth } = tributeLineLayout(measure, maxWidth);
+      const markWidth = build.badge ? icon + gap : 0;
+      const startX = mid - (markWidth + textWidth) / 2;
       const lineY = stack ? 811 : 818;
-      drawTributeEgg(ctx, startX, lineY, icon, soft);
-      text(reference, startX + icon + gap, lineY, maxWidth, size, 600, soft, 'left', true);
+      if (build.badge) drawEditionBadge(ctx, build.badge, startX, lineY, icon);
+      text(reference, startX + markWidth, lineY, maxWidth, size, 600, soft, 'left', true);
       description.push(reference);
     }
     const split = reference ? (stack ? 826 : 835) : 815;
@@ -853,6 +887,7 @@
     computeBaseStats,
     panelLedgerStats,
     summarizeTotals,
+    badgeForVariant,
     renderCardBackCanvas,
   };
   if (typeof module === 'object' && module.exports) module.exports = api;

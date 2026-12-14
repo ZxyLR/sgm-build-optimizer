@@ -277,15 +277,16 @@ test('every page swaps a moon and a sun inside the icon-only theme button', () =
   }
 });
 
-test('the card-back tribute row keeps a bare label with its egg icon', () => {
+test('the card-back tribute row reuses the export-card badge', () => {
   const gallery = readText('gallery.html');
   const i18n = readText('src/gallery-i18n.js');
   const label = gallery.match(/<label for="stBackEasterEgg">([\s\S]*?)<\/label>/);
   assert.ok(label, 'gallery.html must keep the tribute label');
   assert.ok(!gallery.includes('与导出卡一致'), 'the parenthetical must be gone');
-  assert.match(label[1], /class="back-egg-icon"/, 'the row must open with the egg icon');
-  assert.match(label[1], /<\/svg>致敬彩蛋$/, 'the icon leads the label text');
-  assert.ok(gallery.includes('#stPaneBack .back-field label .back-egg-icon'), 'the icon needs its style');
+  assert.match(label[1], /class="back-badge-icon" id="stBackBadge"/, 'the row must open with the badge mount');
+  assert.match(label[1], /<\/span>致敬彩蛋$/, 'the badge leads the label text');
+  assert.ok(gallery.includes('#stPaneBack .back-field label .back-badge-icon'), 'the badge needs its style');
+  assert.ok(!gallery.includes('back-egg-icon'), 'the hand-drawn egg must be gone');
   assert.ok(i18n.includes("'致敬彩蛋': ['Tribute'"), 'the label needs translations under the trimmed key');
   assert.ok(!i18n.includes('致敬彩蛋（与导出卡一致）'), 'the old key must not linger');
 });

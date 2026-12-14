@@ -1516,6 +1516,7 @@
   const backList = document.getElementById('stBackBuildList');
   const backInputs = ['stBackWatermark', 'stBackSerial'].map(id => document.getElementById(id));
   const backTribute = document.getElementById('stBackEasterEgg');
+  const backBadge = document.getElementById('stBackBadge');
 
   // The back face rotates 180° about Y. Mirror only coverage, never
   // the readable labels, so asymmetric artwork aligns in physical space.
@@ -1552,6 +1553,7 @@
     relightEl.removeAttribute('back-src');
     backMini.textContent = '';
     if (backTribute) backTribute.value = '';
+    if (backBadge) backBadge.replaceChildren();
     backList.replaceChildren();
     for (const input of backInputs) {
       input.value = '';
@@ -1661,6 +1663,33 @@
     scheduleBackRender();
   }
 
+  // The settings row carries the same edition badge the export card prints,
+  // built from the shared vector layers instead of a second, invented mark.
+  function paintBackBadge(variant, catalog) {
+    if (!backBadge) return;
+    const layers = window.SGM_CARD_BACK?.badgeForVariant?.(variant, catalog);
+    if (!layers) { backBadge.replaceChildren(); return; }
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    for (const layer of layers) {
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', layer.d);
+      if (layer.fill) path.setAttribute('fill', layer.fill === 'accent' ? 'currentColor' : layer.fill);
+      if (layer.stroke) {
+        path.setAttribute('stroke', layer.stroke === 'accent' ? 'currentColor' : layer.stroke);
+        path.setAttribute('stroke-width', String(layer.sw ?? 1.4));
+        path.setAttribute('stroke-linecap', 'round');
+        path.setAttribute('stroke-linejoin', 'round');
+        if (!layer.fill) path.setAttribute('fill', 'none');
+      }
+      svg.appendChild(path);
+    }
+    backBadge.replaceChildren(svg);
+  }
+
   async function initStudioBack(variant) {
     resetStudioBack();
     const request = backLoadId;
@@ -1690,6 +1719,7 @@
     if (backInputs[0]) backInputs[0].value = listed.watermark || '';
     if (backInputs[1]) backInputs[1].value = listed.serial || '';
     if (backTribute) backTribute.value = listed.easterEgg || '';
+    paintBackBadge(variant, catalog);
     renderBackBuildList();
     backSource.textContent = option ? (option.build.sourceLabel || option.name) : ui('未找到可用方案。');
     backMini.textContent = option ? option.summary : '';
