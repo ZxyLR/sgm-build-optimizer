@@ -43,8 +43,10 @@
   function applyTheme(theme) {
     document.documentElement.dataset.theme = theme;
     if (themeBtn) {
-      themeBtn.textContent = theme === 'dark' ? '浅色模式' : '深色模式';
+      const label = theme === 'dark' ? '浅色模式' : '深色模式';
       themeBtn.setAttribute('aria-pressed', String(theme === 'dark'));
+      themeBtn.setAttribute('aria-label', label);
+      themeBtn.title = label;
     }
   }
   applyTheme(preferredTheme());

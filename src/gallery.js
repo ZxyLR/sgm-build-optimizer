@@ -76,8 +76,10 @@
     document.documentElement.dataset.theme = theme;
     if (themeBtn) {
       const labels = THEME_LABELS[LANG] || THEME_LABELS.zh;
-      themeBtn.textContent = theme === 'dark' ? labels[1] : labels[0];
+      const label = theme === 'dark' ? labels[1] : labels[0];
       themeBtn.setAttribute('aria-pressed', String(theme === 'dark'));
+      themeBtn.setAttribute('aria-label', label);
+      themeBtn.title = label;
     }
   }
   applyTheme(preferredTheme());

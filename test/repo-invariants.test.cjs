@@ -258,3 +258,21 @@ test('merged codex and standalone card designer wiring holds', () => {
   assert.match(raid, /searchParams\.set\('tab', 'raid'\)/, 'raid.html must request the raid tab');
   assert.ok(!raid.includes('id="jumpBar"'), 'raid.html must stay a redirect stub');
 });
+
+test('every page swaps a moon and a sun inside the icon-only theme button', () => {
+  const css = readText('page-headings.css');
+  assert.ok(css.includes('.compact-head #themeBtn{width:40px'), 'the theme button must be icon-only');
+  assert.match(css, /:root:not\(\[data-theme="dark"\]\) \.compact-head \.theme-moon/);
+  assert.match(css, /:root\[data-theme="dark"\] \.compact-head \.theme-sun/);
+  assert.ok(!css.includes('#themeBtn::before'), 'the pseudo-element icons must be gone');
+  for (const page of ['index.html', 'gallery.html', 'modifiers.html', 'designer.html']) {
+    const html = readText(page);
+    assert.match(html, /id="themeBtn"[^>]*aria-label="[^"]+"/, `${page} needs a default label on the theme button`);
+    assert.match(html, /class="theme-icon theme-moon"/, `${page} must ship the moon`);
+    assert.match(html, /class="theme-icon theme-sun"/, `${page} must ship the sun`);
+    assert.ok(!/>深色模式</.test(html), `${page} must not print the theme label as text`);
+  }
+  for (const source of ['src/app.js', 'src/designer.js', 'src/gallery.js']) {
+    assert.ok(!readText(source).includes('themeBtn.textContent'), `${source} must not overwrite the icons`);
+  }
+});

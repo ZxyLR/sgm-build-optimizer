@@ -1857,8 +1857,13 @@ function applyTheme() {
   const dark = themePreference === 'dark' ||
     (themePreference !== 'light' && systemTheme.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  $('#themeBtn').setAttribute('aria-pressed', dark);
-  $('#themeBtn').textContent = dark ? '浅色模式' : '深色模式';
+  const themeBtn = $('#themeBtn');
+  themeBtn.setAttribute('aria-pressed', dark);
+  // The button is icon-only: the moon and sun marks swap through CSS, so only
+  // the spoken label changes here.
+  const themeLabel = SGM_I18N.translateText(dark ? '浅色模式' : '深色模式');
+  themeBtn.setAttribute('aria-label', themeLabel);
+  themeBtn.title = themeLabel;
 }
 $('#themeBtn').addEventListener('click', () => {
   themePreference = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
