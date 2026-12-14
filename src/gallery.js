@@ -537,6 +537,7 @@
     const seq = ++studio.seq;
     const res = await api.renderModularNativeCard({
       variant: studio.variant,
+      design:studio.design,
       targetTier: studio.targetTier,
       targetElement: studio.targetElement || null,
       level: studio.level,
@@ -560,6 +561,7 @@
     const gbufUrl = built.gbufCanvas.toDataURL('image/png');
     // Flat preview, both exported faces and the GPU use the very same card plane.
     const png2dUrl = built.albedoCanvas.toDataURL('image/png');
+    document.querySelector('#stDesignPreview img').src = png2dUrl;
     const backContour = mirrorCardContour(built.albedoCanvas);
     // Avoid pinning dozens of full-resolution canvases just for diagnostics.
     const layersRef = typeof WeakRef === 'function' ? new WeakRef(res.layers) : null;
@@ -650,7 +652,110 @@
     updateStatusPill();
   }
 
-  function openStudio(variant) {
+  const designer = window.SGM_CARD_DESIGN;
+  const designFields = document.getElementById('stDesignFields');
+  const notice = document.getElementById('stDesignNotice');
+  const artFile = document.getElementById('stDesignFile');
+  const inputs = [...designFields.querySelectorAll('[data-design]')];
+  let designSession = 0, savedDesign, originalLook;
+
+  function showDesignNumber(input) {
+    if (input.type === 'range') input.previousElementSibling.textContent =
+      input.value + (input.dataset.design === 'angle' ? '°' : '%');
+  }
+
+  function restoreLook(saved) {
+    const look = saved || originalLook;
+    studio.design = saved;
+    studio.targetTier = look.tier;
+    studio.targetElement = look.element;
+    studio.level = Math.min(look.level,api.TIER_MAX_LEVEL[look.tier]);
+    studio.backStyle = look.edge;
+    relightEl.setAttribute('back-style',look.edge);
+    document.querySelectorAll('#stBackGrid .sbtn').forEach(b => setStudioPressed(b,b.dataset.back === look.edge));
+    artFile.value = '';
+    const values = saved || designer.clean();
+    for (const input of inputs) {
+      const key = input.dataset.design;
+      input.value = key === 'score' && !values.score ? '' : values[key];
+      showDesignNumber(input);
+      if (key === 'name') input.placeholder = studio.variant.cn;
+      if (key === 'character') input.placeholder = studio.variant.chCN;
+    }
+    notice.textContent = saved ? '已应用本机保存的卡面。' : '当前使用原卡。图片仅保存在本机。';
+  }
+
+  function previewDesign(change = {}) {
+    const values = {...studio.design,...change};
+    for (const input of inputs) {
+      values[input.dataset.design] = input.type === 'number' || input.type === 'range' ? input.valueAsNumber : input.value;
+      showDesignNumber(input);
+    }
+    studio.design = {...designer.clean(values), image:values.image};
+    notice.textContent = '预览中，尚未应用。';
+    scheduleStudio();
+  }
+
+  document.getElementById('stOpenDesigner').onclick = () => {
+    studioWorkspace.show('tools');
+    selectInspectorTab(document.getElementById('stTabLayers'));
+    document.getElementById('stDesigner').open = true;
+    document.getElementById('stDesigner').scrollIntoView({block:'nearest'});
+  };
+  for (const input of inputs) input.addEventListener('input', () => previewDesign());
+  document.getElementById('stDesignPreview').onclick = () => studioWorkspace.show('preview');
+  artFile.onchange = async () => {
+    const file = artFile.files[0];
+    if (!file) return;
+    const session = designSession;
+    designFields.disabled = true;
+    notice.textContent = '正在处理立绘…';
+    try {
+      const art = await designer.importArt(file);
+      if (session === designSession) previewDesign({...art,blank:false});
+    } catch {
+      if (session === designSession) notice.textContent = '无法读取，选择不超过 12 MB 的 PNG、JPEG 或 WebP。原立绘已保留。';
+    } finally {
+      if (session === designSession) { designFields.disabled = false; artFile.value = ''; }
+    }
+  };
+  document.getElementById('stDesignArt').onclick = () => previewDesign({photo:null,image:null,blank:false});
+  document.getElementById('stDesignBlank').onclick = () => previewDesign({photo:null,image:null,blank:true});
+  document.getElementById('stDesignCenter').onclick = () => {
+    for (const input of inputs) if (input.type==='range') input.value=input.defaultValue;
+    previewDesign();
+  };
+  document.getElementById('stDesignUndo').onclick = () => {
+    restoreLook(savedDesign); syncStudioUI(); scheduleStudio();
+  };
+  document.getElementById('stDesignReset').onclick = () => {
+    restoreLook(null); syncStudioUI(); scheduleStudio();
+    notice.textContent = '已预览原卡。点击应用可清除本机保存的设计。';
+  };
+  document.getElementById('stDesignApply').onclick = async () => {
+    if (!inputs.every(input=>input.reportValidity())) return;
+    const session = designSession;
+    const view = {tier:studio.targetTier,level:studio.level,element:studio.targetElement,edge:studio.backStyle};
+    const reset = !studio.design && Object.keys(view).every(k=>view[k] === originalLook[k]);
+    const value = reset ? null : {...designer.clean(),...studio.design,...view};
+    designFields.disabled = true;
+    try {
+      await designer.save(studio.variant.id,value);
+      if (session !== designSession) return;
+      savedDesign = studio.design = value;
+      notice.textContent = value ? '已应用。此变体的配装导出将沿用新卡面。' : '已恢复原卡。';
+    } catch {
+      if (session === designSession) notice.textContent = '本机存储不可用，当前预览仍可导出。';
+    } finally {
+      if (session === designSession) designFields.disabled = false;
+    }
+  };
+
+  async function openStudio(variant) {
+    const session = ++designSession;
+    const design = await designer.read(variant.id).catch(()=>null);
+    if (session !== designSession) return;
+    designFields.disabled = false;
     selectPreviewMode('final');
     invalidateFrontPreview();
     relightEl.setBackContour(null);
@@ -666,6 +771,9 @@
     studio.targetTier = isNativeView ? variant.tier : 3;
     studio.targetElement = '';
     studio.level = api.TIER_MAX_LEVEL[studio.targetTier];
+    originalLook = {tier:studio.targetTier,level:studio.level,element:'',edge:defaultBack};
+    savedDesign = design;
+    restoreLook(design);
     studio.fullTree = !isNativeView;
     studio.marqueeLevel = isNativeView ? 0 : 11;
     studio.prestigeLevel = isNativeView ? 0 : 100;
@@ -702,6 +810,9 @@
   document.getElementById('studioClose')?.addEventListener('click', () => { stopOrbitLight(); dialog.close(); });
   dialog?.addEventListener('click', (e) => { if (e.target === dialog) { stopOrbitLight(); dialog.close(); } });
   dialog?.addEventListener('close', () => {
+    ++designSession;
+    savedDesign = studio.design = null;
+    document.querySelector('#stDesignPreview img').removeAttribute('src');
     stopOrbitLight();
     clearTimeout(stTimer);
     setLayerDiagnostic(false);
@@ -1053,7 +1164,7 @@
     try {
       const canvas = await backApi.renderCardBackCanvas({
         variant: studio.variant, build: studio.backBuild, backStyle: studio.backStyle,
-        charCn: studio.variant.chCN || '', contour: front.backContour,
+        design:studio.design, charCn: studio.variant.chCN || '', contour: front.backContour,
       });
       if (request !== backRenderId || !dialog.open || front !== studio.latest) return;
       const backImage = relightEl.shadowRoot?.querySelector('[part=back-image]');

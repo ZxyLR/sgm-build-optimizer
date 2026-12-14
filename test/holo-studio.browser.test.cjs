@@ -336,6 +336,75 @@ test('gallery abilities load on demand, retry and follow the selected fighter an
   assert.deepEqual(requests.sort(),['levels.json','zh.json','zh.json']);
 });
 
+test('custom appearance stays local to a fighter, applies to the build export and can be removed', {
+  skip:process.env.SGM_BROWSER_TEST !== '1',
+}, async t=>{
+  const {chromium}=require('playwright');
+  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||undefined});
+  t.after(()=>browser.close());
+  const context=await browser.newContext({viewport:{width:1280,height:850},serviceWorkers:'block'});
+  await context.route('**/*',serve);
+  const page=await context.newPage();
+  page.setDefaultTimeout(15000);
+  await page.goto(origin+'/gallery.html?lang=zh');
+  await page.locator('#gallerySearch').fill('sShine');
+  const tile=page.locator('.fighter-tile:only-child');
+  await tile.click();
+  const ready=()=>page.locator('#stBtnSave3D:enabled').waitFor({state:'attached'});
+  await ready();
+  const front=page.locator('#studioRelight');
+  const original=await front.getAttribute('front-src');
+  const stats=await page.locator('.studio-stats').innerText();
+  await page.locator('#stOpenDesigner').click();
+  await page.locator('[data-design=name]').fill('Test Sun');
+  await page.locator('[data-design=score]').fill('987654');
+  const file=page.locator('#stDesignFile');
+  await file.setInputFiles({name:'bad.png',mimeType:'image/png',buffer:Buffer.from('<svg/>')});
+  await page.getByText(/无法读取，选择/).waitFor();
+  await file.setInputFiles(path.join(root,'data/art/app-icon-192.png'));
+  await page.locator('#stDesignApply:enabled').waitFor();
+  await ready();
+  assert.notEqual(await front.getAttribute('front-src'),original);
+  assert.equal(await page.locator('.studio-stats').innerText(),stats);
+  assert.equal(await page.evaluate(()=>SGM_CARD_DESIGN.read('sShine')),null);
+  await page.locator('#stDesignApply').click();
+  await page.getByText(/已应用。此变体/).waitFor();
+  assert.equal(await page.evaluate(()=>SGM_CARD_DESIGN.read('unholy')),null);
+  assert.ok(await page.evaluate(async()=>(await SGM_CARD_DESIGN.read('sShine')).image.naturalWidth>0));
+  const saved=await front.getAttribute('front-src');
+  const build=await context.newPage();
+  await build.addInitScript(()=>localStorage.setItem('sgm_intro_seen_v1','1'));
+  build.setDefaultTimeout(15000);
+  await build.goto(await page.locator('#stBtnOptimize').getAttribute('href'));
+  await build.locator('#calcBtn').click();
+  await build.waitForFunction(()=>lastChart?.variant?.id==='sShine'&&!document.querySelector('#exportPng').disabled);
+  const chart=await build.evaluate(()=>JSON.stringify(lastChart));
+  await build.evaluate(()=>{
+    window.ink=[];
+    const draw=CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText=function(label,...args){
+      window.ink.push(String(label));
+      return draw.call(this,label,...args);
+    };
+  });
+  await build.locator('#exportPng').click();
+  await build.waitForFunction(()=>window.ink.includes('Test Sun'));
+  assert.ok(!await build.evaluate(()=>window.ink.includes('987654')));
+  assert.equal(await build.evaluate(()=>JSON.stringify(lastChart)),chart);
+  await build.close();
+  await page.locator('#studioClose').click();
+  await tile.click();
+  await ready();
+  assert.equal(await front.getAttribute('front-src'),saved);
+  await page.locator('#stOpenDesigner').click();
+  await page.locator('#stDesignReset').click();
+  await page.locator('#stDesignApply').click();
+  await page.getByText('已恢复原卡。').waitFor();
+  await ready();
+  assert.equal(await front.getAttribute('front-src'),original);
+  assert.equal(await page.evaluate(()=>SGM_CARD_DESIGN.read('sShine')),null);
+});
+
 test('holographic workbench', { skip: process.env.SGM_BROWSER_TEST !== '1' }, async t => {
   const { chromium } = require('playwright');
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN || undefined });

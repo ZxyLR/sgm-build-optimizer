@@ -366,6 +366,7 @@
     variant,
     build,
     backStyle = 'gemini',
+    design = null,
     charCn = '',
     contour = null,
   }) {
@@ -375,7 +376,7 @@
     const ctx = canvas.getContext('2d');
     const vEl = variant.element || variant.el || 'neutral';
     const elem = ELEM_META[vEl] || ELEM_META.neutral;
-    const material = MATERIALS[vEl] || MATERIALS.neutral;
+    const material = MATERIALS[design?.element || vEl] || MATERIALS.neutral;
     const edgeInk = FINISHES[backStyle] || FINISHES.gemini;
 
     const seal = MASTERY[variant.ch];
@@ -416,8 +417,8 @@
     }
 
     const mid = BACK_W / 2;
-    const character = charCn || variant.chCN || variant.ch;
-    const name = variant.cn || variant.en;
+    const character = design?.character || charCn || variant.chCN || variant.ch;
+    const name = design?.name || variant.cn || variant.en;
     const subtitle = variant.cn && variant.cn !== variant.en ? variant.en?.toUpperCase() : '';
     const description = [character, name, elem.cn + '属性', '钻卡 Lv.60 满树'];
 

@@ -377,6 +377,7 @@
     lang = 'zh',
     colorizeBg = true,
     showEnergy = false,
+    design = null,
     visibleLayers = null,
     visibleParts = null,
     atomicBase = 'data/art/atomic-kit/diamond',
@@ -389,6 +390,7 @@
     const stats = computeFighterStats(variant, {
       targetTier, level, fullTree, noCritTree, marqueeLevel, prestigeLevel,
     });
+    const energy = design?.energy ?? (showEnergy ? 10 : 0);
     const tierName = stats.tierName;
     const tierPrefix = TIER_PREFIX[stats.tier];
     const element = (targetElement || variant?.element || 'light').toLowerCase();
@@ -406,8 +408,8 @@
       loadAssetImage(`fragment/${ELEMENT_ICON_FILE[element] || ELEMENT_ICON_FILE.light}`, assetBase),
       loadAssetImage('fragment/SkullTier.png', assetBase),
       loadAssetImage(`gradient/${gradFile}`, assetBase),
-      loadAssetImage(`${cutoutBase}${variant.ch}/${variant.id}.webp`, assetBase),
-      showEnergy ? loadAssetImage('fragment/EnergyIcon.png', assetBase) : Promise.resolve(null),
+      design?.image || loadAssetImage(`${cutoutBase}${variant.ch}/${variant.id}.webp`, assetBase),
+      energy ? loadAssetImage('fragment/EnergyIcon.png', assetBase) : Promise.resolve(null),
     ]);
 
     let usedCutout = Boolean(cutoutImg);
@@ -441,7 +443,8 @@
     const layerBadges = makeLayerCanvas(W, H);
     const layerSkulls = makeLayerCanvas(W, H);
     const layerText = makeLayerCanvas(W, H);
-    const portraitOverFrame = usedCutout && !CLIP_INSIDE_IDS.has(variant?.id) && !isRectBackdrop(artImg);
+    const portraitOverFrame = design?.frame === 'over' || (design?.frame !== 'inside' &&
+      usedCutout && !CLIP_INSIDE_IDS.has(variant?.id) && !isRectBackdrop(artImg));
 
     // 1. Background diamond-chevron layer (full-bleed 299x324 tucked cleanly under outer rails)
     {
@@ -456,7 +459,7 @@
     {
       const ctx = layerPortrait.getContext('2d');
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
-      if (artImg) {
+      if (artImg && !design?.blank) {
         ctx.save();
         ctx.beginPath();
         if (portraitOverFrame) {
@@ -465,7 +468,10 @@
           ctx.rect(48, 38, 299, 324);
         }
         ctx.clip();
-        if (usedCutout) {
+        if (design) globalScope.SGM_CARD_DESIGN.transform(ctx,design,BASE_W/2,181,328);
+        if (design?.image) {
+          globalScope.SGM_CARD_DESIGN.draw(ctx,artImg,BASE_W/2,181,328);
+        } else if (usedCutout) {
           // Exact 1:1 official SGM portrait camera projection (verified across all 309 cutouts: 360x340 & 384x363)
           const pw = artImg.naturalWidth || 360;
           const ph = artImg.naturalHeight || 340;
@@ -504,8 +510,8 @@
       bCtx.setTransform(scale, 0, 0, scale, 0, 0);
       const botLeft = { bronze: 17, silver: 17, gold: 18, diamond: 23 }[tierName];
       if (bottomArt) bCtx.drawImage(bottomArt, botLeft, BASE_H - 3 - bottomArt.height);
-      if (showEnergy && energyImg) {
-        for (let i = 0; i < 10; i++) {
+      if (energyImg) {
+        for (let i = 0; i < energy; i++) {
           bCtx.drawImage(energyImg, 74 + i * 25, BASE_H - 35, 20.5, 26);
         }
       }
@@ -526,7 +532,9 @@
       return minSize;
     }
 
-    const scoreText = compactScore ? stats.fsCompact : stats.fsExact;
+    const scoreText = design?.score ? String(design.score) : compactScore ? stats.fsCompact : stats.fsExact;
+    const vName = design?.name || (isZh ? (variant.cn || variant.en) : (variant.en || variant.cn || '').toUpperCase());
+    const cName = design?.character || (isZh ? (variant.chCN || '') : (CHAR_EN_NAMES[variant.ch] || variant.chCN || ''));
     let scoreFontSize = 31;
     let scoreTextWidth = 65;
     {
@@ -593,13 +601,13 @@
         ctx.miterLimit = 2;
         ctx.strokeStyle = 'rgba(0,0,0,0.92)';
         ctx.lineWidth = Math.max(2.0, size * (isCjk ? 0.085 : 0.065));
-        ctx.strokeText(str, x, yBase);
+        ctx.strokeText(str, x, yBase, maxW);
         ctx.fillStyle = '#ffffff';
         ctx.shadowColor = 'rgba(0,0,0,0.95)';
         ctx.shadowOffsetX = Math.max(1.6, size * 0.055);
         ctx.shadowOffsetY = Math.max(2.0, size * 0.065);
         ctx.shadowBlur = 0;
-        ctx.fillText(str, x, yBase);
+        ctx.fillText(str, x, yBase, maxW);
         ctx.restore();
       }
 
@@ -615,8 +623,6 @@
       drawCardText(scoreText, scorePillCenterX, slot.sy, 31, 'center', 146, numFont, false, scoreFontSize);
       drawCardText(String(stats.level), slot.lx, slot.ly, 31, 'center', 42, numFont, false);
 
-      const vName = isZh ? (variant.cn || variant.en) : (variant.en || variant.cn || '').toUpperCase();
-      const cName = isZh ? (variant.chCN || '') : (CHAR_EN_NAMES[variant.ch] || variant.chCN || '');
       drawCardText(vName, BASE_W / 2, slot.vy, isZh ? 40 : 56, 'center', isZh ? 314 : 320, textFont, isZh);
       drawCardText(cName, BASE_W / 2, slot.cy, isZh ? 26 : 36, 'center', isZh ? 246 : 250, textFont, isZh);
     }
@@ -686,18 +692,15 @@
         cx.miterLimit = 2;
         cx.strokeStyle = 'rgba(0,0,0,0.92)';
         cx.lineWidth = Math.max(2.0, size * (isCjk ? 0.085 : 0.065));
-        cx.strokeText(str, x, yBase);
+        cx.strokeText(str, x, yBase, maxW);
         cx.fillStyle = '#ffffff';
         cx.shadowColor = 'rgba(0,0,0,0.95)';
         cx.shadowOffsetX = Math.max(1.6, size * 0.055);
         cx.shadowOffsetY = Math.max(2.0, size * 0.065);
         cx.shadowBlur = 0;
-        cx.fillText(str, x, yBase);
+        cx.fillText(str, x, yBase, maxW);
         cx.restore();
       };
-
-      const vNameA = isZh ? (variant.cn || variant.en) : (variant.en || variant.cn || '').toUpperCase();
-      const cNameA = isZh ? (variant.chCN || '') : (CHAR_EN_NAMES[variant.ch] || variant.chCN || '');
 
       atomicParts = {
         bg_holo:          layerBg,
@@ -708,8 +711,8 @@
         top_right_pillar: mkPart((cx) => { if (aTopRight)   cx.drawImage(aTopRight, topX, topY); }),
         bot_base:         mkPart((cx) => {
           if (aBotBase) cx.drawImage(aBotBase, botX, botY);
-          if (showEnergy && energyImg) {
-            for (let i = 0; i < 10; i++) cx.drawImage(energyImg, 74 + i * 25, BASE_H - 35, 20.5, 26);
+          if (energyImg) {
+            for (let i = 0; i < energy; i++) cx.drawImage(energyImg, 74 + i * 25, BASE_H - 35, 20.5, 26);
           }
         }),
         bot_right_pillar: mkPart((cx) => { if (aBotRight)   cx.drawImage(aBotRight, botX, botY); }),
@@ -735,10 +738,10 @@
         txt_tier1:        mkPart((cx) => {
           drawTextInto(cx, scoreText, scorePillCenterX, 36, 31, 'center', 146, numFont, false, scoreFontSize);
           drawTextInto(cx, String(stats.level), 327, 35, 31, 'center', 42, numFont, false);
-          drawTextInto(cx, vNameA, BASE_W / 2, 380, isZh ? 40 : 56, 'center', isZh ? 314 : 320, textFont, isZh);
+          drawTextInto(cx, vName, BASE_W / 2, 380, isZh ? 40 : 56, 'center', isZh ? 314 : 320, textFont, isZh);
         }),
         txt_tier2:        mkPart((cx) => {
-          drawTextInto(cx, cNameA, BASE_W / 2, 431, isZh ? 26 : 36, 'center', isZh ? 246 : 250, textFont, isZh);
+          drawTextInto(cx, cName, BASE_W / 2, 431, isZh ? 26 : 36, 'center', isZh ? 246 : 250, textFont, isZh);
         }),
         txt_all:          layerText,
       };

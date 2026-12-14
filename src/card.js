@@ -1618,12 +1618,12 @@
     line(ctx, x - 92, y + 15.5, x + 92, y + 15.5, 'rgba(2,5,12,.52)');
   }
 
-  function drawProfile(ctx, variant, theme, levelBadge) {
+  function drawProfile(ctx, variant, theme, levelBadge, design) {
     const x = GRID.identityCenter;
     const width = 2 * (x - GRID.identityLeft) - 12;
-    const charLabel = isIntl() ? (window.SGM_I18N?.charName(variant.ch) || variant.chCN) : variant.chCN;
-    const title = isES() || isExtra() ? (window.SGM_I18N?.variantName(variant) || variant.en || variant.cn)
-      : isEN() ? (variant.en || variant.cn) : variant.cn;
+    const charLabel = design?.character || (isIntl() ? (window.SGM_I18N?.charName(variant.ch) || variant.chCN) : variant.chCN);
+    const title = design?.name || (isES() || isExtra() ? (window.SGM_I18N?.variantName(variant) || variant.en || variant.cn)
+      : isEN() ? (variant.en || variant.cn) : variant.cn);
     const subtitle = isLatin() ? (variant.cn || '') : (variant.en || '').toUpperCase();
     const charY = 86, titleY = 139;
     const silver = sceneGradient(ctx, 0, charY - 12, 0, charY + 12,
@@ -2684,7 +2684,9 @@
     const fast = !!preset.fast;
     const assetTimeout = fast ? 2500 : 7000;
     const loadAsset = src => loadImage(src, assetTimeout);
-    const theme = resolveTheme(variant);
+    const designer = window.SGM_CARD_DESIGN;
+    const design = await designer?.read(variant.id).catch(() => null);
+    const theme = resolveTheme(design?.element ? {element:design.element} : variant);
     const hdAssets = quality === 'fhd' || quality === 'qhd' || quality === 'uhd';
     const kitFiles = hdAssets ? KIT_FILES_HD : KIT_FILES;
     const iconBase = hdAssets ? ICON_BASE_HD : ICON_BASE;
@@ -2705,7 +2707,8 @@
     const totemKey = PORTRAIT_FALLBACK[variant?.ch];
     const charTotemPromise = totemKey ? loadAsset(`data/art/official/${totemKey}_MasteryIcon.png`) : Promise.resolve(null);
     const [kitEntries, portrait, elemIcon, charTotem, moves, catalog, imprints, scene, levelBadge] = await Promise.all([
-      kitPromise, loadPortrait(variant, assetTimeout), loadAsset(theme.icon), charTotemPromise, Promise.all(movePromises), editionCatalog(), editionImprints(),
+      kitPromise, design?.image || design?.blank ? {image:design.image} : loadPortrait(variant, assetTimeout),
+      loadAsset(resolveTheme(variant).icon), charTotemPromise, Promise.all(movePromises), editionCatalog(), editionImprints(),
       loadAsset(SCENE_BASE + theme.key + '.webp'), loadAsset(LEVEL_BADGE_SOURCE),
     ]);
     const kit = Object.fromEntries(kitEntries);
@@ -2713,7 +2716,7 @@
 
     const canvas = document.createElement('canvas');
     const scale = preset.scale;
-    canvas.missingArtwork = !scene || !portrait.image || !levelBadge || moves.some(move => move && !move.icon);
+    canvas.missingArtwork = !scene || (!portrait.image && !design?.blank) || !levelBadge || moves.some(move => move && !move.icon);
     canvas.width = Math.round(CARD_W * scale);
     canvas.height = Math.round(CARD_H * scale);
     const ctx = canvas.getContext('2d', { alpha: transparent });
@@ -2729,7 +2732,7 @@
     } catch {}
 
     const geometry = portraitGeometry(GRID.portraitX, GRID.portraitY, GRID.portraitRadius);
-    const portraitRect = portraitImageRect(portrait, geometry);
+    const portraitRect = design?.image ? null : portraitImageRect(portrait, geometry);
     const overhang = portraitOverhang(portrait, portraitRect);
     const bodyTop = overhang > 0 ? Math.ceil((overhang + 2) * scale) : 0;
     const height = (canvas.height - bodyTop) / scale;
@@ -2751,7 +2754,7 @@
     drawBackground(ctx, theme, charTotem, scene, height);
     drawPortraitStageLight(ctx, theme);
     drawPortraitFrame(ctx, kit.portraitFrame, theme, GRID.portraitX, GRID.portraitY, GRID.portraitRadius);
-    drawProfile(ctx, variant, theme, levelBadge);
+    drawProfile(ctx, variant, theme, levelBadge, design);
     drawKeyStats(ctx, featured, theme);
     drawSkills(ctx, kit, moves, allocation, artwork, scale, shift);
     drawPanel(ctx, panel, kit, artwork, shift);
@@ -2768,7 +2771,19 @@
     text(ctx, colophon, CARD_W - 43, height - 41, 13, 'rgba(236,214,166,0.56)', { align: 'right', weight: 650, maxWidth: 480, shadow: true });
     ctx.restore();
     ctx.setTransform(scale, 0, 0, scale, 0, bodyTop);
-    drawPortraitTop(ctx, portrait, geometry, portraitRect, fast, bodyTop / scale);
+    if (design && !design.blank) {
+      const {holeX:x,holeY:y,holeR:r}=geometry;
+      ctx.save();
+      ctx.beginPath();
+      if (design.frame === 'over' || (design.frame === 'auto' && !design.image)) {
+        ctx.rect(x-r*1.43,-bodyTop/scale,r*2.86,y+r+bodyTop/scale);
+      } else ctx.arc(x,y,r,0,2*Math.PI);
+      ctx.clip();
+      designer.transform(ctx,design,x,y,2*r);
+      if (design.image) designer.draw(ctx,design.image,x,y,2*r);
+      else drawPortraitTop(ctx,portrait,geometry,portraitRect,true,0);
+      ctx.restore();
+    } else if (!design) drawPortraitTop(ctx, portrait, geometry, portraitRect, fast, bodyTop / scale);
     drawPortraitElement(ctx, elemIcon, geometry);
     return canvas;
   }

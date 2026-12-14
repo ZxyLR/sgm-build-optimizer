@@ -269,6 +269,7 @@
           <h3 id="stPreviewTitle" tabindex="-1">卡面预览</h3>
           <div class="stage-pill" id="stStatusPill" role="status">准备预览…</div>
         </div>
+        <button type="button" class="sbtn" id="stOpenDesigner" aria-controls="stDesigner">自定义卡面</button>
       </div>
       <div class="studio-stats">
         <div class="studio-stat"><span>战斗力</span><strong id="stFS">—</strong></div>
@@ -329,13 +330,13 @@
       </section>
       <section class="studio-tools" id="stWorkspaceTools" aria-labelledby="stToolsTitle">
         <div class="studio-section-heading">
-          <h3 id="stToolsTitle" tabindex="-1">打光工具</h3>
+          <h3 id="stToolsTitle" tabindex="-1">卡面工具</h3>
         </div>
       <div class="insp-tabs" id="stInspTabs" role="tablist" aria-label="卡面编辑">
         <button type="button" class="insp-tab active" data-tab="relight" id="stTabRelight" role="tab"
           aria-controls="stPaneRelight" aria-selected="true" tabindex="0">光效与动作</button>
         <button type="button" class="insp-tab" data-tab="layers" id="stTabLayers" role="tab"
-          aria-controls="stPaneLayers" aria-selected="false" tabindex="-1">图层与养成</button>
+          aria-controls="stPaneLayers" aria-selected="false" tabindex="-1">卡面工作台</button>
       </div>
 
 
@@ -394,6 +395,34 @@
       </div>
 
       <div class="insp-pane" id="stPaneLayers" role="tabpanel" aria-labelledby="stTabLayers" tabindex="0" hidden>
+        <details class="panel-sec studio-fold" id="stDesigner">
+          <summary>自定义卡面</summary>
+          <p class="studio-panel-note">改动先在全息卡预览。应用后，当前变体的配装导出卡也使用这套名称、立绘和配色。配装数值保持原样。</p>
+          <fieldset id="stDesignFields">
+            <label>变体名<input data-design="name" maxlength="32"></label>
+            <label>角色名<input data-design="character" maxlength="32"></label>
+            <label>展示战力<input data-design="score" type="number" min="1" max="999999" placeholder="自动计算"></label>
+            <label>能量格<input data-design="energy" type="number" min="0" max="10" value="0"></label>
+            <div class="wide design-art">
+              <button type="button" id="stDesignPreview" aria-label="回到卡面预览"><img alt=""></button>
+              <label>选择本地立绘<small>PNG / JPEG / WebP · ≤ 12 MB</small>
+                <input id="stDesignFile" type="file" accept="image/png,image/jpeg,image/webp">
+              </label>
+            </div>
+            <button type="button" class="sbtn" id="stDesignArt">使用原立绘</button>
+            <button type="button" class="sbtn" id="stDesignBlank">留空立绘</button>
+            <label>缩放<span></span><input data-design="zoom" type="range" min="25" max="250" value="100"></label>
+            <label>旋转<span></span><input data-design="angle" type="range" min="-180" max="180" value="0"></label>
+            <label>水平位置<span></span><input data-design="x" type="range" min="-80" max="80" value="0"></label>
+            <label>垂直位置<span></span><input data-design="y" type="range" min="-80" max="80" value="0"></label>
+            <label>出框方式<select data-design="frame"><option value="auto">自动</option><option value="inside">框内</option><option value="over">跨过上框</option></select></label>
+            <button type="button" class="sbtn" id="stDesignCenter">重置位置</button>
+            <button type="button" class="sbtn accent wide" id="stDesignApply">应用到全息卡和配装导出</button>
+            <button type="button" class="sbtn" id="stDesignUndo">放弃预览</button>
+            <button type="button" class="sbtn" id="stDesignReset">恢复原卡</button>
+          </fieldset>
+          <p class="studio-panel-note" id="stDesignNotice" role="status"></p>
+        </details>
         <section class="panel-sec">
           <div class="sec-head"><h4 class="ctrl-title">卡片形态</h4></div>
           <div class="ctrl-grid-2">
@@ -571,6 +600,7 @@
 <script src="./src/card-back-film.js?v=20261213-v139"></script>
 <script src="./src/card-back-frame.js?v=20261213-v139"></script>
 <script src="./src/card-edition.js?v=20261213-v139"></script>
+<script src="./src/card-design.js?v=20261213-v139"></script>
 <script src="./src/card-back.js?v=20261213-v139"></script>
 <script src="./src/studio-workspace.js?v=20261213-v139"></script>
 <script src="./src/abilities.js?v=20261213-v139"></script>
