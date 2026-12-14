@@ -99,18 +99,21 @@ test('unavailable WebGL shows the flat artwork without advertising a 3D PNG', { 
   await page.waitForFunction(() => document.querySelector('relight-card').isShowingBack());
 });
 
-test('a real thickness edge is visible at the 90-degree midpoint', { skip: !runBrowser }, async t => {
+test('rotating edge-on draws no separate side strip', { skip: !runBrowser }, async t => {
   const page = await fixture(t);
-  await applySheet(page);
-  await page.locator('relight-card').evaluate(card => card.setOrbit(90, 0));
-  await page.waitForFunction(() => Math.abs(document.querySelector('relight-card')._orbit.curYaw - 90) < 0.4);
-  const edge = await page.locator('relight-card').evaluate(card => {
-    const side = card.shadowRoot.querySelector('.edge-left');
-    const r = side.getBoundingClientRect();
-    return { width: r.width, height: r.height, backface: getComputedStyle(side).backfaceVisibility };
-  });
-  assert.ok(edge.width >= 5 && edge.height >= 200, JSON.stringify(edge));
-  assert.equal(edge.backface, 'hidden');
+  assert.equal(await applySheet(page), true);
+  const card = page.locator('relight-card');
+  for (const yaw of [84, 90, 96, -84, -90, -96]) {
+    await card.evaluate((el, angle) => el.setOrbit(angle, 0), yaw);
+    await page.waitForFunction(angle =>
+      Math.abs(document.querySelector('relight-card')._orbit.curYaw - angle) < 0.4, yaw);
+    const strips = await card.evaluate(el =>
+      [...el.shadowRoot.querySelectorAll('.edge-side')].filter(side => {
+        const style = getComputedStyle(side);
+        return style.display !== 'none' && side.getBoundingClientRect().width >= 5;
+      }).length);
+    assert.equal(strips, 0, `a separate painted strip is projected at ${yaw}°`);
+  }
 });
 
 test('turning, changing preview mode and rapid flips do not accumulate pose drift', { skip: !runBrowser }, async t => {

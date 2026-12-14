@@ -18,7 +18,7 @@
  *   - Tactile SAR fingerprint / guilloché micro-etch grooves (`etch`) + Spot-UV crystal dispersion
  *   - 5 collector Holographic Foil finishes (`prism`, `cosmos` w/ vintage orbs, `gold`, `pbr`, `etch` SAR texture)
  *   - Interactive 2.38x Optical Jeweler's Loupe (`loupe` or Hold Alt) & Live 2D|3D Split Compare (`debug-mode="compare"`)
- *   - Full 360° drag-to-orbit rotation, dynamic metallic slab-edge shimmer, and 4 embossed collector card backs
+ *   - Full 360° drag-to-orbit rotation, contour-matched metal core, and 4 embossed collector card backs
  *   - Idle sleep + offscreen/tab-hidden pause + backface WebGL skip + WebGL context-loss recovery
  *
  * Zero external dependencies. Drop into any HTML page via <script type="module" src="relight-card.js"></script>.
@@ -1941,22 +1941,6 @@ class RelightCardElement extends HTMLElement {
           box-shadow: 0 24px 48px -6px rgba(0, 0, 0, 0.65);
         }
         .edge-s3 { transform: translateZ(2.2px); }
-        /* A perpendicular edge remains visible between the front and back.
-           The older stack of parallel plates vanished when exactly edge-on. */
-        .edge-side {
-          position: absolute;
-          inset-block: 4%;
-          width: 6.8px;
-          border-radius: 2px;
-          background: linear-gradient(90deg, #3f322a, #bd9462 27%, #eed198 47%, #8e6962 67%, #292a33);
-          box-shadow: inset 0 0 0 1px rgba(244, 209, 151, .24);
-          backface-visibility: hidden;
-          -webkit-backface-visibility: hidden;
-          pointer-events: none;
-        }
-        .edge-left { left: 0; transform: translateX(-50%) rotateY(-90deg); }
-        .edge-right { right: 0; transform: translateX(50%) rotateY(90deg); }
-
         .face {
           position: absolute;
           inset: 0;
@@ -2018,8 +2002,7 @@ class RelightCardElement extends HTMLElement {
           outline-offset: 3px;
           border-radius: var(--relight-radius, 20px);
         }
-        :host([transparent-front]:not([transparent-front="false"])) :is(.edge-slice, .face-front .rim-sheen, .face-front .material-edge),
-        :host([transparent-front]:not([transparent-front="false"])) .slab:not([data-edge-on]) .edge-side {
+        :host([transparent-front]:not([transparent-front="false"])) :is(.edge-slice, .face-front .rim-sheen, .face-front .material-edge) {
           display: none;
         }
         /* The contour is already mirrored for the back. Flip only the metal
@@ -2183,8 +2166,6 @@ class RelightCardElement extends HTMLElement {
         <div class="edge-slice edge-s1"></div>
         <div class="edge-slice edge-s2"></div>
         <div class="edge-slice edge-s3"></div>
-        <div class="edge-side edge-left" aria-hidden="true"></div>
-        <div class="edge-side edge-right" aria-hidden="true"></div>
 
         <div class="face face-front" part="front" data-render-style="dramatic">
           <canvas part="canvas"></canvas>
@@ -3354,11 +3335,6 @@ class RelightCardElement extends HTMLElement {
 
     if (this._dirty || motionActive) {
       this._slab.style.transform = `rotateX(${o.curPitch.toFixed(2)}deg) rotateY(${o.curYaw.toFixed(2)}deg)`;
-
-      if (this._hasTransparentFront()) {
-        const edgeOn = Math.abs(Math.abs(relYaw) - 90) <= 7;
-        if (this._slab.hasAttribute('data-edge-on') !== edgeOn) this._slab.toggleAttribute('data-edge-on', edgeOn);
-      }
 
       // Only the visible, motion-enabled print runs a CSS sweep at rest.
       const film = this._backFilm.parentElement;
