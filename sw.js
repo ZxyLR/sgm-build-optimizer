@@ -40,6 +40,8 @@ const CORE_ASSETS = [
   './src/native-card.js',
   './src/relight-card.js',
   './src/studio-workspace.js',
+  // The gallery shell needs the module offline. Cache skill tables on use.
+  './src/abilities.js',
   './src/gallery.js',
   './src/card-back-film.js',
   './src/card-back-frame.js',

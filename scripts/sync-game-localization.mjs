@@ -107,9 +107,99 @@ boss.element.en='Air';boss.element.es='Aire';packs.fr.raidBosses[boss.id].elemen
 raid.meta.sourceUrl=metadata.sourceUrl;
 raid.meta.abilityLevels=displayLevels;
 
-function emit(p,text){if(read(p)===text)return;if(check)throw Error('Localization drift: '+p);fs.writeFileSync(path.join(root,p),text);}
+function emit(p,text){
+  const file=path.join(root,p);
+  if(fs.existsSync(file)&&read(p).replaceAll('\r\n','\n')===text)return;
+  if(check)throw Error('Localization drift: '+p);
+  fs.writeFileSync(file,text);
+}
+// Keep the nine sets of client strings separate from the shared numerical
+// tables. The gallery loads just the active language when a card is opened.
+const abilitiesDir='data/abilities';
+if(!check) fs.mkdirSync(path.join(root,abilitiesDir),{recursive:true});
+const byCharacter=fn=>Object.fromEntries(Object.entries(chars).map(([id,c])=>[id,fn(c)]));
+const byVariant=fn=>Object.fromEntries(roster.map(({id,ch})=>{
+  if(variants[id]?.base!==ch)throw Error('Ability character mismatch: '+id);
+  return [id,fn(variants[id].sa)];
+}));
+function features(ability){
+  const rows=ability.features.filter(f=>f.description);
+  if(rows.length!==2)throw Error('Unexpected ability branches: '+ability.title);
+  return rows;
+}
+function levels(ability,count){
+  return features(ability).map(f=>{
+    if(f.tiers.length!==count||f.tiers.some((t,i)=>t.level!==i+1||!t.values.every(v=>v===null||Number.isFinite(v))))
+      throw Error('Invalid tiers: '+f.description);
+    return f.tiers.map(t=>t.values.map(v=>v===null?null:Number(v.toFixed(6))));
+  });
+}
+const tables={
+  commit,
+  sa:byVariant(sa=>levels(sa,3)),
+  ma:byCharacter(c=>levels(c.ma,11)),
+  pa:byCharacter(({pa:{description,title,...values}})=>values),
+};
+// 8.11 patch notes supply two missing intervals in the 9.0 mirror.
+// https://hub.skullgirlsmobile.com/news/updates/game-update-811-patch-notes-hush-hush-restless-nightmare
+tables.sa.nCrunch[0][0][2] ??= 5;
+for(const tier of tables.sa.pTalk[1])tier[2] ??= 2;
+emit(abilitiesDir+'/levels.json',JSON.stringify(tables)+'\n');
+const effectsList=json('data/modifiers.json').effects;
+const statusES={window:{}};
+vm.runInNewContext(read('data/i18n/modifiers-es.js'),statusES);
+for(const [lang,dict] of Object.entries(client)){
+  const text=key=>extract(dict,key).replace(/<\/?color(?:=#[0-9a-f]+)?>/gi,'').trim();
+  const pair=f=>[text(f.title),text(f.description)];
+  const strings={
+    statuses:Object.fromEntries(effectsList.map(e=>[e.id,lang==='es'
+      ? statusES.window.SGM_MODIFIERS_ES[e.id].name : packs[lang]?.modifiers[e.id].name ?? e[lang]])),
+    sa:byVariant(sa=>[text(sa.title),...features(sa).map(f=>text(f.description))]),
+    characters:byCharacter(c=>({
+      ca:pair(c.ca),ma:[text(c.ma.title),...features(c.ma).map(pair)],pa:pair(c.pa)
+    }))
+  };
+  // Some localizations in the pinned mirror omit tier parameters or point
+  // at another field. Keep corrections here so a future sync can audit them.
+  const {sa,characters}=strings;
+  if(['es','pt-br','ru','de'].includes(lang))sa.cGuy[2]=sa.cGuy[2].replace('{1}','{0}');
+  if(lang==='fr'){
+    sa.nCrunch[2]=sa.nCrunch[2].replace('{2}','{1}');
+    sa.roseTinted[1]=sa.roseTinted[1].replace('{0}%','{1}%');
+  }
+  // 8.2 changed the ENRAGE interval to five combo hits, as in all three tiers.
+  // https://hub.skullgirlsmobile.com/news/updates/game-update-82-patch-notes-in-with-the-old-retro-reload-rumble
+  if(lang==='en')sa.mSonic[1]=sa.mSonic[1].replace('10th COMBO HIT','{2} COMBO HITS');
+  if(lang==='de'){
+    sa.galaxy[2]=sa.galaxy[2].replace('{0:0}%','{0:0%}');
+    sa.bBomb[2]=sa.bBomb[2].replace('{0} Stapel','{1} Stapel');
+    characters.pw.ma[2][1]=characters.pw.ma[2][1].replace('für {0} Sekunden RÜSTUNG','für {1} Sekunden RÜSTUNG');
+    sa.fEnds[1]+=' für {1} Sekunden.';
+    sa.wresX[2]+=' für {1} Sekunden.';
+  }
+  if(lang==='es')sa.nSense[1]=sa.nSense[1].replace('obtienes EFECTOS','obtienes {0} EFECTOS');
+  if(lang==='ja'){
+    sa.aEgo[1]=sa.aEgo[1].replace('デバフを与える','デバフを {0} 秒間与える');
+    sa.twist[2]='ブロックバスターがチャージ済みの時に攻撃を受けると、{0:0%} の確率で {1} 秒間、回避と瘴気を得る。';
+  }
+  if(lang==='ko')sa.bYaga[2]=sa.bYaga[2].replace('10초 동안','{0}초 동안');
+  // eSax awards a timed buff. Only the English template includes its duration.
+  sa.eSax[2]={
+    zh:'每造成 {0} 次连击，即可获得一项持续 {1} 秒的随机增益。',
+    ja:'{0} ヒットコンボごとにランダムなバフを {1} 秒間得る。',
+    ko:'콤보 {0}회마다 {1}초 동안 무작위 이로운 효과를 얻습니다.',
+    es:'Obtienes un EFECTO POSITIVO aleatorio durante {1} segundos por cada {0} GOLPES DE COMBO.',
+    fr:'Octroie un BUFF aléatoire pendant {1} s tous les {0} COUPS DE COMBO.',
+    de:'Gewährt bei jedem {0}. Treffer einer Kombo für {1} Sekunden einen zufälligen BUFF.',
+    ru:'Дает случайный ПОЛОЖИТЕЛЬНЫЙ эффект на {1} сек. за каждые {0} КОМБО-УДАРОВ.',
+    'pt-br':'Ganhe um EFEITO POSITIVO aleatório por {1} s a cada {0} GOLPES DE COMBO.',
+  }[lang]??sa.eSax[2];
+  emit(abilitiesDir+'/'+lang+'.json',JSON.stringify(strings)+'\n');
+}
 const pretty=obj=>JSON.stringify(obj,null,2)+'\n';
-for(const [lang,pack] of Object.entries(packs))emit('data/locales/'+lang+'.json',pretty(pack));
+for(const [lang,pack] of Object.entries(packs)){
+  if(JSON.stringify(readPack(lang))!==JSON.stringify(pack))emit('data/locales/'+lang+'.json',pretty(pack));
+}
 emit('data/i18n/es.js','/* Generated from the pinned Skullgirls Mobile client-string mirror. */\nwindow.SGM_ES_DATA = '+JSON.stringify(es,null,2)+';\n');
 emit('data/raid-bosses.json',pretty(raid));
 if(check){

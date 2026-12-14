@@ -49,7 +49,8 @@ async function assertView(page, name, mobile) {
   assert.equal(await page.locator('#studioDialog').getAttribute('data-studio-view'), name);
   assert.equal(await page.locator('#stWorkspacePreview').isVisible(), !mobile || name === 'preview');
   assert.equal(await page.locator('#stPaneBack').isVisible(), name === 'back');
-  assert.equal(await page.locator('#stWorkspaceTools').isVisible(), mobile ? name === 'tools' : name !== 'back');
+  assert.equal(await page.locator('#stWorkspaceTools').isVisible(), name === 'tools');
+  assert.equal(await page.locator('#stAbilities').isVisible(), name === 'preview');
   await assertOnScreen(page, '#stWorkspaceViews button');
   await assertBounded(page);
 }
@@ -241,6 +242,72 @@ async function assertPhoneGestures(page) {
     return !el.classList.contains('dragging') && el._orbit.curYaw > 20;
   });
 }
+
+test('gallery abilities load on demand, retry and follow the selected fighter and levels', {
+  skip: process.env.SGM_BROWSER_TEST !== '1',
+}, async t => {
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN || undefined });
+  t.after(() => browser.close());
+  const context = await browser.newContext({
+    viewport: {width:390,height:844}, hasTouch:true, isMobile:true, serviceWorkers:'block',
+  });
+  const requests = [];
+  await context.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.pathname.startsWith('/data/abilities/')) {
+      requests.push(path.basename(url.pathname));
+      if (requests.filter(s => s === 'zh.json').length === 1 && url.pathname.endsWith('/zh.json')) {
+        return route.fulfill({status:503});
+      }
+    }
+    return serve(route);
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(12000);
+  await page.goto(origin + '/gallery.html?lang=zh');
+  const search = page.locator('#gallerySearch');
+  await search.fill('unholy');
+  assert.deepEqual(requests, []);
+  await page.locator('.fighter-tile:only-child').tap();
+  const list = page.locator('#stAbilityList');
+  await list.getByRole('button', {name:/重试/}).tap();
+  const ability = type => list.locator('[data-ability=' + type + ']');
+  await ability('SA').waitFor();
+  assert.deepEqual(await list.locator('article').evaluateAll(nodes => nodes.map(a=>a.dataset.ability)), ['SA','CA','MA','PA']);
+  assert.match(await ability('SA').innerText(), /邪道名门.*20 秒.*2%/s);
+  assert.match(await ability('CA').innerText(), /神枪手/);
+  await ability('SA').locator('select').selectOption('1');
+  assert.match(await ability('SA').innerText(), /10 秒.*1%/s);
+  const curse = ability('SA').locator('a').first();
+  assert.equal(await curse.getAttribute('href'), 'modifiers.html?lang=zh#fx-curse');
+  const [codex] = await Promise.all([context.waitForEvent('page'),curse.tap()]);
+  await codex.locator('#fx-curse').waitFor();
+  await codex.close();
+  await ability('MA').locator('select').selectOption('1');
+  assert.match(await ability('MA').innerText(), /20%/);
+  assert.equal(await page.locator('#stSlMA').inputValue(), '1');
+  await ability('PA').locator('select').selectOption('0');
+  assert.match(await ability('PA').innerText(), /未解锁.*10 秒/s);
+  assert.equal(await page.locator('#stSlPA').inputValue(), '0');
+  await page.locator('#stSlPA').evaluate(slider => {
+    slider.value = 100;
+    slider.dispatchEvent(new Event('input', {bubbles:true}));
+  });
+  assert.equal(await ability('PA').locator('select').inputValue(), '100');
+  assert.match(await ability('PA').innerText(), /15 秒/);
+  assert.equal(await page.locator('#stBtnOptimize').getAttribute('href'),origin+'/index.html?variant=unholy&lang=zh');
+  await page.locator('#studioClose').tap();
+  await search.fill('sShine');
+  await page.locator('.fighter-tile:only-child').filter({hasText:'Star Shine'}).tap();
+  await page.locator('#stWorkspaceViews [data-studio-view=preview]').tap();
+  await assertOnScreen(page, '#stJumpCard');
+  assert.match(await ability('SA').innerText(), /蝴蝶效应/);
+  assert.equal(await ability('SA').locator('select').inputValue(),'3');
+  await page.locator('#stJumpCard').tap();
+  await assertOnScreen(page, '#stBtnFlip');
+  assert.deepEqual(requests.sort(),['levels.json','zh.json','zh.json']);
+});
 
 test('holographic workbench', { skip: process.env.SGM_BROWSER_TEST !== '1' }, async t => {
   const { chromium } = require('playwright');

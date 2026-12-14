@@ -592,8 +592,10 @@ $('#q').addEventListener('keydown', (ev) => {
 
 $('#board').addEventListener('click', (ev) => {
   const btn = ev.target.closest('[data-goto]');
-  if (!btn) return;
-  const effect = byId(btn.dataset.goto);
+  if (btn) revealEffect(btn.dataset.goto);
+});
+function revealEffect(id) {
+  const effect = byId(id);
   if (!effect) return;
   // Preserve every filter that still matches the linked effect.
   if (!match(effect)) {
@@ -608,7 +610,7 @@ $('#board').addEventListener('click', (ev) => {
   target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
   target.classList.add('flash');
   setTimeout(() => target.classList.remove('flash'), 1600);
-});
+}
 
 function applyCounts(d) {
     const c = d.meta.counts;
@@ -631,6 +633,7 @@ fetch('data/modifiers.json')
     DATA = d;
     applyCounts(d);
     render();
+    if (location.hash.startsWith('#fx-')) revealEffect(location.hash.slice(4));
   })
   .catch(() => {
     $('#count').textContent = L('加载失败', 'Load failed', 'Error de carga');

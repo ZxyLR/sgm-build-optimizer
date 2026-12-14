@@ -37,8 +37,10 @@
   #studioDialog[data-studio-view="tools"] .studio-body {
     scroll-padding-block-start: var(--holo-tabs-offset);
   }
-  #studioDialog[data-studio-view="preview"] .studio-inspector,
   #studioDialog:not([data-studio-view="preview"]) #stWorkspacePreview { display: none; }
+  #studioDialog #stJumpCard { display: inline-flex; }
+  #studioDialog #stAbilities { padding-top: 12px; }
+  #studioDialog #stAbilityList .ability { padding: 12px; }
   #studioDialog :is(.studio-inspector, .studio-stage) {
     overflow: visible; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none;
   }
@@ -49,7 +51,7 @@
   /* Use the space left by actual labels, safe areas and controls. A minimum
      lightbox height lets very short displays scroll without clipping actions. */
   #studioDialog #stWorkspacePreview {
-    display: grid; height: 100%; gap: var(--phone-gap);
+    display: grid; height: min(100%, max(400px, 66dvh)); gap: var(--phone-gap);
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto minmax(146px, 1fr) auto auto;
     grid-template-areas: "caption" "stats" "art" "hint" "actions";

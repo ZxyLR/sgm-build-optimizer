@@ -210,7 +210,7 @@
       tile.tabIndex = 0;
       tile.setAttribute('role', 'button');
       tile.setAttribute('aria-haspopup', 'dialog');
-      tile.setAttribute('aria-label', `${v.chCN} · ${v.cn}，原生${TIER_ZH[v.tier]}卡，${ELEM_ZH[v.element]}属性，战力 ${stats.fsCompact}，打开全息打光台`);
+      tile.setAttribute('aria-label', `${v.chCN} · ${v.cn}，原生${TIER_ZH[v.tier]}卡，${ELEM_ZH[v.element]}属性，战力 ${stats.fsCompact}，查看卡面和技能`);
       tile._variant = v;
       tile.innerHTML = `
         <div class="tile-canvas-wrap"></div>
@@ -338,6 +338,7 @@
   const diagnosticButton = document.getElementById('stBtnExplode');
   const spreadSlider = document.getElementById('stSlSpread');
   const studioWorkspace = window.SGM_STUDIO_WORKSPACE.create(dialog);
+  const abilities = window.SGM_ABILITIES.create(dialog);
   const studioNarrow = studioWorkspace.narrow;
   const studioFrontExports = ['stBtnSave2D', 'stBtnSaveGbuf'].map(id => document.getElementById(id));
   const studio3DExport = document.getElementById('stBtnSave3D');
@@ -532,6 +533,7 @@
     const pa = studio.prestigeLevel;
     const pct = ((pa + (pa > 0 ? 9 : 0) + (pa > 99 ? 9 : 0)) / 10).toFixed(1);
     document.getElementById('stValPA').textContent = `${pa} (+${pct}%)`;
+    abilities.sync();
     document.getElementById('stChkTree').checked = studio.fullTree;
     document.getElementById('stChkCompact').checked = studio.compactScore;
     document.getElementById('stChkZh').checked = studio.lang === 'zh';
@@ -772,6 +774,7 @@
     const lang = window.SGM_LOCALES.initial();
     if (lang !== 'zh' || new URLSearchParams(location.search).has('lang')) target.searchParams.set('lang', lang);
     document.getElementById('stBtnOptimize').href = target.href;
+    abilities.open(variant, lang);
     setStudioPressed(document.getElementById('stPresetMax'), !isNativeView);
     setStudioPressed(document.getElementById('stPresetNative'), isNativeView);
 
@@ -1062,18 +1065,13 @@
     document.getElementById('stValLvl').textContent = String(studio.level);
     scheduleStudio();
   });
-  document.getElementById('stSlMA')?.addEventListener('input', (e) => {
-    studio.marqueeLevel = Number(e.target.value);
-    document.getElementById('stValMA').textContent = `${studio.marqueeLevel} (+${studio.marqueeLevel}%)`;
-    scheduleStudio();
-  });
-  document.getElementById('stSlPA')?.addEventListener('input', (e) => {
-    studio.prestigeLevel = Number(e.target.value);
-    const pa = studio.prestigeLevel;
-    const pct = ((pa + (pa > 0 ? 9 : 0) + (pa > 99 ? 9 : 0)) / 10).toFixed(1);
-    document.getElementById('stValPA').textContent = `${pa} (+${pct}%)`;
-    scheduleStudio();
-  });
+  for (const [id, field] of [['stSlMA','marqueeLevel'],['stSlPA','prestigeLevel']]) {
+    document.getElementById(id).addEventListener('input', e => {
+      studio[field] = Number(e.target.value);
+      syncStudioUI();
+      scheduleStudio();
+    });
+  }
   document.getElementById('stChkTree')?.addEventListener('change', (e) => { studio.fullTree = e.target.checked; scheduleStudio(); });
   document.getElementById('stChkCompact')?.addEventListener('change', (e) => { studio.compactScore = e.target.checked; scheduleStudio(); });
   document.getElementById('stChkZh')?.addEventListener('change', (e) => { studio.lang = e.target.checked ? 'zh' : 'en'; scheduleStudio(); });

@@ -18,17 +18,14 @@
     };
     const positions = { tools: 0, back: 0 };
 
-    // Desktop preview and tools share the right pane. Mobile has just one
-    // scrollport, so save each editor's position before CSS hides its content.
-    const editor = view => view === 'preview' && !narrow.matches ? 'tools' : view;
+    // On phones the card and its abilities share a scrollport. The selected
+    // preview button also serves as a shortcut to the text below the card.
     function show(view, focusButton = false) {
       const button = buttons.find(b => b.dataset.studioView === view);
       if (!button) return;
       const previous = dialog.dataset.studioView;
-      const from = editor(previous);
-      const to = editor(view);
       const scroller = narrow.matches ? body : inspector;
-      if (from === 'tools' || from === 'back') positions[from] = scroller.scrollTop;
+      if (previous === 'tools' || previous === 'back') positions[previous] = scroller.scrollTop;
 
       menu.open = false;
       dialog.dataset.studioView = view;
@@ -36,10 +33,13 @@
         b.classList.toggle('active', b === button);
         b.setAttribute('aria-pressed', String(b === button));
       }
-      if (from !== to) scroller.scrollTop = positions[to] || 0;
+      if (previous !== view) scroller.scrollTop = positions[view] || 0;
       const target = view === 'preview' && !narrow.matches ? stage : scroller;
       if (view === 'preview' || previous === view || !focusButton) target.scrollTop = 0;
       (focusButton ? button : headings[view]).focus({ preventScroll: true });
+      if (view === 'preview' && previous === view && focusButton && narrow.matches) {
+        dialog.querySelector('#stAbilities').scrollIntoView({ block: 'start' });
+      }
     }
 
     buttons.forEach((button, index) => {
@@ -61,6 +61,7 @@
     });
     dialog.querySelector('#stJumpInspector')?.addEventListener('click', () => show('back'));
     dialog.querySelector('#stJumpPreview')?.addEventListener('click', () => show('preview'));
+    dialog.querySelector('#stJumpCard').addEventListener('click', () => show('preview'));
 
     function dismissLayer(e) {
       if (e.defaultPrevented) return;
