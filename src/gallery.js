@@ -1,17 +1,17 @@
 /*
- * src/gallery.js — Character Gallery & 6-Layer True-Split 2D->3D Holographic Studio
+ * src/gallery.js — Fighter & Boss Codex + 6-Layer True-Split 2D->3D Holographic Studio
  * Displays all 311 variants and opens a full Physical Relight Workbench (<relight-card>)
  * matching & surpassing banana-relight-card with true 6-layer interactive split inspection.
+ * Custom card design lives on its own page (designer.html); this page only reads it.
  */
 (function () {
   'use strict';
 
   const api = window.SGM_NATIVE_CARD;
+  const Locale = window.SGM_LOCALES;
   const allVariants = typeof VARIANTS !== 'undefined' ? VARIANTS.slice() : [];
   const TIER_ZH = ['铜', '银', '金', '钻'];
   const ELEM_ZH = { light: '光', dark: '暗', fire: '火', water: '水', wind: '风', neutral: '无' };
-
-  const defaultBack = 'gemini';
   const LAYER_DEFS = [
     { key: 'bg',          label: '底纹背景', z: 'Z1 · 全息层' },
     { key: 'topFrame',    label: '顶部外框', z: 'Z2 · 金属框' },
@@ -28,10 +28,55 @@
   try { themePreference = localStorage.getItem('sgm_theme'); } catch {}
   const preferredTheme = () => ['light', 'dark'].includes(themePreference)
     ? themePreference : systemTheme.matches ? 'dark' : 'light';
+
+  // Language: ?lang=… and the stored choice stay in sync with the locale packs.
+  const hadExplicitLang = new URLSearchParams(location.search).has('lang');
+  const initialLang = Locale.initial();
+  let LANG = Locale.base.has(initialLang) ? initialLang : 'zh';
+  let languageSequence = 0;
+  if (Locale.base.has(initialLang)) {
+    // persist('zh') strips ?lang=zh from the address bar; keep the explicit
+    // parameter so shared links stay explicit, and only refresh storage.
+    if (initialLang === 'zh' && hadExplicitLang) {
+      try { localStorage.setItem('sgm_lang', 'zh'); } catch {}
+    } else {
+      Locale.persist(initialLang);
+    }
+  }
+  document.documentElement.lang = Locale.langTag(initialLang);
+  const THEME_LABELS = {
+    zh: ['深色模式', '浅色模式'], en: ['Dark Mode', 'Light Mode'], es: ['Modo oscuro', 'Modo claro'],
+    ja: ['ダークモード', 'ライトモード'], ko: ['다크 모드', '라이트 모드'], fr: ['Mode sombre', 'Mode clair'],
+    de: ['Dunkelmodus', 'Hellmodus'], ru: ['Тёмная тема', 'Светлая тема'], 'pt-br': ['Modo escuro', 'Modo claro'],
+  };
+  const PAGE_COPY = {
+    zh: { title: '角色与首领图鉴 · SGM 招式配点优化器', pageTitle: '角色与首领图鉴', sub: '查看 311 个角色变体全息卡面与技能，或切换至 Raid Boss 档案。' },
+    en: { title: 'Fighter & Boss Codex · SGM Build Optimizer', pageTitle: 'Fighter & Boss Codex', sub: 'Browse 311 fighter variants and their holographic cards, or switch to the Raid Boss files.' },
+    es: { title: 'Luchadores y jefes · Optimizador de builds SGM', pageTitle: 'Luchadores y jefes', sub: 'Consulta 311 variantes de luchador y sus cartas holográficas, o cambia a los jefes de raid.' },
+    ja: { title: 'ファイター＆ボス図鑑 · SGM ポイント最適化', pageTitle: 'ファイター＆ボス図鑑', sub: '311 体のファイターのホロカードと能力を閲覧し、レイドボスの記録に切り替えられます。' },
+    ko: { title: '캐릭터 & 보스 도감 · SGM 포인트 최적화', pageTitle: '캐릭터 & 보스 도감', sub: '311개 캐릭터 변형의 홀로그램 카드와 능력을 보거나 레이드 보스 기록으로 전환하세요.' },
+    fr: { title: 'Codex combattants & boss · Optimiseur SGM', pageTitle: 'Codex combattants & boss', sub: 'Parcourez 311 variantes de combattant et leurs cartes holographiques, ou passez aux boss de raid.' },
+    de: { title: 'Kämpfer- & Boss-Kodex · SGM Build-Optimierer', pageTitle: 'Kämpfer- & Boss-Kodex', sub: 'Durchsuche 311 Kämpfervarianten mit holografischen Karten oder wechsle zu den Raid-Bossen.' },
+    ru: { title: 'Кодекс бойцов и боссов · Оптимизатор SGM', pageTitle: 'Кодекс бойцов и боссов', sub: '311 вариантов бойцов с голографическими картами или архив рейдовых боссов.' },
+    'pt-br': { title: 'Códice de lutadores e chefes · Otimizador SGM', pageTitle: 'Códice de lutadores e chefes', sub: 'Veja 311 variantes de lutador com cartas holográficas ou abra o arquivo dos chefes de raid.' },
+  };
+  const CODEX_LABELS = {
+    zh: ['角色图鉴', 'Boss 图鉴', '图鉴分类'],
+    en: ['Fighters', 'Boss Codex', 'Codex sections'],
+    es: ['Luchadores', 'Jefes', 'Secciones del códice'],
+    ja: ['ファイター', 'ボス', '図鑑の分類'],
+    ko: ['캐릭터', '보스', '도감 분류'],
+    fr: ['Combattants', 'Boss', 'Sections du codex'],
+    de: ['Kämpfer', 'Bosse', 'Kodex-Bereiche'],
+    ru: ['Бойцы', 'Боссы', 'Разделы кодекса'],
+    'pt-br': ['Lutadores', 'Chefes', 'Seções do códice'],
+  };
+
   function applyTheme(theme) {
     document.documentElement.dataset.theme = theme;
     if (themeBtn) {
-      themeBtn.textContent = theme === 'dark' ? '浅色模式' : '深色模式';
+      const labels = THEME_LABELS[LANG] || THEME_LABELS.zh;
+      themeBtn.textContent = theme === 'dark' ? labels[1] : labels[0];
       themeBtn.setAttribute('aria-pressed', String(theme === 'dark'));
     }
   }
@@ -223,7 +268,8 @@
     }
   });
   document.addEventListener('keydown', e => {
-    if (e.defaultPrevented || e.isComposing || dialog.open || e.altKey || e.shiftKey) return;
+    if (e.defaultPrevented || e.isComposing || dialog.open || activeCodex !== 'fighters' ||
+      e.altKey || e.shiftKey) return;
     const typing = e.target.isContentEditable || e.target.matches?.('input, textarea, select');
     const shortcut = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k';
     if (!shortcut && (typing || e.ctrlKey || e.metaKey || e.key !== '/')) return;
@@ -288,6 +334,128 @@
       search.focus();
     });
   });
+
+  // === Merged Fighter / Raid Boss codex ===
+  const codexTabFighters = document.getElementById('codexTabFighters');
+  const codexTabBosses = document.getElementById('codexTabBosses');
+  const codexTabs = document.getElementById('codexTabs');
+  const codexPaneFighters = document.getElementById('codexPaneFighters');
+  const codexPaneBosses = document.getElementById('codexPaneBosses');
+  const pageTitle = document.getElementById('pageTitle');
+  const pageSub = document.getElementById('pageSub');
+  let activeCodex = 'fighters';
+
+  const raidCodex = window.SGM_RAID_CODEX.create(document.getElementById('codexPaneBosses'), {
+    getLang: () => LANG,
+    getTheme: () => document.documentElement.dataset.theme || preferredTheme(),
+    onBossHash: () => setCodexTab('raid'),
+  });
+
+  function packUi(key, fallback) {
+    return Locale.get(LANG)?.ui?.[key] || fallback;
+  }
+
+  function syncCodexChrome() {
+    const copy = PAGE_COPY[LANG] || PAGE_COPY.zh;
+    if (activeCodex === 'raid') {
+      const meta = raidCodex.getMeta();
+      document.title = meta.title;
+      pageTitle.textContent = meta.pageTitle;
+      pageSub.textContent = meta.pageSub;
+      return;
+    }
+    document.title = copy.title;
+    pageTitle.textContent = packUi('角色与首领图鉴', copy.pageTitle);
+    pageSub.textContent = copy.sub;
+  }
+
+  function renderCodexLabels() {
+    const labels = CODEX_LABELS[LANG] || CODEX_LABELS.zh;
+    codexTabFighters.textContent = labels[0];
+    codexTabBosses.textContent = labels[1];
+    codexTabs.setAttribute('aria-label', labels[2]);
+  }
+
+  function setCodexTab(name, { updateUrl = true, focus = false } = {}) {
+    activeCodex = name === 'raid' ? 'raid' : 'fighters';
+    const raid = activeCodex === 'raid';
+    codexTabFighters.classList.toggle('active', !raid);
+    codexTabBosses.classList.toggle('active', raid);
+    codexTabFighters.setAttribute('aria-selected', String(!raid));
+    codexTabBosses.setAttribute('aria-selected', String(raid));
+    codexTabFighters.tabIndex = raid ? -1 : 0;
+    codexTabBosses.tabIndex = raid ? 0 : -1;
+    codexPaneFighters.hidden = raid;
+    codexPaneBosses.hidden = !raid;
+    syncCodexChrome();
+    if (raid) raidCodex.ensureLoaded().catch(() => {});
+    if (updateUrl) {
+      try {
+        const url = new URL(location.href);
+        if (raid) url.searchParams.set('tab', 'raid');
+        else {
+          url.searchParams.delete('tab');
+          url.hash = '';
+        }
+        history.replaceState(history.state, '', url.href);
+      } catch {}
+    }
+    if (focus) (raid ? codexTabBosses : codexTabFighters).focus({ preventScroll: true });
+  }
+
+  [codexTabFighters, codexTabBosses].forEach((tab, index) => {
+    tab.addEventListener('click', () => setCodexTab(tab.dataset.codex));
+    tab.addEventListener('keydown', e => {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const count = 2;
+      let next;
+      switch (e.key) {
+        case 'ArrowLeft': next = (index + count - 1) % count; break;
+        case 'ArrowRight': next = (index + 1) % count; break;
+        case 'Home': next = 0; break;
+        case 'End': next = count - 1; break;
+        default: return;
+      }
+      e.preventDefault();
+      setCodexTab(next === 0 ? 'fighters' : 'raid', { focus: true });
+    });
+  });
+
+  window.addEventListener('hashchange', () => {
+    if (!location.hash.startsWith('#boss-')) return;
+    setCodexTab('raid');
+    raidCodex.jumpToBoss(location.hash.slice(6));
+  });
+
+  function renderChrome() {
+    renderCodexLabels();
+    applyTheme(document.documentElement.dataset.theme || preferredTheme());
+    syncCodexChrome();
+  }
+
+  async function setLanguage(next) {
+    const seq = ++languageSequence;
+    await Locale.load(next);
+    if (seq !== languageSequence) return;
+    LANG = next;
+    Locale.persist(next);
+    document.documentElement.lang = Locale.langTag(LANG);
+    renderChrome();
+    raidCodex.renderAll();
+    if (dialog.open && studio.variant) {
+      updateStudioLinks(studio.variant);
+      abilities.open(studio.variant, LANG);
+      syncStudioUI();
+    }
+    window.dispatchEvent(new CustomEvent('sgm:langchange', { detail: { lang: LANG } }));
+  }
+
+  renderChrome();
+  const initialParams = new URLSearchParams(location.search);
+  setCodexTab(
+    ['raid', 'boss'].includes(initialParams.get('tab')) || location.hash.startsWith('#boss-') ? 'raid' : 'fighters',
+    { updateUrl: false },
+  );
 
   // === 2D->3D Physical Relight Studio ===
   const dialog = document.getElementById('studioDialog');
@@ -361,6 +529,7 @@
 
   const studio = {
     variant: null,
+    design: null,
     targetTier: 3,
     targetElement: '',
     level: 60,
@@ -376,7 +545,7 @@
     layerDiagnostic: false,
     debugMode: 'final',
     lightMode: 'follow', // 'follow' | 'orbit' | 'manual'
-    backStyle: defaultBack,
+    backStyle: 'gemini',
     orbitRaf: 0,
     latest: null,
     seq: 0,
@@ -566,7 +735,6 @@
     const gbufUrl = built.gbufCanvas.toDataURL('image/png');
     // Flat preview, both exported faces and the GPU use the very same card plane.
     const png2dUrl = built.albedoCanvas.toDataURL('image/png');
-    document.querySelector('#stDesignPreview img').src = png2dUrl;
     const backContour = mirrorCardContour(built.albedoCanvas);
     // Avoid pinning dozens of full-resolution canvases just for diagnostics.
     const layersRef = typeof WeakRef === 'function' ? new WeakRef(res.layers) : null;
@@ -639,7 +807,7 @@
       slider.value = slider.defaultValue;
       slider.dispatchEvent(new Event('input'));
     }
-    studio.backStyle = defaultBack;
+    studio.backStyle = 'gemini';
     relightEl.setAttribute('back-style', studio.backStyle);
     scheduleBackRender();
     relightEl.setAttribute('spin-mode', 'none');
@@ -648,7 +816,7 @@
     stopOrbitLight();
     if (typeof relightEl.setLightPosition === 'function') relightEl.setLightPosition(null, null, 1.25, false);
 
-    document.querySelectorAll('#stBackGrid .sbtn').forEach(b => setStudioPressed(b, b.dataset.back === defaultBack));
+    document.querySelectorAll('#stBackGrid .sbtn').forEach(b => setStudioPressed(b, b.dataset.back === 'gemini'));
     document.querySelectorAll('#stLightModeSeg button').forEach(b => setStudioPressed(b, b.dataset.lmode === 'follow'));
     setStudioPressed(document.getElementById('stBtnSpin'), false);
     setStudioPressed(document.getElementById('stBtnFloat'), false);
@@ -658,18 +826,10 @@
   }
 
   const designer = window.SGM_CARD_DESIGN;
-  const designFields = document.getElementById('stDesignFields');
-  const notice = document.getElementById('stDesignNotice');
-  const artFile = document.getElementById('stDesignFile');
-  const inputs = [...designFields.querySelectorAll('[data-design]')];
-  let designSession = 0, savedDesign, originalLook;
+  let studioSession = 0, savedDesign, originalLook;
 
-  function showDesignNumber(input) {
-    if (input.type === 'range') input.previousElementSibling.textContent =
-      input.value + (input.dataset.design === 'angle' ? '°' : '%');
-  }
-
-  function restoreLook(saved) {
+  // Saved designs still shape the gallery preview and every build export card.
+  function applySavedDesignLook(saved) {
     const look = saved || originalLook;
     studio.design = saved;
     studio.targetTier = look.tier;
@@ -678,89 +838,24 @@
     studio.backStyle = look.edge;
     relightEl.setAttribute('back-style',look.edge);
     document.querySelectorAll('#stBackGrid .sbtn').forEach(b => setStudioPressed(b,b.dataset.back === look.edge));
-    artFile.value = '';
-    const values = saved || designer.clean();
-    for (const input of inputs) {
-      const key = input.dataset.design;
-      input.value = key === 'score' && !values.score ? '' : values[key];
-      showDesignNumber(input);
-      if (key === 'name') input.placeholder = studio.variant.cn;
-      if (key === 'character') input.placeholder = studio.variant.chCN;
-    }
-    notice.textContent = saved ? '已应用本机保存的卡面。' : '当前使用原卡。图片仅保存在本机。';
   }
 
-  function previewDesign(change = {}) {
-    const values = {...studio.design,...change};
-    for (const input of inputs) {
-      values[input.dataset.design] = input.type === 'number' || input.type === 'range' ? input.valueAsNumber : input.value;
-      showDesignNumber(input);
-    }
-    studio.design = {...designer.clean(values), image:values.image};
-    notice.textContent = '预览中，尚未应用。';
-    scheduleStudio();
+  function variantHref(page, variant) {
+    const target = new URL(page, location.href);
+    if (variant) target.searchParams.set('variant', variant.id);
+    if (LANG !== 'zh' || hadExplicitLang || new URLSearchParams(location.search).has('lang')) target.searchParams.set('lang', LANG);
+    return target.href;
   }
 
-  document.getElementById('stOpenDesigner').onclick = () => {
-    studioWorkspace.show('tools');
-    selectInspectorTab(document.getElementById('stTabLayers'));
-    document.getElementById('stDesigner').open = true;
-    document.getElementById('stDesigner').scrollIntoView({block:'nearest'});
-  };
-  for (const input of inputs) input.addEventListener('input', () => previewDesign());
-  document.getElementById('stDesignPreview').onclick = () => studioWorkspace.show('preview');
-  artFile.onchange = async () => {
-    const file = artFile.files[0];
-    if (!file) return;
-    const session = designSession;
-    designFields.disabled = true;
-    notice.textContent = '正在处理立绘…';
-    try {
-      const art = await designer.importArt(file);
-      if (session === designSession) previewDesign({...art,blank:false});
-    } catch {
-      if (session === designSession) notice.textContent = '无法读取，选择不超过 12 MB 的 PNG、JPEG 或 WebP。原立绘已保留。';
-    } finally {
-      if (session === designSession) { designFields.disabled = false; artFile.value = ''; }
-    }
-  };
-  document.getElementById('stDesignArt').onclick = () => previewDesign({photo:null,image:null,blank:false});
-  document.getElementById('stDesignBlank').onclick = () => previewDesign({photo:null,image:null,blank:true});
-  document.getElementById('stDesignCenter').onclick = () => {
-    for (const input of inputs) if (input.type==='range') input.value=input.defaultValue;
-    previewDesign();
-  };
-  document.getElementById('stDesignUndo').onclick = () => {
-    restoreLook(savedDesign); syncStudioUI(); scheduleStudio();
-  };
-  document.getElementById('stDesignReset').onclick = () => {
-    restoreLook(null); syncStudioUI(); scheduleStudio();
-    notice.textContent = '已预览原卡。点击应用可清除本机保存的设计。';
-  };
-  document.getElementById('stDesignApply').onclick = async () => {
-    if (!inputs.every(input=>input.reportValidity())) return;
-    const session = designSession;
-    const view = {tier:studio.targetTier,level:studio.level,element:studio.targetElement,edge:studio.backStyle};
-    const reset = !studio.design && Object.keys(view).every(k=>view[k] === originalLook[k]);
-    const value = reset ? null : {...designer.clean(),...studio.design,...view};
-    designFields.disabled = true;
-    try {
-      await designer.save(studio.variant.id,value);
-      if (session !== designSession) return;
-      savedDesign = studio.design = value;
-      notice.textContent = value ? '已应用。此变体的配装导出将沿用新卡面。' : '已恢复原卡。';
-    } catch {
-      if (session === designSession) notice.textContent = '本机存储不可用，当前预览仍可导出。';
-    } finally {
-      if (session === designSession) designFields.disabled = false;
-    }
-  };
+  function updateStudioLinks(variant) {
+    document.getElementById('stBtnOptimize').href = variantHref('index.html', variant);
+    document.getElementById('stOpenDesigner').href = variantHref('designer.html', variant);
+  }
 
   async function openStudio(variant) {
-    const session = ++designSession;
+    const session = ++studioSession;
     const design = await designer.read(variant.id).catch(()=>null);
-    if (session !== designSession) return;
-    designFields.disabled = false;
+    if (session !== studioSession) return;
     selectPreviewMode('final');
     invalidateFrontPreview();
     relightEl.setBackContour(null);
@@ -776,9 +871,9 @@
     studio.targetTier = isNativeView ? variant.tier : 3;
     studio.targetElement = '';
     studio.level = api.TIER_MAX_LEVEL[studio.targetTier];
-    originalLook = {tier:studio.targetTier,level:studio.level,element:'',edge:defaultBack};
+    originalLook = {tier:studio.targetTier,level:studio.level,element:'',edge:'gemini'};
     savedDesign = design;
-    restoreLook(design);
+    applySavedDesignLook(design);
     studio.fullTree = !isNativeView;
     studio.marqueeLevel = isNativeView ? 0 : 11;
     studio.prestigeLevel = isNativeView ? 0 : 100;
@@ -793,12 +888,8 @@
     document.getElementById('studioSub').textContent = `原生品级：${TIER_ZH[variant.tier]}卡 · ${ELEM_ZH[variant.element] || ''}属性`;
     // Only gallery entries can open the studio; forward the selected entry,
     // not an arbitrary incoming query, old config hash or other URL state.
-    const target = new URL('index.html', location.href);
-    target.searchParams.set('variant', variant.id);
-    const lang = window.SGM_LOCALES.initial();
-    if (lang !== 'zh' || new URLSearchParams(location.search).has('lang')) target.searchParams.set('lang', lang);
-    document.getElementById('stBtnOptimize').href = target.href;
-    abilities.open(variant, lang);
+    updateStudioLinks(variant);
+    abilities.open(variant, LANG);
     setStudioPressed(document.getElementById('stPresetMax'), !isNativeView);
     setStudioPressed(document.getElementById('stPresetNative'), isNativeView);
 
@@ -815,9 +906,8 @@
   document.getElementById('studioClose')?.addEventListener('click', () => { stopOrbitLight(); dialog.close(); });
   dialog?.addEventListener('click', (e) => { if (e.target === dialog) { stopOrbitLight(); dialog.close(); } });
   dialog?.addEventListener('close', () => {
-    ++designSession;
+    ++studioSession;
     savedDesign = studio.design = null;
-    document.querySelector('#stDesignPreview img').removeAttribute('src');
     stopOrbitLight();
     clearTimeout(stTimer);
     setLayerDiagnostic(false);
@@ -1316,7 +1406,7 @@
       return;
     }
     studio.backCatalog = catalog;
-    studio.backBuild = backApi.resolveBuildForVariant(variant, catalog, allVariants, { ignoreCustom, lang: window.SGM_LOCALES.initial() });
+    studio.backBuild = backApi.resolveBuildForVariant(variant, catalog, allVariants, { ignoreCustom, lang: LANG });
     for (const input of backInputs) input.disabled = false;
     backSync.disabled = false;
     renderBackEditorUI();
@@ -1418,9 +1508,20 @@
     document.getElementById('stExportSummary').focus({preventScroll: true});
   });
 
+  // Language picker. Gallery content stays Chinese; only the shared chrome,
+  // the codex tabs and the boss archive follow the chosen language.
+  Locale.bindPicker(document.getElementById('langBtn'), setLanguage, () => LANG);
+  if (!Locale.base.has(initialLang)) setLanguage(initialLang).catch(() => {});
+
   // Boot after font is ready
   Promise.all([
     document.fonts?.load('700 31px "Washington"').catch(() => {}),
     document.fonts?.ready || Promise.resolve(),
-  ]).then(() => renderGrid());
+  ]).then(() => {
+    renderGrid();
+    const deepLink = new URLSearchParams(location.search).get('variant');
+    if (!deepLink || activeCodex !== 'fighters') return;
+    const match = allVariants.find(v => v.id === deepLink);
+    if (match) openStudio(match);
+  });
 })();

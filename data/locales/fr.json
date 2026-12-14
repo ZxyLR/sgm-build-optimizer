@@ -1,5 +1,9 @@
 {
   "ui": {
+    "图鉴": "Codex",
+    "角色与首领图鉴": "Codex combattants & boss",
+    "卡面": "Carte",
+    "自定义卡面": "Créateur de carte",
     "推荐": "Proposé",
     "重洗 {0} 步（含中转）": "Étapes de relance : {0} (transitions comprises)",
     "配点与配装": "Points et configurations",

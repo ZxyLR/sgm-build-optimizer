@@ -18,7 +18,8 @@ const gameVariants=vm.runInNewContext(read('data/variants.js')+'\nVARIANTS');
 const gameMoves=getJSON('data/moves.json');
 const effects=getJSON('data/modifiers.json').effects;
 const bosses=getJSON('data/raid-bosses.json').bosses;
-const raidKeys=Object.keys(vm.runInNewContext('('+read('raid.html').match(/const STR = (\{[\s\S]*?\n\});/)[1]+')').es);
+const raidKeys=Object.keys(vm.runInNewContext('('+read('src/raid-codex.js').match(/const STR = (\{[\s\S]*?\n\});/)[1]+')').es);
+const navKeys=['图鉴','角色与首领图鉴','卡面','自定义卡面'];
 const names=(o,k,where)=>assert.ok(typeof o?.[k]==='string'&&o[k].trim(),`${where}: missing ${k}`);
 
 for(const id of ids) test(`${id} covers optimizer text, game labels, modifiers and raid entries`,()=>{
@@ -47,6 +48,7 @@ for(const id of ids) test(`${id} covers optimizer text, game labels, modifiers a
  assert.match(pack.raidUI.update,/\{v\}/);
  assert.match(pack.raidUI.update,/\{d\}/);
  assert.match(pack.raidUI.order,/\{n\}/);
+ for(const key of navKeys) names(pack.ui,key,id+' nav UI');
  for(const b of bosses){
    const copy=pack.raidBosses?.[b.id];
    for(const k of ['name','title','character','element','tier','summary']) names(copy,k,id+' '+b.id);

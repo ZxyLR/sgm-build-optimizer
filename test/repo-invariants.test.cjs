@@ -26,7 +26,7 @@ test('all JS modules and sw.js parse without syntax errors', () => {
 });
 
 test('all HTML local stylesheet/script references and sw.js CORE_ASSETS exist on disk', () => {
-  for (const page of ['index.html', 'modifiers.html', 'raid.html', 'gallery.html']) {
+  for (const page of ['index.html', 'gallery.html', 'designer.html', 'modifiers.html']) {
     const html = readText(page);
     const refs = [...html.matchAll(/(?:src|href)="(\.\/[^"?#]+|[^":#?]+\.(?:css|js|json))"/g)].map(m => m[1]);
     for (const ref of refs) {
@@ -46,7 +46,7 @@ test('all HTML local stylesheet/script references and sw.js CORE_ASSETS exist on
 
 test('all HTML ?v= cache-busting tags match each other and sw.js CACHE_NAME', () => {
   const allTags = [];
-  for (const page of ['index.html', 'modifiers.html', 'raid.html', 'gallery.html']) {
+  for (const page of ['index.html', 'gallery.html', 'designer.html', 'modifiers.html']) {
     const html = readText(page);
     let assets = 0;
     for (const [tag, name] of html.matchAll(/<(script|link)\b[^>]*>/gi)) {
@@ -140,7 +140,7 @@ test('export card omits slot point suffixes and the active-count label', () => {
 });
 
 test('no unreferenced dead JS modules remain in src/', () => {
-  const htmlAll = ['index.html', 'modifiers.html', 'raid.html', 'gallery.html'].map(readText).join('\n');
+  const htmlAll = ['index.html', 'gallery.html', 'designer.html', 'modifiers.html'].map(readText).join('\n');
   const testAll = fs.readdirSync(path.join(ROOT, 'test'))
     .map(f => readText(path.join('test', f))).join('\n');
   const combined = htmlAll + '\n' + testAll;
@@ -204,7 +204,7 @@ test('fused loadout/optimizer UI contract and dead-code guardrails hold', () => 
 });
 
 test('all pages opt out of machine translation and expose the v50 interaction hooks', () => {
-  for (const page of ['index.html', 'modifiers.html', 'raid.html', 'gallery.html']) {
+  for (const page of ['index.html', 'gallery.html', 'designer.html', 'modifiers.html']) {
     const html = readText(page);
     assert.ok(html.includes('translate="no"'), `${page} must contain translate="no"`);
     assert.ok(html.includes('content="notranslate"'), `${page} must contain content="notranslate"`);
@@ -213,4 +213,33 @@ test('all pages opt out of machine translation and expose the v50 interaction ho
   for (const hook of ['id="varSearchClear"', 'id="exportGroupTabs"']) {
     assert.ok(indexHtml.includes(hook), `index.html must contain ${hook}`);
   }
+});
+
+test('merged codex and standalone card designer wiring holds', () => {
+  const nav = readText('src/site-nav.js');
+  const order = [...nav.matchAll(/\['(optimizer|gallery|designer|modifiers)',\s*'/g)].map(m => m[1]);
+  assert.deepEqual(order, ['optimizer', 'gallery', 'designer', 'modifiers'],
+    'site-nav routes must be optimizer, gallery, designer, modifiers in that order');
+
+  const gallery = readText('gallery.html');
+  for (const id of ['codexTabFighters', 'codexTabBosses', 'codexPaneFighters', 'codexPaneBosses']) {
+    assert.ok(gallery.includes(`id="${id}"`), `gallery.html must contain ${id}`);
+  }
+  for (const id of ['stDesignFields', 'stDesignFile', 'stDesignApply']) {
+    assert.ok(!gallery.includes(`id="${id}"`), `gallery.html must no longer host ${id}`);
+  }
+  assert.ok(gallery.includes('./src/raid-codex.js?v='), 'gallery.html must load src/raid-codex.js');
+
+  const designer = readText('designer.html');
+  for (const id of ['designerVariant', 'stDesignFields', 'stDesignFile', 'stDesignApply', 'studioRelight']) {
+    assert.ok(designer.includes(`id="${id}"`), `designer.html must contain ${id}`);
+  }
+  assert.ok(designer.includes('./src/designer.js?v='), 'designer.html must load src/designer.js');
+
+  const raid = readText('raid.html');
+  assert.ok(raid.includes('translate="no"'), 'raid.html must contain translate="no"');
+  assert.ok(raid.includes('content="notranslate"'), 'raid.html must contain content="notranslate"');
+  assert.ok(raid.includes('gallery.html'), 'raid.html must redirect to gallery.html');
+  assert.match(raid, /searchParams\.set\('tab', 'raid'\)/, 'raid.html must request the raid tab');
+  assert.ok(!raid.includes('id="jumpBar"'), 'raid.html must stay a redirect stub');
 });

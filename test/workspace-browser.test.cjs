@@ -39,7 +39,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     for (const width of [320, 390, 1280]) {
       const page = await workspace(t, width);
       const headingSizes = [];
-      for (const file of ['index', 'gallery', 'modifiers', 'raid']) {
+      for (const file of ['index', 'gallery', 'designer', 'modifiers']) {
         await page.goto('http://127.0.0.1:' + server.address().port + '/' + file + '.html');
         await page.locator('#siteNav a[aria-current="page"]').waitFor();
         const layout = await page.evaluate(() => {
@@ -63,14 +63,14 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
   await t.test('opening a page does not save an implicit color scheme', async t => {
     const page = await workspace(t, 390);
     await page.emulateMedia({colorScheme:'dark'});
-    for (const file of ['gallery', 'modifiers', 'raid', 'index']) {
+    for (const file of ['gallery', 'designer', 'modifiers', 'index']) {
       await page.goto('http://127.0.0.1:' + server.address().port + '/' + file + '.html');
       assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark', file);
       assert.equal(await page.evaluate(() => localStorage.getItem('sgm_theme')), null, file);
     }
     await page.locator('#themeBtn').click();
     assert.equal(await page.evaluate(() => localStorage.getItem('sgm_theme')), 'light');
-    await page.goto('http://127.0.0.1:' + server.address().port + '/raid.html');
+    await page.goto('http://127.0.0.1:' + server.address().port + '/designer.html');
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
   });
 
@@ -1262,12 +1262,22 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await page.locator('#pageTitle').textContent(), 'Códice de estados');
 
     await page.goto(base + '/raid.html?lang=es', { waitUntil: 'networkidle' });
-    await page.waitForSelector('.boss');
+    await page.waitForURL(url => url.pathname.endsWith('/gallery.html'));
+    assert.equal(new URL(page.url()).searchParams.get('tab'), 'raid');
+    assert.equal(new URL(page.url()).searchParams.get('lang'), 'es');
+    await page.waitForSelector('#codexPaneBosses .boss');
     assert.equal(await page.locator('#pageTitle').textContent(), 'Códice de jefes de raid');
-    assert.equal(await page.locator('.boss').count(), 3);
-    assert.equal(await page.locator('.boss-name').first().textContent(), 'Gatita Crítica');
-    assert.match(await page.locator('.boss').first().locator('.abilities').textContent(), /GOLPES CRÍTICOS/);
+    assert.equal(await page.locator('#codexPaneBosses .boss').count(), 3);
+    assert.equal(await page.locator('#codexPaneBosses .boss-name').first().textContent(), 'Gatita Crítica');
+    assert.match(await page.locator('#codexPaneBosses .boss').first().locator('.abilities').textContent(), /GOLPES CRÍTICOS/);
+    assert.equal(await page.locator('#codexTabBosses').getAttribute('aria-selected'), 'true');
+    assert.equal(await page.locator('#codexPaneFighters').isHidden(), true);
     assert.equal(await page.locator('#siteNav a[data-page="modifiers"]').getAttribute('href'), base + '/modifiers.html?lang=es');
+
+    await page.locator('#codexTabFighters').click();
+    assert.equal(await page.locator('#pageTitle').textContent(), 'Luchadores y jefes');
+    assert.equal(new URL(page.url()).searchParams.get('tab'), null);
+    await page.locator('#cardGrid .fighter-tile').first().waitFor();
 
     assert.deepEqual(errors, []);
   });
@@ -1303,20 +1313,23 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     });
     t.after(() => context.close());
     const page = await context.newPage();
-    const assertFits = async (first, controls) => {
+    const assertFits = async (first, controls, scrollerSelector = '.content-scroll') => {
       await page.locator(first).first().waitFor();
-      const metrics = await page.evaluate(({first,controls}) => {
+      const metrics = await page.evaluate(({first,controls,scrollerSelector}) => {
         const rect = selector => document.querySelector(selector).getBoundingClientRect();
         const header = rect('.compact-head');
-        const scroller = rect('.content-scroll');
+        const scroller = document.querySelector(scrollerSelector);
         const nav = rect('#siteNav');
+        const box = scroller ? scroller.getBoundingClientRect() : null;
         return {
           overflow:document.documentElement.scrollWidth > innerWidth + 1,
-          top:header.top, room:scroller.height, navOverlap:scroller.bottom - nav.top,
+          top:header.top,
+          room:box ? box.height : innerHeight - header.height,
+          navOverlap:box ? box.bottom - nav.top : 0,
           firstTop:rect(first).top, minControl:Math.min(...Array.from(
             document.querySelectorAll(controls), el => el.getBoundingClientRect().height)),
         };
-      }, {first,controls});
+      }, {first,controls,scrollerSelector});
       assert.equal(metrics.overflow,false);
       assert.ok(metrics.top <= 20, 'excess top gap: ' + JSON.stringify(metrics));
       assert.ok(metrics.room >= 220 && metrics.navOverlap <= 1, 'reading area must not hide behind navigation');
@@ -1337,16 +1350,16 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       await page.locator('#onlyStack').check();
       assert.equal(await page.locator('#board article').count(),16);
 
-      await page.goto(base + '/raid.html?lang=zh');
-      await assertFits('.boss.current-boss','.jump-btn');
-      assert.equal(await page.locator('.boss:visible').count(),1);
-      assert.match(await page.locator('.boss:visible .boss-name').textContent(),/暴击喵/);
-      const third = page.locator('.jump-btn').nth(2);
+      await page.goto(base + '/gallery.html?lang=zh&tab=raid');
+      await assertFits('#codexPaneBosses .boss.current-boss','.jump-btn');
+      assert.equal(await page.locator('#codexPaneBosses .boss:visible').count(),1);
+      assert.match(await page.locator('#codexPaneBosses .boss:visible .boss-name').textContent(),/暴击喵/);
+      const third = page.locator('#codexPaneBosses .jump-btn').nth(2);
       await third.click();
       assert.equal(await third.getAttribute('aria-pressed'),'true');
-      assert.equal(await page.locator('.boss:visible').count(),1);
-      assert.equal(await page.locator('.boss:visible .abilities li').count(),5);
-      assert.equal(await page.locator('#raidContent').evaluate(e=>e.scrollTop),0);
+      assert.equal(await page.locator('#codexPaneBosses .boss:visible').count(),1);
+      assert.equal(await page.locator('#codexPaneBosses .boss:visible .abilities li').count(),5);
+      assert.equal(await page.locator('#codexPaneBosses .boss.current-boss').getAttribute('id'),'boss-goku');
     }
   });
 
@@ -1359,7 +1372,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       ['index.html','#movesBox .mv','optimizer'],
       ['es.html?view=guide','#moveCatalogList [data-move-id]','moves'],
       ['modifiers.html?lang=de','#board article','modifiers'],
-      ['raid.html?lang=de','.boss','raid']
+      ['gallery.html?lang=de&tab=raid','#codexPaneBosses .boss','raid']
     ];
     for (const width of [320,1440]) {
       await page.setViewportSize({width,height:880});
@@ -1446,10 +1459,17 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       await page.waitForFunction(name => document.querySelector('#fx-armor .fx-zh')?.textContent === name,pack.modifiers.armor.name);
       assert.equal(await page.locator('#board article').count(),39);
       assert.equal(await page.locator('#pageTitle').textContent(),pack.ui['状态图鉴']);
-      await page.goto(await page.locator('#raidTab').getAttribute('href'));
-      await page.waitForFunction(name=>document.querySelector('.boss-name')?.textContent===name,pack.raidBosses.crittyKitty.name);
-      assert.equal(await page.locator('.boss').count(),3);
+      const gallery = await page.locator('#galleryTab').getAttribute('href');
+      assert.equal(new URL(gallery).searchParams.get('lang'), id);
+      await page.goto(gallery);
+      await page.locator('#codexTabBosses').click();
+      await page.waitForFunction(name=>document.querySelector('#codexPaneBosses .boss-name')?.textContent===name,pack.raidBosses.crittyKitty.name);
+      assert.equal(await page.locator('#codexPaneBosses .boss').count(),3);
       assert.equal(await page.locator('#pageTitle').textContent(),pack.raidUI.pageTitle);
+      assert.equal(new URL(page.url()).searchParams.get('tab'),'raid');
+      await page.locator('#codexTabFighters').click();
+      await page.waitForFunction(title=>document.querySelector('#pageTitle')?.textContent===title,pack.ui['角色与首领图鉴']);
+      assert.equal(await page.locator('#codexPaneFighters').isVisible(),true);
       assert.deepEqual(errors,[]);
     });
   });

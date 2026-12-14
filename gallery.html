@@ -6,13 +6,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <meta name="theme-color" content="#F6F6F4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0B0B0D" media="(prefers-color-scheme: dark)">
-<meta name="description" content="查看 311 个角色变体的全息卡面、招牌能力、角色能力、荣耀与威望等级效果，选择角色进行招式配点。">
-<title>角色与技能图鉴 · SGM 招式配点优化器</title>
+<meta name="description" content="角色与首领图鉴：查看 311 个角色变体的全息卡面与技能，或切换到 3 名 Raid Boss 的敌方数值、元素与固有能力档案。">
+<title>角色与首领图鉴 · SGM 招式配点优化器</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 7l7 4v6c0 5-3 7-7 8-4-1-7-3-7-8v-6z' fill='%23111113'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./tokens.css?v=20261214-v140">
-<link rel="stylesheet" href="./styles.css?v=20261214-v140">
-<link rel="stylesheet" href="./navigation.css?v=20261214-v140">
+<link rel="stylesheet" href="./tokens.css?v=20261214-v141">
+<link rel="stylesheet" href="./styles.css?v=20261214-v141">
+<link rel="stylesheet" href="./navigation.css?v=20261214-v141">
 <style>
   @font-face {
     font-family: 'Washington';
@@ -168,32 +168,235 @@
 
   #studioDialog .look-caption { min-width: 0; }
   #studioDialog #stStatusPill { text-align: start; }
+
+  /* Top-level codex switcher: fighters | raid bosses. */
+  .codex-tabs {
+    display: inline-flex; gap: 4px; padding: 3px; max-width: 100%; margin: 0 0 12px;
+    border: 1px solid var(--n-rim); border-radius: var(--n-r-full);
+    background: var(--n-glass-blur); box-shadow: var(--n-shadow);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  }
+  .codex-tab {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 0; min-height: var(--n-touch-target); padding: 6px clamp(12px,2vw,22px);
+    border: 0; border-radius: var(--n-r-full); background: transparent;
+    color: var(--n-ink-2); font: 600 14px/1.25 var(--n-font);
+    text-align: center; cursor: pointer; overflow-wrap: anywhere;
+    transition: background-color var(--n-dur-fast), color var(--n-dur-fast);
+  }
+  .codex-tab:is(.active, [aria-selected="true"]) {
+    background: var(--n-seg-active); color: var(--n-tint); box-shadow: var(--n-seg-shadow); font-weight: 700;
+  }
+  @media (hover: hover) {
+    .codex-tab:not(.active):hover { background: var(--n-well); color: var(--n-ink); }
+  }
+  .codex-tab:focus-visible { outline: 2px solid var(--n-tint); outline-offset: -2px; }
+  .codex-pane { min-width: 0; }
+  .codex-pane[hidden] { display: none; }
+
+  /* Raid Boss codex, merged beside the fighter gallery. */
+  .raid-pane {
+    --raid: #b45309; --raid-strong: #92400e; --raid-soft: #fff7ed; --raid-line: #f1d5b5;
+    min-width: 0;
+  }
+  :root[data-theme="dark"] .raid-pane {
+    --raid: #f5b954; --raid-strong: #ffd38a; --raid-soft: #2b2111; --raid-line: #594724;
+  }
+  .raid-pane .jump-bar {
+    position: sticky; top: 8px; z-index: 3;
+    display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 5px 6px 5px 14px;
+    border: 1px solid var(--n-rim); border-radius: var(--n-r-tile); background: var(--n-glass); box-shadow: var(--n-shadow);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  }
+  .raid-pane .jump-label { flex: none; color: var(--n-ink-2); font-weight: 600; font-size: 13px; }
+  .raid-pane .jump-list { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; min-width: 0; flex: 1; }
+  .raid-pane .jump-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 6px;
+    min-height: var(--n-touch-target);
+    border: 1px solid transparent; border-radius: var(--n-r-ribbon); background: transparent;
+    color: var(--n-ink-2); font: 600 13px/1.3 var(--n-font); cursor: pointer;
+  }
+  .raid-pane .jump-name { min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
+  .raid-pane .jump-btn[aria-pressed=true] { border-color: var(--raid-line); background: var(--raid-soft); color: var(--raid-strong); font-weight: 700; }
+  .raid-pane .jump-btn:hover { border-color: var(--raid); color: var(--raid-strong); }
+  .raid-pane .jump-btn .n { font-size: 12px; letter-spacing: .05em; }
+  .raid-pane .jump-btn .e { width: 15px; height: 15px; object-fit: contain; flex: none; }
+  .raid-pane .jump-btn:focus-visible, .raid-pane .footer-top:focus-visible { outline: 2px solid var(--raid); outline-offset: -2px; }
+
+  .raid-pane .boss-list { display: grid; gap: 14px; margin-top: 0; }
+  .raid-pane .boss.flash { box-shadow: 0 0 0 3px var(--elem-glow),0 16px 40px -34px #10182880; }
+  .raid-pane .boss {
+    display: grid; grid-template-columns: clamp(168px,18vw,222px) minmax(0,1fr); overflow: hidden;
+    border: 1px solid var(--line); border-radius: var(--n-r-hero); background: var(--card);
+    box-shadow: 0 1px 2px #10182808,0 16px 40px -34px #10182880;
+    scroll-margin-top: 84px;
+  }
+  .raid-pane .boss.elem-fire { --elem:#e5484d; --elem-strong:#a61b1b; --elem-soft:#fff1f1; --elem-glow:#ef444426; }
+  .raid-pane .boss.elem-wind { --elem:#0f9f8f; --elem-strong:#0b6b62; --elem-soft:#effbf8; --elem-glow:#14b8a626; }
+  .raid-pane .boss.elem-light { --elem:#c28a16; --elem-strong:#8a5a08; --elem-soft:#fffaeb; --elem-glow:#eab30826; }
+  :root[data-theme="dark"] .raid-pane .boss.elem-fire { --elem:#ff8b8e; --elem-strong:#ffb4b6; --elem-soft:#2b1719; --elem-glow:#ef444438; }
+  :root[data-theme="dark"] .raid-pane .boss.elem-wind { --elem:#72e0d0; --elem-strong:#a1f0e5; --elem-soft:#132824; --elem-glow:#14b8a638; }
+  :root[data-theme="dark"] .raid-pane .boss.elem-light { --elem:#f3c75b; --elem-strong:#ffe09a; --elem-soft:#2a2415; --elem-glow:#eab30838; }
+
+  .raid-pane .boss-visual {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    min-height: 260px; padding: 26px 16px; overflow: hidden;
+    background:
+      radial-gradient(220px 230px at 50% 50%,var(--elem-glow),transparent 72%),
+      linear-gradient(180deg,var(--elem-soft),var(--surface) 84%);
+    border-right: 1px solid var(--line);
+  }
+  .raid-pane .boss-visual::before {
+    content: attr(data-no); position: absolute; left: 16px; top: 4px; z-index: 0; width: 120px;
+    color: var(--elem); opacity: .10; font-size: 92px; line-height: 1; font-weight: 800; letter-spacing: -.08em;
+  }
+  .raid-pane .boss-visual::after {
+    content: ""; position: absolute; width: 230px; height: 230px; left: 50%; top: 50%; transform: translate(-50%,-50%);
+    border: 1px solid var(--elem); border-radius: 50%; opacity: .18;
+    box-shadow: 0 0 0 30px var(--elem-glow),0 0 0 62px #b4530905;
+  }
+  .raid-pane .boss-portrait {
+    position: relative; z-index: 1; display: block; width: min(208px,84%); height: auto;
+    max-height: 340px; object-fit: contain;
+    filter: drop-shadow(0 20px 20px #00000022) drop-shadow(0 0 16px var(--elem-glow));
+  }
+  .raid-pane .element-badge {
+    display: inline-flex; align-items: center; gap: 4px; min-width: 0;
+    color: var(--elem-strong); font-size: 12px; line-height: 1.3; font-weight: 650;
+  }
+  .raid-pane .element-badge img { width: 15px; height: 15px; object-fit: contain; flex: none; }
+
+  .raid-pane .boss-body { padding: 18px clamp(16px,2.2vw,26px) 15px; min-width: 0; display: flex; flex-direction: column; }
+  .raid-pane .boss-identity { min-width: 0; }
+  .raid-pane .boss-topline { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; }
+  .raid-pane :is(.boss-name,.boss-base,.ability-title) .primary,
+  .raid-pane :is(.boss-name,.boss-base,.ability-title) .latin { min-width: 0; overflow-wrap: break-word; }
+  .raid-pane :is(.boss-name,.boss-base,.ability-title) .latin { white-space: normal; }
+  .raid-pane .boss-tier { color: var(--ink3); font-size: 11px; white-space: nowrap; }
+  .raid-pane .boss-name {
+    margin: 7px 0 0; color: var(--ink); font-size: clamp(24px,2.5vw,32px); line-height: 1.16; letter-spacing: -.035em; font-weight: 800;
+    display: flex; align-items: baseline; gap: 11px; flex-wrap: wrap;
+  }
+  .raid-pane .boss-name .latin { font-size: 14px; line-height: 1.2; letter-spacing: .01em; font-weight: 600; color: var(--ink3); }
+  .raid-pane .boss-base { display: flex; align-items: baseline; flex-wrap: wrap; gap: 1px 7px; margin: 4px 0 0; color: var(--ink2); font-size: 13px; line-height: 1.35; }
+  .raid-pane .boss-base .latin { color: var(--ink3); font-size: 11.5px; }
+  .raid-pane .boss-summary { margin: 10px 0 0; max-width: 76ch; color: var(--ink2); font-size: 13.5px; line-height: 1.65; overflow-wrap: break-word; text-wrap: pretty; }
+  .raid-pane .boss-stats { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); width: min(100%,344px); margin-top: 11px; gap: 6px; }
+  .raid-pane .boss-stat {
+    min-width: 0; padding: 10px 11px; display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: baseline; gap: 4px;
+    background: var(--n-well); border: 1px solid var(--line); border-radius: 9px;
+  }
+  .raid-pane .boss-stat span { font-size: 12px; color: var(--ink2); font-weight: 600; overflow-wrap: anywhere; }
+  .raid-pane .boss-stat b { font-size: 19px; line-height: 1; letter-spacing: -.02em; color: var(--ink); }
+
+  .raid-pane .ability-panel { min-width: 0; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .raid-pane .ability-kicker { font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--raid-strong); text-transform: uppercase; }
+  .raid-pane .ability-title {
+    margin: 5px 0 0; color: var(--ink); font-size: 18px; line-height: 1.35; font-weight: 700;
+    display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+  }
+  .raid-pane .ability-title .latin { font-size: 11.5px; font-weight: 500; color: var(--ink3); letter-spacing: .01em; }
+  .raid-pane .abilities { list-style: none; margin: 7px 0 0; padding: 0; display: grid; gap: 0; }
+  .raid-pane .abilities li {
+    display: grid; grid-template-columns: 2.5ch minmax(0,1fr); gap: 7px; align-items: start;
+    padding: 6px 0; border-top: 1px solid var(--line);
+  }
+  .raid-pane .abilities li:first-child { border-top: 0; padding-top: 4px; }
+  .raid-pane .abilities .num {
+    color: var(--elem-strong); font-size: 10.5px; font-weight: 750; letter-spacing: .06em;
+    padding-top: 3px; font-variant-numeric: tabular-nums;
+  }
+  .raid-pane .abilities p { margin: 0; color: var(--ink2); font-size: 14px; line-height: 1.6; overflow-wrap: break-word; text-wrap: pretty; }
+  .raid-pane .abilities p b { color: var(--ink); font-weight: 700; }
+
+  .raid-pane .raid-footer {
+    margin: 24px 0 0; padding: 16px 2px 0; border-top: 1px solid var(--line);
+    color: var(--ink3); font-size: 11.5px; line-height: 1.75;
+  }
+  .raid-pane .raid-footer p { margin: 0 0 4px; }
+  .raid-pane .raid-footer a { color: var(--pri-d); text-decoration: none; }
+  .raid-pane .raid-footer a:hover { text-decoration: underline; }
+  .raid-pane .raid-footer .footer-top {
+    display: inline-flex; align-items: center; min-height: var(--n-touch-target); padding: 5px 14px; margin-top: 6px;
+    border: 1px solid var(--n-rim-subtle); border-radius: var(--n-r-full); background: var(--n-glass); color: var(--n-tint); font-size: 13px; font-weight: 600;
+  }
+  .raid-pane .empty {
+    padding: 34px 20px; border: 1px dashed var(--line); border-radius: 14px;
+    color: var(--ink2); background: var(--surface); text-align: center; line-height: 1.8; font-size: 13px;
+  }
+  .raid-pane .empty a { color: var(--pri-d); }
+
+  @media (max-width: 768px), (max-width: 950px) and (max-height: 540px) and (pointer: coarse) {
+    .codex-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; margin: 0 0 8px; }
+    .raid-pane .jump-bar { position: static; flex: none; padding: 2px 3px; gap: 0; border-radius: 12px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .raid-pane .jump-label, .raid-pane .jump-btn .n { display: none; }
+    .raid-pane .jump-list { gap: 3px; }
+    .raid-pane .jump-btn { min-width: 0; gap: 4px; border-radius: 9px; padding: 4px 5px; font-size: 12px; line-height: 1.25; }
+    .raid-pane .jump-btn .e { width: 12px; height: 12px; }
+    .raid-pane .boss-list { margin: 0; gap: 0; }
+    .raid-pane .boss:not(.current-boss) { display: none; }
+    .raid-pane .boss {
+      border-radius: 14px; grid-template-columns: 60px minmax(0,1fr); grid-template-rows: auto;
+      padding: 12px; column-gap: 10px; align-items: start;
+    }
+    .raid-pane .boss-body { display: contents; }
+    .raid-pane .boss-visual {
+      grid-column: 1; grid-row: 1; padding: 2px; min-height: 68px; border: 0; border-radius: 9px;
+      background: linear-gradient(160deg,var(--elem-soft),var(--elem-glow)); align-self: stretch;
+    }
+    .raid-pane .boss-visual::before, .raid-pane .boss-visual::after { display: none; }
+    .raid-pane .boss-portrait { width: 54px; height: 66px; object-fit: contain; filter: none; }
+    .raid-pane .boss-identity { grid-column: 2; grid-row: 1; align-self: center; }
+    .raid-pane .boss-topline { gap: 2px 8px; }
+    .raid-pane .boss-name { font-size: clamp(19px,5.2vw,23px); gap: 2px 8px; margin-top: 4px; letter-spacing: -.025em; }
+    .raid-pane .boss-name .latin { font-size: 12px; }
+    .raid-pane .boss-base { font-size: 12px; margin-top: 3px; }
+    .raid-pane :is(.boss-summary,.boss-stats,.ability-panel) { grid-column: 1/-1; }
+    .raid-pane .boss-summary { margin-top: 9px; font-size: 13px; line-height: 1.55; }
+    .raid-pane .boss-stats { width: 100%; margin-top: 8px; }
+    .raid-pane .boss-stat { padding-block: 8px; }
+    .raid-pane .ability-panel { margin-top: 11px; padding-top: 9px; }
+    .raid-pane .ability-title { font-size: 17px; margin-top: 3px; gap: 2px 7px; }
+    .raid-pane .abilities { margin-top: 5px; }
+    .raid-pane .abilities li { padding-block: 6px; }
+    .raid-pane .raid-footer { margin-top: 10px; padding-block: 8px; font-size: 11px; }
+  }
 </style>
-<link rel="stylesheet" href="./page-headings.css?v=20261214-v140">
-<link rel="stylesheet" href="./holographic-studio.css?v=20261214-v140">
-<link rel="stylesheet" href="./studio-mobile.css?v=20261214-v140">
+<link rel="stylesheet" href="./page-headings.css?v=20261214-v141">
+<link rel="stylesheet" href="./holographic-studio.css?v=20261214-v141">
+<link rel="stylesheet" href="./studio-mobile.css?v=20261214-v141">
 </head>
 <body class="gallery-page notranslate" translate="no">
-<div class="wrap">
+<div class="wrap" id="top">
   <header class="compact-head">
     <div>
       <div class="title-row">
-        <h1>角色图鉴</h1>
+        <h1 id="pageTitle">角色与首领图鉴</h1>
       </div>
-      <div class="sub">选择卡面查看技能、对照等级效果，或为该角色配点。</div>
+      <div class="sub" id="pageSub">查看 311 个角色变体全息卡面与技能，或切换至 Raid Boss 档案。</div>
     </div>
     <div class="head-tools">
-      <a class="action repo-link" href="https://github.com/ZxyLR/sgm-build-optimizer" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 上查看并 Star 项目">
+      <a class="action repo-link" href="https://github.com/ZxyLR/sgm-build-optimizer" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 上查看并 Star 项目" id="repoLink">
         <svg class="repo-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
         <span class="repo-label">GitHub</span>
         <span class="repo-star">Star</span>
       </a>
+      <button class="action lang-btn" id="langBtn" type="button" aria-pressed="false" aria-label="切换到英文" title="切换到英文">
+        <svg class="lang-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 12h17M12 3.2c2.5 2.4 3.8 5.4 3.8 8.8s-1.3 6.4-3.8 8.8c-2.5-2.4-3.8-5.4-3.8-8.8S9.5 5.6 12 3.2z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        <span id="langLabel">EN</span>
+      </button>
       <button class="action" id="themeBtn" type="button" aria-pressed="false">深色模式</button>
     </div>
   </header>
 
   <nav class="site-nav" id="siteNav" data-page="gallery" data-i18n-skip></nav>
 
+  <div class="codex-tabs" id="codexTabs" role="tablist" aria-label="图鉴分类">
+    <button type="button" class="codex-tab active" id="codexTabFighters" role="tab" data-codex="fighters" aria-controls="codexPaneFighters" aria-selected="true" tabindex="0">角色图鉴</button>
+    <button type="button" class="codex-tab" id="codexTabBosses" role="tab" data-codex="raid" aria-controls="codexPaneBosses" aria-selected="false" tabindex="-1">Boss 图鉴</button>
+  </div>
+
+  <section class="codex-pane active" id="codexPaneFighters" role="tabpanel" aria-labelledby="codexTabFighters">
   <section class="gallery-toolbar" aria-label="图鉴筛选与视图切换">
     <div class="toolbar-top">
       <div class="search-box">
@@ -245,6 +448,25 @@
       <button class="action" type="button" data-gallery-reset>查看全部变体</button>
     </div>
   </main>
+  </section>
+
+  <section class="codex-pane raid-pane" id="codexPaneBosses" role="tabpanel" aria-labelledby="codexTabBosses" hidden>
+    <div class="jump-bar" id="jumpBar" role="group" aria-label="快速定位">
+      <span class="jump-label" id="jumpLabel">快速定位</span>
+      <div class="jump-list" id="jumpList"></div>
+    </div>
+    <div class="raid-content" id="raidContent">
+      <div class="boss-list" id="board" aria-live="polite">
+        <div class="empty" id="loading">正在读取首领档案…</div>
+      </div>
+      <footer class="raid-footer">
+        <p id="sourceLine">数据来源：<a href="https://github.com/Krazete/sgm" target="_blank" rel="noopener">Krazete/sgm</a></p>
+        <p id="abilityLevelLine"></p>
+        <p id="updateLine">资料核对：2026-12-06 · 游戏 9.0</p>
+        <p><a class="footer-top" href="#top" id="topLink">↑ 返回顶部</a></p>
+      </footer>
+    </div>
+  </section>
 </div>
 
 <!-- 2D->3D Physical Relight Studio Dialog -->
@@ -269,7 +491,7 @@
           <h3 id="stPreviewTitle" tabindex="-1">卡面预览</h3>
           <div class="stage-pill" id="stStatusPill" role="status">准备预览…</div>
         </div>
-        <button type="button" class="sbtn" id="stOpenDesigner" aria-controls="stDesigner">自定义卡面</button>
+        <a class="sbtn" id="stOpenDesigner" href="designer.html">自定义卡面</a>
       </div>
       <div class="studio-stats">
         <div class="studio-stat"><span>战斗力</span><strong id="stFS">—</strong></div>
@@ -396,34 +618,6 @@
       </div>
 
       <div class="insp-pane" id="stPaneLayers" role="tabpanel" aria-labelledby="stTabLayers" tabindex="0" hidden>
-        <details class="panel-sec studio-fold" id="stDesigner">
-          <summary>自定义卡面</summary>
-          <p class="studio-panel-note">改动先在全息卡预览。应用后，当前变体的配装导出卡也使用这套名称、立绘和配色。配装数值保持原样。</p>
-          <fieldset id="stDesignFields">
-            <label>变体名<input data-design="name" maxlength="32"></label>
-            <label>角色名<input data-design="character" maxlength="32"></label>
-            <label>展示战力<input data-design="score" type="number" min="1" max="999999" placeholder="自动计算"></label>
-            <label>能量格<input data-design="energy" type="number" min="0" max="10" value="0"></label>
-            <div class="wide design-art">
-              <button type="button" id="stDesignPreview" aria-label="回到卡面预览"><img alt=""></button>
-              <label>选择本地立绘<small>PNG / JPEG / WebP · ≤ 12 MB</small>
-                <input id="stDesignFile" type="file" accept="image/png,image/jpeg,image/webp">
-              </label>
-            </div>
-            <button type="button" class="sbtn" id="stDesignArt">使用原立绘</button>
-            <button type="button" class="sbtn" id="stDesignBlank">留空立绘</button>
-            <label>缩放<span></span><input data-design="zoom" type="range" min="25" max="250" value="100"></label>
-            <label>旋转<span></span><input data-design="angle" type="range" min="-180" max="180" value="0"></label>
-            <label>水平位置<span></span><input data-design="x" type="range" min="-80" max="80" value="0"></label>
-            <label>垂直位置<span></span><input data-design="y" type="range" min="-80" max="80" value="0"></label>
-            <label>出框方式<select data-design="frame"><option value="auto">自动</option><option value="inside">框内</option><option value="over">跨过上框</option></select></label>
-            <button type="button" class="sbtn" id="stDesignCenter">重置位置</button>
-            <button type="button" class="sbtn accent wide" id="stDesignApply">应用到全息卡和配装导出</button>
-            <button type="button" class="sbtn" id="stDesignUndo">放弃预览</button>
-            <button type="button" class="sbtn" id="stDesignReset">恢复原卡</button>
-          </fieldset>
-          <p class="studio-panel-note" id="stDesignNotice" role="status"></p>
-        </details>
         <section class="panel-sec">
           <div class="sec-head"><h4 class="ctrl-title">卡片形态</h4></div>
           <div class="ctrl-grid-2">
@@ -592,19 +786,24 @@
   </nav>
 </dialog>
 
-<script src="./data/variants.js?v=20261214-v140"></script>
-<script src="./src/locales.js?v=20261214-v140"></script>
-<script src="./src/site-nav.js?v=20261214-v140"></script>
-<script src="./src/native-card.js?v=20261214-v140"></script>
-<script src="./src/relight-card.js?v=20261214-v140"></script>
-<script src="./src/default-loadout.js?v=20261214-v140"></script>
-<script src="./src/card-back-film.js?v=20261214-v140"></script>
-<script src="./src/card-back-frame.js?v=20261214-v140"></script>
-<script src="./src/card-edition.js?v=20261214-v140"></script>
-<script src="./src/card-design.js?v=20261214-v140"></script>
-<script src="./src/card-back.js?v=20261214-v140"></script>
-<script src="./src/studio-workspace.js?v=20261214-v140"></script>
-<script src="./src/abilities.js?v=20261214-v140"></script>
-<script src="./src/gallery.js?v=20261214-v140"></script>
+<script src="./data/variants.js?v=20261214-v141"></script>
+<script src="./src/locales.js?v=20261214-v141"></script>
+<script>
+  // Keep ?lang=… in every navigation before the shared nav reads document.lang.
+  document.documentElement.lang = SGM_LOCALES.langTag(SGM_LOCALES.initial());
+</script>
+<script src="./src/site-nav.js?v=20261214-v141"></script>
+<script src="./src/native-card.js?v=20261214-v141"></script>
+<script src="./src/relight-card.js?v=20261214-v141"></script>
+<script src="./src/default-loadout.js?v=20261214-v141"></script>
+<script src="./src/card-back-film.js?v=20261214-v141"></script>
+<script src="./src/card-back-frame.js?v=20261214-v141"></script>
+<script src="./src/card-edition.js?v=20261214-v141"></script>
+<script src="./src/card-design.js?v=20261214-v141"></script>
+<script src="./src/card-back.js?v=20261214-v141"></script>
+<script src="./src/studio-workspace.js?v=20261214-v141"></script>
+<script src="./src/abilities.js?v=20261214-v141"></script>
+<script src="./src/raid-codex.js?v=20261214-v141"></script>
+<script src="./src/gallery.js?v=20261214-v141"></script>
 </body>
 </html>

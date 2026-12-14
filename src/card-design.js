@@ -43,6 +43,29 @@
     });
   }
 
+  // Saved variant IDs only. Used by the card designer's "custom only" filter;
+  // an unavailable or empty database resolves to an empty list.
+  function listIds() {
+    return new Promise((resolve) => {
+      if (typeof indexedDB === 'undefined') return resolve([]);
+      let open;
+      try { open = indexedDB.open('sgm-card-designs',1); } catch { return resolve([]); }
+      open.onupgradeneeded = () => open.result.createObjectStore('designs');
+      open.onerror = () => resolve([]);
+      open.onblocked = () => resolve([]);
+      open.onsuccess = () => {
+        const db = open.result;
+        try {
+          const tx = db.transaction('designs','readonly');
+          const request = tx.objectStore('designs').getAllKeys();
+          request.onsuccess = () => resolve((request.result || []).map(String));
+          request.onerror = () => resolve([]);
+        } catch { resolve([]); }
+        finally { db.close(); }
+      };
+    });
+  }
+
   async function decode(blob) {
     const image = new Image();
     const url = URL.createObjectURL(blob);
@@ -88,7 +111,7 @@
     ctx.drawImage(image,cx-w/2,cy-h/2,w,h);
   }
 
-  const api = {clean,read,save:access,importArt,transform,draw};
+  const api = {clean,read,save:access,listIds,importArt,transform,draw};
   if (typeof module !== 'undefined') module.exports=api;
   else window.SGM_CARD_DESIGN=api;
 })();

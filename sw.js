@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'sgm-optimizer-';
-const CACHE_NAME = CACHE_PREFIX + 'v140';
+const CACHE_NAME = CACHE_PREFIX + 'v141';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const CORE_ASSETS = [
   './modifiers.html',
   './raid.html',
   './gallery.html',
+  './designer.html',
   './tokens.css',
   './styles.css',
   './navigation.css',
@@ -44,6 +45,8 @@ const CORE_ASSETS = [
   './src/abilities.js',
   './src/card-design.js',
   './src/gallery.js',
+  './src/designer.js',
+  './src/raid-codex.js',
   './src/card-back-film.js',
   './src/card-back-frame.js',
   './src/card-back.js',

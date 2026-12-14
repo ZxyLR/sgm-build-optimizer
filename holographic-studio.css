@@ -38,7 +38,7 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   background: var(--holo-surface); color: var(--holo-ink); font: 500 24px/1 var(--n-font);
 }
 .studio-close:is(:hover, :active) { color: var(--holo-accent); background: var(--holo-selected); }
-#studioDialog #stBtnOptimize { min-height: var(--n-touch-target); border-radius: var(--n-r-full); padding-inline: 14px; }
+:is(#studioDialog, .designer-shell) #stBtnOptimize { min-height: var(--n-touch-target); border-radius: var(--n-r-full); padding-inline: 14px; }
 
 /* Keep the GPU preview in view as a long layer or build editor scrolls. */
 .studio-body {
@@ -93,12 +93,12 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
 }
 .stage-hint { color: var(--holo-muted); font: 450 12px/1.4 var(--n-font); text-align: center; }
 .studio-quick-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-#studioDialog .studio-quick-actions .sbtn { min-height: var(--n-touch-target); font-weight: 650; }
-#studioDialog #stBtnFlip {
+:is(#studioDialog, .designer-shell) .studio-quick-actions .sbtn { min-height: var(--n-touch-target); font-weight: 650; }
+:is(#studioDialog, .designer-shell) #stBtnFlip {
   background: linear-gradient(var(--n-primary-top), var(--n-primary-bottom));
   border-color: var(--n-primary-edge); color: var(--n-primary-ink);
 }
-#studioDialog #stBtnFlip:hover { border-color: var(--holo-accent); }
+:is(#studioDialog, .designer-shell) #stBtnFlip:hover { border-color: var(--holo-accent); }
 #studioDialog .studio-jump { display: none; align-items: center; justify-content: center; }
 
 /* The disclosure shares the main mode row; opening it adds an in-flow row,
@@ -148,7 +148,7 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   .studio-head-actions { gap: 5px; }
   .studio-head h2 { font-size: 16px; margin-block: 2px 0; }
   .studio-head p { display: none; }
-  #studioDialog #stBtnOptimize { font-size: 12px; padding-inline: 9px; }
+  :is(#studioDialog, .designer-shell) #stBtnOptimize { font-size: 12px; padding-inline: 9px; }
   .studio-body {
     display: block; overflow: auto; overscroll-behavior: contain;
     padding-inline: max(var(--studio-gap), env(safe-area-inset-left)) max(var(--studio-gap), env(safe-area-inset-right));
@@ -158,7 +158,7 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   .studio-stage { margin-bottom: var(--studio-gap); }
   .studio-viewport relight-card { width: min(84%, clamp(168px, calc(38dvh - 34px), 304px)); }
   .studio-quick-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
-  #studioDialog .studio-quick-actions .sbtn { padding-inline: 4px; }
+  :is(#studioDialog, .designer-shell) .studio-quick-actions .sbtn { padding-inline: 4px; }
   #studioDialog .studio-jump { display: inline-flex; color: var(--holo-accent); }
 }
 @media (max-width: 420px) {
@@ -173,7 +173,7 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
 
 /* Holographic workbench. Keep the shell, preview, inspector and build editor
    on the same theme; the card renderer owns its own lighting and colors. */
-#studioDialog {
+:is(#studioDialog, .designer-shell) {
   --holo-panel: var(--n-canvas);
   --holo-surface: var(--field-focus);
   --holo-well: var(--n-well);
@@ -188,11 +188,11 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
 }
 
 @media (max-width: 860px), (pointer: coarse) {
-  #studioDialog { --holo-control-height: var(--n-touch-target); }
+  :is(#studioDialog, .designer-shell) { --holo-control-height: var(--n-touch-target); }
 }
 
 /* Shared controls. Display of the jump links belongs to the responsive shell. */
-.studio-dialog :is(.sbtn, .insp-tab, .seg-mini :where(button), .layer-card) {
+:is(.studio-dialog, .designer-shell) :is(.sbtn, .insp-tab, .seg-mini :where(button), .layer-card) {
   min-width: 0;
   min-height: var(--holo-control-height);
   padding: 6px 9px;
@@ -207,32 +207,32 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   cursor: pointer;
   transition: color var(--n-dur-fast), border-color var(--n-dur-fast), background-color var(--n-dur-fast);
 }
-.studio-dialog .sbtn:not(.studio-jump) {
+:is(.studio-dialog, .designer-shell) .sbtn:not(.studio-jump) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
 }
-.studio-dialog .sbtn.accent {
+:is(.studio-dialog, .designer-shell) .sbtn.accent {
   border-color: var(--n-primary-edge);
   background: linear-gradient(var(--n-primary-top), var(--n-primary-bottom));
   color: var(--n-primary-ink);
   box-shadow: var(--n-seg-shadow);
   font-weight: 700;
 }
-.studio-dialog .sbtn.viral {
+:is(.studio-dialog, .designer-shell) .sbtn.viral {
   color: var(--holo-ink);
   border-color: var(--holo-selected-line);
   background: linear-gradient(115deg, var(--holo-selected), var(--n-mist)), var(--holo-surface);
 }
-.studio-dialog .sbtn:is(.active, [aria-pressed="true"]) {
+:is(.studio-dialog, .designer-shell) .sbtn:is(.active, [aria-pressed="true"]) {
   color: var(--caution-ink);
   border-color: var(--holo-selected-line);
   background: var(--holo-selected);
   box-shadow: inset 0 0 0 1px var(--caution-line);
   font-weight: 700;
 }
-.studio-dialog :is(.sbtn, .insp-tab, .seg-mini button, .layer-card):disabled {
+:is(.studio-dialog, .designer-shell) :is(.sbtn, .insp-tab, .seg-mini button, .layer-card):disabled {
   background: var(--holo-well);
   color: var(--holo-muted);
   border-color: transparent;
@@ -240,15 +240,15 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   opacity: .65;
   cursor: not-allowed;
 }
-.studio-dialog :is(.sbtn, .insp-tab, .seg-mini button, .layer-card, .light-pad):focus-visible {
+:is(.studio-dialog, .designer-shell) :is(.sbtn, .insp-tab, .seg-mini button, .layer-card, .light-pad):focus-visible {
   outline: 2px solid var(--holo-accent);
   outline-offset: 2px;
 }
 @media (hover: hover) {
-  .studio-dialog :is(.sbtn, .layer-card):not(:disabled):hover {
+  :is(.studio-dialog, .designer-shell) :is(.sbtn, .layer-card):not(:disabled):hover {
     border-color: var(--holo-accent);
   }
-  .studio-dialog :is(.insp-tab, .seg-mini button):enabled:hover { color: var(--holo-accent); }
+  :is(.studio-dialog, .designer-shell) :is(.insp-tab, .seg-mini button):enabled:hover { color: var(--holo-accent); }
 }
 
 /* The tab strip remains reachable in both scrolling layouts. */
@@ -267,7 +267,7 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
 }
 .studio-dialog .studio-inspector > * { flex: none; }
 .studio-dialog .studio-inspector-head,
-.studio-dialog .sec-head {
+:is(.studio-dialog, .designer-shell) .sec-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -293,7 +293,7 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   box-shadow: 0 0 0 4px var(--holo-panel);
 }
 .studio-dialog .insp-tab,
-.studio-dialog .seg-mini button {
+:is(.studio-dialog, .designer-shell) .seg-mini button {
   background: transparent;
   border-color: transparent;
   color: var(--holo-muted);
@@ -304,7 +304,7 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   text-wrap: balance;
 }
 .studio-dialog .insp-tab:is(.active, [aria-selected="true"]),
-.studio-dialog .seg-mini button:is(.active, [aria-pressed="true"]) {
+:is(.studio-dialog, .designer-shell) .seg-mini button:is(.active, [aria-pressed="true"]) {
   background: var(--n-seg-active);
   color: var(--holo-accent);
   box-shadow: var(--n-seg-shadow);
@@ -318,29 +318,29 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
 }
 .studio-dialog .insp-pane.active { display: flex; }
 .studio-dialog .insp-pane[hidden] { display: none; }
-.studio-dialog .panel-sec {
+:is(.studio-dialog, .designer-shell) .panel-sec {
   min-width: 0;
   padding: 12px;
   border: 1px solid var(--holo-line);
   border-radius: var(--n-r-tile);
   background: var(--holo-surface);
 }
-.studio-dialog .sec-head { margin-bottom: 10px; }
-.studio-dialog .ctrl-title {
+:is(.studio-dialog, .designer-shell) .sec-head { margin-bottom: 10px; }
+:is(.studio-dialog, .designer-shell) .ctrl-title {
   font-size: 14px;
   line-height: 1.4;
   font-weight: 700;
   color: var(--holo-ink);
 }
-.studio-dialog .studio-panel-note {
+:is(.studio-dialog, .designer-shell) .studio-panel-note {
   font-size: 12px;
   line-height: 1.55;
   color: var(--holo-muted);
 }
-.studio-dialog .studio-panel-note:not(:last-child) { margin-bottom: 10px; }
-.studio-dialog .studio-panel-note:last-child { margin-top: 8px; }
-.studio-dialog .sec-head > .studio-panel-note { flex-basis: 100%; margin: 0; }
-.studio-dialog .seg-mini {
+:is(.studio-dialog, .designer-shell) .studio-panel-note:not(:last-child) { margin-bottom: 10px; }
+:is(.studio-dialog, .designer-shell) .studio-panel-note:last-child { margin-top: 8px; }
+:is(.studio-dialog, .designer-shell) .sec-head > .studio-panel-note { flex-basis: 100%; margin: 0; }
+:is(.studio-dialog, .designer-shell) .seg-mini {
   display: inline-flex;
   max-width: 100%;
   gap: 2px;
@@ -348,32 +348,32 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   border-radius: 11px;
   background: var(--holo-well);
 }
-.studio-dialog .seg-mini button {
+:is(.studio-dialog, .designer-shell) .seg-mini button {
   flex: 1 1 auto;
   padding: 4px 9px;
   font-size: 12px;
 }
-.studio-dialog :is(.ctrl-grid-2, .ctrl-grid-4) {
+:is(.studio-dialog, .designer-shell) :is(.ctrl-grid-2, .ctrl-grid-4) {
   display: grid;
   grid-template-columns: repeat(var(--columns, 2), minmax(0, 1fr));
   gap: 6px;
 }
-.studio-dialog .ctrl-grid-4 { --columns: 4; }
-.studio-dialog :is(.ctrl-grid-2, .ctrl-grid-4) + .ctrl-grid-4 { margin-top: 8px; }
-.studio-dialog [data-elem=""] { grid-column: span 2; }
-.studio-dialog .ctrl-grid-4 .sbtn {
+:is(.studio-dialog, .designer-shell) .ctrl-grid-4 { --columns: 4; }
+:is(.studio-dialog, .designer-shell) :is(.ctrl-grid-2, .ctrl-grid-4) + .ctrl-grid-4 { margin-top: 8px; }
+:is(.studio-dialog, .designer-shell) [data-elem=""] { grid-column: span 2; }
+:is(.studio-dialog, .designer-shell) .ctrl-grid-4 .sbtn {
   padding-inline: 4px;
   font-size: 12px;
 }
 
 /* Preserve the pad's entire square for the normalized pointer coordinates. */
-.studio-dialog .light-rig {
+:is(.studio-dialog, .designer-shell) .light-rig {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   align-items: center;
   gap: 12px;
 }
-.studio-dialog .light-pad {
+:is(.studio-dialog, .designer-shell) .light-pad {
   position: relative;
   width: 100%;
   max-width: 152px;
@@ -387,16 +387,16 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   cursor: crosshair;
   touch-action: none;
 }
-.studio-dialog .light-pad::before,
-.studio-dialog .light-pad::after {
+:is(.studio-dialog, .designer-shell) .light-pad::before,
+:is(.studio-dialog, .designer-shell) .light-pad::after {
   content: "";
   position: absolute;
   background: var(--holo-line);
   pointer-events: none;
 }
-.studio-dialog .light-pad::before { inset: 6px auto 6px 50%; width: 1px; }
-.studio-dialog .light-pad::after { inset: 50% 6px auto; height: 1px; }
-.studio-dialog .light-orb {
+:is(.studio-dialog, .designer-shell) .light-pad::before { inset: 6px auto 6px 50%; width: 1px; }
+:is(.studio-dialog, .designer-shell) .light-pad::after { inset: 50% 6px auto; height: 1px; }
+:is(.studio-dialog, .designer-shell) .light-orb {
   position: absolute;
   left: 68%;
   top: 28%;
@@ -410,7 +410,7 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   box-shadow: 0 0 0 2px var(--holo-surface), 0 0 13px var(--n-glow);
   pointer-events: none;
 }
-.studio-dialog .back-dot {
+:is(.studio-dialog, .designer-shell) .back-dot {
   width: 15px;
   height: 15px;
   flex: none;
@@ -420,15 +420,15 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
 }
 
 /* Keep the native range track and its live fill in every browser. */
-.studio-dialog .sl-grid {
+:is(.studio-dialog, .designer-shell) .sl-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px 16px;
 }
-.studio-dialog .sl-row { min-width: 0; }
-.studio-dialog .panel-sec > .sl-row + .sl-row { margin-top: 6px; }
-.studio-dialog .sl-grid .sl-row:last-child:nth-child(odd) { grid-column: 1 / -1; }
-.studio-dialog .sl-head {
+:is(.studio-dialog, .designer-shell) .sl-row { min-width: 0; }
+:is(.studio-dialog, .designer-shell) .panel-sec > .sl-row + .sl-row { margin-top: 6px; }
+:is(.studio-dialog, .designer-shell) .sl-grid .sl-row:last-child:nth-child(odd) { grid-column: 1 / -1; }
+:is(.studio-dialog, .designer-shell) .sl-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -438,12 +438,12 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   font-weight: 550;
   color: var(--holo-muted);
 }
-.studio-dialog .sl-head strong {
+:is(.studio-dialog, .designer-shell) .sl-head strong {
   color: var(--holo-accent);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
-.studio-dialog .sl-row input[type="range"] {
+:is(.studio-dialog, .designer-shell) .sl-row input[type="range"] {
   display: block;
   margin: 0;
   width: 100%;
@@ -454,7 +454,7 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   box-shadow: none;
   cursor: pointer;
 }
-.studio-dialog .chk-row {
+:is(.studio-dialog, .designer-shell) .chk-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px 18px;
@@ -462,7 +462,7 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   margin-top: 6px;
   border-top: 1px solid var(--holo-line);
 }
-.studio-dialog .chk-row label {
+:is(.studio-dialog, .designer-shell) .chk-row label {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -471,7 +471,7 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   font-size: 13px;
   cursor: pointer;
 }
-.studio-dialog .chk-row input {
+:is(.studio-dialog, .designer-shell) .chk-row input {
   order: 1;
   flex: none;
   margin: 0;
@@ -479,7 +479,7 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   cursor: pointer;
 }
 @media (forced-colors: none) {
-  .studio-dialog .chk-row input {
+  :is(.studio-dialog, .designer-shell) .chk-row input {
     appearance: none;
     display: grid;
     place-items: center start;
@@ -492,7 +492,7 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
     box-shadow: none;
     transition: background-color var(--n-dur-fast);
   }
-  .studio-dialog .chk-row input::before {
+  :is(.studio-dialog, .designer-shell) .chk-row input::before {
     content: "";
     width: 14px;
     height: 14px;
@@ -500,32 +500,32 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
     background: var(--holo-surface);
     transition: transform var(--n-dur-fast) var(--n-ease-spring);
   }
-  .studio-dialog .chk-row input:checked { background: var(--holo-accent); }
-  .studio-dialog .chk-row input:checked::before { transform: translateX(14px); }
+  :is(.studio-dialog, .designer-shell) .chk-row input:checked { background: var(--holo-accent); }
+  :is(.studio-dialog, .designer-shell) .chk-row input:checked::before { transform: translateX(14px); }
 }
 
 /* Keep names and depth readable on hidden layers; dim only the artwork. */
-.studio-dialog .layer-grid {
+:is(.studio-dialog, .designer-shell) .layer-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 7px;
 }
-.studio-dialog .layer-card {
+:is(.studio-dialog, .designer-shell) .layer-card {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
   padding: 5px;
 }
-.studio-dialog .layer-thumb {
+:is(.studio-dialog, .designer-shell) .layer-thumb {
   width: 100%;
   aspect-ratio: 1;
   border-radius: 5px;
   overflow: hidden;
   background: repeating-conic-gradient(var(--holo-well) 0 25%, var(--holo-panel) 0 50%) 50% / 12px 12px;
 }
-.studio-dialog .layer-thumb canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
-.studio-dialog .layer-meta {
+:is(.studio-dialog, .designer-shell) .layer-thumb canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+:is(.studio-dialog, .designer-shell) .layer-meta {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -533,32 +533,32 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   gap: 3px 7px;
   font-size: 12px;
 }
-.studio-dialog .layer-z { font-size: 11px; color: var(--holo-muted); font-variant-numeric: tabular-nums; }
-.studio-dialog .layer-card.off { border-style: dashed; color: var(--holo-muted); }
-.studio-dialog .layer-card.off .layer-thumb { opacity: .45; filter: grayscale(1); }
+:is(.studio-dialog, .designer-shell) .layer-z { font-size: 11px; color: var(--holo-muted); font-variant-numeric: tabular-nums; }
+:is(.studio-dialog, .designer-shell) .layer-card.off { border-style: dashed; color: var(--holo-muted); }
+:is(.studio-dialog, .designer-shell) .layer-card.off .layer-thumb { opacity: .45; filter: grayscale(1); }
 
 /* Adapt to the actual inspector width, not the whole desktop viewport. */
 @container holo-inspector (min-width: 432px) {
-  .studio-dialog .layer-grid:has([data-part]) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  :is(.studio-dialog, .designer-shell) .layer-grid:has([data-part]) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @container holo-inspector (min-width: 534px) {
-  .studio-dialog .sl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .studio-dialog .sl-grid .sl-row:last-child:nth-child(odd) { grid-column: auto; }
+  :is(.studio-dialog, .designer-shell) .sl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  :is(.studio-dialog, .designer-shell) .sl-grid .sl-row:last-child:nth-child(odd) { grid-column: auto; }
 }
 @container holo-inspector (max-width: 378px) {
-  .studio-dialog .panel-sec { padding: 10px; }
-  .studio-dialog .layer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :is(.studio-dialog, .designer-shell) .panel-sec { padding: 10px; }
+  :is(.studio-dialog, .designer-shell) .layer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container holo-inspector (max-width: 352px) {
-  .studio-dialog :is(.sl-grid, .chk-row) { grid-template-columns: minmax(0, 1fr); }
+  :is(.studio-dialog, .designer-shell) :is(.sl-grid, .chk-row) { grid-template-columns: minmax(0, 1fr); }
 }
 @container holo-inspector (max-width: 318px) {
-  .studio-dialog .seg-mini { flex: 1 1 100%; }
-  .studio-dialog .seg-mini button { flex: 1 1 0; }
-  .studio-dialog .ctrl-grid-4 { --columns: 2; }
+  :is(.studio-dialog, .designer-shell) .seg-mini { flex: 1 1 100%; }
+  :is(.studio-dialog, .designer-shell) .seg-mini button { flex: 1 1 0; }
+  :is(.studio-dialog, .designer-shell) .ctrl-grid-4 { --columns: 2; }
 }
 @media (max-width: 860px), (pointer: coarse) {
-  .studio-dialog .sl-row input[type="range"] { height: var(--n-touch-target); }
+  :is(.studio-dialog, .designer-shell) .sl-row input[type="range"] { height: var(--n-touch-target); }
 }
 @media (max-width: 860px) {
   .studio-dialog .studio-body { scroll-padding-block-start: var(--holo-tabs-offset); }
@@ -839,7 +839,7 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   border-color: var(--holo-selected-line);
 }
 #studioDialog .studio-views button:focus-visible,
-#studioDialog .studio-export summary:focus-visible {
+:is(#studioDialog, .designer-shell) .studio-export summary:focus-visible {
   outline: 2px solid var(--holo-accent);
   outline-offset: 2px;
 }
@@ -864,17 +864,17 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   margin: 0;
   font: 700 18px/1.3 var(--n-font);
 }
-#studioDialog .studio-quick-actions { position: relative; }
-#studioDialog .studio-export { min-width: 0; }
-#studioDialog .studio-export > summary {
+:is(#studioDialog, .designer-shell) .studio-quick-actions { position: relative; }
+:is(#studioDialog, .designer-shell) .studio-export { min-width: 0; }
+:is(#studioDialog, .designer-shell) .studio-export > summary {
   width: 100%;
   list-style: none;
   min-height: 44px;
 }
-#studioDialog .studio-export > summary::-webkit-details-marker { display: none; }
-#studioDialog .studio-export > summary::after { content: "⌄"; }
-#studioDialog .studio-export[open] > summary::after { content: "⌃"; }
-#studioDialog .studio-export-options {
+:is(#studioDialog, .designer-shell) .studio-export > summary::-webkit-details-marker { display: none; }
+:is(#studioDialog, .designer-shell) .studio-export > summary::after { content: "⌄"; }
+:is(#studioDialog, .designer-shell) .studio-export[open] > summary::after { content: "⌃"; }
+:is(#studioDialog, .designer-shell) .studio-export-options {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   position: absolute;
@@ -887,9 +887,9 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   background: var(--holo-panel);
   box-shadow: 0 12px 32px rgb(0 0 0 / .25);
 }
-#studioDialog .studio-export:not([open]) .studio-export-options { display: none; }
-#studioDialog .studio-export-options .sbtn { min-height: 44px; }
-#studioDialog #stBtnSaveGif { grid-column:1 / -1; font-variant-numeric:tabular-nums; }
+:is(#studioDialog, .designer-shell) .studio-export:not([open]) .studio-export-options { display: none; }
+:is(#studioDialog, .designer-shell) .studio-export-options .sbtn { min-height: 44px; }
+:is(#studioDialog, .designer-shell) #stBtnSaveGif { grid-column:1 / -1; font-variant-numeric:tabular-nums; }
 #studioDialog .back-status-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -968,9 +968,9 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
 
 /* The tools pane uses native disclosures, so hiding a group also removes
    its inner controls from keyboard navigation without extra JS. */
-.studio-dialog details.studio-fold { padding: 0 12px; }
-.studio-dialog details.studio-fold[open] { padding-bottom: 12px; }
-.studio-dialog .studio-fold > summary {
+:is(.studio-dialog, .designer-shell) details.studio-fold { padding: 0 12px; }
+:is(.studio-dialog, .designer-shell) details.studio-fold[open] { padding-bottom: 12px; }
+:is(.studio-dialog, .designer-shell) .studio-fold > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -983,8 +983,8 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   list-style: none;
   cursor: pointer;
 }
-.studio-dialog .studio-fold > summary::-webkit-details-marker { display: none; }
-.studio-dialog .studio-fold > summary::after {
+:is(.studio-dialog, .designer-shell) .studio-fold > summary::-webkit-details-marker { display: none; }
+:is(.studio-dialog, .designer-shell) .studio-fold > summary::after {
   content: "";
   width: 7px;
   height: 7px;
@@ -994,19 +994,19 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
   border-width: 0 1.5px 1.5px 0;
   transform: translateY(-2px) rotate(45deg);
 }
-.studio-dialog .studio-fold[open] > summary::after { transform: translateY(2px) rotate(225deg); }
-.studio-dialog .studio-fold[open] > summary {
+:is(.studio-dialog, .designer-shell) .studio-fold[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+:is(.studio-dialog, .designer-shell) .studio-fold[open] > summary {
   margin-bottom: 10px;
   border-bottom: 1px solid var(--holo-line);
   color: var(--holo-accent);
 }
-.studio-dialog .studio-fold > summary:focus-visible {
+:is(.studio-dialog, .designer-shell) .studio-fold > summary:focus-visible {
   outline: 2px solid var(--holo-accent);
   outline-offset: -3px;
   border-radius: var(--n-r-tile);
 }
 @media (hover: hover) {
-  .studio-dialog .studio-fold > summary:hover { color: var(--holo-accent); }
+  :is(.studio-dialog, .designer-shell) .studio-fold > summary:hover { color: var(--holo-accent); }
 }
 .studio-dialog .studio-fold-section {
   margin-top: 14px;
@@ -1025,8 +1025,8 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
 }
 .studio-dialog .studio-tool-grid + .sl-row { margin-top: 10px; }
 .studio-dialog .studio-tool-grid #stBtnAwaken { grid-column: span 2; }
-.studio-dialog #stLightingDetails .light-rig { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
-.studio-dialog #stLightPadHelp { margin: 0; }
+:is(.studio-dialog, .designer-shell) #stLightingDetails .light-rig { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
+:is(.studio-dialog, .designer-shell) #stLightPadHelp { margin: 0; }
 
 #studioDialog:not([data-studio-view="back"]) #stPaneBack,
 #studioDialog:not([data-studio-view="tools"]) #stWorkspaceTools,

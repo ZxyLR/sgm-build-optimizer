@@ -363,7 +363,11 @@ test('custom appearance stays local to a fighter, applies to the build export an
   };
   assert.ok(!originalBack.equals(await previewElement('water')), 'the back should preview the selected element');
   assert.ok(originalBack.equals(await previewElement('')), 'the original element should restore the same back');
+  assert.equal(await page.locator('#stOpenDesigner').getAttribute('href'), origin+'/designer.html?variant=sShine&lang=zh');
   await page.locator('#stOpenDesigner').click();
+  await page.waitForURL(/designer\.html\?variant=sShine&lang=zh/);
+  await page.locator('#stBtnSave3D:enabled').waitFor({state:'attached'});
+  assert.equal(await page.locator('#designerVariant').inputValue(),'sShine');
   await page.locator('[data-design=name]').fill('Test Sun');
   await page.locator('[data-design=score]').fill('987654');
   const file=page.locator('#stDesignFile');
@@ -417,17 +421,21 @@ test('custom appearance stays local to a fighter, applies to the build export an
   assert.ok(!await build.evaluate(()=>window.ink.includes('987654')));
   assert.equal(await build.evaluate(()=>JSON.stringify(lastChart)),chart);
   await build.close();
-  await page.locator('#studioClose').click();
-  await tile.click();
-  await ready();
+  // The merged gallery deep-links the variant and renders the saved look.
+  await page.goto(origin+'/gallery.html?variant=sShine&lang=zh');
+  await page.locator('#studioDialog[open] #stBtnSave3D:enabled').waitFor({state:'attached'});
   assert.equal(await front.getAttribute('front-src'),saved);
-  await page.locator('#stOpenDesigner').click();
+  assert.equal(await page.locator('#stOpenDesigner').getAttribute('href'), origin+'/designer.html?variant=sShine&lang=zh');
+  // Reset from the dedicated designer tab.
+  await page.goto(origin+'/designer.html?variant=sShine&lang=zh');
+  await page.locator('#stBtnSave3D:enabled').waitFor({state:'attached'});
   await page.locator('#stDesignReset').click();
   await page.locator('#stDesignApply').click();
   await page.getByText('已恢复原卡。').waitFor();
   await ready();
   assert.equal(await front.getAttribute('front-src'),original);
   assert.equal(await page.evaluate(()=>SGM_CARD_DESIGN.read('sShine')),null);
+  assert.equal(await page.locator('#designerCustomCount').textContent(),'0');
 });
 
 test('holographic workbench', { skip: process.env.SGM_BROWSER_TEST !== '1' }, async t => {

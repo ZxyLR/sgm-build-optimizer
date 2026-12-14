@@ -1,5 +1,9 @@
 {
   "ui": {
+    "图鉴": "Códice",
+    "角色与首领图鉴": "Códice de lutadores e chefes",
+    "卡面": "Carta",
+    "自定义卡面": "Editor de carta",
     "推荐": "Sugerido",
     "重洗 {0} 步（含中转）": "Etapas de reajuste: {0} (incluindo transferências)",
     "配点与配装": "Pontos e configurações",
