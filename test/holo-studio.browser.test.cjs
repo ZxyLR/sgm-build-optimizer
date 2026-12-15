@@ -1012,3 +1012,129 @@ test('mobile Ciclón carmesí portrait stays coherent at rest and after touch sw
     }
   });
 });
+
+test('semantic 2×2: stable die cut, near knuckles, raised skulls and a recessed window', {
+  skip: process.env.SGM_BROWSER_TEST !== '1',
+}, async t => {
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN || undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({
+    viewport: { width: 360, height: 650 }, isMobile: true, hasTouch: true, serviceWorkers: 'block',
+  });
+  await page.route('**/*', serve);
+  await page.goto(origin + '/gallery.html?lang=zh');
+  const result = await page.evaluate(async () => {
+    const api = window.SGM_NATIVE_CARD;
+    const variant = VARIANTS.find(v => v.id === 'mekaStar');
+    const { canvas, layers } = await api.renderModularNativeCard({
+      variant, targetTier: 3, level: 60, lang: 'zh', scale: 2, visibleParts: {},
+    });
+    const qW = 720, qH = 960, options = { qW, qH, transparentFront: true, bananaStyle: true };
+    const { gbufCanvas: sheet, albedoCanvas: face } = api.buildModularCardGBuffer(canvas, layers, options);
+    const tile = (sheet,x,y) => sheet.getContext('2d').getImageData(qW*x, qH*y, qW, qH).data;
+    const color = tile(sheet,0,0), depth = tile(sheet,1,0), normal = tile(sheet,0,1);
+    const mask = tile(sheet,1,1), source = tile(face,0,0);
+    // Replace the finished print with an unrelated high-contrast design,
+    // keeping all source layers identical. The geometry must not change.
+    const ctx = canvas.getContext('2d');
+    ctx.globalCompositeOperation = 'source-atop';
+    for (let x = 0; x < canvas.width; x += 8) {
+      ctx.fillStyle = x % 16 ? '#000' : '#fff';
+      ctx.fillRect(x, 0, 8, canvas.height);
+    }
+    const other = api.buildModularCardGBuffer(canvas, layers, options).gbufCanvas;
+    const depth2 = tile(other,1,0), normal2 = tile(other,0,1);
+    const failures = { alpha:0, grayscale:0, opaque:0, vector:0, lettering:0, print:0 };
+    let clear = 0, partial = 0, solid = 0, relief = 0, ink = 0;
+    const mounts = new Set();
+    for (let i = 0; i < color.length; i += 4) {
+      const a = color[i+3];
+      if (a === 0) ++clear;
+      else if (a === 255) ++solid;
+      else ++partial;
+      if (a !== source[i+3]) ++failures.alpha;
+      if (depth[i] !== depth[i+1] || depth[i] !== depth[i+2]) ++failures.grayscale;
+      if (depth[i+3] !== 255 || normal[i+3] !== 255 || mask[i+3] !== 255) ++failures.opaque;
+      const r = normal[i], g = normal[i+1], b = normal[i+2];
+      if (b < 128 || Math.abs(Math.hypot(2*r/255-1, 2*g/255-1, 2*b/255-1)-1) > .008) ++failures.vector;
+      if (a === 255 && (Math.abs(r-128) > 8 || Math.abs(g-128) > 8)) ++relief;
+      mounts.add(mask[i+1]);
+      if (mask[i+2] > 200) {
+        ++ink;
+        if (r !== 128 || g !== 128 || b !== 255) ++failures.lettering;
+      }
+      if (depth[i] !== depth2[i] || r !== normal2[i] || g !== normal2[i+1] || b !== normal2[i+2]) ++failures.print;
+    }
+    // Means over 7×7 patches in the reference 720×960 layout, never a single edge pixel.
+    function at(x,y) {
+      let sum = 0;
+      for (let j=y-3; j<=y+3; j++) for (let k=x-3; k<=x+3; k++) sum += depth[(j*qW+k)*4];
+      return sum/(49*255);
+    }
+    return {
+      size:[sheet.width,sheet.height], failures, clear, partial, solid, ink, relief,
+      mounts:[...mounts].sort((a,b)=>a-b),
+      knuckles:[at(427,486),at(460,475),at(506,465),at(585,463)],
+      knee:at(123,423), torso:at(281,356), sleeve:at(172,256), window:at(592,564),
+      plate:at(145,707), rail:at(86,277),
+      skulls:[at(277,619),at(330,614),at(386,614),at(439,619)],
+    };
+  });
+  const info = JSON.stringify(result);
+  assert.deepEqual(result.size, [1440,1920]);
+  assert.ok(Object.values(result.failures).every(n => !n), info);
+  assert.ok(result.clear > 10000 && result.partial > 200 && result.solid > 100000, info);
+  assert.ok(result.ink > 500 && result.relief > 10000, info);
+  assert.deepEqual(result.mounts, [0,90,178,255]);
+  assert.ok(Math.min(...result.knuckles) > result.knee && result.knee > result.torso + .1, info);
+  assert.ok(result.torso > result.sleeve && result.sleeve > result.window + .2, info);
+  assert.ok(Math.min(...result.skulls) > result.plate + .08 && result.plate > result.rail, info);
+  assert.ok(result.rail > result.window + .15 && result.window < .2, info);
+});
+
+test('every official variant generates a registered semantic sheet at its native tier', {
+  skip: process.env.SGM_BROWSER_TEST !== '1',
+}, async t => {
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN || undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ serviceWorkers: 'block' });
+  await page.route('**/*', serve);
+  await page.goto(origin + '/gallery.html?lang=en');
+  const audit = await page.evaluate(async () => {
+    const api = window.SGM_NATIVE_CARD;
+    const w = 180, h = 240, errors = [], tiers = new Set();
+    for (const variant of VARIANTS) {
+      const { canvas, layers } = await api.renderModularNativeCard({
+        variant, lang: 'en', targetTier: variant.tier, scale: 1,
+      });
+      const { gbufCanvas, albedoCanvas } = api.buildModularCardGBuffer(canvas, layers, {
+        qW: w, qH: h, transparentFront: true, bananaStyle: true,
+      });
+      tiers.add(layers.tier);
+      const ctx = gbufCanvas.getContext('2d');
+      const [q1, q2, q3, q4] = [[0,0], [w,0], [0,h], [w,h]].map(([x,y]) =>
+        ctx.getImageData(x,y,w,h).data);
+      const face = albedoCanvas.getContext('2d').getImageData(0,0,w,h).data;
+      let near = 0, far = 255;
+      for (let i = 0; i < q1.length; i += 4) {
+        const normalLength = Math.hypot(q3[i] / 127.5 - 1, q3[i+1] / 127.5 - 1, q3[i+2] / 127.5 - 1);
+        if (q1[i+3] !== face[i+3] || q2[i+3] !== 255 || q3[i+3] !== 255 || q4[i+3] !== 255 ||
+            q2[i] !== q2[i+1] || q2[i] !== q2[i+2] || q3[i+2] < 128 || Math.abs(normalLength - 1) > .008) {
+          errors.push(variant.id + ': invalid quadrant data');
+          break;
+        }
+        if (q1[i+3] > 200) {
+          near = Math.max(near, q2[i]);
+          far = Math.min(far, q2[i]);
+        }
+      }
+      if (near < 180 || far > 32) errors.push(variant.id + ': missing near or recessed geometry');
+    }
+    return { count: VARIANTS.length, tiers: [...tiers].sort(), errors };
+  });
+  assert.ok(audit.count >= 311);
+  assert.deepEqual(audit.tiers, [0, 1, 2, 3]);
+  assert.deepEqual(audit.errors, []);
+});
