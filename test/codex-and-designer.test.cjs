@@ -547,6 +547,13 @@ test('v143 gallery iconizes tier, element and character filters and keeps FS as 
     'the sort group sits to the left of 清除筛选');
   assert.ok(!gallery.includes('stOpenDesigner'));
   assert.ok(!script.includes('stOpenDesigner'));
+  assert.match(script, /function linkifyStatuses/, 'boss ability copy shares the status linker');
+  assert.match(script, /statusRoots = \[document\.getElementById\('stAbilityList'\), document\.getElementById\('codexPaneBosses'\)\]/,
+    'fighter and boss panes share one status root list');
+  for (const fx of ['buff', 'debuff']) {
+    assert.ok(gallery.includes(`.raid-pane .abilities p a[data-fx="${fx}"]`),
+      `gallery.html must colour boss ${fx} statuses`);
+  }
 });
 
 test('v143 designer is an OC white-board creator with exact tier references', () => {

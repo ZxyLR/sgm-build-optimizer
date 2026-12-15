@@ -268,6 +268,36 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('href')), href, 'focus returns to the status link');
   });
 
+  await t.test('boss codex links and colours statuses like the fighter panel', async t => {
+    const page = await workspace(t, 1280);
+    const base = 'http://127.0.0.1:' + server.address().port;
+    await page.goto(base + '/gallery.html?tab=raid&lang=zh');
+    await page.locator('#codexPaneBosses .abilities').first().waitFor();
+    await page.waitForFunction(() => document.querySelectorAll('#codexPaneBosses .abilities a[data-fx]').length > 8);
+    const inks = await page.evaluate(() => {
+      const pick = type => {
+        const link = document.querySelector(`#codexPaneBosses .abilities a[data-fx="${type}"]`);
+        return link ? getComputedStyle(link).color : null;
+      };
+      return { buff: pick('buff'), debuff: pick('debuff') };
+    });
+    assert.match(inks.buff, /^rgb\(47, 107, 73\)$/, 'boss buffs read green');
+    assert.match(inks.debuff, /^rgb\(169, 55, 31\)$/, 'boss debuffs read red');
+    assert.equal(await page.locator('#codexPaneBosses .boss-name a, #codexPaneBosses .ability-title a').count(), 0,
+      'boss names and move titles keep their proper nouns whole');
+
+    const link = page.locator('#codexPaneBosses .abilities a[data-fx="buff"]').first();
+    const label = (await link.innerText()).trim();
+    await link.click();
+    await page.locator('#statusPeek[open]').waitFor();
+    assert.equal((await page.locator('#peekName').innerText()).trim(), label, 'boss status opens the shared peek');
+    assert.match(await page.locator('#statusPeek').evaluate(el => getComputedStyle(el, '::backdrop').backdropFilter), /blur\(/);
+    assert.ok(page.url().includes('/gallery.html'), 'the boss codex is not left for the status codex');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.getElementById('statusPeek').open);
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent.trim()), label, 'focus returns to the boss status word');
+  });
+
   await t.test('explicit gallery variant links take priority over a navigation draft', async t => {
     const page = await workspace(t, 390);
     const base = 'http://127.0.0.1:' + server.address().port;

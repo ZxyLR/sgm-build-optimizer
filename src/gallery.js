@@ -796,20 +796,79 @@
   const peekLink = document.getElementById('peekLink');
   const peekClose = document.getElementById('peekClose');
   let peekEffects = null, peekReturn = null;
-
   let peekTypes;
 
+  const STATUS_SELECTOR = 'a[href*="modifiers.html"][href*="#fx-"]';
+  const statusRoots = [document.getElementById('stAbilityList'), document.getElementById('codexPaneBosses')].filter(Boolean);
+  const statusVocab = new Map();
+
+  // Boss paragraphs ship as plain strings, so the same status words are turned
+  // into codex links here. Reusing the ability pack's status map keeps boss text
+  // in step with fighter text and with the peek data.
+  function loadStatusVocab(lang) {
+    if (!statusVocab.has(lang)) {
+      statusVocab.set(lang, fetch('./data/abilities/' + lang + '.json', { signal: AbortSignal.timeout(5000) })
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+          const map = new Map(Object.entries(data?.statuses || {}).map(([id, name]) => [String(name).toLowerCase(), id]));
+          const names = [...map.keys()].sort((a, b) => b.length - a.length)
+            .map(name => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+          return { map, pattern: names.length ? new RegExp(names.join('|'), 'giu') : null };
+        })
+        .catch(() => { statusVocab.delete(lang); return null; }));
+    }
+    return statusVocab.get(lang);
+  }
+
+  function linkifyStatuses(root, vocab) {
+    if (!root || !vocab?.pattern) return;
+    const checkWord = !['zh', 'ja', 'ko'].includes(LANG);
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        const parent = node.parentElement;
+        if (!node.nodeValue?.trim()) return NodeFilter.FILTER_REJECT;
+        if (!parent || parent.closest('a, b, strong, script, style, .latin')) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    const texts = [];
+    while (walker.nextNode()) texts.push(walker.currentNode);
+    for (const node of texts) {
+      const text = node.nodeValue;
+      vocab.pattern.lastIndex = 0;
+      if (!vocab.pattern.test(text)) continue;
+      const fragment = document.createDocumentFragment();
+      let start = 0, match;
+      vocab.pattern.lastIndex = 0;
+      while ((match = vocab.pattern.exec(text))) {
+        const part = match[0], id = vocab.map.get(part.toLowerCase());
+        const before = text[match.index - 1] || '', after = text[match.index + part.length] || '';
+        if (!id || (checkWord && (/\p{L}/u.test(before) || /\p{L}/u.test(after)))) continue;
+        fragment.append(text.slice(start, match.index));
+        const link = document.createElement('a');
+        link.textContent = part;
+        link.href = 'modifiers.html?lang=' + LANG + '#fx-' + id;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        fragment.append(link);
+        start = match.index + part.length;
+      }
+      fragment.append(text.slice(start));
+      node.replaceWith(fragment);
+    }
+  }
+
   // Colour the inline status words before anyone clicks: buffs green, debuffs
-  // red, unknown ids left as plain codex links. Runs again whenever the ability
-  // list re-renders (level change, language switch).
+  // red, unknown ids left as plain codex links.
   function paintStatusLinks() {
-    const list = document.getElementById('stAbilityList');
-    if (!list || !peekTypes) return;
-    for (const link of list.querySelectorAll('a[href*="modifiers.html"][href*="#fx-"]')) {
-      const id = (link.getAttribute('href').split('#fx-')[1] || '').trim();
-      const type = peekTypes.get(id);
-      if (type === 'buff' || type === 'debuff') link.dataset.fx = type;
-      else delete link.dataset.fx;
+    if (!peekTypes) return;
+    for (const root of statusRoots) {
+      for (const link of root.querySelectorAll(STATUS_SELECTOR)) {
+        const id = (link.getAttribute('href').split('#fx-')[1] || '').trim();
+        const type = peekTypes.get(id);
+        if (type === 'buff' || type === 'debuff') link.dataset.fx = type;
+        else delete link.dataset.fx;
+      }
     }
   }
 
@@ -826,6 +885,17 @@
         .catch(() => { peekEffects = null; return []; });
     }
     return peekEffects;
+  }
+
+  async function decorateStatuses() {
+    const lang = LANG;
+    const [vocab] = await Promise.all([loadStatusVocab(lang), loadPeekEffects()]);
+    if (lang !== LANG) return;  // a language switch landed mid-fetch
+    // Only the boss ability copy: titles and summaries hold proper nouns such
+    // as the boss name 末日陈述者, which must not be split into a status link.
+    const bossPane = document.getElementById('codexPaneBosses');
+    if (bossPane) for (const paragraph of bossPane.querySelectorAll('.abilities p')) linkifyStatuses(paragraph, vocab);
+    paintStatusLinks();
   }
 
   async function openStatusPeek(link) {
@@ -850,16 +920,22 @@
     peekClose.focus({ preventScroll: true });
   }
 
-  const abilityList = document.getElementById('stAbilityList');
-  if (abilityList) new MutationObserver(paintStatusLinks).observe(abilityList, { childList: true, subtree: true });
-  loadPeekEffects();
+  let statusFrame = 0;
+  const queueStatuses = () => {
+    if (statusFrame) return;
+    statusFrame = requestAnimationFrame(() => { statusFrame = 0; decorateStatuses(); });
+  };
+  for (const root of statusRoots) new MutationObserver(queueStatuses).observe(root, { childList: true, subtree: true });
+  decorateStatuses();
 
-  abilityList?.addEventListener('click', e => {
-    const link = e.target.closest('a[href*="modifiers.html"][href*="#fx-"]');
-    if (!link) return;
-    e.preventDefault();
-    openStatusPeek(link);
-  });
+  for (const root of statusRoots) {
+    root.addEventListener('click', event => {
+      const link = event.target.closest(STATUS_SELECTOR);
+      if (!link || !root.contains(link)) return;
+      event.preventDefault();
+      openStatusPeek(link);
+    });
+  }
   peekClose?.addEventListener('click', () => peek.close());
   peek?.addEventListener('click', e => { if (e.target === peek) peek.close(); });
   peek?.addEventListener('close', () => {
