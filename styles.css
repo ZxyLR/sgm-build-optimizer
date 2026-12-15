@@ -95,6 +95,8 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
 .row5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 @media(max-width:1180px){.row5{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:768px){.row5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.extra-requirements .row5:has(#ebTarget){grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:768px){.extra-requirements .row5:has(#ebTarget){grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Base Stat Box — Native Stat Tile feel */
 .basebox{
