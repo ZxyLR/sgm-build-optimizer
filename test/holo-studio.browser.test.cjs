@@ -1138,3 +1138,128 @@ test('every official variant generates a registered semantic sheet at its native
   assert.deepEqual(audit.tiers, [0, 1, 2, 3]);
   assert.deepEqual(audit.errors, []);
 });
+
+test('mobile Gallery: portrait-only reference transfer and independently rounded Cyclone fingers', {
+  skip: process.env.SGM_BROWSER_TEST !== '1',
+}, async t => {
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN || undefined });
+  t.after(() => browser.close());
+  for (const id of ['mekaStar', 'cCyclone']) await t.test(id, async t => {
+    const page = await browser.newPage({
+      viewport: { width: 360, height: 634 }, isMobile: true, hasTouch: true, serviceWorkers: 'block',
+    });
+    t.after(() => page.close());
+    await page.route('**/*', serve);
+    // English forces a live localized print, not the Chinese flagship URL.
+    await page.goto(origin + '/gallery.html?lang=en');
+    await page.locator('#gallerySearch').fill(id);
+    await page.locator('.fighter-tile:only-child').tap();
+    await page.waitForFunction(() => !!document.querySelector('#studioRelight').getAttribute('src'));
+    const result = await page.evaluate(async id => {
+      const W = 720, H = 960;
+      const sheet = async url => {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        if (image.width !== 2*W || image.height !== 2*H) throw Error('Wrong sheet dimensions');
+        const c = Object.assign(document.createElement('canvas'), { width: 2*W, height: 2*H });
+        c.getContext('2d').drawImage(image, 0, 0);
+        return c;
+      };
+      const tiles = c => [[0,0],[W,0],[0,H],[W,H]].map(([x,y]) =>
+        c.getContext('2d').getImageData(x,y,W,H).data);
+      const url = document.querySelector('#studioRelight').getAttribute('src');
+      if (!url.startsWith('data:image/png')) throw Error('Expected a localized Gallery sheet');
+      const [color, depth, normal, mask] = tiles(await sheet(url));
+      // Control: native print without a pose ID. Only depth and normal may change.
+      const api = window.SGM_NATIVE_CARD, variant = VARIANTS.find(v => v.id === id);
+      const {canvas, layers} = await api.renderModularNativeCard({
+        variant, targetTier: 3, level: 60, lang: 'en', scale: 2, visibleParts: {},
+      });
+      const plain = api.buildModularCardGBuffer(canvas, {...layers, semanticVariantId: null}, {
+        qW: W, qH: H, transparentFront: true, bananaStyle: true,
+      });
+      const [c0,d0,n0,m0] = tiles(plain.gbufCanvas);
+      const eq = (a,b,i) => a[i] === b[i] && a[i+1] === b[i+1] && a[i+2] === b[i+2] && a[i+3] === b[i+3];
+      const portrait = (m,i) => m[i] >= 32 && !m[i+1] && !m[i+2];
+      const out = { print: 0, mounts: 0, ink: 0 };
+      for (let i = 0; i < color.length; i += 4) {
+        if (!eq(color,c0,i) || !eq(mask,m0,i)) out.print++;
+        if ((mask[i+1] || mask[i+2]) && (!eq(depth,d0,i) || !eq(normal,n0,i))) out.mounts++;
+        if (mask[i+2] > 200 && (normal[i] !== 128 || normal[i+1] !== 128 || normal[i+2] !== 255)) out.ink++;
+      }
+      if (id === 'mekaStar') {
+        const [rc,rd,rn,rm] = tiles(await sheet('/data/gbuffer/mekaStar.png'));
+        out.registered = out.mismatches = 0;
+        for (let i = 0; i < color.length; i += 4) {
+          // Compare the full-strength portrait only; leave the antialiased rim out.
+          if (!portrait(mask,i) || !portrait(rm,i) || mask[i] < 85 || rm[i] < 85 ||
+              color[i+3] !== 255 || rc[i+3] !== 255) continue;
+          if (Math.max(...[0,1,2].map(j => Math.abs(color[i+j]-rc[i+j]))) > 18) continue;
+          out.registered++;
+          if (!eq(depth,rd,i) || !eq(normal,rn,i)) out.mismatches++;
+        }
+      } else {
+        // Wipe the portrait's actual colour and internal cel lines, not just
+        // the final composite. Geometry must depend on the solid parts alone.
+        const paint = layers.portrait.getContext('2d');
+        paint.resetTransform();
+        paint.globalCompositeOperation = 'source-in';
+        paint.fillStyle = '#fff';
+        paint.fillRect(0,0,layers.portrait.width,layers.portrait.height);
+        const recolored = api.buildModularCardGBuffer(canvas, layers, {
+          qW: W, qH: H, transparentFront: true, bananaStyle: true,
+        });
+        const [,d1,n1] = tiles(recolored.gbufCanvas);
+        out.paint = 0;
+        for (let i = 0; i < depth.length; i += 4) {
+          if (!eq(depth,d1,i) || !eq(normal,n1,i)) out.paint++;
+        }
+        // The source cutout is 360×340, centred with its top at y=3 in the native frame.
+        const project = ([x,y]) => [360+(x-180)*692/395*341/340, 38+883/504*(3+y*341/340)];
+        const p = (x,y) => 4 * (W*Math.round(y) + Math.round(x));
+        const upper = [[238,89],[260,78],[289,78],[325,96]].map(project);
+        const lower = [[250,273],[265,267],[282,260],[298,249]].map(project);
+        const z = pt => depth[p(...pt)];
+        out.near = Math.min(...upper.map(z));
+        out.palm = z(project([257,144]));
+        out.face = z(project([178,208]));
+        out.rear = z(project([86,195]));
+        out.seams = [];
+        for (const hand of [upper,lower]) for (let j=1; j<hand.length; j++) {
+          const [x,y] = hand[j-1], [u,v] = hand[j];
+          const length = Math.hypot(u-x,v-y), dx = (u-x)/length, dy = (v-y)/length;
+          // Overlap can hide one side of a bevel on the central row.
+          // Probe adjacent rows too; at least one must resolve both sides.
+          let visible = 0;
+          for (const row of [-10,-5,0,5,10]) {
+            const samples = [];
+            for (let k=0; k<=Math.round(length); k++) {
+              const i = p(x+k*dx, y+row+k*dy);
+              // Project OpenGL +Y normals into the downward-positive canvas.
+              samples.push({z:depth[i], slope:(normal[i]-127.5)*dx-(normal[i+1]-127.5)*dy, art:portrait(mask,i)});
+            }
+            if (!samples.every(s => s.art)) continue;
+            const valley = Math.min(...samples.map(s => s.z));
+            const seam = samples.findIndex(s => s.z === valley);
+            if (Math.min(samples[0].z, samples.at(-1).z) - valley >= 10 &&
+                samples.slice(0,seam).some(s => s.slope > 14) &&
+                samples.slice(seam+1).some(s => s.slope < -14)) visible++;
+          }
+          out.seams.push(visible);
+        }
+      }
+      return out;
+    }, id);
+    const info = JSON.stringify(result);
+    assert.equal(result.print + result.mounts + result.ink, 0, info);
+    if (id === 'mekaStar') {
+      assert.ok(result.registered > 180000 && !result.mismatches, info);
+    } else {
+      assert.equal(result.paint, 0, info);
+      assert.ok(result.near > result.palm+10 && result.palm > result.face+12 && result.face > result.rear+10, info);
+      assert.ok(result.seams.length === 6 && result.seams.every(n => n > 0), info);
+    }
+  });
+});

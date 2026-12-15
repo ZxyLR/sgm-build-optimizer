@@ -807,7 +807,10 @@
       canvas,
       layers: {
         usedCutout, usedCardArt, portraitOverFrame, tier: stats.tier,
-        semanticVariantId: usedCutout && !design ? variant.id : null,
+        semanticVariantId: usedCutout && !design?.image && !design?.blank &&
+          (!design || (design.x === 0 && design.y === 0 && design.angle === 0 && design.zoom === 100))
+          ? variant.id : null,
+        portraitSourceSize: usedCutout && artImg ? [artImg.naturalWidth, artImg.naturalHeight] : null,
         bg: layerBg, portrait: layerPortrait,
         topFrame: layerTopFrame, bottomFrame: layerBottomFrame,
         badges: layerBadges, skulls: layerSkulls, text: layerText,
@@ -859,7 +862,7 @@
   // The color image is authoritative for the fit and die cut. Geometry comes
   // from the visible semantic pieces, not the brightness of the finished print.
   function buildCollectorGBuffer(compositeCanvas, {
-    qW, qH, ox, oy, dw, dh, transparentFront, popOver, variantId, tier,
+    qW, qH, ox, oy, dw, dh, transparentFront, popOver, variantId, sourceSize, tier,
     sBg, sPort, sTopFrame, sBotFrame, sBadges, sText, plates, crown, skulls,
   }) {
     const len = qW * qH;
@@ -875,14 +878,22 @@
     }
     gCtx.drawImage(q1Canvas, 0, 0);
 
-    const pose = globalScope.SGM_SEMANTIC_PORTRAIT.estimate({
-      qW, qH, ox, oy, dw, dh, sPort, variantId,
+    const parts = sourceSize?.[0] === 360 && sourceSize?.[1] === 340
+      ? globalScope.SGM_AUTHORED_PORTRAITS?.[variantId] : null;
+    const underpainting = globalScope.SGM_SEMANTIC_PORTRAIT.estimate({
+      qW, qH, ox, oy, dw, dh, variantId: parts ? null : variantId,
+      // Even gaps between authored surfaces must not inherit ink-as-height.
+      sPort: parts ? { alpha: sPort.alpha, luma: new Float32Array(len) } : sPort,
     });
+    const authored = parts ? globalScope.SGM_SEMANTIC_SURFACES.rasterize({
+      qW, qH, ox, oy, dw, dh, sPort, parts, base: underpainting,
+    }) : null;
+    const pose = authored?.depth || underpainting;
     const hardware = globalScope.SGM_SEMANTIC_HARDWARE.build({
       qW, qH, ox, oy, dw, dh, sBg, sTopFrame, sBotFrame, sBadges, plates, crown, skulls, tier, skullSlots: DIAMOND_SKULL_SLOTS,
     });
     const depth = new Float32Array(len);
-    const sections = new Uint8Array(len);
+    const sections = new Uint16Array(len);
     const textGuard = new Float32Array(len);
     const q2 = gCtx.createImageData(qW, qH);
     const q3 = gCtx.createImageData(qW, qH);
@@ -912,7 +923,8 @@
           // Inset variants still get internal volume; their relief remains
           // behind the rails instead of stepping in front of the frame.
           h = popOver ? pose[i] : 0.18 + 0.20 * pose[i];
-          sections[i] = 2;
+          const part = authored?.partIds[i];
+          sections[i] = part ? 8 + part : 2;
         } else if (win > 0.10) {
           h = hardware.windowDepth[i] || 0.08;
           sections[i] = 1;
@@ -967,7 +979,7 @@
 
     globalScope.SGM_SEMANTIC_NORMAL.writeNormals({
       qW, qH, depth, sections, textGuard, out: q3.data,
-      gains: [0, 0.72, 1.22, 1.1, 1, 1.15, 0.86, 1.2],
+      gains: [0, 0.72, 1.22, 1.1, 1, 1.15, 0.86, 1.2, 1, ...(parts || []).map(() => 1.45)],
     });
     gCtx.putImageData(q2, qW, 0);
     gCtx.putImageData(q3, 0, qH);
@@ -1040,7 +1052,7 @@
     if (bananaStyle === true) {
       return buildCollectorGBuffer(compositeCanvas, {
         qW, qH, ox, oy, dw, dh, transparentFront, popOver: Boolean(layers.portraitOverFrame),
-        variantId: layers.semanticVariantId, tier: layers.tier,
+        variantId: layers.semanticVariantId, sourceSize: layers.portraitSourceSize, tier: layers.tier,
         sBg, sPort, sTopFrame, sBotFrame, sBadges, sText, plates, crown, skulls,
       });
     }

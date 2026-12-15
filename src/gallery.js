@@ -1273,6 +1273,10 @@
     const flagship = isFlagshipBananaActive();
     syncBananaRelightMode(flagship);
     syncBananaButton();
+    if (!flagship) {
+      await window.SGM_MEKASTAR_REFERENCE.apply(built, res, studio);
+      if (seq !== studio.seq) return;
+    }
     const gbufUrl = flagship ? BANANA_GBUFFER_MAP[studio.variant.id].src : built.gbufCanvas.toDataURL('image/png');
     if (flagship) {
       // Canvas resampling varies by browser. Use the GPU sheet's exact Q1 for
