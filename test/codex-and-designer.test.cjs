@@ -496,7 +496,7 @@ test('v143 abilities rename 天元技 and fold MA, PA and CA by default', async 
   assert.ok(!articles[0].querySelector('details'), 'SA stays a plain article');
 });
 
-test('v143 gallery iconizes tier, element and character filters and sorts by FS', () => {
+test('v143 gallery iconizes tier, element and character filters and keeps FS as the default order', () => {
   const gallery = read('gallery.html');
   const script = read('src/gallery.js');
   for (const medal of ['BronzeLevel.png', 'SilverLevel.png', 'GoldLevel.png', 'DiamondLevel.png']) {
@@ -539,7 +539,12 @@ test('v143 gallery iconizes tier, element and character filters and sorts by FS'
   assert.ok(gallery.includes('id="iconTooltip"'), 'gallery.html must append the fixed tooltip');
   assert.ok(script.includes("pointerType !== 'touch'"), 'hover tooltips must ignore touch pointers');
   assert.ok(script.includes('360'), 'touch long-press must use a 360 ms timer');
-  assert.match(script, /filteredVariants[\s\S]{0,900}\.sort\(\(a, b\) => statsFor\(b\)\.fs - statsFor\(a\)\.fs/);
+  assert.match(script, /\.sort\(compareVariants\)/, 'filtering feeds one shared comparator');
+  assert.match(script, /function compareVariants[\s\S]{0,700}statsFor\(b\)\.fs - statsFor\(a\)\.fs/,
+    'FS-descending stays the tie-break and the default order');
+  assert.ok(gallery.includes('id="gallerySort"'), 'the ATK/HP arrows live in the gallery meta row');
+  assert.ok(gallery.indexOf('id="gallerySort"') < gallery.indexOf('id="galleryReset"'),
+    'the sort group sits to the left of 清除筛选');
   assert.ok(!gallery.includes('stOpenDesigner'));
   assert.ok(!script.includes('stOpenDesigner'));
 });

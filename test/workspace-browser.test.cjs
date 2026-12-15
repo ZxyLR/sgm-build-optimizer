@@ -175,6 +175,37 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await page.locator('#stBackBuildList .back-build-item').count(), 1);
   });
 
+  await t.test('gallery sorts by ATK and HP from the arrow group left of the reset', async t => {
+    const page = await workspace(t, 390);
+    const base = 'http://127.0.0.1:' + server.address().port;
+    await page.goto(base + '/gallery.html?lang=zh');
+    const tiles = page.locator('#cardGrid .fighter-tile');
+    await tiles.first().waitFor();
+    const read = async key => (await page.locator('#cardGrid .tile-' + key).allInnerTexts())
+      .slice(0, 8).map(text => Number(text.replace(/[^0-9]/g, '')));
+    const names = () => page.locator('#cardGrid .tile-name').allInnerTexts();
+    const defaultFirst = (await names())[0];
+
+    await page.locator('#gallerySort [data-sort="atk-desc"]').click();
+    assert.equal(await page.locator('#gallerySort [data-sort="atk-desc"]').getAttribute('aria-pressed'), 'true');
+    const atk = await read('atk');
+    assert.deepEqual(atk, [...atk].sort((a, b) => b - a), 'ATK ↓ must print the biggest attack first');
+    assert.equal(await page.locator('#galleryReset').isEnabled(), true, 'clearing filters also undoes the sort');
+
+    await page.locator('#gallerySort [data-sort="atk-desc"]').click();
+    assert.equal(await page.locator('#gallerySort [data-sort="atk-desc"]').getAttribute('aria-pressed'), 'false');
+    assert.equal((await names())[0], defaultFirst, 'clicking the active arrow restores the FS order');
+
+    await page.locator('#gallerySort [data-sort="hp-asc"]').click();
+    const hp = await read('hp');
+    assert.deepEqual(hp, [...hp].sort((a, b) => a - b), 'HP ↑ must print the smallest health first');
+
+    await page.locator('#galleryReset').click();
+    assert.equal(await page.locator('#gallerySort [aria-pressed="true"]').count(), 0, 'reset drops the sort');
+    assert.equal(await page.locator('#galleryReset').isDisabled(), true);
+    assert.equal((await names())[0], defaultFirst);
+  });
+
   await t.test('explicit gallery variant links take priority over a navigation draft', async t => {
     const page = await workspace(t, 390);
     const base = 'http://127.0.0.1:' + server.address().port;

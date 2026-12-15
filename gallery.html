@@ -111,6 +111,25 @@
     display: flex; justify-content: space-between; align-items: center; gap: 8px;
     padding: 4px 2px; font-size: 13px; color: var(--n-ink-2); font-variant-numeric: tabular-nums;
   }
+  .gallery-meta { flex-wrap: wrap; }
+  .meta-actions { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; }
+  .sort-seg { display: flex; gap: 4px; }
+  .sort-seg button {
+    min-height: 34px; padding: 4px 9px; border-radius: var(--n-r-full);
+    border: 1px solid transparent; background: var(--n-well);
+    color: var(--n-ink-2); font: 650 13px/1.2 var(--n-font);
+    font-variant-numeric: tabular-nums; cursor: pointer; white-space: nowrap;
+    transition: color var(--n-dur-fast), border-color var(--n-dur-fast), background-color var(--n-dur-fast);
+  }
+  .sort-seg button[aria-pressed="true"] {
+    color: var(--n-tint); border-color: var(--n-tint); background: var(--n-seg-active);
+  }
+  .sort-seg button:focus-visible { outline-offset: 2px; }
+  @media (hover: hover) { .sort-seg button:hover { color: var(--n-ink); } }
+  @media (pointer: coarse) { .sort-seg button { min-height: 42px; padding-inline: 11px; } }
+  @media (max-width: 560px) {
+    .meta-actions { width: 100%; justify-content: space-between; }
+  }
   #galleryReset, #toggleCharacters {
     flex: none; min-height: var(--n-touch-target); padding: 0 8px;
     border: 0; background: none; color: var(--n-tint); font: 600 13px/1.25 var(--n-font); cursor: pointer;
@@ -519,7 +538,15 @@
 
   <div class="gallery-meta">
     <span id="galleryCount" role="status" aria-atomic="true">正在加载角色图鉴…</span>
-    <button id="galleryReset" type="button" data-gallery-reset disabled>清除筛选</button>
+    <div class="meta-actions">
+      <div class="sort-seg" id="gallerySort" role="group" aria-label="按攻击或生命排序">
+        <button type="button" data-sort="atk-asc">ATK ↑</button>
+        <button type="button" data-sort="atk-desc">ATK ↓</button>
+        <button type="button" data-sort="hp-asc">HP ↑</button>
+        <button type="button" data-sort="hp-desc">HP ↓</button>
+      </div>
+      <button id="galleryReset" type="button" data-gallery-reset disabled>清除筛选</button>
+    </div>
   </div>
 
   <main aria-label="角色变体">
