@@ -122,7 +122,7 @@
   const empty = document.getElementById('galleryEmpty');
   const toggleCharacters = document.getElementById('toggleCharacters');
   let searchTimer;
-  const filter = { query: search.value, ch: 'all', tier: 'all', elem: 'all', view: 'max' };
+  const filter = { query: search.value, ch: 'all', tier: 'all', elem: 'all', view: 'max', sort: '' };
 
   // Official character mastery totems. Names live in the tooltip only.
   const CHAR_MASTERY_ICON = {
@@ -285,8 +285,12 @@
   const galleryCount = document.getElementById('galleryCount');
   let observer = null;
 
-  function hasFilters() {
+  // Sorting does not narrow the list, so the count keeps reporting the full roster.
+  function hasQueryFilters() {
     return Boolean(filter.query.trim()) || filter.ch !== 'all' || filter.tier !== 'all' || filter.elem !== 'all';
+  }
+  function hasFilters() {
+    return hasQueryFilters() || Boolean(filter.sort);
   }
 
   // FS-descending is the default gallery order. Cache per view so filtering
@@ -315,7 +319,19 @@
         if (!hay.includes(q)) return false;
       }
       return true;
-    }).sort((a, b) => statsFor(b).fs - statsFor(a).fs || b.tier - a.tier || a.id.localeCompare(b.id));
+    }).sort(compareVariants);
+  }
+
+  // ATK/HP sorting borrows the same view stats the tiles print, so the order
+  // always matches the numbers a visitor can read. Clicking the active arrow
+  // again (or clearing filters) returns the gallery to its FS-first default.
+  function compareVariants(a, b) {
+    if (filter.sort) {
+      const field = filter.sort.startsWith('hp') ? 'hp' : 'atk';
+      const delta = (statsFor(a)[field] - statsFor(b)[field]) * (filter.sort.endsWith('-asc') ? 1 : -1);
+      if (delta) return delta;
+    }
+    return statsFor(b).fs - statsFor(a).fs || b.tier - a.tier || a.id.localeCompare(b.id);
   }
 
   async function paintTile(tile, variant) {
@@ -393,7 +409,7 @@
     if (observer) observer.disconnect();
     paintQueue.length = 0;
     const list = filteredVariants();
-    galleryCount.textContent = hasFilters()
+    galleryCount.textContent = hasQueryFilters()
       ? ui('匹配 {0} / {1} 个变体', list.length, allVariants.length)
       : ui('共 {0} 个变体', allVariants.length);
     resetButton.disabled = !hasFilters();
@@ -567,12 +583,28 @@
       renderGrid();
     });
   }
+  // Sort arrows are a single-choice group; the same arrow toggles the default order back on.
+  const sortGroup = document.getElementById('gallerySort');
+  const sortButtons = sortGroup ? [...sortGroup.querySelectorAll('button[data-sort]')] : [];
+  function syncSort() {
+    for (const btn of sortButtons) btn.setAttribute('aria-pressed', String(btn.dataset.sort === filter.sort));
+  }
+  syncSort();
+  sortGroup?.addEventListener('click', e => {
+    const button = e.target.closest('button[data-sort]');
+    if (!button) return;
+    filter.sort = filter.sort === button.dataset.sort ? '' : button.dataset.sort;
+    syncSort();
+    renderGrid();
+  });
+
   document.querySelectorAll('[data-gallery-reset]').forEach(button => {
     button.addEventListener('click', () => {
       // The selected card presentation is not a filter.
       search.value = '';
-      Object.assign(filter, { query: '', ch: 'all', tier: 'all', elem: 'all' });
+      Object.assign(filter, { query: '', ch: 'all', tier: 'all', elem: 'all', sort: '' });
       syncChoices();
+      syncSort();
       expandCharacters(false);
       document.querySelectorAll('.chip-row').forEach(row => { row.scrollLeft = 0; });
       renderGrid();

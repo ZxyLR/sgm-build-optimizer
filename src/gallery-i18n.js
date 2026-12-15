@@ -14,6 +14,7 @@
     '角色、变体或 ID': ['Fighter, variant or ID','Personaje, variante o ID','名前・バリエーション・ID','캐릭터, 변형 또는 ID','Nom, variante ou ID','Name, Variante oder ID','Имя, вариант или ID','Nome, variante ou ID'],
     '查看详情': ['Details','Detalles','詳細','상세 보기','Détails','Details','Подробнее','Detalhes'],
     '卡面形态': ['Card view','Vista de carta','カード表示','카드 보기','Vue des cartes','Kartenansicht','Вид карт','Exibição da carta'],
+    '按攻击或生命排序': ['Sort by attack or health','Ordenar por ataque o salud','攻撃・HP 順で並べ替え','공격/HP 정렬','Trier par attaque ou PV','Nach Angriff oder LP sortieren','Сортировка по атаке или HP','Ordenar por ataque ou vida'],
     '满配钻卡（Lv.60）': ['Max diamond (Lv. 60)','Diamante al máximo (Nv. 60)','最大強化ダイヤモンド（Lv.60）','다이아몬드 최대 강화 (Lv. 60)','Diamant au maximum (niv. 60)','Diamant auf Stufe 60','Алмаз на ур. 60','Diamante no máximo (Nv. 60)'],
     '满配钻卡': ['Max level','Máximo','最大強化','최대 강화','Niv. max','Maximal','Макс. ур.','Máximo'],
     '原生卡面': ['Original','Original','初期状態','기본','Origine','Original','Исходная','Original'],
