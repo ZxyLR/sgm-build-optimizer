@@ -905,4 +905,14 @@ test('reference export prints aggregate stats and foil while moves stay editable
   await page.locator('#stExportSummary').tap();
   const [file] = await Promise.all([page.waitForEvent('download'), page.locator('#stBtnSaveBack').tap()]);
   assert.ok(expectedPng.equals(await fs.readFile(await file.path())));
+
+  // On a real die-cut card, the rectangular side used to snap on near 90°,
+  // even though the front, back and core all follow the variant's contour.
+  const card = page.locator('#studioRelight');
+  await card.evaluate(el => el.setOrbit(90, 0));
+  await page.waitForFunction(() =>
+    Math.abs(document.querySelector('#studioRelight')._orbit.curYaw - 90) < .4);
+  assert.equal(await card.locator('.edge-side').count(), 0);
+  await card.evaluate(el => el.showFront());
+  await waitFace(page, false);
 });
