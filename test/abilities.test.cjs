@@ -30,18 +30,27 @@ for(const lang of Object.keys(audit.localeHashes)) test('ability text and every 
     assert.doesNotMatch(rendered,/[{}]|<\/?[a-z][^>]*>|\b(?:NaN|undefined)\b/i);
   };
   for(const e of effects) assert.ok(t.statuses[e.id]?.trim(),e.id);
-  function verify(features,strings,n,reference){
+  // A few client translations omit a numeric field. Audit those exact
+  // exceptions and require the unabridged English client template alongside.
+  assert.deepEqual(Object.keys(t.reference||{}),audit.referenceBranches[lang]);
+  function verify(features,strings,n,reference,id){
     assert.equal(features.length,2);
     for(const [i,levels] of features.entries()){
       assert.equal(levels.length,n);
-      assert.deepEqual(slots(strings[i]),slots(reference[i]),strings[i]);
+      const key=id+':'+(i+1);
+      const localized=slots(strings[i]), expected=slots(reference[i]);
+      if(id && Object.hasOwn(t.reference||{},key)){
+        assert.equal(t.reference[key],reference[i]);
+        assert.ok(localized.length<expected.length && localized.every(k=>expected.includes(k)),key);
+        for(const values of levels)valid(t.reference[key],values);
+      } else assert.deepEqual(localized,expected,strings[i]);
       for(const values of levels)valid(strings[i],values);
     }
   }
   for(const {id} of roster) {
     const [name,...features]=t.sa[id];
     valid(name);
-    verify(tables.sa[id],features,3,english.sa[id].slice(1));
+    verify(tables.sa[id],features,3,english.sa[id].slice(1),id);
   }
   for(const id of Object.keys(tables.ma)){
     const {ca,ma,pa}=t.characters[id];

@@ -317,3 +317,58 @@ test('the build picker lists newest saved builds first, keeps a baseline and per
   assert.deepEqual(empty.options.map(option => option.id), ['__base__']);
   assert.equal(empty.selectedId, '__base__');
 });
+
+test('localized prints use the same variant ID and preserve user credits', async t => {
+  const draw = stubPrint(t);
+  const vm = require('node:vm');
+  const fs = require('node:fs');
+  const spanish = { window: {} };
+  vm.runInNewContext(fs.readFileSync(require.resolve('../data/i18n/es.js'), 'utf8'), spanish);
+  const source = { zh: null, en: { characters: { bd: 'Black Dahlia' } }, es: spanish.window.SGM_ES_DATA };
+  for (const id of ['ja','ko','fr','de','ru','pt-br']) source[id] = require('../data/locales/' + id + '.json').game;
+  const old = global.SGM_LOCALES;
+  global.SGM_LOCALES = { normalize: id => id, game: id => source[id] };
+  t.after(() => { global.SGM_LOCALES = old; });
+  const catalog = { moves, guides, easterEggs: require('../data/variant-easter-eggs.json'), works: require('../data/variant-imprints.json').works };
+  for (const lang of Object.keys(source)) {
+    draw.length = 0;
+    const build = back.listBuildsForVariant(realFighter, catalog, VARIANTS, { lang }).options.at(-1).build;
+    build.watermark = 'Original watermark';
+    build.serial = 'MY-009';
+    const canvas = await back.renderCardBackCanvas({ variant: realFighter, build, lang });
+    const expected = source[lang]?.variants?.unholy || (lang === 'zh' ? realFighter.cn : realFighter.en);
+    const actual = draw.filter(row => row.y === 158).map(row => row.text);
+    assert.deepEqual(actual, [expected], lang);
+    for (const literal of [build.watermark, build.serial, build.easterEgg]) assert.ok(draw.some(row => row.text === literal), lang);
+    assert.ok(canvas.ariaLabel.includes(expected), lang);
+    if (lang !== 'zh') assert.ok(!draw.some(row => ['面板属性','属性总览','暴击率'].includes(row.text)), lang);
+  }
+});
+
+test('the printed tribute row borrows the export card badge layers', () => {
+  const layers = [{ d: 'M2 2L20 2L20 20Z', fill: '#343044' }, { d: 'M4 4L10 4Z', stroke: 'accent', sw: 1.4 }];
+  const catalog = {
+    moves, guides,
+    easterEggs: { variants: { unholy: { status: 'documented' } } },
+    icons: { unholy: layers },
+  };
+  assert.deepEqual(back.badgeForVariant(variant, catalog), layers);
+  assert.equal(back.badgeForVariant(variant, { ...catalog, easterEggs: { variants: { unholy: { status: 'unsure' } } } }), null,
+    'unverified origins stay unmarked');
+  assert.equal(back.badgeForVariant(variant, { ...catalog, icons: { unholy: [{ d: '<script>', fill: '#343044' }] } }), null,
+    'malformed path data never reaches the canvas');
+  const build = back.resolveBuildForVariant(variant, catalog, [variant]);
+  assert.deepEqual(build.badge, layers, 'the print build carries the badge');
+});
+
+test('the printed tribute line reserves room for its edition badge', () => {
+  const short = back.tributeLineLayout(() => 120, 470);
+  assert.equal(short.size, 18, 'short lines keep the maximum type size');
+  assert.equal(short.icon, 22);
+  assert.equal(short.gap, 9);
+  assert.equal(short.groupWidth, 22 + 9 + 120);
+  const wide = back.tributeLineLayout(size => size * 12, 200);
+  assert.ok(wide.size < 18, 'wide lines shrink');
+  assert.ok(wide.groupWidth <= 200, 'icon, gap and text must fit the column');
+  assert.ok(wide.size >= 12, 'never smaller than the print minimum');
+});

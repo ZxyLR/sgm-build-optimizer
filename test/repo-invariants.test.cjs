@@ -245,6 +245,7 @@ test('merged codex and standalone card designer wiring holds', () => {
   for (const id of ['designerVariant', 'stBackGrid', 'stFS', 'stATK', 'stHP', 'stOpenDesigner']) {
     assert.ok(!designer.includes(`id="${id}"`), `designer.html must no longer contain ${id}`);
   }
+  assert.ok(!gallery.includes('id="stBackGrid"'), 'the gallery back pane no longer offers an edge picker');
   assert.ok(designer.includes('./src/designer.js?v='), 'designer.html must load src/designer.js');
 
   for (const page of ['src/abilities.js', 'gallery.html', 'designer.html']) {
@@ -257,4 +258,49 @@ test('merged codex and standalone card designer wiring holds', () => {
   assert.ok(raid.includes('gallery.html'), 'raid.html must redirect to gallery.html');
   assert.match(raid, /searchParams\.set\('tab', 'raid'\)/, 'raid.html must request the raid tab');
   assert.ok(!raid.includes('id="jumpBar"'), 'raid.html must stay a redirect stub');
+});
+
+test('every page swaps a moon and a sun inside the icon-only theme button', () => {
+  const css = readText('page-headings.css');
+  assert.ok(css.includes('.compact-head #themeBtn{width:40px'), 'the theme button must be icon-only');
+  assert.match(css, /:root:not\(\[data-theme="dark"\]\) \.compact-head \.theme-moon/);
+  assert.match(css, /:root\[data-theme="dark"\] \.compact-head \.theme-sun/);
+  assert.ok(!css.includes('#themeBtn::before'), 'the pseudo-element icons must be gone');
+  for (const page of ['index.html', 'gallery.html', 'modifiers.html', 'designer.html']) {
+    const html = readText(page);
+    assert.match(html, /id="themeBtn"[^>]*aria-label="[^"]+"/, `${page} needs a default label on the theme button`);
+    assert.match(html, /class="theme-icon theme-moon"/, `${page} must ship the moon`);
+    assert.match(html, /class="theme-icon theme-sun"/, `${page} must ship the sun`);
+    assert.ok(!/>深色模式</.test(html), `${page} must not print the theme label as text`);
+  }
+  for (const source of ['src/app.js', 'src/designer.js', 'src/gallery.js']) {
+    assert.ok(!readText(source).includes('themeBtn.textContent'), `${source} must not overwrite the icons`);
+  }
+});
+
+
+test('the studio keeps the card visible while the back and tools panes scroll', () => {
+  const css = readText('studio-mobile.css');
+  assert.ok(!/not\(\[data-studio-view="preview"\]\) #stWorkspacePreview\s*\{\s*display:\s*none/.test(css),
+    'the preview must never be swapped out for a pane');
+  const compact = css.match(/\[data-studio-view="back"\], \[data-studio-view="tools"\]\) #stWorkspacePreview \{([\s\S]*?)\}/);
+  assert.ok(compact, 'back and tools share one compact preview strip');
+  assert.match(compact[1], /position: sticky/, 'the strip must stay on screen while panes scroll');
+  assert.match(compact[1], /grid-template-areas: "art" "actions"/, 'the strip keeps the card, not the stats');
+  assert.match(css, /\[data-studio-view="back"\] \.studio-quick-actions \{ display: none; \}/,
+    'the back pane already repeats flip and export');
+});
+
+test('the card-back tribute row reuses the export-card badge', () => {
+  const gallery = readText('gallery.html');
+  const i18n = readText('src/gallery-i18n.js');
+  const label = gallery.match(/<label for="stBackEasterEgg">([\s\S]*?)<\/label>/);
+  assert.ok(label, 'gallery.html must keep the tribute label');
+  assert.ok(!gallery.includes('与导出卡一致'), 'the parenthetical must be gone');
+  assert.match(label[1], /class="back-badge-icon" id="stBackBadge"/, 'the row must open with the badge mount');
+  assert.match(label[1], /<\/span>致敬彩蛋$/, 'the badge leads the label text');
+  assert.ok(gallery.includes('#stPaneBack .back-field label .back-badge-icon'), 'the badge needs its style');
+  assert.ok(!gallery.includes('back-egg-icon'), 'the hand-drawn egg must be gone');
+  assert.ok(i18n.includes("'致敬彩蛋': ['Tribute'"), 'the label needs translations under the trimmed key');
+  assert.ok(!i18n.includes('致敬彩蛋（与导出卡一致）'), 'the old key must not linger');
 });

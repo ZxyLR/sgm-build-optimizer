@@ -35,9 +35,11 @@
   // Language: ?lang=… and the stored choice stay in sync with the locale packs.
   const hadExplicitLang = new URLSearchParams(location.search).has('lang');
   const initialLang = Locale.initial();
-  let LANG = Locale.base.has(initialLang) ? initialLang : 'zh';
+  let LANG = initialLang;
+  const readyAtBoot = initialLang === 'zh' || !!Locale.game(initialLang);
   let languageSequence = 0;
-  if (Locale.base.has(initialLang)) {
+  let gridReady = false;
+  if (readyAtBoot) {
     // persist('zh') strips ?lang=zh from the address bar; keep the explicit
     // parameter so shared links stay explicit, and only refresh storage.
     if (initialLang === 'zh' && hadExplicitLang) {
@@ -47,11 +49,32 @@
     }
   }
   document.documentElement.lang = Locale.langTag(initialLang);
-  const THEME_LABELS = {
-    zh: ['深色模式', '浅色模式'], en: ['Dark Mode', 'Light Mode'], es: ['Modo oscuro', 'Modo claro'],
-    ja: ['ダークモード', 'ライトモード'], ko: ['다크 모드', '라이트 모드'], fr: ['Mode sombre', 'Mode clair'],
-    de: ['Dunkelmodus', 'Hellmodus'], ru: ['Тёмная тема', 'Светлая тема'], 'pt-br': ['Modo escuro', 'Modo claro'],
+  const ui = (key, ...values) => {
+    const text = window.SGM_GALLERY_I18N.text(key, LANG) ?? window.SGM_LAYER_I18N.text(key, LANG) ?? key;
+    return values.length ? Locale.fill(text, values) : text;
   };
+
+  // Capture *only* the static UI once, before any official game text, user
+  // names or saved builds are inserted. Repeated switches always use the
+  // original keys, not a reverse lookup of the previous translation.
+  const staticLabels = [];
+  for (const el of document.querySelectorAll('#repoLink, #codexPaneFighters *, #studioDialog *')) {
+    if (el.closest('[data-i18n-skip]')) continue;
+    for (const attr of ['aria-label', 'data-tip', 'placeholder']) {
+      const key = el.getAttribute(attr);
+      if (key && window.SGM_GALLERY_I18N.text(key, 'zh')) {
+        staticLabels.push(() => el.setAttribute(attr, ui(key)));
+      }
+    }
+    for (const node of el.childNodes) {
+      if (node.nodeType !== Node.TEXT_NODE) continue;
+      const original = node.data;
+      const key = original.trim();
+      if (key && window.SGM_GALLERY_I18N.text(key, 'zh')) {
+        staticLabels.push(() => { node.data = original.replace(key, () => ui(key)); });
+      }
+    }
+  }
   const PAGE_COPY = {
     zh: { title: '角色与首领图鉴 · SGM 招式配点优化器', pageTitle: '角色与首领图鉴', sub: '查看 311 个角色变体全息卡面与技能，或切换至 Raid Boss 档案。' },
     en: { title: 'Fighter & Boss Codex · SGM Build Optimizer', pageTitle: 'Fighter & Boss Codex', sub: 'Browse 311 fighter variants and their holographic cards, or switch to the Raid Boss files.' },
@@ -78,9 +101,10 @@
   function applyTheme(theme) {
     document.documentElement.dataset.theme = theme;
     if (themeBtn) {
-      const labels = THEME_LABELS[LANG] || THEME_LABELS.zh;
-      themeBtn.textContent = theme === 'dark' ? labels[1] : labels[0];
+      const label = ui(theme === 'dark' ? '浅色模式' : '深色模式');
       themeBtn.setAttribute('aria-pressed', String(theme === 'dark'));
+      themeBtn.setAttribute('aria-label', label);
+      themeBtn.title = label;
     }
   }
   applyTheme(preferredTheme());
@@ -108,31 +132,22 @@
     pa: 'Parasoul', pe: 'Peacock', rf: 'Robofortune', sq: 'Squigly',
     um: 'Umbrella', va: 'Valentine',
   };
-  // VARIANTS carries no English character name, so the tooltip reads this map.
-  // Double is keyed 'do' in the data; 'db' is kept as an alias.
-  const CHAR_EN = {
-    an: 'Annie', bb: 'Big Band', bd: 'Black Dahlia', be: 'Beowulf',
-    ce: 'Cerebella', db: 'Double', do: 'Double', el: 'Eliza',
-    fi: 'Filia', fu: 'Fukua', ma: 'Marie', mf: 'Ms. Fortune',
-    pa: 'Parasoul', pe: 'Peacock', pw: 'Painwheel', rf: 'Robo-Fortune',
-    sq: 'Squigly', um: 'Umbrella', va: 'Valentine',
+  const charInfoMap = new Map(allVariants.map(v => [v.ch, v.chCN]));
+  const charTip = ch => LANG === 'zh' ? charInfoMap.get(ch) || ch
+    : Locale.game(LANG)?.characters?.[ch] || Locale.game('en').characters[ch] || ch;
+  const variantName = v => LANG === 'zh' ? v.cn : Locale.game(LANG)?.variants?.[v.id] || v.en;
+  const variantTag = v => {
+    const tier = ui(TIER_ZH[v.tier] + '卡');
+    const elem = ui(ELEM_ZH[v.element] + '属性');
+    return (LANG === 'zh' ? '原生' : '') + tier + ' · ' + elem;
   };
-  const charInfoMap = new Map();
-  for (const v of allVariants) {
-    if (!charInfoMap.has(v.ch)) charInfoMap.set(v.ch, { ch: v.ch, chCN: v.chCN || v.ch, chEN: v.chEN || '' });
-  }
-  function charTip(ch) {
-    const info = charInfoMap.get(ch);
-    if (!info) return ch;
-    return LANG === 'zh' ? info.chCN : (CHAR_EN[ch] || info.chEN || info.chCN || ch);
-  }
   const charFilter = document.getElementById('charFilter');
   if (charFilter) {
     const allBtn = document.createElement('button');
     allBtn.type = 'button';
     allBtn.className = 'chip active';
     allBtn.dataset.ch = 'all';
-    allBtn.textContent = '全部';
+    allBtn.textContent = ui('全部');
     charFilter.appendChild(allBtn);
     for (const ch of charInfoMap.keys()) {
       const icon = CHAR_MASTERY_ICON[ch];
@@ -156,6 +171,7 @@
 
   function syncCharTotemTips() {
     if (!charFilter) return;
+    charFilter.querySelector('[data-ch="all"]').textContent = ui('全部');
     for (const btn of charFilter.querySelectorAll('.char-totem')) {
       const tip = charTip(btn.dataset.ch);
       btn.dataset.tip = tip;
@@ -295,7 +311,7 @@
       if (filter.tier !== 'all' && String(v.tier) !== filter.tier) return false;
       if (filter.elem !== 'all' && v.element !== filter.elem) return false;
       if (q) {
-        const hay = `${v.cn || ''} ${v.en || ''} ${v.chCN || ''} ${v.id || ''}`.toLowerCase();
+        const hay = [variantName(v), charTip(v.ch), v.cn, v.en, v.chCN, Locale.game('en').characters[v.ch], v.id].join(' ').toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -311,10 +327,10 @@
     if (filter.view === 'dual') {
       const [natRes, maxRes] = await Promise.all([
         api.renderModularNativeCard({
-          variant, targetTier: variant.tier, fullTree: false, marqueeLevel: 0, prestigeLevel: 0, lang: 'zh', scale: 0.75,
+          variant, targetTier: variant.tier, fullTree: false, marqueeLevel: 0, prestigeLevel: 0, lang: LANG, scale: 0.75,
         }),
         api.renderModularNativeCard({
-          variant, targetTier: 3, level: 60, fullTree: true, marqueeLevel: 11, prestigeLevel: 100, lang: 'zh', scale: 0.75,
+          variant, targetTier: 3, level: 60, fullTree: true, marqueeLevel: 11, prestigeLevel: 100, lang: LANG, scale: 0.75,
         }),
       ]);
       if (tile.dataset.painted !== 'dual') return;
@@ -332,7 +348,7 @@
         fullTree: isMax,
         marqueeLevel: isMax ? 11 : 0,
         prestigeLevel: isMax ? 100 : 0,
-        lang: 'zh',
+        lang: LANG,
         scale: 1,
       });
       if (tile.dataset.painted !== filter.view) return;
@@ -372,13 +388,14 @@
   }
 
   function renderGrid() {
+    if (!gridReady) return;
     clearTimeout(searchTimer);
     if (observer) observer.disconnect();
     paintQueue.length = 0;
     const list = filteredVariants();
     galleryCount.textContent = hasFilters()
-      ? `匹配 ${list.length} / ${allVariants.length} 个变体`
-      : `共 ${allVariants.length} 个变体`;
+      ? ui('匹配 {0} / {1} 个变体', list.length, allVariants.length)
+      : ui('共 {0} 个变体', allVariants.length);
     resetButton.disabled = !hasFilters();
     quickStudio.disabled = !list.length;
     empty.hidden = list.length !== 0;
@@ -405,26 +422,42 @@
       tile.tabIndex = 0;
       tile.setAttribute('role', 'button');
       tile.setAttribute('aria-haspopup', 'dialog');
-      tile.setAttribute('aria-label', `${v.chCN} · ${v.cn}，原生${TIER_ZH[v.tier]}卡，${ELEM_ZH[v.element]}属性，攻击 ${stats.atk}，生命 ${stats.hp}，战力 ${stats.fsExact}，查看卡面和技能`);
+      const name = variantName(v);
+      const character = charTip(v.ch);
+      const tag = variantTag(v);
+      tile.setAttribute('aria-label', [
+        character, name, tag, ui('攻击') + ' ' + stats.atk, ui('生命') + ' ' + stats.hp,
+        ui('战斗力') + ' ' + stats.fsExact, ui('查看卡面和技能'),
+      ].join(' · '));
       tile._variant = v;
-      if (hasBananaAsset(v)) tile.title = BANANA_GBUFFER_MAP[v.id].label;
+      if (hasBananaAsset(v)) tile.title = ui(BANANA_GBUFFER_MAP[v.id].label);
       tile.innerHTML = `
         <div class="tile-canvas-wrap"></div>
         <div class="tile-info">
           <div class="tile-head">
-            <div class="tile-name">${v.cn} <small>${v.en}</small></div>
+            <div class="tile-name"></div>
             <div class="tile-stats">
               <span class="tile-atk"><b>ATK</b>${stats.atk.toLocaleString('en-US')}</span>
               <span class="tile-hp"><b>HP</b>${stats.hp.toLocaleString('en-US')}</span>
             </div>
           </div>
-          <span class="tile-tag">原生${TIER_ZH[v.tier]}卡 · ${ELEM_ZH[v.element]}属性</span>
+          <span class="tile-tag"></span>
           <div class="tile-sub">
-            <span>${v.chCN}</span>
+            <span class="tile-character"></span>
             <span class="tile-fs">FS ${stats.fsExact}</span>
           </div>
         </div>
       `;
+      const nameSlot = tile.querySelector('.tile-name');
+      nameSlot.textContent = name;
+      if (LANG === 'zh' && v.en !== name) {
+        const secondary = document.createElement('small');
+        secondary.lang = 'en';
+        secondary.textContent = v.en;
+        nameSlot.append(secondary);
+      }
+      tile.querySelector('.tile-character').textContent = character;
+      tile.querySelector('.tile-tag').textContent = tag;
       tile.addEventListener('click', () => openStudio(v));
       tile.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openStudio(v); }
@@ -502,7 +535,7 @@
   function expandCharacters(expanded) {
     charFilter.classList.toggle('expanded', expanded);
     toggleCharacters.setAttribute('aria-expanded', String(expanded));
-    toggleCharacters.textContent = expanded ? '收起' : '展开';
+    toggleCharacters.textContent = ui(expanded ? '收起' : '展开');
     if (!expanded) revealChip(charFilter.querySelector('.active'));
   }
   toggleCharacters.addEventListener('click', () => {
@@ -640,6 +673,10 @@
   });
 
   function renderChrome() {
+    staticLabels.forEach(update => update());
+    syncCharTotemTips();
+    toggleCharacters.textContent = ui(charFilter.classList.contains('expanded') ? '收起' : '展开');
+    if (tipTarget) showTooltip(tipTarget);
     renderCodexLabels();
     applyTheme(document.documentElement.dataset.theme || preferredTheme());
     syncCodexChrome();
@@ -647,20 +684,37 @@
 
   async function setLanguage(next) {
     const seq = ++languageSequence;
-    await Locale.load(next);
+    let failure;
+    try { await Locale.load(next); }
+    catch (error) {
+      if (seq !== languageSequence) return;
+      if (gridReady) throw error;
+      // A cold offline deep link must still show a coherent built-in UI.
+      next = 'en';
+      failure = error;
+    }
     if (seq !== languageSequence) return;
     LANG = next;
-    Locale.persist(next);
+    // Keep the requested URL on an initial network error so a reload can
+    // retry it. A user-initiated change only persists after its pack loads.
+    if (!failure) Locale.persist(next);
     document.documentElement.lang = Locale.langTag(LANG);
     renderChrome();
-    syncCharTotemTips();
     raidCodex.renderAll();
+    studio.lang = LANG;
+    if (!gifJob) gifButton.textContent = gifLabel();
+    renderContent();
     if (dialog.open && studio.variant) {
+      updateStudioTitle(studio.variant);
       updateStudioLinks(studio.variant);
       abilities.open(studio.variant, LANG);
       syncStudioUI();
+      updateFaceLabels(relightEl.isShowingBack?.());
+      requestStudioPreview();
+      initStudioBack(studio.variant);
     }
     window.dispatchEvent(new CustomEvent('sgm:langchange', { detail: { lang: LANG } }));
+    if (failure) throw failure;
   }
 
   renderChrome();
@@ -685,7 +739,7 @@
   const studioFrontExports = ['stBtnSave2D', 'stBtnSaveGbuf'].map(id => document.getElementById(id));
   const studio3DExport = document.getElementById('stBtnSave3D');
   const gifButton = document.getElementById('stBtnSaveGif');
-  const gifLabel = gifButton.textContent;
+  const gifLabel = () => ui('正面 GIF · 2D → 全息');
   let gifJob;
   const studioFlip = document.getElementById('stBtnFlip');
   const bananaButton = document.getElementById('stBtnBanana');
@@ -710,11 +764,13 @@
     setStudioPressed(document.getElementById('stBtnFloat'), detail.spinMode === 'float');
   });
   const touchHint = document.getElementById('stTouchHint');
-  const frontHint = touchHint.textContent;
-  relightEl.addEventListener('facechange', ({detail}) => {
-    studioFlip.textContent = detail?.showingBack ? '翻回正面' : '翻转卡片';
-    touchHint.textContent = detail?.showingBack ? '左右拖动看镭射 · 点「卡背」切换方案或样式' : frontHint;
-  });
+  function updateFaceLabels(showingBack) {
+    studioFlip.textContent = ui(showingBack ? '翻回正面' : '翻转卡片');
+    touchHint.textContent = ui(showingBack ? '左右拖动看镭射 · 点「卡背」切换方案或样式' : '左右拖动旋转 · 双击复位');
+    const front = relightEl.shadowRoot?.querySelector('[part=front-image]');
+    if (front) front.alt = ui('正面原画');
+  }
+  relightEl.addEventListener('facechange', ({detail}) => updateFaceLabels(detail?.showingBack));
   let loadedStudioSource = null;
   relightEl.shadowRoot?.querySelector('canvas')?.addEventListener('webglcontextlost', () => {
     loadedStudioSource = null;
@@ -751,7 +807,7 @@
     marqueeLevel: 11,
     prestigeLevel: 100,
     compactScore: true,
-    lang: 'zh',
+    lang: LANG,
     colorizeBg: true,
     visibleLayers: { bg: true, topFrame: true, portrait: true, bottomFrame: true, badges: true, text: true },
     visibleParts: {},
@@ -811,32 +867,31 @@
     bananaButton.hidden = !hasBananaAsset(studio.variant);
     const active = isFlagshipBananaActive();
     setStudioPressed(bananaButton, active);
-    bananaButton.textContent = active ? '✦ Nano Banana 3D' : '动态 3D 对比';
+    bananaButton.textContent = active ? '✦ Nano Banana 3D' : ui('动态 3D 对比');
     bananaButton.disabled = !matchesFlagshipArtwork();
     bananaButton.title = bananaButton.disabled
-      ? '自定义卡面使用动态 3D，恢复默认卡面后可一键对比 Gemini Nano Banana 3 旗舰精修'
-      : '一键对比 Gemini Nano Banana 3 旗舰精修 G-Buffer 与全站动态刚性卡框 3D';
+      ? ui('恢复默认满配钻卡并启用中文铭牌，即可对比 Gemini Nano Banana 3 旗舰精修')
+      : ui('一键对比 Gemini Nano Banana 3 旗舰精修 G-Buffer 与全站动态刚性卡框 3D');
   }
 
   function updateStatusPill() {
     if (!statusPill) return;
     if (studio.latest && !relightEl.canRelight) {
-      statusPill.textContent = '当前设备暂未启用 WebGL · 显示原画';
+      statusPill.textContent = ui('当前设备暂未启用 WebGL · 显示原画');
       statusPill.hidden = false;
       return;
     }
     if (isFlagshipBananaActive() && studio.debugMode === 'final') {
-      statusPill.textContent = '✦ Gemini Nano Banana 3 · 旗舰 3D 精修';
+      statusPill.textContent = ui('✦ Gemini Nano Banana 3 · 旗舰 3D 精修');
       statusPill.hidden = false;
       return;
     }
     const modeMap = {
-      final: '3D 全息闪卡 · 幻彩碎闪', compare: '2D｜3D 实时分屏', albedo: '2D 原生卡面',
-      clay: '白模浮雕打光', quad: '2×2 G-Buffer 原表', depth: 'Depth 高度热图',
-      normal: 'Normal 3D 法线', mask: 'Mask 主体/全息遮罩',
+      final: '3D 闪卡', compare: '2D / 3D 对比', albedo: '2D 原图',
+      clay: '白模打光', quad: '2×2 原表', depth: '深度', normal: '法线', mask: '遮罩',
     };
     if (studio.layerDiagnostic || studio.debugMode !== 'final') {
-      statusPill.textContent = studio.layerDiagnostic ? '分层诊断' : modeMap[studio.debugMode];
+      statusPill.textContent = ui(studio.layerDiagnostic ? '分层诊断' : modeMap[studio.debugMode]);
       statusPill.hidden = false;
       return;
     }
@@ -856,7 +911,7 @@
         btn.className = 'layer-card' + (on ? '' : ' off');
         btn.dataset.part = def.key;
         btn.setAttribute('aria-pressed', String(on));
-        btn.title = `点击${on ? '隐藏' : '显示'}「${def.group} · ${def.label}」`;
+        btn.title = ui(on ? '隐藏 {0}' : '显示 {0}', ui(def.group) + ' · ' + ui(def.label));
 
         const thumbWrap = document.createElement('div');
         thumbWrap.className = 'layer-thumb';
@@ -871,7 +926,7 @@
         const meta = document.createElement('div');
         meta.className = 'layer-meta';
         const zStr = (def.z >= 0 ? '+' : '') + def.z.toFixed(2);
-        meta.innerHTML = `<span>${on ? '●' : '○'} ${def.label}</span><span class="layer-z">Z${zStr}</span>`;
+        meta.innerHTML = `<span>${on ? '●' : '○'} ${ui(def.label)}</span><span class="layer-z">Z${zStr}</span>`;
         btn.append(thumbWrap, meta);
         layerGrid.appendChild(btn);
       }
@@ -884,7 +939,7 @@
       btn.className = 'layer-card' + (on ? '' : ' off');
       btn.dataset.layer = def.key;
       btn.setAttribute('aria-pressed', String(on));
-      btn.title = `点击${on ? '隐藏' : '显示'}「${def.label}」图层`;
+      btn.title = ui(on ? '隐藏 {0}' : '显示 {0}', ui(def.label));
 
       const thumbWrap = document.createElement('div');
       thumbWrap.className = 'layer-thumb';
@@ -898,7 +953,7 @@
       }
       const meta = document.createElement('div');
       meta.className = 'layer-meta';
-      meta.innerHTML = `<span>${on ? '●' : '○'} ${def.label}</span><span class="layer-z">${def.z.split(' ')[0]}</span>`;
+      meta.innerHTML = `<span>${on ? '●' : '○'} ${ui(def.label)}</span><span class="layer-z">${def.z.split(' ')[0]}</span>`;
       btn.append(thumbWrap, meta);
       layerGrid.appendChild(btn);
     }
@@ -970,7 +1025,7 @@
       relightEl.setLayerAtlas(null);
       setLayerDiagnostic(false);
       statusPill.hidden = false;
-      statusPill.textContent = '此设备无法显示分层诊断。';
+      statusPill.textContent = ui('此设备无法显示分层诊断。');
     }
   }
 
@@ -1040,7 +1095,7 @@
       setLayerDiagnostic(false);
       invalidateFrontPreview();
       statusPill.hidden = false;
-      statusPill.textContent = '预览加载失败，请重新打开卡片或调整设置后重试。';
+      statusPill.textContent = ui('预览加载失败，请重新打开卡片或调整设置后重试。');
     });
   }
 
@@ -1087,7 +1142,6 @@
     stopOrbitLight();
     if (typeof relightEl.setLightPosition === 'function') relightEl.setLightPosition(null, null, 1.25, false);
 
-    document.querySelectorAll('#stBackGrid .sbtn').forEach(b => setStudioPressed(b, b.dataset.back === 'gemini'));
     document.querySelectorAll('#stLightModeSeg button').forEach(b => setStudioPressed(b, b.dataset.lmode === 'follow'));
     setStudioPressed(document.getElementById('stBtnSpin'), false);
     setStudioPressed(document.getElementById('stBtnFloat'), false);
@@ -1108,14 +1162,26 @@
     studio.level = Math.min(look.level,api.TIER_MAX_LEVEL[look.tier]);
     studio.backStyle = look.edge;
     relightEl.setAttribute('back-style',look.edge);
-    document.querySelectorAll('#stBackGrid .sbtn').forEach(b => setStudioPressed(b,b.dataset.back === look.edge));
   }
 
   function variantHref(page, variant) {
     const target = new URL(page, location.href);
     if (variant) target.searchParams.set('variant', variant.id);
-    if (LANG !== 'zh' || hadExplicitLang || new URLSearchParams(location.search).has('lang')) target.searchParams.set('lang', LANG);
+    target.searchParams.set('lang', LANG);
     return target.href;
+  }
+
+  function updateStudioTitle(variant) {
+    const title = document.getElementById('studioTitle');
+    title.textContent = charTip(variant.ch) + ' · ' + variantName(variant);
+    if (LANG === 'zh' && variant.en !== variant.cn) {
+      const en = document.createElement('span');
+      en.className = 'studio-title-english';
+      en.lang = 'en';
+      en.textContent = ' (' + variant.en + ')';
+      title.append(en);
+    }
+    document.getElementById('studioSub').textContent = variantTag(variant);
   }
 
   function updateStudioLinks(variant) {
@@ -1136,8 +1202,8 @@
     studio.variant = variant;
     studio.useBanana = hasBananaAsset(variant);
     studio.isAtomicDiamond = false;
-    studioFlip.textContent = '翻转卡片';
-    touchHint.textContent = frontHint;
+    updateFaceLabels(false);
+    gifButton.textContent = gifLabel();
     for (const id of ['stFS', 'stATK', 'stHP']) document.getElementById(id).textContent = '—';
     layerGrid.replaceChildren();
     const isNativeView = filter.view === 'native';
@@ -1155,12 +1221,7 @@
 
     syncBananaRelightMode(isFlagshipBananaActive());
     syncBananaButton();
-    const title = document.getElementById('studioTitle');
-    const en = document.createElement('span');
-    en.className = 'studio-title-english';
-    en.textContent = ` (${variant.en})`;
-    title.replaceChildren(`${variant.chCN} · ${variant.cn}`, en);
-    document.getElementById('studioSub').textContent = `原生品级：${TIER_ZH[variant.tier]}卡 · ${ELEM_ZH[variant.element] || ''}属性`;
+    updateStudioTitle(variant);
     // Only gallery entries can open the studio; forward the selected entry,
     // not an arbitrary incoming query, old config hash or other URL state.
     updateStudioLinks(variant);
@@ -1324,16 +1385,6 @@
     }
   });
 
-  document.getElementById('stBackGrid')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-back]');
-    if (!btn) return;
-    document.querySelectorAll('#stBackGrid .sbtn').forEach(b => setStudioPressed(b, b === btn));
-    studio.backStyle = btn.dataset.back;
-    relightEl.setAttribute('back-style', btn.dataset.back);
-    if (studio.variant) window.SGM_CARD_BACK?.saveBackPrefs(studio.variant.id, { backStyle: btn.dataset.back });
-    renderStudioBack();
-  });
-
   // Real-Time Spotlight Rig
   document.getElementById('stLightModeSeg')?.addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-lmode]');
@@ -1463,7 +1514,7 @@
   }
   document.getElementById('stChkTree')?.addEventListener('change', (e) => { studio.fullTree = e.target.checked; scheduleStudio(); });
   document.getElementById('stChkCompact')?.addEventListener('change', (e) => { studio.compactScore = e.target.checked; scheduleStudio(); });
-  document.getElementById('stChkZh')?.addEventListener('change', (e) => { studio.lang = e.target.checked ? 'zh' : 'en'; scheduleStudio(); });
+  document.getElementById('stChkZh')?.addEventListener('change', (e) => { studio.lang = e.target.checked ? 'zh' : LANG === 'zh' ? 'en' : LANG; scheduleStudio(); });
   document.getElementById('stChkBgColor')?.addEventListener('change', (e) => { studio.colorizeBg = e.target.checked; scheduleStudio(); });
 
   // Exports
@@ -1483,13 +1534,13 @@
       gifJob = null;
       worker?.terminate();
       capture?.release();
-      gifButton.textContent = message || gifLabel;
+      gifButton.textContent = message || gifLabel();
     }};
-    const fail = () => job.stop('GIF 生成失败 · 重试');
+    const fail = () => job.stop(ui('GIF 生成失败 · 重试'));
     try {
       capture = relightEl.captureFrontSequence(360,480);
       worker = new Worker('./src/card-gif-worker.mjs',{type:'module'});
-      gifButton.textContent = '取消 GIF · 准备中';
+      gifButton.textContent = ui('取消 GIF · 准备中');
       worker.onerror = worker.onmessageerror = fail;
       worker.onmessage = ({data}) => {
         if (gifJob !== job) return;
@@ -1502,7 +1553,7 @@
           }
           const pixels = capture.render(data.t);
           worker.postMessage({pixels},[pixels.buffer]);
-          if (data.progress !== undefined) gifButton.textContent = `取消 GIF · ${data.progress}%`;
+          if (data.progress !== undefined) gifButton.textContent = ui('取消 GIF · {0}%', data.progress);
         } catch { fail(); }
       };
     } catch { fail(); }
@@ -1538,6 +1589,7 @@
   const backList = document.getElementById('stBackBuildList');
   const backInputs = ['stBackWatermark', 'stBackSerial'].map(id => document.getElementById(id));
   const backTribute = document.getElementById('stBackEasterEgg');
+  const backBadge = document.getElementById('stBackBadge');
 
   function invalidateBackRender() {
     clearTimeout(backRenderTimer);
@@ -1557,6 +1609,7 @@
     relightEl.removeAttribute('back-src');
     backMini.textContent = '';
     if (backTribute) backTribute.value = '';
+    if (backBadge) backBadge.replaceChildren();
     backList.replaceChildren();
     for (const input of backInputs) {
       input.value = '';
@@ -1573,11 +1626,11 @@
     const backApi = window.SGM_CARD_BACK;
     const front = studio.latest;
     if (!backApi || !studio.variant || !studio.backBuild || !front) return;
-    const totals = backApi.summarizeTotals(studio.backBuild);
-    backMini.textContent = totals.items.slice(0, 3).map(x => x.text).join(' · ') || '无已配置词条';
+    const totals = backApi.summarizeTotals(studio.backBuild, LANG);
+    backMini.textContent = totals.items.slice(0, 3).map(x => x.text).join(' · ') || ui('无已配置词条');
     try {
       const canvas = await backApi.renderCardBackCanvas({
-        variant: studio.variant, build: studio.backBuild, backStyle: studio.backStyle,
+        variant: studio.variant, build: studio.backBuild, backStyle: studio.backStyle, lang: LANG,
         design:{...studio.design, element:studio.targetElement},
         charCn: studio.variant.chCN || '',
         cardState: {
@@ -1590,7 +1643,7 @@
       });
       if (request !== backRenderId || !dialog.open || front !== studio.latest) return;
       const backImage = relightEl.shadowRoot?.querySelector('[part=back-image]');
-      if (backImage) backImage.alt = canvas.ariaLabel || '卡背属性';
+      if (backImage) backImage.alt = canvas.ariaLabel || ui('卡背属性');
       relightEl.setAttribute('back-src', canvas.toDataURL('image/png'));
       studio.backCanvas = canvas;
       backSave.disabled = false;
@@ -1599,7 +1652,7 @@
     } catch {
       if (request !== backRenderId) return;
       relightEl.removeAttribute('back-src');
-      backSource.textContent = '未能生成卡背，可以重新读取方案后重试。';
+      backSource.textContent = ui('未能生成卡背，可以重新读取方案后重试。');
     }
   }
 
@@ -1611,9 +1664,9 @@
   function backBuildTags(option) {
     const tags = [];
     if (option.kind !== 'optimizer') return tags;
-    tags.push(option.objective === 'defense' ? '防御' : '输出');
-    if (option.tree === false) tags.push('无树');
-    if (option.noCritTree) tags.push('无爆');
+    tags.push(ui(option.objective === 'defense' ? '防御' : '输出'));
+    if (option.tree === false) tags.push(ui('无树'));
+    if (option.noCritTree) tags.push(ui('无爆'));
     return tags;
   }
 
@@ -1666,16 +1719,43 @@
     scheduleBackRender();
   }
 
+  // The settings row carries the same edition badge the export card prints,
+  // built from the shared vector layers instead of a second, invented mark.
+  function paintBackBadge(variant, catalog) {
+    if (!backBadge) return;
+    const layers = window.SGM_CARD_BACK?.badgeForVariant?.(variant, catalog);
+    if (!layers) { backBadge.replaceChildren(); return; }
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    for (const layer of layers) {
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', layer.d);
+      if (layer.fill) path.setAttribute('fill', layer.fill === 'accent' ? 'currentColor' : layer.fill);
+      if (layer.stroke) {
+        path.setAttribute('stroke', layer.stroke === 'accent' ? 'currentColor' : layer.stroke);
+        path.setAttribute('stroke-width', String(layer.sw ?? 1.4));
+        path.setAttribute('stroke-linecap', 'round');
+        path.setAttribute('stroke-linejoin', 'round');
+        if (!layer.fill) path.setAttribute('fill', 'none');
+      }
+      svg.appendChild(path);
+    }
+    backBadge.replaceChildren(svg);
+  }
+
   async function initStudioBack(variant) {
     resetStudioBack();
     const request = backLoadId;
-    backSource.textContent = '正在加载方案…';
+    backSource.textContent = ui('正在加载方案…');
     const backApi = window.SGM_CARD_BACK;
     if (!backApi || !variant) return;
     const catalog = studio.backCatalog || await backApi.loadBackCatalog();
     if (request !== backLoadId || !dialog.open || studio.variant !== variant) return;
     if (!Object.keys(catalog.moves).length) {
-      backSource.textContent = '招式数据加载失败，请重新读取。';
+      backSource.textContent = ui('招式数据加载失败，请重新读取。');
       return;
     }
     studio.backCatalog = catalog;
@@ -1686,8 +1766,6 @@
     if (listed.backStyle && !studio.design) {
       studio.backStyle = listed.backStyle;
       relightEl.setAttribute('back-style', listed.backStyle);
-      document.querySelectorAll('#stBackGrid .sbtn')
-        .forEach(b => setStudioPressed(b, b.dataset.back === listed.backStyle));
     }
     const option = backOptionById(listed.selectedId) || listed.options[0] || null;
     studio.backBuild = option ? option.build : null;
@@ -1695,8 +1773,9 @@
     if (backInputs[0]) backInputs[0].value = listed.watermark || '';
     if (backInputs[1]) backInputs[1].value = listed.serial || '';
     if (backTribute) backTribute.value = listed.easterEgg || '';
+    paintBackBadge(variant, catalog);
     renderBackBuildList();
-    backSource.textContent = option ? (option.build.sourceLabel || option.name) : '未找到可用方案。';
+    backSource.textContent = option ? (option.build.sourceLabel || option.name) : ui('未找到可用方案。');
     backMini.textContent = option ? option.summary : '';
     scheduleBackRender();
   }
@@ -1763,23 +1842,39 @@
     document.getElementById('stExportSummary').focus({preventScroll: true});
   });
 
-  // Language picker. Gallery content stays Chinese; only the shared chrome,
-  // the codex tabs and the boss archive follow the chosen language.
-  Locale.bindPicker(document.getElementById('langBtn'), setLanguage, () => LANG);
-  if (!Locale.base.has(initialLang)) setLanguage(initialLang).catch(() => {});
-
-  // Boot immediately: the grid paints with the fallback plaque font and only
-  // the already-painted tiles refresh once Washington arrives.
-  renderGrid();
-  const deepLink = new URLSearchParams(location.search).get('variant');
-  if (deepLink && activeCodex === 'fighters') {
-    const match = allVariants.find(v => v.id === deepLink);
-    if (match) openStudio(match);
-  }
-  const fontReady = document.fonts?.load('700 31px "Washington"') || Promise.resolve();
-  fontReady.catch(() => {}).then(() => {
-    if ([...cardGrid.querySelectorAll('.fighter-tile')].some(tile => tile.dataset.painted)) {
-      refreshPaintedTiles();
+  // Do not paint a deep link with the wrong names while a language pack loads.
+  // On later switches only the grid refreshes; filters, tab and modal survive.
+  function renderContent() {
+    if (gridReady) return renderGrid();
+    gridReady = true;
+    renderGrid();
+    const deepLink = new URLSearchParams(location.search).get('variant');
+    if (deepLink && activeCodex === 'fighters') {
+      const match = allVariants.find(v => v.id === deepLink);
+      if (match) openStudio(match);
     }
-  });
+    const fontReady = document.fonts?.load('700 31px "Washington"') || Promise.resolve();
+    fontReady.catch(() => {}).then(() => {
+      if ([...cardGrid.querySelectorAll('.fighter-tile')].some(tile => tile.dataset.painted)) {
+        refreshPaintedTiles();
+      }
+    });
+  }
+  Locale.bindPicker(document.getElementById('langBtn'), setLanguage, () => LANG);
+  if (readyAtBoot) renderContent();
+  else {
+    const picker = document.querySelector('#langBtn').closest('.locale-picker');
+    picker.setAttribute('aria-busy', 'true');
+    setLanguage(initialLang).catch(() => {
+      // Report a first-load fallback as well as an explicit switch failure.
+      const status = document.createElement('span');
+      status.className = 'locale-error';
+      status.role = 'status';
+      status.textContent = 'Language data could not load. Try again.';
+      picker.append(status);
+      setTimeout(() => status.remove(), 5000);
+    }).finally(() => {
+      if (languageSequence === 1) picker.removeAttribute('aria-busy');
+    });
+  }
 })();

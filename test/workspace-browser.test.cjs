@@ -163,14 +163,10 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     });
     await page.locator('#stWorkspaceViews [data-studio-view="back"]').click();
     assert.equal(await page.evaluate(() => localStorage.getItem('sgm_loadouts_v1')), loadouts);
-    // The card design owns its edge only until the visitor picks one here;
-    // the choice must survive a fresh load of the same variant.
-    await panel.locator('#stBackGrid [data-back="sakura"]').click();
     await page.goto(base + '/gallery.html?variant=unholy&lang=zh');
     await page.locator('#studioDialog[open]').waitFor();
     await page.locator('#stWorkspaceViews [data-studio-view="back"]').click();
     await page.waitForFunction(() => document.querySelector('#stBackSourceLabel').textContent.includes('Browser smoke'));
-    assert.equal(await page.locator('#stBackGrid [aria-pressed=true]').getAttribute('data-back'), 'sakura');
     assert.equal(await page.locator('#stBackWatermark').inputValue(), 'Card only');
     await page.goto(base + '/gallery.html?variant=loveCraft&lang=zh');
     await page.locator('#studioDialog[open]').waitFor();

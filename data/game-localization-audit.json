@@ -8,7 +8,10 @@
     "regularMoves": 246,
     "guestMoves": 60,
     "bosses": 3,
-    "raidAbilities": 15
+    "raidAbilities": 15,
+    "statusTerms": 39,
+    "signatureTemplates": 622,
+    "characterTemplates": 72
   },
   "excludedNonPlayableVariants": [
     "crittyKitty",
@@ -48,5 +51,176 @@
     "de": "344fc9e61103d0b3aaecd13b331dcdf29ee85f130bbc762778785575f4b821ed",
     "ru": "3389224b35d7471996c7bd3f9781692494567157ae7f5be49eb0458f34ce7bcd",
     "pt-br": "639229b5ba46f5980504a56a58aa226af2c074995e0d73fe7dd47aa28eee5a7b"
+  },
+  "statusSourceKeys": {
+    "armor": [
+      "Char_RoboFortune_SA_FatalSystemError_Desc"
+    ],
+    "autoblock": [
+      "SA_Taunt_AutoBlock"
+    ],
+    "barrier": [
+      "Char_RoboFortune_SA_HeadShot_Desc2"
+    ],
+    "blessing": [
+      "Char_Eliza_SA_AbsoluteDomination_Desc2"
+    ],
+    "deadeye": [
+      "SA_SMGeneric_Deadeye"
+    ],
+    "enrage": [
+      "SA_Parasoul_OverCrit2"
+    ],
+    "evasion": [
+      "Char_Valentine_SA_AerialRave_Desc",
+      "Char_Eliza_SA_AstralDeflection_Desc2"
+    ],
+    "final_stand": [
+      "SA_Catalyst_FinalFight"
+    ],
+    "haste": [
+      "Char_Filia_SA_HTrigger"
+    ],
+    "heavy_regen": [
+      "Char_Valentine_SUP_CombatClinic_Feat2_Desc"
+    ],
+    "immunity": [
+      "Char_Umbrella_SA_ChosenByTheOcean_Desc"
+    ],
+    "invincible": [
+      "SA_Catalyst_InvincibleArmada",
+      "Char_Squigly_SA_Abracadaver_Desc",
+      "Char_MsFortune_SA_Jackpot_Desc2"
+    ],
+    "miasma": [
+      "Char_Fukua_SA_AcidReflex_Desc"
+    ],
+    "precision": [
+      "SA_Catalyst_ImminentThreat"
+    ],
+    "regen": [
+      "Char_Umbrella_SA_SugarRush_Desc"
+    ],
+    "thorns": [
+      "Char_Marie_SA_FleshedOut_Desc"
+    ],
+    "unflinching": [
+      "Char_RoboFortune_SA_FireWall_Desc"
+    ],
+    "armor_break": [
+      "SA_Cerebella_BigBreak2"
+    ],
+    "bleed": [
+      "SA_SMGeneric_Bleed"
+    ],
+    "cripple": [
+      "SA_SMGeneric_Cripple",
+      "SA_Fukua_SM8_Drillationship"
+    ],
+    "curse": [
+      "SA_BlackDahlia_BB3_Empower"
+    ],
+    "death_mark": [
+      "SA_Catalyst_MarkedForDeletion"
+    ],
+    "disable_blockbusters": [
+      "Char_Marie_SA_InfernalFavorRE_Desc",
+      "SA_Marie_RaidBoss_Desc2",
+      "SA_SMGeneric_DisableBlockbusters"
+    ],
+    "disable_specials": [
+      "SA_AssistBrainDrain_AM1_HeadDetach_W1",
+      "SA_AssistRoxie_AM4_AssemblyLine_N1"
+    ],
+    "disable_tag": [
+      "Char_MsFortune_SA_StalkingHeads_Desc2",
+      "SA_Catalyst_TagNGag"
+    ],
+    "doom": [
+      "SA_AssistBrainDrain_AM4_MechaPhantasm_A1"
+    ],
+    "fatigue": [
+      "SA_SMGeneric_Fatigue"
+    ],
+    "guard_break": [
+      "SA_SMGeneric_GuardBreak"
+    ],
+    "heal_block": [
+      "SA_SMGeneric_HealBlock"
+    ],
+    "heavy_bleed": [
+      "SA_AssistRoxie_AM4_AssemblyLine_F1",
+      "SA_Filia_LockNess2"
+    ],
+    "hex": [
+      "Char_Squigly_SA_MementoMori_Desc"
+    ],
+    "immobilize": [
+      "SA_Annie_BB3_GravitySlingshot"
+    ],
+    "inverse_polarity": [
+      "SA_AssistBrainDrain_AM2_PsychicJumble_L1"
+    ],
+    "power_surge": [
+      "SA_SMGeneric_PowerSurge"
+    ],
+    "quietus": [
+      "SA_SMGeneric_Quietus"
+    ],
+    "slime": [
+      "SA_SMGeneric_Slime"
+    ],
+    "slow": [
+      "SA_SMGeneric_Slow"
+    ],
+    "stun": [
+      "Char_Annie_SA_SearingStars_Desc2"
+    ],
+    "wither": [
+      "SA_RoboFortune_BB1_CatastropheCannonAlpha"
+    ]
+  },
+  "referenceBranches": {
+    "zh": [
+      "eSax:2"
+    ],
+    "en": [],
+    "es": [
+      "eSax:2",
+      "nSense:1"
+    ],
+    "ja": [
+      "aEgo:1",
+      "eSax:2",
+      "twist:2"
+    ],
+    "ko": [
+      "eSax:2"
+    ],
+    "fr": [
+      "eSax:2"
+    ],
+    "de": [
+      "eSax:2",
+      "fEnds:1",
+      "wresX:2"
+    ],
+    "ru": [
+      "eSax:2"
+    ],
+    "pt-br": [
+      "eSax:2"
+    ]
+  },
+  "abilityHashes": {
+    "zh": "a4834be48a6e148caab0df07594f262e716f55b81cdc02d48b921fdb131b9151",
+    "en": "276563a751e999df60e42059ec727e38d24f29916c16d219eb841d06fec5094f",
+    "es": "3b3362daf55aaaa3c293abd2ee5858ac6096b3571a146e5bdd18e585eafda358",
+    "ja": "a50103c2577e7afa803d20640f4ff5d6b5e9d1da21fff02bb5d19827abde07cd",
+    "ko": "1e98adc763f304e297ebc34cb291e32bb3f98ad0563c5344229cda7f8ab8ea5b",
+    "fr": "c2a987c2b6da6eeef19342ab94bee96dad2834d4a4c197639f3e1ff697d75fb5",
+    "de": "206a2a2dbfdf44e3e54d06ec3404b6fa758dd8a18e52bd758e87b8d26ca4fc6a",
+    "ru": "b8cd2fe3c8d7cf3406c9da2da63605f1b1fd8a48d84e9a1c6dc7593cb4f8076a",
+    "pt-br": "4ed4257337158d56ae047646d24bb9b5f761e92fd5edfe5296c43af46369d4fe"
   }
 }

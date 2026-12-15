@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'sgm-optimizer-';
-const CACHE_NAME = CACHE_PREFIX + 'v148';
+const CACHE_NAME = CACHE_PREFIX + 'v153';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -44,7 +44,10 @@ const CORE_ASSETS = [
   // The gallery shell needs the module offline. Cache skill tables on use.
   './src/abilities.js',
   './src/card-design.js',
+  './src/gallery-i18n.js',
+  './src/layer-i18n.js',
   './src/gallery.js',
+  './src/designer-i18n.js',
   './src/designer.js',
   './src/raid-codex.js',
   './src/card-back-film.js',
@@ -52,6 +55,12 @@ const CORE_ASSETS = [
   './src/card-back.js',
   './data/i18n/es.js',
   './data/i18n/modifiers-es.js',
+  './data/locales/de.json',
+  './data/locales/fr.json',
+  './data/locales/ja.json',
+  './data/locales/ko.json',
+  './data/locales/pt-br.json',
+  './data/locales/ru.json',
   './data/variants.js',
   './data/guides-core.json',
   './data/moves.json',

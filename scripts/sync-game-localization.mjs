@@ -82,6 +82,9 @@ for(const [lang,dict] of Object.entries(client)){
     }
   }
   metadata.localeHashes[lang]=createHash('sha256').update(JSON.stringify({cMap,vMap,mMap,raidFields})).digest('hex');
+  // Link individual catalogs to this exact extraction, not a moving Pages URL.
+  const catalog=lang==='es' ? es : packs[lang]?.game;
+  if(catalog)catalog.sourceUrl='https://github.com/Krazete/sgm/blob/'+commit+'/data/'+locales[lang]+'.json';
   if(lang==='es'){
     Object.assign(es,{characters:cMap,variants:vMap,moves:mMap,guestTitles});
   } else if(!packs[lang]){
@@ -148,19 +151,84 @@ emit(abilitiesDir+'/levels.json',JSON.stringify(tables)+'\n');
 const effectsList=json('data/modifiers.json').effects;
 const statusES={window:{}};
 vm.runInNewContext(read('data/i18n/modifiers-es.js'),statusES);
+// The mirror does not contain standalone status headers. Pin each term to a
+// description in which the same status occurs in both EN and the target
+// language. Alternate keys cover different grammar/abbreviations per locale.
+metadata.statusSourceKeys={
+  armor:['Char_RoboFortune_SA_FatalSystemError_Desc'],
+  autoblock:['SA_Taunt_AutoBlock'],
+  barrier:['Char_RoboFortune_SA_HeadShot_Desc2'],
+  blessing:['Char_Eliza_SA_AbsoluteDomination_Desc2'],
+  deadeye:['SA_SMGeneric_Deadeye'],
+  enrage:['SA_Parasoul_OverCrit2'],
+  evasion:['Char_Valentine_SA_AerialRave_Desc','Char_Eliza_SA_AstralDeflection_Desc2'],
+  final_stand:['SA_Catalyst_FinalFight'],
+  haste:['Char_Filia_SA_HTrigger'],
+  heavy_regen:['Char_Valentine_SUP_CombatClinic_Feat2_Desc'],
+  immunity:['Char_Umbrella_SA_ChosenByTheOcean_Desc'],
+  invincible:['SA_Catalyst_InvincibleArmada','Char_Squigly_SA_Abracadaver_Desc','Char_MsFortune_SA_Jackpot_Desc2'],
+  miasma:['Char_Fukua_SA_AcidReflex_Desc'],
+  precision:['SA_Catalyst_ImminentThreat'],
+  regen:['Char_Umbrella_SA_SugarRush_Desc'],
+  thorns:['Char_Marie_SA_FleshedOut_Desc'],
+  unflinching:['Char_RoboFortune_SA_FireWall_Desc'],
+  armor_break:['SA_Cerebella_BigBreak2'],
+  bleed:['SA_SMGeneric_Bleed'],
+  cripple:['SA_SMGeneric_Cripple','SA_Fukua_SM8_Drillationship'],
+  curse:['SA_BlackDahlia_BB3_Empower'],
+  death_mark:['SA_Catalyst_MarkedForDeletion'],
+  disable_blockbusters:['Char_Marie_SA_InfernalFavorRE_Desc','SA_Marie_RaidBoss_Desc2','SA_SMGeneric_DisableBlockbusters'],
+  disable_specials:['SA_AssistBrainDrain_AM1_HeadDetach_W1','SA_AssistRoxie_AM4_AssemblyLine_N1'],
+  disable_tag:['Char_MsFortune_SA_StalkingHeads_Desc2','SA_Catalyst_TagNGag'],
+  doom:['SA_AssistBrainDrain_AM4_MechaPhantasm_A1'],
+  fatigue:['SA_SMGeneric_Fatigue'],
+  guard_break:['SA_SMGeneric_GuardBreak'],
+  heal_block:['SA_SMGeneric_HealBlock'],
+  heavy_bleed:['SA_AssistRoxie_AM4_AssemblyLine_F1','SA_Filia_LockNess2'],
+  hex:['Char_Squigly_SA_MementoMori_Desc'],
+  immobilize:['SA_Annie_BB3_GravitySlingshot'],
+  inverse_polarity:['SA_AssistBrainDrain_AM2_PsychicJumble_L1'],
+  power_surge:['SA_SMGeneric_PowerSurge'],
+  quietus:['SA_SMGeneric_Quietus'],
+  slime:['SA_SMGeneric_Slime'],
+  slow:['SA_SMGeneric_Slow'],
+  stun:['Char_Annie_SA_SearingStars_Desc2'],
+  wither:['SA_RoboFortune_BB1_CatastropheCannonAlpha']
+};
+function statusName(lang,e){
+  const value=lang==='es' ? statusES.window.SGM_MODIFIERS_ES[e.id].name
+    : packs[lang]?.modifiers[e.id].name ?? e[lang];
+  const paired=metadata.statusSourceKeys[e.id]?.some(key=>{
+    const en=extract(client.en,key);
+    return (en.includes(e.en) || (e.id==='disable_specials' && en.includes('DISABLE SPECIAL MOVES'))) &&
+      extract(client[lang],key).includes(value);
+  });
+  if(!value?.trim() || !paired)throw Error('Unverified status term '+lang+':'+e.id);
+  return value;
+}
+// Do not invent translations for omitted client parameters. Offer the
+// level-matched English client template separately, never stitched into local text.
+metadata.referenceBranches={
+  zh:['eSax:2'], en:[], es:['eSax:2','nSense:1'], ja:['aEgo:1','eSax:2','twist:2'],
+  ko:['eSax:2'], fr:['eSax:2'], de:['eSax:2','fEnds:1','wresX:2'], ru:['eSax:2'], 'pt-br':['eSax:2']
+};
+metadata.coverage.statusTerms=effectsList.length;
+metadata.coverage.signatureTemplates=roster.length*2;
+metadata.coverage.characterTemplates=Object.keys(chars).length*4;
+metadata.abilityHashes={};
+const plain=(dict,key)=>extract(dict,key).replace(/<\/?color(?:=#[0-9a-f]+)?>/gi,'').trim();
 for(const [lang,dict] of Object.entries(client)){
-  const text=key=>extract(dict,key).replace(/<\/?color(?:=#[0-9a-f]+)?>/gi,'').trim();
+  const text=key=>plain(dict,key);
   const pair=f=>[text(f.title),text(f.description)];
   const strings={
-    statuses:Object.fromEntries(effectsList.map(e=>[e.id,lang==='es'
-      ? statusES.window.SGM_MODIFIERS_ES[e.id].name : packs[lang]?.modifiers[e.id].name ?? e[lang]])),
+    statuses:Object.fromEntries(effectsList.map(e=>[e.id,statusName(lang,e)])),
     sa:byVariant(sa=>[text(sa.title),...features(sa).map(f=>text(f.description))]),
     characters:byCharacter(c=>({
       ca:pair(c.ca),ma:[text(c.ma.title),...features(c.ma).map(pair)],pa:pair(c.pa)
     }))
   };
-  // Some localizations in the pinned mirror omit tier parameters or point
-  // at another field. Keep corrections here so a future sync can audit them.
+  // Bind broken numerical slots only. Keep the client's visible wording;
+  // the single EN prose correction below comes directly from patch 8.2.
   const {sa,characters}=strings;
   if(['es','pt-br','ru','de'].includes(lang))sa.cGuy[2]=sa.cGuy[2].replace('{1}','{0}');
   if(lang==='fr'){
@@ -174,26 +242,18 @@ for(const [lang,dict] of Object.entries(client)){
     sa.galaxy[2]=sa.galaxy[2].replace('{0:0}%','{0:0%}');
     sa.bBomb[2]=sa.bBomb[2].replace('{0} Stapel','{1} Stapel');
     characters.pw.ma[2][1]=characters.pw.ma[2][1].replace('für {0} Sekunden RÜSTUNG','für {1} Sekunden RÜSTUNG');
-    sa.fEnds[1]+=' für {1} Sekunden.';
-    sa.wresX[2]+=' für {1} Sekunden.';
-  }
-  if(lang==='es')sa.nSense[1]=sa.nSense[1].replace('obtienes EFECTOS','obtienes {0} EFECTOS');
-  if(lang==='ja'){
-    sa.aEgo[1]=sa.aEgo[1].replace('デバフを与える','デバフを {0} 秒間与える');
-    sa.twist[2]='ブロックバスターがチャージ済みの時に攻撃を受けると、{0:0%} の確率で {1} 秒間、回避と瘴気を得る。';
   }
   if(lang==='ko')sa.bYaga[2]=sa.bYaga[2].replace('10초 동안','{0}초 동안');
-  // eSax awards a timed buff. Only the English template includes its duration.
-  sa.eSax[2]={
-    zh:'每造成 {0} 次连击，即可获得一项持续 {1} 秒的随机增益。',
-    ja:'{0} ヒットコンボごとにランダムなバフを {1} 秒間得る。',
-    ko:'콤보 {0}회마다 {1}초 동안 무작위 이로운 효과를 얻습니다.',
-    es:'Obtienes un EFECTO POSITIVO aleatorio durante {1} segundos por cada {0} GOLPES DE COMBO.',
-    fr:'Octroie un BUFF aléatoire pendant {1} s tous les {0} COUPS DE COMBO.',
-    de:'Gewährt bei jedem {0}. Treffer einer Kombo für {1} Sekunden einen zufälligen BUFF.',
-    ru:'Дает случайный ПОЛОЖИТЕЛЬНЫЙ эффект на {1} сек. за каждые {0} КОМБО-УДАРОВ.',
-    'pt-br':'Ganhe um EFEITO POSITIVO aleatório por {1} s a cada {0} GOLPES DE COMBO.',
-  }[lang]??sa.eSax[2];
+  // Japanese Chameleon Twist still describes an old effect with one duration.
+  // The duration is index 1, not the 0.05 chance at index 0. Show EN alongside.
+  if(lang==='ja')sa.twist[2]=sa.twist[2].replace('{0} 秒間','{1} 秒間');
+  const refs=metadata.referenceBranches[lang];
+  if(refs.length)strings.reference=Object.fromEntries(refs.map(key=>{
+    const [id,branch]=key.split(':');
+    const description=features(variants[id].sa)[Number(branch)-1].description;
+    return [key,plain(client.en,description)];
+  }));
+  metadata.abilityHashes[lang]=createHash('sha256').update(JSON.stringify(strings)).digest('hex');
   emit(abilitiesDir+'/'+lang+'.json',JSON.stringify(strings)+'\n');
 }
 const pretty=obj=>JSON.stringify(obj,null,2)+'\n';

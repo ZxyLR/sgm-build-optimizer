@@ -156,8 +156,20 @@
             slider.dispatchEvent(new Event('input',{bubbles:true}));
           });
         }
-        section('SA',sa,signature[0],level=>tables.sa[id].map((tiers,i)=>
-          paragraph(fill(signature[i+1],tiers[level-1]))));
+        section('SA',sa,signature[0],level=>tables.sa[id].flatMap((tiers,i)=>{
+          const values = tiers[level-1];
+          const local = paragraph(fill(signature[i+1], values));
+          // A handful of client translations omit a value or differ from
+          // the mechanic. Keep the original intact and show its EN counterpart
+          // separately, with the same level and no cross-language status links.
+          const reference = text.reference?.[id + ':' + (i+1)];
+          if (!reference) return [local];
+          const details = node('details', '', 'ability-reference');
+          details.lang = 'en';
+          details.open = lang === 'ja' && id === 'twist' && i === 1;
+          details.append(node('summary','English'), node('p',fill(reference, values)));
+          return [local,details];
+        }));
         section('MA',ma,c.ma[0],level=>tables.ma[ch].map((tiers,i)=>{
           const [name,desc] = c.ma[i+1];
           const p = paragraph(fill(desc,tiers[level-1]));

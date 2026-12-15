@@ -1716,7 +1716,7 @@
       ]
     },
     "disable_specials": {
-      "name": "COUPS SPÉCIAUX DÉSACTIVÉS",
+      "name": "COUPS SPÉ. DÉSACTIVÉS",
       "desc": "Empêche l’utilisation des coups spéciaux.",
       "notes": [
         "Les icônes sont verrouillées et la recharge des coups spéciaux est suspendue."
@@ -2113,7 +2113,7 @@
   },
   "game": {
     "source": "Krazete/sgm · textes français du jeu",
-    "sourceUrl": "https://krazete.github.io/sgm/data/fr.json",
+    "sourceUrl": "https://github.com/Krazete/sgm/blob/e93dc10bf8d03b2eaa95c237aff771c4134cee4c/data/fr.json",
     "generated": "2026-12-08",
     "characters": {
       "an": "Annie",

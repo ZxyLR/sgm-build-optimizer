@@ -127,7 +127,7 @@
     "type": "debuff",
     "en": "DISABLE TAG INS",
     "zh": "封印换人",
-    "jp": "交代使用不可",
+    "jp": "交代不可",
     "icon": "data/icons/modifiers/disable_tag.jpg",
     "desc": "无法换人。",
     "descEn": "Prevents TAG IN usage.",

@@ -37,7 +37,28 @@
   #studioDialog[data-studio-view="tools"] .studio-body {
     scroll-padding-block-start: var(--holo-tabs-offset);
   }
-  #studioDialog:not([data-studio-view="preview"]) #stWorkspacePreview { display: none; }
+  /* The card never leaves the screen: the back and tools views keep a
+     compact, sticky preview strip on top and scroll their panes below it. */
+  #studioDialog:is([data-studio-view="back"], [data-studio-view="tools"]) #stWorkspacePreview {
+    position: sticky; z-index: 4; top: calc(-1 * var(--phone-gap));
+    height: auto; gap: 4px;
+    margin-inline: calc(-1 * var(--phone-left)) calc(-1 * var(--phone-right));
+    padding: 2px var(--phone-right) var(--phone-gap) var(--phone-left);
+    background: var(--n-canvas);
+    border-bottom: 1px solid var(--holo-line);
+    grid-template-rows: minmax(104px, 26dvh) auto;
+    grid-template-areas: "art" "actions";
+    box-shadow: 0 14px 20px -18px rgb(0 0 0 / .65);
+  }
+  #studioDialog:is([data-studio-view="back"], [data-studio-view="tools"]) .studio-stage-head { display: none; }
+  /* The back pane repeats flip and export, so only the card itself stays. */
+  #studioDialog[data-studio-view="back"] .studio-quick-actions { display: none; }
+  #studioDialog[data-studio-view="back"] #stWorkspacePreview {
+    grid-template-rows: minmax(104px, 26dvh);
+    grid-template-areas: "art";
+  }
+  #studioDialog:is([data-studio-view="back"], [data-studio-view="tools"]) .studio-stats,
+  #studioDialog:is([data-studio-view="back"], [data-studio-view="tools"]) .studio-touch-note { display: none; }
   #studioDialog #stJumpCard { display: inline-flex; }
   #studioDialog #stAbilities { padding-top: 8px; }
   #studioDialog #stAbilityList { gap: 5px; }

@@ -11,6 +11,21 @@
   const packs = new Map();
   const requests = new Map();
   const storage = 'sgm_lang';
+  const pickerWords = {
+    zh: ['选择语言', '语言资源未能加载，请重试。'],
+    en: ['Choose language', 'Language data could not load. Try again.'],
+    es: ['Elegir idioma', 'No se pudo cargar el idioma. Inténtalo de nuevo.'],
+    'pt-br': ['Escolher idioma', 'Não foi possível carregar o idioma. Tente novamente.'],
+    ja: ['言語を選択', '言語データを読み込めませんでした。再試行してください。'],
+    ko: ['언어 선택', '언어 데이터를 불러오지 못했습니다. 다시 시도해 주세요.'],
+    fr: ['Choisir la langue', 'Impossible de charger la langue. Réessayez.'],
+    de: ['Sprache auswählen', 'Die Sprache konnte nicht geladen werden. Bitte erneut versuchen.'],
+    ru: ['Выберите язык', 'Не удалось загрузить язык. Попробуйте ещё раз.'],
+  };
+  const assetQuery = (() => {
+    try { return document.currentScript?.src ? new URL(document.currentScript.src).search : ''; }
+    catch { return ''; }
+  })();
   const normalize = value => {
     const id = String(value || '').trim().toLowerCase().replace(/_/g, '-');
     return id === 'zh-cn' ? 'zh' : Object.hasOwn(locales, id) ? id : '';
@@ -22,11 +37,39 @@
     try { return normalize(localStorage.getItem(storage)) || 'zh'; } catch { return 'zh'; }
   };
   const get = id => packs.get(normalize(id)) || null;
+  const gameEnglish = Object.freeze({characters: Object.freeze({
+    an:'Annie', bb:'Big Band', bd:'Black Dahlia', be:'Beowulf', ce:'Cerebella', do:'Double',
+    el:'Eliza', fi:'Filia', fu:'Fukua', ma:'Marie', mf:'Ms. Fortune', pa:'Parasoul', pe:'Peacock',
+    pw:'Painwheel', rf:'Robo-Fortune', sq:'Squigly', um:'Umbrella', va:'Valentine',
+  })});
+  // Game strings are a separate namespace. Never use the UI dictionary for a
+  // character, variant, attack or guest name. Base-language variant and move
+  // originals live in the canonical catalogs; translated ones use the same IDs.
+  function game(id) {
+    id = normalize(id);
+    return id === 'en' ? gameEnglish : id === 'es' ? g.SGM_ES_DATA || null : get(id)?.game || null;
+  }
+  function loadSpanishGame() {
+    if (game('es')) return Promise.resolve();
+    if (!requests.has('es')) {
+      requests.set('es', new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = './data/i18n/es.js' + assetQuery;
+        script.onload = () => game('es') ? resolve() : reject(Error('Invalid Spanish game catalog'));
+        script.onerror = () => { script.remove(); reject(Error('Spanish game catalog could not load')); };
+        document.head.append(script);
+      }).finally(() => requests.delete('es')));
+    }
+    return requests.get('es');
+  }
   async function load(value) {
     const id = normalize(value);
+    if (id === 'es') { await loadSpanishGame(); return null; }
     if (!id || base.has(id)) return null;
     if (packs.has(id)) return packs.get(id);
-    if (!requests.has(id)) requests.set(id, fetch(new URL(`data/locales/${id}.json`, new URL('.', location.href)))
+    const url = new URL(`data/locales/${id}.json`, new URL('.', location.href));
+    if (assetQuery) url.search = assetQuery;
+    if (!requests.has(id)) requests.set(id, fetch(url)
       .then(response => {
         if (!response.ok) throw Error(`Language pack: HTTP ${response.status}`);
         return response.json();
@@ -93,33 +136,53 @@
       option.lang = tag;
       select.add(option);
     }
-    let requested = read();
-    select.value = requested;
+    let request = 0;
+    let status;
+    function current() { return normalize(read()) || initial(); }
+    const sync = () => {
+      const id = current();
+      const [name, label, tag] = locales[id];
+      const prompt = get(id)?.ui?.['选择语言'] || pickerWords[id][0];
+      select.value = id;
+      select.lang = tag;
+      select.setAttribute('aria-label', prompt);
+      select.title = prompt + ' · ' + name;
+      const compact = button.querySelector('[data-locale-label], #langLabel') || button;
+      compact.textContent = label;
+      compact.lang = tag;
+      button.removeAttribute('aria-pressed');
+      button.removeAttribute('aria-label');
+      button.title = select.title;
+      wrap.dataset.locale = id;
+    };
     select.addEventListener('change', async () => {
-      const next = select.value;
-      requested = next;
-      try { await change(next); }
-      catch {
-        if (requested === next) select.value = read();
-        const status = document.createElement('span');
+      const next = normalize(select.value);
+      const token = ++request;
+      status?.remove();
+      wrap.setAttribute('aria-busy', 'true');
+      try {
+        await change(next);
+      } catch {
+        if (token !== request) return;
+        status = document.createElement('span');
         status.className = 'locale-error';
         status.role = 'status';
-        status.textContent = '无法加载语言包 · Language unavailable offline';
+        status.textContent = pickerWords[current()][1];
         wrap.append(status);
-        setTimeout(() => status.remove(), 5000);
+        const notice = status;
+        setTimeout(() => notice.remove(), 5000);
+      } finally {
+        if (token === request) {
+          wrap.removeAttribute('aria-busy');
+          sync();
+        }
       }
     });
-    const sync = () => {
-      select.value = read();
-      select.setAttribute('aria-label', get(read())?.ui?.['选择语言'] || ({zh:'选择语言',en:'Choose language',es:'Elegir idioma'})[read()] || 'Language');
-      const compact = button.querySelector('#langLabel') || button;
-      compact.textContent = locales[read()]?.[1] || '中文';
-    };
     g.addEventListener('sgm:langchange', sync);
     wrap.append(select);
     sync();
   }
-  g.SGM_LOCALES = {locales, base, initial, normalize, langTag, get, load, persist, translate, fill, bindPicker};
+  g.SGM_LOCALES = {locales, base, initial, normalize, langTag, get, game, load, persist, translate, fill, bindPicker};
   // Start the selected pack in parallel with the page's other data requests.
   if (!base.has(initial())) load(initial()).catch(() => {});
 })(window);

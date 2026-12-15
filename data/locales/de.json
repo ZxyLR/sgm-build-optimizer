@@ -951,7 +951,7 @@
   },
   "game": {
     "source": "Krazete/sgm · deutsche Spieltexte (de.json, variants.json, sms.json, bbs.json)",
-    "sourceUrl": "https://krazete.github.io/sgm/data/de.json",
+    "sourceUrl": "https://github.com/Krazete/sgm/blob/e93dc10bf8d03b2eaa95c237aff771c4134cee4c/data/de.json",
     "generated": "2026-12-08",
     "characters": {
       "an": "Annie",

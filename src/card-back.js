@@ -22,6 +22,45 @@
   const BACK_W = 720;
   const BACK_H = 960;
   const TIER_MAX_LEVEL = [30, 40, 50, 60];
+  // These are site/editor labels, not purported quotes from the game client.
+  const PRINT_UI = {
+    zh: ['基础 ATK','基础 HP','合计','属性总览','面板属性','未点树','无爆满树','满树'],
+    en: ['Base ATK','Base HP','Total','Stat overview','Panel stats','No tree','Critless tree','Full tree'],
+    es: ['ATQ base','PS base','Total','Atributos','Estadísticas','Sin árbol','Árbol sin crítico','Árbol completo'],
+    'pt-br': ['ATQ base','PV base','Total','Atributos','Atributos finais','Sem árvore','Árvore sem crítico','Árvore completa'],
+    ja: ['基礎攻撃力','基礎体力','合計','能力値一覧','最終能力値','ツリー未解放','クリティカルなし','ツリー解放済み'],
+    ko: ['기본 공격력','기본 체력','합계','능력치 요약','최종 능력치','트리 미해금','치명타 미해금','트리 전체 해금'],
+    fr: ['ATQ de base','PV de base','Total','Attributs','Stats finales','Sans arbre','Arbre sans critique','Arbre complet'],
+    de: ['Basis-ANG','Basis-LP','Summe','Attributübersicht','Endwerte','Ohne Baum','Baum ohne Krit','Voller Baum'],
+    ru: ['Баз. атака','Баз. здоровье','Итого','Характеристики','Итоговые статы','Без ветки','Ветка без критов','Полная ветка'],
+  };
+  // Short stat-header text in the two-column ledger. Keep semantic IDs in
+  // LEDGER_ORDER so labels never shift the underlying calculated values.
+  const PRINT_STAT_UI = {
+    en: ['ATK','HP','Piercing','Defense','Accuracy','Resistance','Element bonus','Meter gain','Tag cooldown','Special cooldown','Crit rate','Crit resist','Crit damage'],
+    es: ['ATQ','PS','Penetración','Defensa','Precisión','Resistencia','Bono elemental','Carga de barra','Rec. de relevo','Rec. especial','Tasa crítica','Resist. a críticos','Daño crítico'],
+    'pt-br': ['ATQ','PV','Perfuração','Defesa','Precisão','Resistência','Bônus elemental','Ganho de barra','Rec. de troca','Rec. especial','Chance crítica','Resist. a críticos','Dano crítico'],
+    ja: ['攻撃力','体力','貫通','防御力','命中率','耐性','属性ボーナス','ゲージ増加','交代クールダウン','必殺技クールダウン','クリティカル率','クリティカル耐性','クリティカルダメージ'],
+    ko: ['공격력','체력','관통','방어력','명중률','저항','속성 보너스','게이지 증가','교체 재사용','특수기 재사용','치명타 확률','치명타 저항','치명타 피해'],
+    fr: ['ATQ','PV','Pénétration','Défense','Précision','Résistance','Bonus élémentaire','Gain de jauge','Recharge relais','Recharge spéciale','Taux critique','Résist. critique','Dégâts critiques'],
+    de: ['ANG','LP','Durchschlag','Verteidigung','Genauigkeit','Resistenz','Elementbonus','Leistengewinn','Wechsel-Abklingzeit','Spezial-Abklingzeit','Krit. Rate','Krit. Resistenz','Krit. Schaden'],
+    ru: ['Атака','Здоровье','Пробивание','Защита','Точность','Сопротивление','Бонус стихии','Прирост шкалы','Перезар. смены','Перезар. приёма','Шанс крита','Сопр. критам','Крит. урон'],
+  };
+  const BUILD_UI = {
+    zh: ['已保存方案','基础面板（不叠加词条）','仅展示角色基础面板属性','无额外词条','未选择客串','卡背自定义配置（已保存）','已读取当前招式搭配 · 未保存词条','图鉴推荐配招 · 未配置词条'],
+    en: ['Saved build','Base panel (no affixes)','Base fighter stats only','No added affixes','No Guest Star selected','Custom back saved','Current moves · no saved affixes','Suggested moves · no affixes'],
+    es: ['Build guardada','Panel base (sin afijos)','Solo atributos base','Sin afijos añadidos','Sin estrella invitada','Reverso personalizado guardado','Movimientos actuales · sin afijos guardados','Movimientos sugeridos · sin afijos'],
+    'pt-br': ['Build salva','Painel base (sem afixos)','Só atributos base','Sem afixos adicionais','Sem convidado','Verso personalizado salvo','Golpes atuais · sem afixos salvos','Golpes sugeridos · sem afixos'],
+    ja: ['保存済みビルド','基本パネル（追加効果なし）','ファイターの基本能力値のみ','追加効果なし','ゲストスター未選択','カスタム裏面を保存済み','現在の技構成 · 効果未保存','おすすめ技構成 · 効果未設定'],
+    ko: ['저장된 빌드','기본 능력치 (추가 효과 없음)','기본 능력치만 표시','추가 효과 없음','게스트 스타 미선택','커스텀 뒷면 저장됨','현재 기술 구성 · 효과 미저장','추천 기술 구성 · 효과 없음'],
+    fr: ['Build sauvegardé','Stats de base (sans affixes)','Attributs de base uniquement','Aucun affixe ajouté','Aucune vedette invitée','Verso personnalisé enregistré','Coups actuels · aucun affixe enregistré','Coups conseillés · sans affixes'],
+    de: ['Gespeicherter Build','Basiswerte (ohne Affixe)','Nur Grundwerte der Kämpfer','Keine zusätzlichen Affixe','Kein Gaststar ausgewählt','Eigene Rückseite gespeichert','Aktuelle Angriffe · keine gespeicherten Affixe','Empfohlene Angriffe · keine Affixe'],
+    ru: ['Сохранённая сборка','Базовые статы (без аффиксов)','Только базовые характеристики','Нет новых аффиксов','Гость не выбран','Оборот сохранён','Текущие приёмы · без сохранённых аффиксов','Рекомендуемые приёмы · без аффиксов'],
+  };
+  const uiFor = lang => BUILD_UI[globalScope.SGM_LOCALES?.normalize(lang) || lang] || BUILD_UI.zh;
+  const TIER_NAMES_EN = ['Bronze','Silver','Gold','Diamond'];
+  const ELEMENT_CODE = {wind:'a', dark:'d', fire:'f', light:'l', neutral:'n', water:'w'};
+  const ELEMENT_EN = {wind:'Air', dark:'Dark', fire:'Fire', light:'Light', neutral:'Neutral', water:'Water'};
   const TIER_NAMES_ZH = ['铜卡', '银卡', '金卡', '钻卡'];
 
   const STAT_DEFS = [
@@ -62,14 +101,15 @@
     return m ? (GUEST_EL_CHAR[m[1].toLowerCase()] || 'neutral') : 'neutral';
   }
 
-  function guestDisplayName(move, moveId) {
+  function guestDisplayName(move, moveId, lang = 'zh') {
+    if (!move) return uiFor(lang)[4];
     const elKey = guestElementKey(move, moveId);
-    const elCn = (ELEM_META[elKey] || ELEM_META.neutral).cn;
-    if (!move) return '未选择客串';
-    const raw = (move.cn || move.en || moveId || '').trim();
-    const parts = raw.split(/\s*[·•]\s*/);
-    const shortName = parts.length > 1 ? parts[parts.length - 1] : raw;
-    return `${elCn}·${shortName}`;
+    const locale = globalScope.SGM_LOCALES;
+    const game = locale?.game(lang);
+    const element = game?.elements?.[ELEMENT_CODE[elKey]] || (lang === 'zh' ? ELEM_META[elKey].cn : ELEMENT_EN[elKey]);
+    const original = (lang === 'zh' ? move.cn || move.en : move.en || move.cn) || moveId || '';
+    const shortName = game?.guestTitles?.[moveId] || original.trim().split(/\s*[·•]\s*/).at(-1);
+    return lang === 'zh' ? `${element}·${shortName}` : `${element} · ${shortName}`;
   }
 
   function linePercent(statId, points, isGuest) {
@@ -177,13 +217,39 @@
         loadJson('./data/variant-easter-eggs.json', 'easterEggs'),
         loadJson('./data/variant-imprints.json', 'imprints'),
       ]);
-      return { moves: moves || {}, guides: guides || {}, easterEggs: easterEggs || {}, works: imprints?.schema === 1 && imprints?.icons ? imprints.works || {} : {} };
+      const imprintsOk = imprints?.schema === 1 && imprints?.icons;
+      return {
+        moves: moves || {}, guides: guides || {}, easterEggs: easterEggs || {},
+        works: imprintsOk ? imprints.works || {} : {},
+        icons: imprintsOk ? imprints.icons : {},
+      };
     })();
     catalogPromise = catalogPromise.then(catalog => {
       if (!Object.keys(catalog.moves).length) catalogPromise = null;
       return catalog;
     });
     return catalogPromise;
+  }
+
+  // Export-card badges ship as validated 24-unit layers; anything malformed
+  // stays off the print so a bad asset can never break a card render.
+  const EDITION_DIRECT = new Set(['confirmed', 'documented', 'original']);
+  const isBadgeRecord = value => value && typeof value === 'object' && !Array.isArray(value);
+  const isBadgeColor = value => typeof value === 'string' && (value === 'accent' || /^#[0-9a-f]{6}$/i.test(value));
+  function editionBadge(layers) {
+    if (!Array.isArray(layers) || !layers.length || layers.length > 18) return null;
+    return layers.every(layer => isBadgeRecord(layer)
+      && typeof layer.d === 'string' && layer.d.length <= 1300 && /^M[\s\d.,+AaCcHhLlMmQqSsTtVvZzEe-]+$/.test(layer.d)
+      && (isBadgeColor(layer.fill) || isBadgeColor(layer.stroke))
+      && (layer.fill === undefined || isBadgeColor(layer.fill))
+      && (layer.stroke === undefined || isBadgeColor(layer.stroke))
+      && (layer.sw === undefined || (Number.isFinite(layer.sw) && layer.sw >= .4 && layer.sw <= 3)))
+      ? layers : null;
+  }
+  function badgeForVariant(variant, catalog) {
+    const row = catalog?.easterEggs?.variants?.[variant?.id];
+    if (!EDITION_DIRECT.has(row?.status)) return null;
+    return editionBadge(catalog?.icons?.[variant.id]);
   }
 
   function defaultSerialForVariant(variant, allVariants) {
@@ -208,7 +274,7 @@
     };
   }
 
-  function extractFromOptimizerSnapshot(snap, loadout) {
+  function extractFromOptimizerSnapshot(snap, loadout, lang = 'zh') {
     const parseRow = (row, isGuest) => Array.from({ length: 3 }, (_, i) => {
       const stat = row?.cur?.[i];
       const points = row?.pts?.[i];
@@ -218,7 +284,7 @@
     const guestEnabled = snap.guestOn !== false;
     return {
       source: 'optimizer',
-      sourceLabel: `已读取优化器方案「${snap.name || '已保存'}」`,
+      sourceLabel: lang === 'zh' ? `已读取优化器方案「${snap.name || '已保存'}」` : snap.name || uiFor(lang)[0],
       tree: snap.tree !== false,
       noCritTree: Boolean(snap.noCrit),
       moves: loadout.slots.map((moveId, i) => ({ moveId, substats: parseRow(snap.moves[i], false) })),
@@ -227,10 +293,11 @@
   }
 
   function resolveBuildForVariant(variant, catalog, allVariants, { ignoreCustom = false, lang = 'zh' } = {}) {
-    const { moves = {}, guides = {}, easterEggs = {}, works = {} } = catalog || {};
+    const { moves = {}, guides = {}, easterEggs = {}, works = {}, icons = {} } = catalog || {};
     const { credit, caption } = cardEditionText(variant, easterEggs.variants, lang, works);
     const shared = {
       easterEgg: credit || caption,
+      badge: badgeForVariant(variant, { easterEggs, icons }),
       serial: defaultSerialForVariant(variant, allVariants),
       watermark: readWatermark(),
     };
@@ -248,7 +315,7 @@
       return {
         ...shared,
         source: 'custom',
-        sourceLabel: '卡背自定义配置（已保存）',
+        sourceLabel: uiFor(lang)[5],
         serial: typeof c.serial === 'string' ? c.serial : shared.serial,
         watermark: typeof c.watermark === 'string' ? c.watermark : shared.watermark,
         moves: selected.slots.map((moveId, i) => ({moveId, substats: clean(c.moves[i])})),
@@ -261,12 +328,12 @@
       .reduce((best, curr) => !best || Number(curr.savedAt || 0) >= Number(best.savedAt || 0) ? curr : best, null);
     if (latest) {
       const saved = validLoadout(latest.loadout, variant, moves);
-      return { ...shared, ...extractFromOptimizerSnapshot(latest, saved || base) };
+      return { ...shared, ...extractFromOptimizerSnapshot(latest, saved || base, lang) };
     }
     return {
       ...shared,
       source: stored ? 'loadout' : 'preset',
-      sourceLabel: stored ? '已读取当前招式搭配 · 未保存词条' : '图鉴推荐配招 · 未配置词条',
+      sourceLabel: uiFor(lang)[stored ? 6 : 7],
       moves: base.slots.map(moveId => ({ moveId, substats: [] })),
       guest: { moveId: base.guest, substats: [] },
     };
@@ -304,7 +371,7 @@
   }
 
   function listBuildsForVariant(variant, catalog, allVariants, { lang = 'zh' } = {}) {
-    const { moves = {}, guides = {}, easterEggs = {}, works = {} } = catalog || {};
+    const { moves = {}, guides = {}, easterEggs = {}, works = {}, icons = {} } = catalog || {};
     const { credit, caption } = cardEditionText(variant, easterEggs.variants, lang, works);
     const pref = readJsonLS(BACK_CUSTOM_KEY)[variant.id];
     const loadoutState = readJsonLS(LOADOUT_KEY)[variant.ch];
@@ -312,6 +379,7 @@
     const base = stored || resolveDefaultLoadout(variant, moves, guides);
     const shared = {
       easterEgg: credit || caption,
+      badge: badgeForVariant(variant, { easterEggs, icons }),
       serial: typeof pref?.serial === 'string' ? pref.serial : defaultSerialForVariant(variant, allVariants),
       watermark: typeof pref?.watermark === 'string' ? pref.watermark : readWatermark(),
     };
@@ -322,18 +390,18 @@
     const options = saved.map((snap, idx) => {
       const build = {
         ...shared,
-        ...extractFromOptimizerSnapshot(snap, validLoadout(snap.loadout, variant, moves) || base),
+        ...extractFromOptimizerSnapshot(snap, validLoadout(snap.loadout, variant, moves) || base, lang),
       };
-      const totals = summarizeTotals(build);
+      const totals = summarizeTotals(build, lang);
       return {
         id: 'saved:' + (snap.name || idx),
         kind: 'optimizer',
-        name: snap.name || '已保存方案',
+        name: snap.name || uiFor(lang)[0],
         savedAt: Number(snap.savedAt || 0),
         objective: snap.objective === 'defense' ? 'defense' : 'attack',
         tree: snap.tree !== false,
         noCritTree: Boolean(snap.noCrit),
-        summary: totals.items.slice(0, 3).map(x => x.text).join(' · ') || '无额外词条',
+        summary: totals.items.slice(0, 3).map(x => x.text).join(' · ') || uiFor(lang)[3],
         build,
       };
     });
@@ -341,15 +409,15 @@
     options.push({
       id: '__base__',
       kind: 'baseline',
-      name: '基础面板（不叠加词条）',
+      name: uiFor(lang)[1],
       objective: null,
       tree: true,
       noCritTree: false,
-      summary: '仅展示角色基础面板属性',
+      summary: uiFor(lang)[2],
       build: {
         ...shared,
         source: stored ? 'loadout' : 'preset',
-        sourceLabel: '基础面板（未叠加配点词条）',
+        sourceLabel: lang === 'zh' ? '基础面板（未叠加配点词条）' : uiFor(lang)[1],
         tree: true,
         noCritTree: false,
         moves: base.slots.map(moveId => ({ moveId, substats: [] })),
@@ -374,7 +442,7 @@
     };
   }
 
-  function summarizeTotals(build) {
+  function summarizeTotals(build, lang = 'zh') {
     const totals = new Map();
     const addSub = (s) => {
       if (!s || STAT_BY_ID[s.stat] == null) return;
@@ -390,11 +458,12 @@
       const raw = totals.get(def.id) || 0;
       if (raw <= 0) continue;
       const sign = def.neg ? '-' : '+';
+      const label = PRINT_STAT_UI[lang]?.[LEDGER_ORDER.indexOf(def.id)] || def.short;
       items.push({
         id: def.id,
-        label: def.short,
+        label,
         raw,
-        text: `${def.short} ${sign}${raw}%`,
+        text: `${label} ${sign}${raw}%`,
         color: def.color,
       });
     }
@@ -528,6 +597,54 @@
     edge.width = edge.height = 0;
   }
 
+  // The export card already prints the variant's edition badge ahead of its
+  // caption. The print side reuses those same 24-unit vector layers, so both
+  // faces carry one emblem instead of a second, hand-drawn mark.
+  const badgePaths = new Map();
+  function drawEditionBadge(ctx, layers, x, centerY, size) {
+    if (!Array.isArray(layers) || !layers.length || typeof Path2D === 'undefined') return false;
+    ctx.save();
+    try {
+      ctx.translate(x, centerY - size / 2);
+      ctx.scale(size / 24, size / 24);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const layer of layers) {
+        let path = badgePaths.get(layer.d);
+        if (!path) {
+          path = new Path2D(layer.d);
+          badgePaths.set(layer.d, path);
+        }
+        if (layer.fill) {
+          ctx.fillStyle = layer.fill === 'accent' ? PRINT.gold : layer.fill;
+          ctx.fill(path);
+        }
+        if (layer.stroke) {
+          ctx.strokeStyle = layer.stroke === 'accent' ? PRINT.gold : layer.stroke;
+          ctx.lineWidth = layer.sw ?? 1.4;
+          ctx.stroke(path);
+        }
+      }
+      return true;
+    } catch { return false; }
+    finally { ctx.restore(); }
+  }
+
+  // Fit the tribute line with its badge inside the print column: shrink the
+  // type until mark, gap and text share the width. Kept pure so it is testable.
+  function tributeLineLayout(measure, maxWidth, maxSize = 18, minSize = 12) {
+    const iconFor = value => Math.max(11, Math.round(value * 1.2));
+    const gapFor = value => Math.round(value * 0.5);
+    let size = maxSize;
+    let textWidth = measure(size);
+    while (size > minSize && iconFor(size) + gapFor(size) + textWidth > maxWidth) {
+      size -= 1;
+      textWidth = measure(size);
+    }
+    const icon = iconFor(size), gap = gapFor(size);
+    return { size, icon, gap, textWidth, groupWidth: icon + gap + textWidth };
+  }
+
   async function renderCardBackCanvas({
     variant,
     build,
@@ -536,6 +653,7 @@
     charCn = '',
     contour = null,
     cardState = null,
+    lang = 'zh',
   }) {
     const canvas = document.createElement('canvas');
     canvas.width = BACK_W;
@@ -543,6 +661,11 @@
     const ctx = canvas.getContext('2d');
     const vEl = variant.element || variant.el || 'neutral';
     const elem = ELEM_META[vEl] || ELEM_META.neutral;
+    const localeApi = globalScope.SGM_LOCALES;
+    lang = localeApi?.normalize(lang) || (Object.hasOwn(PRINT_UI, lang) ? lang : 'zh');
+    const [baseAtkLabel, baseHpLabel, totalLabel, overviewLabel, panelLabel, noTreeLabel, critlessLabel, fullTreeLabel] = PRINT_UI[lang];
+    const game = localeApi?.game(lang);
+    const elementLabel = game?.elements?.[ELEMENT_CODE[vEl]] || (lang === 'zh' ? elem.cn + '属性' : ELEMENT_EN[vEl] || ELEMENT_EN.neutral);
     const material = MATERIALS[design?.element || vEl] || MATERIALS.neutral;
     const edgeInk = FINISHES[backStyle] || FINISHES.gemini;
 
@@ -559,10 +682,11 @@
 
     // The shoulders, badges and nameplate project past this protected print area.
     const left = 116, right = BACK_W - left, width = right - left;
-    const font = '"Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
+    const font = (lang === 'ja' ? '"Noto Sans JP", ' : lang === 'ko' ? '"Noto Sans KR", ' : '') + '"Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
     const { ink, soft, quiet, gain: gainColor, gold } = PRINT;
-    const number = n => n.toLocaleString('en-US');
-    const percent = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2, useGrouping: false });
+    const numberLocale = lang === 'zh' ? 'en-US' : lang;
+    const number = n => n.toLocaleString(numberLocale);
+    const percent = n => Number(n || 0).toLocaleString(numberLocale, { maximumFractionDigits: 2, useGrouping: false });
     function rule(x1, y1, x2, y2, color = PRINT.line) {
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
       ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.stroke();
@@ -584,18 +708,18 @@
     }
 
     const mid = BACK_W / 2;
-    const character = design?.character || charCn || variant.chCN || variant.ch;
-    const name = design?.name || variant.cn || variant.en;
-    const subtitle = variant.cn && variant.cn !== variant.en ? variant.en?.toUpperCase() : '';
+    const character = design?.character || game?.characters?.[variant.ch] || (lang !== 'zh' ? localeApi?.game('en')?.characters?.[variant.ch] : '') || charCn || variant.chCN || variant.ch;
+    const name = design?.name || game?.variants?.[variant.id] || (lang === 'zh' ? variant.cn || variant.en : variant.en || variant.cn);
+    const subtitle = lang === 'zh' && variant.cn && variant.cn !== variant.en ? variant.en?.toUpperCase() : '';
     const targetTier = cardState?.targetTier ?? 3;
     const level = cardState?.level ?? null;
     const fullTree = cardState?.fullTree ?? (build?.tree !== false);
     const noCritTree = Boolean(cardState?.noCritTree ?? build?.noCritTree);
     const isVariantDiamondBase = cardState?.isVariantDiamondBase ?? true;
     const stats = computeBaseStats(variant, { targetTier, level, fullTree, noCritTree, isVariantDiamondBase });
-    const modeTag = `${TIER_NAMES_ZH[stats.tier]} Lv.${stats.level} ${
-      !fullTree ? '未点树' : noCritTree ? '无爆满树' : '满树'}`;
-    const description = [character, name, elem.cn + '属性', modeTag];
+    const tier = game?.tiers?.[stats.tier] || (lang === 'zh' ? TIER_NAMES_ZH : TIER_NAMES_EN)[stats.tier];
+    const modeTag = `${tier} Lv.${stats.level} ${!fullTree ? noTreeLabel : noCritTree ? critlessLabel : fullTreeLabel}`;
+    const description = [character, name, elementLabel, modeTag];
 
     // Center the icon and fighter name as one unit above the large variant name.
     ctx.save();
@@ -612,7 +736,7 @@
     titleTint.addColorStop(1, material.name[1]);
     text(name, mid, 158, width - 22, 54, 850, titleTint, 'center', true);
     ctx.letterSpacing = '3px';
-    const caption = subtitle || elem.cn + '属性';
+    const caption = subtitle || elementLabel;
     text(caption, mid, 199, 340, 20, 700, gold, 'center', true);
     const reach = Math.min(340, ctx.measureText(caption).width) / 2 + 11;
     ctx.restore();
@@ -655,17 +779,17 @@
       text(label, center + (icon ? 19 : 0), 279, 152, 22, 700, soft, 'center');
       text(number(base), x + inset, 313, 102, 31, 850, ink, 'left', true);
       text('+' + number(gain), x + statWidth - inset, 313, 106, 29, 850, gain ? gainColor : quiet, 'right', true);
-      text('合计 ' + number(equipped), center, 344, statWidth - inset * 2, 20, 700, soft, 'center', true);
-      description.push(label + ' ' + number(base) + ' +' + number(gain) + '，合计 ' + number(equipped));
+      text(totalLabel + ' ' + number(equipped), center, 344, statWidth - inset * 2, 20, 700, soft, 'center', true);
+      description.push(label + ' ' + number(base) + ' +' + number(gain) + (lang === 'zh' ? '，' : ', ') + totalLabel + ' ' + number(equipped));
     }
-    core(left, power, '基础 ATK', baseAtk, totals.atkPct);
-    core(mid, health, '基础 HP', baseHp, totals.hpPct);
+    core(left, power, baseAtkLabel, baseAtk, totals.atkPct);
+    core(mid, health, baseHpLabel, baseHp, totals.hpPct);
 
     // Print all thirteen attributes, including base-only values, without an
     // extra move list. Base bonuses stay legible but never read as gear gains.
-    text('属性总览', left + inset, 386, 162, 23, 800, gold);
-    text(`${modeTag} · 面板属性`, right - inset, 386, 287, 19, 650, soft, 'right');
-    description.push('面板属性');
+    text(overviewLabel, left + inset, 386, 162, 23, 800, gold, 'left', true);
+    text(`${modeTag} · ${panelLabel}`, right - inset, 386, 287, 19, 650, soft, 'right', true);
+    description.push(panelLabel);
     const start = 406, step = 54;
     rule(left + 8, start, right - 8, start, gilt);
     rule(mid, start, mid, ledger.y + ledger.h - 9, gilt);
@@ -687,11 +811,13 @@
         ctx.fillStyle = gainColor; ctx.fillRect(x + 9, y - 9, 3, 18);
       }
       const value = row.total ? (row.neg ? '−' : '+') + percent(row.total) + '%' : '0%';
-      text(row.label, x + 19, y, 103, 25, boosted ? 750 : row.total ? 700 : 650,
-        boosted ? ink : row.total ? soft : quiet);
+      const label = PRINT_STAT_UI[lang]?.[i] || row.label;
+      const labelSize = lang === 'zh' ? 25 : 21;
+      text(label, x + 19, y, 111, labelSize, boosted ? 750 : row.total ? 700 : 650,
+        boosted ? ink : row.total ? soft : quiet, 'left', true);
       text(value, x + statWidth - inset, y, 99, 29, boosted ? 820 : row.total ? 750 : 700,
         boosted ? gainColor : row.total ? ink : quiet, 'right', true);
-      description.push(row.label + ' ' + value);
+      description.push(label + ' ' + value);
     });
 
     // Never drop the identifying end of a long serial. If the owner's two
@@ -705,9 +831,15 @@
     const serialWidth = Math.ceil(ctx.measureText(serial).width);
     const stack = markWidth + serialWidth > width - 60;
     if (reference) {
-      ctx.font = '600 18px ' + font;
-      const size = Math.max(12, Math.min(18, Math.floor(18 * (width - 18) / Math.max(1, ctx.measureText(reference).width))));
-      text(reference, mid, stack ? 811 : 818, width - 18, size, 600, soft, 'center', true);
+      // The edition badge leads the tribute line, so both share one centred group.
+      const maxWidth = width - 18;
+      const measure = value => { ctx.font = '600 ' + value + 'px ' + font; return ctx.measureText(reference).width; };
+      const { size, icon, gap, textWidth } = tributeLineLayout(measure, maxWidth);
+      const markWidth = build.badge ? icon + gap : 0;
+      const startX = mid - (markWidth + textWidth) / 2;
+      const lineY = stack ? 811 : 818;
+      if (build.badge) drawEditionBadge(ctx, build.badge, startX, lineY, icon);
+      text(reference, startX + markWidth, lineY, maxWidth, size, 600, soft, 'left', true);
       description.push(reference);
     }
     const split = reference ? (stack ? 826 : 835) : 815;
@@ -739,6 +871,7 @@
     BACK_W,
     BACK_H,
     TIER_MAX_LEVEL,
+    tributeLineLayout,
     TIER_NAMES_ZH,
     STAT_DEFS,
     STAT_BY_ID,
@@ -754,6 +887,7 @@
     computeBaseStats,
     panelLedgerStats,
     summarizeTotals,
+    badgeForVariant,
     renderCardBackCanvas,
   };
   if (typeof module === 'object' && module.exports) module.exports = api;

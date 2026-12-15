@@ -21,19 +21,8 @@
   });
 
   const resolver = window.SGM_LOCALES;
-  // The gallery and the card designer carry Chinese content, but passing
-  // through them must not change the visitor's chosen language elsewhere.
-  // Both pages set documentElement.lang synchronously before this script runs,
-  // so any ?lang=es / ?lang=ja parameter survives every navigation.
-  const codexPage = nav.dataset.page === 'gallery' || nav.dataset.page === 'designer';
-  const initialLocale = codexPage ? resolver?.initial() : '';
-  const bootLang = document.documentElement.lang;
-  let langChanged = false;
+  let language = resolver?.initial() || document.documentElement.lang;
   function update() {
-    if (document.documentElement.lang !== bootLang) langChanged = true;
-    const docLang = resolver?.normalize(document.documentElement.lang);
-    const language = docLang && (langChanged || !initialLocale)
-      ? docLang : initialLocale || docLang || document.documentElement.lang;
     const en = language === 'en';
     const es = language === 'es';
     const id = resolver?.normalize(language);
@@ -43,7 +32,9 @@
     routes.forEach(([page, target, shortZh, fullZh, shortEn, fullEn, shortEs, fullEs], index) => {
       const link = links[index];
       const url = new URL(target, location.href);
-      if (id && (id !== 'zh' || initialLocale)) url.searchParams.set('lang', id);
+      // Keep explicit Chinese links explicit too, even when another language
+      // is stored on this device. Back/forward and deep links stay predictable.
+      if (id) url.searchParams.set('lang', id);
       else if (es || en) url.searchParams.set('lang', language);
       link.href = url.href;
       const short = translate(shortZh, es ? shortEs : en || pack ? shortEn : shortZh);
@@ -56,13 +47,23 @@
     });
   }
 
-  const observer = new MutationObserver(update);
+  function setLanguage(value) {
+    const next = resolver?.normalize(value);
+    if (next) language = next;
+    const requested = language;
+    update();
+    if (resolver && !resolver.base.has(requested)) {
+      resolver.load(requested).then(() => { if (language === requested) update(); }).catch(() => {});
+    }
+  }
+  const observer = new MutationObserver(records => {
+    if (records.some(record => record.target === document.documentElement)) setLanguage(document.documentElement.lang);
+    else update();
+  });
   observer.observe(nav, { attributeFilter: ['data-page'] });
   observer.observe(document.documentElement, { attributeFilter: ['lang'] });
-  update();
-  if (initialLocale && !resolver.base.has(initialLocale)) {
-    resolver.load(initialLocale).then(update).catch(() => {});
-  }
+  window.addEventListener('sgm:langchange', event => setLanguage(event.detail?.lang || document.documentElement.lang));
+  setLanguage(language);
 
   // Warm the sibling pages and the shared data once per session. The HTTP and
   // Service Worker caches then serve tab switches almost instantly.

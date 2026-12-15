@@ -65,6 +65,12 @@
 .compact-head :is(.repo-link,.lang-btn,#themeBtn):hover{border-color:var(--n-ink-3)}
 .compact-head :is(.repo-icon,.lang-icon){display:block;width:16px;height:16px;flex:none}
 .compact-head .lang-icon{color:var(--n-ink-2)}
+/* The theme button is icon-only: a moon while the page is light and a
+   sun while it is dark, so the glyph shows the mode a tap will switch to. */
+.compact-head #themeBtn{width:40px;padding:0;color:var(--n-ink-2)}
+.compact-head .theme-icon{display:none;width:18px;height:18px;flex:none}
+:root:not([data-theme="dark"]) .compact-head .theme-moon,
+:root[data-theme="dark"] .compact-head .theme-sun{display:block}
 .compact-head .repo-star{color:var(--n-tint);font-size:12px}
 .compact-head .help-btn[hidden]{display:none}
 
@@ -96,14 +102,4 @@
   .compact-head .repo-icon{width:18px;height:18px}
   .compact-head .help-btn{position:relative;width:22px;height:22px}
   .compact-head .help-btn::after{content:"";position:absolute;inset:-6px;border-radius:50%}
-  .compact-head #themeBtn{font-size:0;gap:0}
-  .compact-head #themeBtn::before{
-    --theme-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.7 14.2A9 9 0 0 1 9.8 3.3 9 9 0 1 0 20.7 14.2Z' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E");
-    content:"";display:block;width:18px;height:18px;background:currentColor;
-    -webkit-mask:var(--theme-icon) center/contain no-repeat;
-    mask:var(--theme-icon) center/contain no-repeat;
-  }
-  .compact-head #themeBtn[aria-pressed="true"]::before{
-    --theme-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5'/%3E%3C/svg%3E");
-  }
 }

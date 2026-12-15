@@ -1,7 +1,7 @@
 /* Generated from the pinned Skullgirls Mobile client-string mirror. */
 window.SGM_ES_DATA = {
-  "source": "Krazete/sgm official localization (es.json, variants.json, sms.json, bbs.json)",
-  "sourceUrl": "https://krazete.github.io/sgm/data/es.json",
+  "source": "Textos del cliente en español (Krazete/sgm: es.json, characters.json, variants.json, sms.json, bbs.json, gss.json)",
+  "sourceUrl": "https://github.com/Krazete/sgm/blob/e93dc10bf8d03b2eaa95c237aff771c4134cee4c/data/es.json",
   "generated": "2026-12-08",
   "characters": {
     "an": "Annie",

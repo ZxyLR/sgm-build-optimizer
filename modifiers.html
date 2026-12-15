@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0B0B0D" media="(prefers-color-scheme: dark)">
 <title>状态图鉴 · SGM 全部 BUFF / DEBUFF</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 7l7 4v6c0 5-3 7-7 8-4-1-7-3-7-8v-6z' fill='%23111113'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./tokens.css?v=20261215-v148">
+<link rel="stylesheet" href="./tokens.css?v=20261215-v153">
 <style>
   :root{
     --buff:#3F7D58; --buff-bg:rgba(63,125,88,0.12); --buff-line:rgba(63,125,88,0.24);
@@ -124,6 +124,7 @@
   .fx-en{font-size:11.5px;color:var(--n-ink-2);font-weight:600}
   .fx-jp{font-size:12px;color:var(--n-ink-2);margin-top:2px}
   .fx-desc{font-size:14px;line-height:1.65;color:var(--n-ink)}
+  .fx-note-label{display:inline-block;padding:1px 6px;margin-inline-end:5px;border-radius:6px;background:var(--n-well);font-size:11px;font-weight:600;color:var(--n-ink-2)}
   .fx-meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
   .tag{font-size:12px;padding:4px 10px;border-radius:var(--n-r-full);border:0;background:var(--n-well);color:var(--n-ink-2);overflow-wrap:anywhere}
   .tag b{font-weight:600;color:var(--n-ink)}
@@ -193,8 +194,8 @@
   input,select{caret-color:var(--n-tint)}
   @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
-<link rel="stylesheet" href="./navigation.css?v=20261215-v148">
-<link rel="stylesheet" href="./page-headings.css?v=20261215-v148">
+<link rel="stylesheet" href="./navigation.css?v=20261215-v153">
+<link rel="stylesheet" href="./page-headings.css?v=20261215-v153">
 </head>
 <body class="mobile-screen modifiers-page notranslate" translate="no">
 <div class="wrap">
@@ -213,9 +214,12 @@
       </a>
       <button class="action lang-btn" id="langBtn" type="button" aria-pressed="false">
         <svg class="lang-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 12h17M12 3.2c2.5 2.4 3.8 5.4 3.8 8.8s-1.3 6.4-3.8 8.8c-2.5-2.4-3.8-5.4-3.8-8.8S9.5 5.6 12 3.2z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-        <span id="langLabel">EN</span>
+        <span id="langLabel">中文</span>
       </button>
-      <button class="action" id="themeBtn" type="button" aria-pressed="false">深色模式</button>
+      <button class="action theme-btn" id="themeBtn" type="button" aria-pressed="false" aria-label="切换到深色模式" title="切换到深色模式">
+        <svg class="theme-icon theme-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.7 14.2A9 9 0 0 1 9.8 3.3 9 9 0 1 0 20.7 14.2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <svg class="theme-icon theme-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
     </div>
   </header>
   <nav class="site-nav" id="siteNav" data-page="modifiers"></nav>
@@ -277,20 +281,21 @@
   <main id="board"></main>
 
   <footer>
-    <div>数据来源：<a href="https://skullgirlsmobile.fandom.com/wiki/Modifiers" target="_blank" rel="noopener">Fandom · Modifiers</a>（数值 / 替换克制 / 叠加 / 拥有者）、
-      <a href="https://wikiwiki.jp/mobarugawiki/%E7%89%B9%E6%AE%8A%E5%8A%B9%E6%9E%9C" target="_blank" rel="noopener">wikiwiki · 特殊効果</a>（日文名 / 计时与永久规则 / 细则）、
-      <a href="https://github.com/Krazete/sgm" target="_blank" rel="noopener">Krazete/sgm · zh-cn.json</a>（游戏客户端用词参考）。
+    <div><span id="sourceLabel">数据来源</span> ·
+      <a href="https://skullgirlsmobile.fandom.com/wiki/Modifiers" target="_blank" rel="noopener">Fandom</a> ·
+      <a href="https://wikiwiki.jp/mobarugawiki/%E7%89%B9%E6%AE%8A%E5%8A%B9%E6%9E%9C" target="_blank" rel="noopener">wikiwiki.jp</a> ·
+      <a href="https://github.com/Krazete/sgm" target="_blank" rel="noopener">Krazete/sgm</a>
     </div>
-    <div>数值以 Fandom 表为准；两站冲突时以更新时间更近的日文 wiki 细则为补充说明。效果说明由本站整理，未获游戏客户端逐字验证的条目不作为官方本地化。</div>
-    <div>收录范围：Fandom 表中的 39 条通用效果；突袭／活动专属的规则效果（如「无法格挡」）不在此列。</div>
+    <div id="evidenceNote"></div>
+    <div id="scopeNote"></div>
     <div id="updated"></div>
   </footer>
   </div>
 </div>
 
-<script src="./src/locales.js?v=20261215-v148"></script>
-<script src="./src/site-nav.js?v=20261215-v148"></script>
-<script src="./data/i18n/modifiers-es.js?v=20261215-v148"></script>
+<script src="./src/locales.js?v=20261215-v153"></script>
+<script src="./src/site-nav.js?v=20261215-v153"></script>
+<script src="./data/i18n/modifiers-es.js?v=20261215-v153"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const Locale = window.SGM_LOCALES;
@@ -325,6 +330,7 @@ async function setLanguage(next) {
   applyLanguageChrome();
   applyTheme(theme);
   if (DATA) { applyCounts(DATA); render(); }
+  else if (dataLoadFailed) showLoadError();
   window.dispatchEvent(new CustomEvent('sgm:langchange', {detail:{lang:LANG}}));
 }
 
@@ -389,24 +395,20 @@ function applyLanguageChrome() {
     ru:'Пояснения написаны для сайта; непроверенные записи не являются официальным текстом игры.',
     'pt-br':'As explicações são deste site; itens não verificados não são textos oficiais do jogo.'
   };
-  document.querySelectorAll('footer > div').forEach((el, i) => {
-    if (i === 0) el.innerHTML = L(
-      '数据来源：<a href="https://skullgirlsmobile.fandom.com/wiki/Modifiers" target="_blank" rel="noopener">Fandom · Modifiers</a>（数值 / 替换克制 / 叠加 / 拥有者）、 <a href="https://wikiwiki.jp/mobarugawiki/%E7%89%B9%E6%AE%8A%E5%8A%B9%E6%9E%9C" target="_blank" rel="noopener">wikiwiki · 特殊効果</a>（日文名 / 计时与永久规则 / 细则）、 <a href="https://github.com/Krazete/sgm" target="_blank" rel="noopener">Krazete/sgm · en.json / zh-cn.json</a>（游戏客户端用词参考）。',
-      'Sources: <a href="https://skullgirlsmobile.fandom.com/wiki/Modifiers" target="_blank" rel="noopener">Fandom · Modifiers</a> (values / counters / stacking / owners), <a href="https://wikiwiki.jp/mobarugawiki/%E7%89%B9%E6%AE%8A%E5%8A%B9%E6%9E%9C" target="_blank" rel="noopener">wikiwiki · Special Effects</a> (Japanese names / timing & permanent rules / details), <a href="https://github.com/Krazete/sgm" target="_blank" rel="noopener">Krazete/sgm · en.json / zh-cn.json</a> (client wording reference).',
-      'Fuentes: <a href="https://skullgirlsmobile.fandom.com/wiki/Modifiers" target="_blank" rel="noopener">Fandom · Modifiers</a> (valores / contadores / acumulación / propietarios), <a href="https://wikiwiki.jp/mobarugawiki/%E7%89%B9%E6%AE%8A%E5%8A%B9%E6%9E%9C" target="_blank" rel="noopener">wikiwiki · Special Effects</a> (nombres japoneses / tiempos y reglas permanentes / detalles), <a href="https://github.com/Krazete/sgm" target="_blank" rel="noopener">Krazete/sgm · es.json / en.json / zh-cn.json</a> (referencia de términos del cliente).'
-    );
-    if (i === 1) el.textContent = evidenceNote[LANG];
-    if (i === 2) el.textContent = L(
-      '收录范围：Fandom 表中的 39 条通用效果；突袭／活动专属的规则效果（如「无法格挡」）不在此列。',
-      'Scope: the 39 universal effects in the Fandom table. Raid / event-only rules (e.g. Unblockable) are excluded.',
-      'Alcance: los 39 efectos universales de la tabla de Fandom. Las reglas exclusivas de raid o eventos (por ejemplo, IMBLOQUEABLE) no se incluyen.'
-    );
-  });
+  // Use stable text keys, not markup with URLs and source filenames as a lookup key.
+  $('#sourceLabel').textContent = L('数据来源', 'Sources', 'Fuentes');
+  $('#evidenceNote').textContent = evidenceNote[LANG];
+  $('#scopeNote').textContent = L(
+    '收录范围：Fandom 表中的 39 条通用效果；突袭／活动专属的规则效果（如「无法格挡」）不在此列。',
+    'Scope: the 39 universal effects in the Fandom table. Raid / event-only rules (e.g. Unblockable) are excluded.',
+    'Alcance: los 39 efectos universales de la tabla de Fandom. Las reglas exclusivas de raid o eventos (por ejemplo, IMBLOQUEABLE) no se incluyen.'
+  );
 }
 applyLanguageChrome();
 Locale.bindPicker($('#langBtn'), setLanguage, () => LANG);
 
 let DATA = null;
+let dataLoadFailed = false;
 let filter = { type: 'all', q: '', stack: false };
 
 /* 主题：与配点页共用 sgm_theme */
@@ -419,10 +421,13 @@ let theme = preferredTheme();
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
   const dark = t === 'dark';
-  $('#themeBtn').textContent = dark
+  const button = $('#themeBtn');
+  const label = dark
     ? L('浅色模式', 'Light Mode', 'Modo claro')
     : L('深色模式', 'Dark Mode', 'Modo oscuro');
-  $('#themeBtn').setAttribute('aria-pressed', String(dark));
+  button.setAttribute('aria-label', label);
+  button.title = label;
+  button.setAttribute('aria-pressed', String(dark));
 }
 applyTheme(theme);
 systemTheme.addEventListener('change', () => {
@@ -439,47 +444,51 @@ function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 const byId = (id) => DATA.effects.find((e) => e.id === id);
-const esCopy = (e) => activePack()?.modifiers?.[e.id] || (ES ? window.SGM_MODIFIERS_ES?.[e.id] : null);
-const effectName = (e) => esCopy(e)?.name || (ES || EN ? e.en : e.zh);
+const noteLabel = {
+  zh:'本站解读', en:'Site notes', es:'Notas del sitio', ja:'サイト解説', ko:'사이트 해설',
+  fr:'Notes du site', de:'Redaktion', ru:'Заметки сайта', 'pt-br':'Notas do site',
+};
+const effectCopy = (e) => activePack()?.modifiers?.[e.id] || (ES ? window.SGM_MODIFIERS_ES?.[e.id] : null);
+const effectName = (e) => effectCopy(e)?.name || e[LANG] || '—';
 const stackText = (e) => e.stack
   ? L(`最多 ${e.stack} 层`, `Up to ${e.stack} stacks`, `Hasta ${e.stack} acumulaciones`)
   : L('不叠加', 'No stacking', 'No se acumula');
 
 function relationTags(e) {
   const out = [];
-  for (const r of e.replacedBy) {
-    const target = byId(r.id);
-    const name = target ? effectName(target) : L(r.zh, r.en, r.en);
-    const title = L(`与「${name}」互斥`, `Replaced by ${name}`, `Reemplaza a ${name}`);
-    const label = L('替换', 'Replaces', 'Reemplaza a');
-    out.push(`<button type="button" class="tag rel" data-goto="${r.id}" title="${esc(title)}">${label} <b>${esc(name)}</b></button>`);
-  }
-  for (const r of e.counteredBy) {
-    const target = byId(r.id);
-    const name = target ? effectName(target) : L(r.zh, r.en, r.en);
-    const title = L(`被「${name}」压制`, `Countered by ${name}`, `Contrarrestado por ${name}`);
-    const label = L('被', 'Countered by', 'Contrarrestado por');
-    out.push(`<button type="button" class="tag rel" data-goto="${r.id}" title="${esc(title)}">${label} <b>${esc(name)}</b>${LANG === 'zh' ? ' 克制' : ''}</button>`);
+  for (const [links, counter] of [[e.replacedBy, false], [e.counteredBy, true]]) {
+    for (const link of links) {
+      const target = byId(link.id);
+      if (!target) continue;
+      const name = effectName(target);
+      // Render the entire translated sentence. A standalone “被” means
+      // “by”/“author” in other UI contexts and can’t express the relation.
+      const title = counter
+        ? L(`被「${name}」压制`, `Countered by ${name}`, `Contrarrestado por ${name}`)
+        : L(`与「${name}」互斥`, `Replaced by ${name}`, `Sustituido por ${name}`);
+      const label = esc(title).replace(esc(name), text => `<b>${text}</b>`);
+      out.push(`<button type="button" class="tag rel" data-goto="${esc(link.id)}" title="${esc(title)}">${label}</button>`);
+    }
   }
   return out.join('');
 }
 
 function card(e) {
-  const copy = esCopy(e);
+  const copy = effectCopy(e);
   const primary = effectName(e);
   const secondary = LANG === 'zh' ? e.en : '';
-  const desc = copy?.desc || (ES || EN ? e.descEn || e.desc : e.desc);
-  const users = copy?.users || e.users.map(u => EN || ES ? u.en : u.zh);
-  const notes = copy?.notes || (EN || ES ? [] : e.notes);
+  const desc = copy?.desc || (EN ? e.descEn : LANG === 'zh' ? e.desc : '');
+  const users = copy?.users || e.users.map(u => u[LANG]).filter(Boolean);
+  const notes = copy?.notes || (LANG === 'zh' ? e.notes : []);
   return `<article class="fx ${e.type}" id="fx-${e.id}" aria-labelledby="fx-name-${e.id}" tabindex="-1">
     <div class="fx-head">
       <img class="fx-icon" src="${esc(e.icon)}" alt="" loading="lazy" width="50" height="50">
       <div class="fx-title">
-        <h3 class="fx-zh" id="fx-name-${e.id}">${esc(primary)}${secondary ? `<span class="fx-en">${esc(secondary)}</span>` : ''}</h3>
+        <h3 class="fx-zh" id="fx-name-${e.id}">${esc(primary)}${secondary ? `<span class="fx-en" lang="en">${esc(secondary)}</span>` : ''}</h3>
         ${LANG === 'zh' ? `<div class="fx-jp" lang="ja">${esc(e.jp)}</div>` : ''}
       </div>
     </div>
-    <p class="fx-desc">${esc(desc)}</p>
+    <p class="fx-desc"><span class="fx-note-label">${noteLabel[LANG]}</span>${esc(desc)}</p>
     <div class="fx-meta">
       <span class="tag">${stackText(e)}</span>
       ${relationTags(e)}
@@ -492,7 +501,7 @@ function card(e) {
           <div class="fx-users-h">${L('常见拥有者', 'Common owners', 'Propietarios habituales')}</div>
           <div class="fx-user-list">${users.map((u, i) => `<span class="fx-user" title="${esc(u)}">${esc(u)}</span>`).join('')}</div>
         </div>
-        ${LANG === 'zh' ? `<div class="fx-en-desc">${esc(e.descEn)}</div>` : ''}
+        ${LANG === 'zh' ? `<div class="fx-en-desc" lang="en">${esc(e.descEn)}</div>` : ''}
       </div>
     </details>
   </article>`;
@@ -506,7 +515,7 @@ function match(e) {
   if (filter.stack && !e.stack) return false;
   if (!filter.q) return true;
   const terms = normalizeSearch(filter.q).split(/\s+/);
-  const copy = esCopy(e);
+  const copy = effectCopy(e);
   const blob = [e.zh, e.en, e.jp, e.desc, e.descEn, ...e.notes, ...e.users.flatMap((u) => [u.zh, u.en]),
     ...(copy ? [copy.name, copy.desc, ...(copy.notes || []), ...(copy.users || [])] : [])].join(' ');
   const text = normalizeSearch(blob);
@@ -626,22 +635,29 @@ function applyCounts(d) {
     );
 }
 
-if (!Locale.base.has(initialLang)) setLanguage(initialLang).catch(() => {});
-fetch('data/modifiers.json')
-  .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
-  .then((d) => {
-    DATA = d;
-    applyCounts(d);
+function showLoadError() {
+  $('#count').textContent = L('加载失败', 'Load failed', 'Error de carga');
+  $('#board').innerHTML = `<div class="empty">${esc(L(
+    '数据读取失败：请通过站点地址访问（本地需起 http 服务），不要直接双击打开 HTML。',
+    'Failed to load data. Open the site over HTTP (or run a local server); do not open the HTML file directly.',
+    'No se pudieron cargar los datos. Abre el sitio por HTTP (o inicia un servidor local); no abras el HTML directamente.'
+  ))}</div>`;
+}
+
+// Do not focus a deep link in a temporary language: the subsequent render
+// would remove the focused card and scroll to a different effect on phones.
+const languageReady = Locale.base.has(initialLang) ? null : setLanguage(initialLang).catch(() => {});
+const dataReady = fetch('data/modifiers.json')
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+Promise.all([dataReady, languageReady])
+  .then(([data]) => {
+    DATA = data;
+    applyCounts(data);
     render();
     if (location.hash.startsWith('#fx-')) revealEffect(location.hash.slice(4));
-  })
-  .catch(() => {
-    $('#count').textContent = L('加载失败', 'Load failed', 'Error de carga');
-    $('#board').innerHTML = `<div class="empty">${L(
-      '数据读取失败：请通过站点地址访问（本地需起 http 服务），不要直接双击打开 HTML。',
-      'Failed to load data. Open the site over HTTP (or run a local server); do not open the HTML file directly.',
-      'No se pudieron cargar los datos. Abre el sitio por HTTP (o inicia un servidor local); no abras el HTML directamente.'
-    )}</div>`;
+  }, () => {
+    dataLoadFailed = true;
+    showLoadError();
   });
 </script>
 </body>

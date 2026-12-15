@@ -1225,7 +1225,7 @@
   },
   "game": {
     "source": "ゲーム内名称：Krazete/sgm 日本語データ。サイトの解説と操作ガイドは本プロジェクトの翻訳です。",
-    "sourceUrl": "https://krazete.github.io/sgm/data/ja.json",
+    "sourceUrl": "https://github.com/Krazete/sgm/blob/e93dc10bf8d03b2eaa95c237aff771c4134cee4c/data/ja.json",
     "generated": "2026-12-08",
     "characters": {
       "an": "アニー",
@@ -2694,7 +2694,7 @@
       "notes": [
         "交代アイコンに鍵が付き、交代で技をかわすこともできなくなる。"
       ],
-      "name": "交代使用不可",
+      "name": "交代不可",
       "users": [
         "ピロートーク",
         "恐怖を追う狩人",

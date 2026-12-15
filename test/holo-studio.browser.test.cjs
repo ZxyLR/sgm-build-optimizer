@@ -20,6 +20,141 @@ async function serve(route) {
   }
 }
 
+// Keep the UI contract independent of the picker implementation. Character
+// and variant samples are the same IDs in every language (bd, unholy, sq).
+const locales = {
+  zh:      ['简体中文', '中文', 'zh-CN', '选择语言', '黑色大丽花', '嗜血名流', '丝魁莉'],
+  en:      ['English', 'EN', 'en', 'Choose language', 'Black Dahlia', 'Unholy Host', 'Squigly'],
+  es:      ['Español', 'ES', 'es', 'Elegir idioma', 'Black Dahlia', 'Huésped impía', 'Squigly'],
+  'pt-br': ['Português (Brasil)', 'PT-BR', 'pt-BR', 'Escolher idioma', 'Dália Negra', 'Hóstia Profana', 'Squigly'],
+  ja:      ['日本語', '日本語', 'ja', '言語を選択', 'ブラック・ダリア', 'アンモラル貴婦人', 'スクィグリー'],
+  ko:      ['한국어', '한국어', 'ko', '언어 선택', '블랙 달리아', '와인 양조업자', '스퀴글리'],
+  fr:      ['Français', 'FR', 'fr', 'Choisir la langue', 'Black Dahlia', 'Hôte impie', 'Squigly'],
+  de:      ['Deutsch', 'DE', 'de', 'Sprache auswählen', 'Black Dahlia', 'Unheilige Herrin', 'Squigly'],
+  ru:      ['Русский', 'RU', 'ru', 'Выберите язык', 'Черный Георгин', 'Носитель нечисти', 'Сквигли'],
+};
+
+async function assertLocale(page, id) {
+  const [name, label, tag, prompt] = locales[id];
+  const where = page.url();
+  await page.waitForFunction(id => {
+    const control = document.querySelector('header .locale-select');
+    return control?.value === id && !control.closest('[aria-busy=true]');
+  }, id);
+  const select = page.locator('header .locale-select');
+  assert.equal(await page.locator('html').getAttribute('lang'), tag, where);
+  assert.equal(await page.locator('#langLabel').innerText(), label, where);
+  assert.equal(await select.getAttribute('aria-label'), prompt, where);
+  assert.equal(await select.locator('option:checked').textContent(), name, where);
+  assert.ok((await select.getAttribute('title')).includes(name), where);
+  assert.equal(await page.evaluate(() => localStorage.getItem('sgm_lang')), id, where);
+  const links = await page.locator('#siteNav a').evaluateAll(nodes =>
+    nodes.map(node => new URL(node.href).searchParams.get('lang')));
+  assert.deepEqual(links, [id, id, id, id], where);
+}
+
+test('gallery language picker follows all nine locales through the mobile workspace', {
+  skip: process.env.SGM_BROWSER_TEST !== '1',
+}, async t => {
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN || undefined });
+  t.after(() => browser.close());
+  for (const id of Object.keys(locales)) await t.test(id, async t => {
+    const [, , , , character, variant, squigly] = locales[id];
+    const skills = require('../data/abilities/' + id + '.json');
+    const boss = ['zh', 'en', 'es'].includes(id)
+      ? require('../data/raid-bosses.json').bosses.find(b => b.id === 'crittyKitty').name[id]
+      : require('../data/locales/' + id + '.json').raidBosses.crittyKitty.name;
+    const context = await browser.newContext({
+      viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, serviceWorkers: 'block',
+    });
+    t.after(() => context.close());
+    await context.route('**/*', serve);
+    await context.addInitScript(() => localStorage.setItem('sgm_intro_seen_v1', '1'));
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.setDefaultTimeout(12000);
+
+    // Force a real change, including switching *back* to Chinese. The
+    // transparent native control must sit on top of the visible abbreviation.
+    await page.goto(origin + '/gallery.html?lang=' + (id === 'zh' ? 'en' : 'zh'));
+    const picker = page.locator('header .locale-select');
+    await picker.selectOption(id);
+    await assertLocale(page, id);
+    assert.equal(new URL(page.url()).searchParams.get('lang') || 'zh', id);
+    const options = await picker.locator('option').evaluateAll(nodes =>
+      nodes.map(o => [o.value, o.text, o.lang]));
+    assert.equal(options.length, 9);
+    assert.deepEqual(options.sort(), Object.entries(locales).map(([key, [name, , tag]]) => [key, name, tag]).sort());
+    const usable = await picker.evaluate(control => {
+      const face = document.querySelector('#langLabel').getBoundingClientRect();
+      const rect = control.getBoundingClientRect();
+      return rect.width >= 44 && rect.height >= 44 && face.width > 0 && face.height > 0 &&
+        face.left >= rect.left && face.right <= rect.right && rect.right <= innerWidth &&
+        document.elementFromPoint(face.x + face.width / 2, face.y + face.height / 2) === control;
+    });
+    assert.ok(usable, 'the displayed language must be legible and tappable at 320px');
+
+    await page.locator('#codexTabBosses').tap();
+    assert.equal(await page.locator('#boss-name-crittyKitty .primary').textContent(), boss);
+    assert.equal(new URL(page.url()).searchParams.get('tab'), 'raid');
+    await page.locator('#codexTabFighters').tap();
+    await page.locator('#gallerySearch').fill('unholy');
+    const tile = page.locator('.fighter-tile:only-child');
+    assert.equal(await tile.locator('.tile-name').evaluate(el => el.firstChild.textContent.trim()), variant);
+    assert.equal(await tile.locator('.tile-character').textContent(), character);
+    const aria = await tile.getAttribute('aria-label');
+    assert.ok(aria.includes(character) && aria.includes(variant), aria);
+    await tile.tap();
+    assert.equal(await page.locator('#stAbilityList [data-ability=SA] h4').textContent(), skills.sa.unholy[0]);
+    const optimize = page.locator('#stBtnOptimize');
+    assert.equal(new URL(await optimize.getAttribute('href')).searchParams.get('lang'), id);
+    await optimize.tap();
+    await assertLocale(page, id);
+    assert.equal(await page.locator('#varSel').inputValue(), 'unholy');
+    assert.equal(await page.locator('#mobileVariantName').textContent(), variant);
+
+    await page.locator('#designerTab').tap();
+    await assertLocale(page, id);
+    assert.equal(await page.locator('#designerChar option[value=sq]').textContent(), squigly);
+    await page.locator('#modifiersTab').tap();
+    await assertLocale(page, id);
+    assert.equal(await page.locator('#fx-armor .fx-zh').evaluate(h => h.firstChild.textContent.trim()), skills.statuses.armor);
+
+    // No lang parameter: only the stored preference can restore the choice.
+    await page.goto(origin + '/gallery.html');
+    await assertLocale(page, id);
+    assert.deepEqual(errors, []);
+  });
+});
+
+test('gallery keeps the last working language on failure and respects a shared Chinese link', {
+  skip: process.env.SGM_BROWSER_TEST !== '1',
+}, async t => {
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN || undefined });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ serviceWorkers: 'block' });
+  page.setDefaultTimeout(12000);
+  await page.route('**/*', serve);
+  await page.route(/\/data\/locales\/de\.json(?:\?|$)/, route => route.fulfill({ status: 503 }), { times: 1 });
+  await page.goto(origin + '/gallery.html?lang=en&tab=raid');
+  const picker = page.locator('header .locale-select');
+  const notice = page.locator('header .locale-error[role=status]');
+  await picker.selectOption('de');
+  assert.equal(await notice.innerText(), 'Language data could not load. Try again.');
+  await assertLocale(page, 'en');
+  assert.equal(new URL(page.url()).searchParams.get('lang'), 'en');
+  await picker.selectOption('de');
+  await assertLocale(page, 'de');
+  assert.equal(await notice.count(), 0);
+  assert.equal(new URL(page.url()).searchParams.get('tab'), 'raid');
+  assert.equal(await page.locator('#codexTabBosses').getAttribute('aria-selected'), 'true');
+  await page.goto(origin + '/gallery.html?lang=zh');
+  await assertLocale(page, 'zh');
+});
+
 async function assertBounded(page) {
   const issues = await page.locator(
     '#studioDialog, #stWorkspaceViews, .studio-body, .studio-stage, .studio-inspector, #stInspTabs, .insp-pane, .studio-export-options'
@@ -47,7 +182,7 @@ async function assertView(page, name, mobile) {
   assert.equal(await nav.locator('button').count(), 3);
   assert.equal(await nav.locator('[aria-pressed=true]').getAttribute('data-studio-view'), name);
   assert.equal(await page.locator('#studioDialog').getAttribute('data-studio-view'), name);
-  assert.equal(await page.locator('#stWorkspacePreview').isVisible(), !mobile || name === 'preview');
+  assert.equal(await page.locator('#stWorkspacePreview').isVisible(), true, 'the card preview stays on screen');
   assert.equal(await page.locator('#stPaneBack').isVisible(), name === 'back');
   assert.equal(await page.locator('#stWorkspaceTools').isVisible(), name === 'tools');
   assert.equal(await page.locator('#stAbilities').isVisible(), name === 'preview');
@@ -56,12 +191,15 @@ async function assertView(page, name, mobile) {
 }
 
 async function assertTab(page, name) {
-  const tabs = page.getByRole('tab');
-  assert.equal(await tabs.count(), 2);
-  const selected = page.getByRole('tab', { selected: true });
+  // The gallery's fighter/boss tabs are a separate widget behind the dialog.
+  const inspector = page.locator('#stInspTabs');
+  assert.equal(await inspector.getByRole('tab').count(), 2);
+  const selected = inspector.getByRole('tab', { selected: true });
   assert.equal(await selected.getAttribute('data-tab'), name);
-  assert.equal(await selected.getAttribute('aria-controls'), await page.getByRole('tabpanel').getAttribute('id'));
+  const panel = page.locator('#stWorkspaceTools').getByRole('tabpanel');
+  assert.equal(await selected.getAttribute('aria-controls'), await panel.getAttribute('id'));
   await assertBounded(page);
+  return selected;
 }
 
 async function waitFace(page, back) {
@@ -531,8 +669,7 @@ test('holographic workbench', { skip: process.env.SGM_BROWSER_TEST !== '1' }, as
       await assertView(page, 'preview', mobile);
       await press(nav('tools'));
       await assertView(page, 'tools', mobile);
-      await assertTab(page, 'relight');
-      const tabs = page.getByRole('tab', { selected: true });
+      const tabs = await assertTab(page, 'relight');
       await tabs.press('End');
       await assertTab(page, 'layers');
       assert.ok(await tabs.evaluate(tab => tab.matches(':focus')));
@@ -583,22 +720,19 @@ test('holographic workbench', { skip: process.env.SGM_BROWSER_TEST !== '1' }, as
       assert.match(await builds.first().innerText(), /基础面板/);
       assert.equal(await page.locator('#stBackStyleSection').isVisible(), true);
       assert.match(await page.locator('#stBackGoOptimize').getAttribute('href'), /index\.html\?variant=sShine/);
-      const repaint = async () => {
-        const previous = await page.locator('#studioRelight').getAttribute('back-src');
-        await page.waitForFunction(old => document.querySelector('#studioRelight').getAttribute('back-src') !== old, previous);
-        return backBytes(page);
-      };
+      // The style picker can finish rendering before click() returns. The
+      // save controls are disabled synchronously on edit; backBytes already
+      // waits for them and for the image to decode. Compare to the pre-edit
+      // bytes instead of waiting for a second, nonexistent repaint.
       const watermark = page.locator('#stBackWatermark');
       await watermark.fill('Workbench');
-      const edited = await repaint();
+      const edited = await backBytes(page);
       assert.ok(!first.equals(edited), 'typing a watermark must repaint the card');
       assert.ok(await watermark.evaluate(el => el.matches(':focus')));
       await assertBounded(page);
 
-      await click('#stBackGrid [data-back="cyber"]');
-      assert.equal(await page.locator('#stBackGrid [aria-pressed=true]').getAttribute('data-back'), 'cyber');
-      const styled = await repaint();
-      assert.ok(!edited.equals(styled), 'changing the card back style must repaint the preview');
+      // The edge picker is gone; the saved design alone owns the printed edge.
+      const styled = edited;
       if (checkAlpha) await assertAlignedFaces(page);
       await click('#stBtnFlipToBack');
       await waitFace(page, true);
@@ -756,18 +890,13 @@ test('reference export prints aggregate stats and foil while moves stay editable
   assert.match(await builds.first().innerText(), /参考配装/);
   assert.match(await builds.first().innerText(), /输出/);
   assert.equal(await builds.first().getAttribute('aria-selected'), 'true');
-  const repaint = async () => {
-    const previous = await page.locator('#studioRelight').getAttribute('back-src');
-    await page.waitForFunction(old => document.querySelector('#studioRelight').getAttribute('back-src') !== old, previous);
-    return backBytes(page);
-  };
   await builds.last().tap();
   assert.equal(await builds.last().getAttribute('aria-selected'), 'true');
   assert.match(await page.locator('#stBackSourceLabel').innerText(), /基础面板/);
-  assert.ok(!expectedPng.equals(await repaint()), 'the base panel prints different totals');
+  assert.ok(!expectedPng.equals(await backBytes(page)), 'the base panel prints different totals');
   await builds.first().tap();
   assert.match(await page.locator('#stBackSourceLabel').innerText(), /参考配装/);
-  assert.ok(expectedPng.equals(await repaint()), 'returning to the saved build restores the identical print');
+  assert.ok(expectedPng.equals(await backBytes(page)), 'returning to the saved build restores the identical print');
   await page.locator('#stBtnFlipToBack').tap();
   await assertAlignedFaces(page);
   await waitFace(page, true);

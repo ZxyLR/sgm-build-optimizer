@@ -963,7 +963,7 @@
   },
   "game": {
     "source": "Dados de localização do jogo (Krazete/sgm: pt-br.json, variants.json, sms.json e bbs.json)",
-    "sourceUrl": "https://krazete.github.io/sgm/data/pt-br.json",
+    "sourceUrl": "https://github.com/Krazete/sgm/blob/e93dc10bf8d03b2eaa95c237aff771c4134cee4c/data/pt-br.json",
     "generated": "2026-12-08",
     "characters": {
       "an": "Annie",

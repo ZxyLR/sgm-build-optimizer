@@ -718,7 +718,7 @@ window.SGM_MODIFIERS_ES = {
     ]
   },
   "disable_specials": {
-    "name": "BLOQUEO DE MOV. ESPECIALES",
+    "name": "DESACTIVAR ESPECIALES",
     "desc": "Impide usar MOVIMIENTOS ESPECIALES.",
     "notes": [
       "Durante el efecto, el icono de MOVIMIENTO ESPECIAL muestra un candado y la recarga se detiene."

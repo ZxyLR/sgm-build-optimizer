@@ -6,6 +6,7 @@ const STAT_NAME = ['攻击', '穿透', '暴伤', '暴击率', '元素增益', '�
 
 /* ================= UI ================= */
 const $ = s => document.querySelector(s);
+const { formatUI } = SGM_I18N;
 function blurActiveField() {
   const active = document.activeElement;
   if (active && active !== document.body && active.matches?.('input,select,textarea')) active.blur();
@@ -55,7 +56,7 @@ function writeStoredJson(key, value, label) {
     if (!storageWriteFailed) {
       storageWriteFailed = true;
       setTimeout(() => {
-        const message = `${label}保存失败：浏览器本地存储空间不足或被禁用，请先导出备份。`;
+        const message = formatUI('{1}保存失败：浏览器本地存储空间不足或被禁用，请先导出备份。', formatUI(label));
         const status = $('#status');
         if (status) status.textContent = message;
         showToast(message);
@@ -913,12 +914,12 @@ function collect() {
     const locks = retake ? hardLocks(el) : [null, null, null];
     const known = retake ? cur.filter(x => x != null) : [];
     if (points.some(input => !input.validity.valid) || pts.some(value => value !== null && (!Number.isSafeInteger(value) || value < 0))) {
-      throw new Error(`${def.label}的点数须为可精确表示的非负整数。`);
+      throw new Error(formatUI('{1}的点数须为可精确表示的非负整数。', formatUI(def.label)));
     }
     if (def.guest && pts.reduce((a, b) => a + b, 0) > 19) {
       throw new Error('支援嘉宾的点数合计最多 19 点。');
     }
-    if (new Set(known).size !== known.length) throw new Error(`${def.label}的词条有重复。`);
+    if (new Set(known).size !== known.length) throw new Error(formatUI('{1}的词条有重复。', formatUI(def.label)));
     return [{ pts, cur, locks, label: def.label, guest: !!def.guest }];
   });
   // Each point adds at most 3%, plus at most 12% in initial lines per move.
@@ -1018,7 +1019,7 @@ function knownCostLabel(cost, metric) {
 }
 function planCostLabel(c, r) {
   if (c.coverage === 'partial') return knownCostLabel(r.cost, c.costMetric);
-  return SGM_I18N.translateText(c.costMetric === 'slots' ? `变动 ${r.cost} 处` : `重洗 ${r.cost} 步（含中转）`);
+  return formatUI(c.costMetric === 'slots' ? '变动 {1} 处' : '重洗 {0} 步（含中转）', r.cost);
 }
 function renderRetakeMinimum(element, proof, coverage) {
   const valid = proof?.retakeStatus === 'optimal' && Number.isSafeInteger(proof.minimumCost) &&
@@ -1332,7 +1333,7 @@ function renderRetake(selectedCost) {
     button.className = 'action';
     button.dataset.cost = String(candidate.cost);
     button.setAttribute('aria-pressed',String(candidate === plan));
-    const cost = textElement('span', String(candidate.cost)+' '+unit);
+    const cost = textElement('span', String(candidate.cost)+' '+formatUI(unit));
     const value = textElement('b', fmt(score(candidate)));
     button.append(cost,document.createTextNode(' · '),value);
     if (candidate === recommended) {
@@ -1383,7 +1384,7 @@ function adoptRetake() {
   importPlanToSlots(plan);
   invalidateResult();
   run();
-  $('#status').textContent = `已将 ${c.variant} 的所选方案设为当前配装。`;
+  $('#status').textContent = formatUI('已将 {1} 的所选方案设为当前配装。', SGM_I18N.variantName(curVariant));
 }
 
 function equippedMoveId(index, isGuest) {
@@ -1413,7 +1414,9 @@ function setPlanRowIndex(idxEl, label, moveName) {
     slot.classList.add('has-move-number');
     idxEl.append(compact);
   }
-  idxEl.append(textElement('small', moveName, 'idx-move'));
+  const name = textElement('small', moveName, 'idx-move');
+  name.dataset.i18nSkip = '';
+  idxEl.append(name);
 }
 
 function syncPlanMoveLabels() {
@@ -1428,6 +1431,18 @@ function syncPlanMoveLabels() {
     if (idxEl) setPlanRowIndex(idxEl, baseLabel, equippedMoveLabel(idx, isGuest));
     renderMoveBadgeCanvas(row.querySelector('.prow-frame'), moveId, isGuest, 40);
   }
+}
+
+// Interpolate by ID before joining the share text: a whole-plan search and
+// replace can change an official name or mistake repeated names for one another.
+function planHeading(key, c, r) {
+  const title = c.coverage === 'partial' || r.objectiveCertified === false ? '推荐分配' : PLAN_NAMES[c.mode];
+  return formatUI(key, SGM_I18N.variantName(curVariant), formatUI(title));
+}
+
+function targetStats(rows) {
+  return rows.filter(([, value]) => value > 0)
+    .map(([stat, value]) => formatUI(stat) + ' ≥' + fmt1(value) + '%').join(' · ');
 }
 
 function render(r, c) {
@@ -1473,8 +1488,8 @@ function render(r, c) {
       const old = retake ? row.cur[i] : null;
       const changed = retake && old != null && old !== stat;
       const fill = c.coverage === 'partial' && (old == null || row.pts[i] == null);
-      const origin = changed ? `${STAT_NAME[old]} → ` : '';
-      const text = `${origin}${STAT_NAME[stat]} ${pts}${value}${locked ? '（锁）' : ''}`;
+      const origin = changed ? `${formatUI(STAT_NAME[old])} → ` : '';
+      const text = `${origin}${formatUI(STAT_NAME[stat])} ${pts}${value}${locked ? formatUI('（锁）') : ''}`;
       const style = changed ? ' diff-changed' : fill ? ' diff-fill' : retake ? ' diff-muted' : '';
       return { stat, pts, percentage: value ? value.slice(3) : '', origin, locked, fill, text, style };
     });
@@ -1482,11 +1497,13 @@ function render(r, c) {
     const moveId = equippedMoveId(row.slotIndex, !!row.guest);
     const moveName = equippedMoveLabel(row.slotIndex, !!row.guest);
     const cycles = retake ? retakeChanges(row.cur, row.arr).cycles : 0;
-    const note = cycles ? `含互换 · 需中转 +${cycles} 步` : '';
+    const note = cycles ? formatUI('含互换 · 需中转 +{1} 步', cycles) : '';
     const shareDetail = `${chips.map(chip => chip.text).join(' / ')}${note ? `（${note}）` : ''}`;
     shareRows.push(() => {
       const name = equippedMoveLabel(row.slotIndex, !!row.guest);
-      return `${name ? `${label}（${name}）` : label}　${shareDetail}`;
+      const slot = formatUI(label);
+      if (SGM_I18N.lang === 'zh') return `${name ? `${slot}（${name}）` : slot}　${shareDetail}`;
+      return `${slot}${name ? ` (${name})` : ''}: ${shareDetail}`;
     });
     const frameCanvas = document.createElement('canvas');
     frameCanvas.className = 'prow-frame';
@@ -1532,13 +1549,7 @@ function render(r, c) {
 
   const pieCapUsed = c.deadeye ? 0 : Math.min(c.pierceTarget, 50);
   const crCapUsed = c.precision ? 0 : Math.min(c.crTarget, 100);
-  const es = SGM_I18N?.lang === 'es';
-  const bars = es ? [
-    { k: 'Ataque %', v: r.atkPct, cap: null, color: 'var(--atk)' },
-    { k: 'Perforación (efectiva)', v: r.effectivePierce, raw: r.piercePct, cap: pieCapUsed > 0 ? pieCapUsed : 0, color: 'var(--pie)' },
-    { k: 'Daño crítico', v: r.cdPct, cap: null, color: 'var(--cd)' },
-    { k: 'Prob. de crítico', v: r.crPct, raw: r.crPct, cap: crCapUsed > 0 ? crCapUsed : 0, color: 'var(--cr)' },
-  ] : [
+  const bars = [
     { k: '攻击 ATK%', short: '攻击', v: r.atkPct, cap: null, color: 'var(--atk)' },
     { k: '穿透 Piercing（有效）', short: '有效穿透', v: r.effectivePierce, raw: r.piercePct, cap: pieCapUsed > 0 ? pieCapUsed : 0, color: 'var(--pie)' },
     { k: '暴击伤害 Crit DMG', short: '暴伤', v: r.cdPct, cap: null, color: 'var(--cd)' },
@@ -1547,21 +1558,19 @@ function render(r, c) {
   if (c.unifiedPlanning || c.retakeFullTargets) {
     // Targets use panel values, even when the matchup grants no extra damage.
     // Do not truncate a requested CR above 100% or call unused piercing a miss.
-    bars[1] = { k: es ? 'Perforación' : '穿透', v: r.piercePct, cap: 50, color: 'var(--pie)' };
+    bars[1] = { k: '穿透', v: r.piercePct, cap: 50, color: 'var(--pie)' };
     bars[3].cap = null;
   }
   if (r.ebPct > 0) {
-    bars.push({ k: es ? 'Bonificación elemental' : '元素增益 Element Bonus', v: r.ebPct, raw: r.ebRawPct ?? r.ebPct, cap: 50, color: 'var(--eb)' });
+    bars.push({ k: '元素增益 Element Bonus', v: r.ebPct, raw: r.ebRawPct ?? r.ebPct, cap: 50, color: 'var(--eb)' });
   }
   const utilityBars = window.SGM_RESULT_VIEW.utilityBars(r, c, {
     cooldownBase: solverEngine.cooldownBase(c.tree),
     tagCooldownBase: solverEngine.tagCooldownBase(c.tree),
   });
-  const UTIL_ES = { '特招冷却': 'Recarga de mov. especial', '换人冷却': 'Recarga de relevo', '准度': 'Precisión', '充条率': 'Ganancia de medidor', '生命': 'Salud %' };
   for (const { label, value, target, cap } of utilityBars) {
-    const shown = es ? (UTIL_ES[label] || label) : label;
     bars.push({
-      k: target > 0 ? (es ? `${shown} (objetivo ≥${fmt1(target)}%)` : `${label}（目标 ≥${fmt1(target)}%）`) : shown,
+      k: target > 0 ? formatUI('{1}（目标 ≥{2}%）', formatUI(label), fmt1(target)) : label,
       v: value, raw: value, cap, color: 'var(--ink3)',
     });
   }
@@ -1577,54 +1586,51 @@ function render(r, c) {
   const crTolerance = c.crTarget === 100 ? 0 : (c.retakeFullTargets || c.crStrict || c.allowOverflow) ? .001 : 3.001;
   const pieTolerance = c.retakeFullTargets || c.allowOverflow ? .001 : 3.001;
   if (pieCapUsed > 0 && ((c.unifiedPlanning || c.retakeFullTargets) ? r.piercePct : r.effectivePierce) < pieCapUsed - pieTolerance) {
-    warns.push(`有效穿透 ${fmt1(r.effectivePierce)}%，低于 ${fmt1(pieCapUsed)}% 的目标。`);
+    warns.push(formatUI('有效穿透 {1}%，低于 {2}% 的目标。', fmt1(r.effectivePierce), fmt1(pieCapUsed)));
   }
   if (!c.precision && c.crTarget > 0 && r.crPct < c.crTarget - crTolerance) {
-    warns.push(`面板暴击率 ${fmt1(r.crPct)}%，低于 ${fmt1(c.crTarget)}% 的目标。`);
+    warns.push(formatUI('面板暴击率 {1}%，低于 {2}% 的目标。', fmt1(r.crPct), fmt1(c.crTarget)));
   }
   for (const { label, value, target, cap } of utilityBars) {
     if (target > 0 && value < target - .001) {
-      warns.push(`${label} ${fmt1(value)}%，低于额外要求 ${fmt1(target)}%。`);
+      warns.push(formatUI('{1} {2}%，低于额外要求 {3}%。', formatUI(label), fmt1(value), fmt1(target)));
     }
     if (cap != null && value > cap + .001) {
-      warns.push(`${label} ${fmt1(value)}%，超出显示上限 ${fmt1(cap)}%，溢出部分无收益。`);
+      warns.push(formatUI('{1} {2}%，超出显示上限 {3}%，溢出部分无收益。', formatUI(label), fmt1(value), fmt1(cap)));
     }
   }
   let tradeoff = '';
   if (r.unconstrained && r.unconstrained.damage > r.damage * 1.002) {
     const diff = (r.unconstrained.damage / r.damage - 1) * 100;
-    tradeoff = `放开配装目标后，模型期望伤害可提升 ${fmt1(diff)}%。`;
+    tradeoff = formatUI('放开配装目标后，模型期望伤害可提升 {1}%。', fmt1(diff));
   }
   renderResultWarnings(warns, tradeoff);
   const options = [
-    c.precision ? '精准（必定暴击）' : `目标暴击率 ${fmt1(c.crTarget)}%${c.crStrict ? '（严格）' : ''}`,
-    c.deadeye ? '死亡之眼（无视防御）' : `目标穿透 ${fmt1(pieCapUsed)}% · 对手 DEF ${fmt1(c.enemyDef)}%`,
-    c.combatAtk > 0 ? `局内 ATK +${fmt1(c.combatAtk)}%` : '',
-    c.enrage > 0 ? `激怒 ${c.enrage} 层` : '',
-    c.useEB ? '属性克制' : '',
-    [c.reqCooldown > 0 ? `特招冷却 ≥${fmt1(c.reqCooldown)}%` : '',
-      c.reqAccuracy > 0 ? `准度 ≥${fmt1(c.reqAccuracy)}%` : '',
-      c.reqMeter > 0 ? `充条率 ≥${fmt1(c.reqMeter)}%` : '',
-      c.reqTagCooldown > 0 ? `换人冷却 ≥${fmt1(c.reqTagCooldown)}%` : '',
-      c.reqHp > 0 ? `生命 ≥${fmt1(c.reqHp)}%` : ''].filter(Boolean).join(' · '),
+    c.precision ? formatUI('精准（必定暴击）') : formatUI('目标暴击率 {1}%{2}', fmt1(c.crTarget), c.crStrict ? formatUI('（严格）') : ''),
+    c.deadeye ? formatUI('死亡之眼（无视防御）') : formatUI('目标穿透 {1}% · 对手 DEF {2}%', fmt1(pieCapUsed), fmt1(c.enemyDef)),
+    c.combatAtk > 0 ? formatUI('局内 ATK +{1}%', fmt1(c.combatAtk)) : '',
+    c.enrage > 0 ? formatUI('激怒 {1} 层', c.enrage) : '',
+    c.useEB ? formatUI('属性克制') : '',
+    targetStats([['特招冷却', c.reqCooldown], ['准度', c.reqAccuracy], ['充条率', c.reqMeter],
+      ['换人冷却', c.reqTagCooldown], ['生命', c.reqHp]]),
   ];
+  const panel = value => formatUI('（面板 {1}%）', fmt1(value));
+  const showCritical = c.precision || Math.abs(r.effectiveCR - r.crPct) > .001 || (crCapUsed > 0 && r.effectiveCR > crCapUsed + .001);
   $('#noteBox').textContent = [
-    c.deadeye ? `死亡之眼 · 对手有效防御 ${fmt1(r.effectiveDef)}%`
+    c.deadeye ? formatUI('死亡之眼 · 对手有效防御 {1}%', fmt1(r.effectiveDef))
       : Math.abs(r.piercePct - r.effectivePierce) > .001 || (pieCapUsed > 0 && r.effectivePierce > pieCapUsed + .001)
-        ? `有效穿透 ${fmt1(r.effectivePierce)}%（面板 ${fmt1(r.piercePct)}%）` : '',
-    c.precision ? `精准 · 有效暴击率 ${fmt1(r.effectiveCR)}%`
-      : Math.abs(r.effectiveCR - r.crPct) > .001 || (crCapUsed > 0 && r.effectiveCR > crCapUsed + .001)
-        ? `有效暴击率 ${fmt1(r.effectiveCR)}%` : '',
-    c.noCritTree && c.crTarget === 0 ? '无爆分支 · 暴击不作为目标，余点补功能词条' : '',
-    c.useEB ? `元素增益 ${fmt1(r.ebPct)}%（含基础 20%）${r.ebRawPct > r.ebPct + .001 ? `（面板 ${fmt1(r.ebRawPct)}%）` : ''}` : '',
-    c.allowOverflow === false ? '严格不溢出' : '最多溢出 3%（优先最佳攻防）',
+        ? formatUI('有效穿透 {1}%{2}', fmt1(r.effectivePierce), panel(r.piercePct)) : '',
+    showCritical ? formatUI('{1}有效暴击率 {2}%', c.precision ? formatUI('精准 ·').trimEnd() + ' ' : '', fmt1(r.effectiveCR)) : '',
+    c.noCritTree && c.crTarget === 0 ? formatUI('无爆分支 · 暴击不作为目标，余点补功能词条') : '',
+    c.useEB ? formatUI('元素增益 {1}%（含基础 20%）{2}', fmt1(r.ebPct), r.ebRawPct > r.ebPct + .001 ? panel(r.ebRawPct) : '') : '',
+    formatUI(c.allowOverflow === false ? '严格不溢出' : '最多溢出 3%（优先最佳攻防）'),
   ].filter(Boolean).join(' · ');
   lastPlan = () => [
-    `SGM 招式配装 · ${c.variant} · ${c.coverage === 'partial' || r.objectiveCertified === false ? SGM_I18N.translateText('推荐分配') : PLAN_NAMES[c.mode]}`,
+    planHeading('SGM 招式配装 · {1} · {2}', c, r),
     ...(retake ? [planCostLabel(c,r)] : []),
-    c.tree ? (c.noCritTree ? '满技能树（无爆分支，含 -15% 特招/换人冷却）' : '满技能树（含 -15% 特招/换人冷却）') : '无技能树',
+    formatUI(c.tree ? (c.noCritTree ? '满技能树（无爆分支，含 -15% 特招/换人冷却）' : '满技能树（含 -15% 特招/换人冷却）') : '无技能树'),
     options.filter(Boolean).join(' · '), ...shareRows.map(row => row()),
-    `局内 ATK ${fmt(r.finalAtk)} · 期望伤害 ${fmt(r.damage)} / 次`,
+    formatUI('局内 ATK {1} · 期望伤害 {2} / 次', fmt(r.finalAtk), fmt(r.damage)),
   ].join('\n');
 }
 
@@ -1639,17 +1645,16 @@ function renderBars(bars) {
 }
 
 function renderDefense(r, c, rows) {
-  const es = SGM_I18N?.lang === 'es';
   const bars = [
-    { k: es ? 'Salud %' : '生命', v: r.hpPct, color: STAT_COLOR[GUARD.HP] },
-    { k: es ? 'Defensa del panel' : '防御', v: r.defPct, raw: r.defRaw ?? r.defPct, cap: 50, color: STAT_COLOR[GUARD.DEF] },
+    { k: '生命', v: r.hpPct, color: STAT_COLOR[GUARD.HP] },
+    { k: '防御', v: r.defPct, raw: r.defRaw ?? r.defPct, cap: 50, color: STAT_COLOR[GUARD.DEF] },
   ];
-  if (!c.noCritRes) bars.push({ k: es ? 'Resistencia a críticos del movimiento' : '暴击抗性', v: r.critResPct, raw: r.critResPct, cap: 100, color: STAT_COLOR[GUARD.CR_RES] });
-  if (c.resTarget || r.resPct) bars.push({ k: es ? 'Resistencia a efectos negativos' : '抗性', v: r.resPct, raw: r.resRaw ?? r.resPct, cap: 50, color: STAT_COLOR[GUARD.RES] });
-  if (c.accTarget > 0 || r.accPct) bars.push({ k: es ? 'Precisión' : '准度', v: r.accPct, raw: r.accRaw ?? r.accPct, cap: 50, color: STAT_COLOR[GUARD.ACC] });
-  if (c.reqPierce > 0 || (r.piercePct ?? 0) > 0) bars.push({ k: es ? 'Perforación' : '穿透', v: r.piercePct ?? 0, raw: r.pierceRaw ?? r.piercePct ?? 0, cap: 50, color: 'var(--pie)' });
-  if (c.reqMeter > 0 || (r.meterPct ?? 0) > 0) bars.push({ k: es ? 'Ganancia de medidor' : '充条率', v: Math.min(100, r.meterPct ?? 0), raw: r.meterPct ?? 0, cap: 100, color: 'var(--ink3)' });
-  if (c.reqAtk > 0 || (r.atkPct ?? 0) > 0) bars.push({ k: es ? 'Ataque %' : '攻击', v: r.atkPct ?? 0, raw: r.atkPct ?? 0, cap: null, color: 'var(--atk)' });
+  if (!c.noCritRes) bars.push({ k: '暴击抗性', v: r.critResPct, raw: r.critResPct, cap: 100, color: STAT_COLOR[GUARD.CR_RES] });
+  if (c.resTarget || r.resPct) bars.push({ k: '抗性', v: r.resPct, raw: r.resRaw ?? r.resPct, cap: 50, color: STAT_COLOR[GUARD.RES] });
+  if (c.accTarget > 0 || r.accPct) bars.push({ k: '准度', v: r.accPct, raw: r.accRaw ?? r.accPct, cap: 50, color: STAT_COLOR[GUARD.ACC] });
+  if (c.reqPierce > 0 || (r.piercePct ?? 0) > 0) bars.push({ k: '穿透', v: r.piercePct ?? 0, raw: r.pierceRaw ?? r.piercePct ?? 0, cap: 50, color: 'var(--pie)' });
+  if (c.reqMeter > 0 || (r.meterPct ?? 0) > 0) bars.push({ k: '充条率', v: Math.min(100, r.meterPct ?? 0), raw: r.meterPct ?? 0, cap: 100, color: 'var(--ink3)' });
+  if (c.reqAtk > 0 || (r.atkPct ?? 0) > 0) bars.push({ k: '攻击', v: r.atkPct ?? 0, raw: r.atkPct ?? 0, cap: null, color: 'var(--atk)' });
   renderBars(bars);
   $('#dmgAtk').textContent = fmt(r.finalHp);
   $('#dmgDps').textContent = fmt(r.ehp);
@@ -1667,20 +1672,29 @@ function renderDefense(r, c, rows) {
     ['充条率', r.meterPct ?? 0, c.reqMeter || 0],
     ['攻击', r.atkPct ?? 0, c.reqAtk || 0],
   ]) {
-    if (target > 0 && actual < target - defTol) warns.push(`${name} ${fmt1(actual)}%，低于目标 ${fmt1(target)}%。`);
+    if (target > 0 && actual < target - defTol) warns.push(formatUI('{1} {2}%，低于目标 {3}%。', formatUI(name), fmt1(actual), fmt1(target)));
   }
   const tradeoff = r.unconstrained && r.unconstrained.ehp > r.ehp * 1.002
-    ? `放开最低词条目标后，EHP 可再提升 ${fmt1((r.unconstrained.ehp / r.ehp - 1) * 100)}%。` : '';
+    ? formatUI('放开最低词条目标后，EHP 可再提升 {1}%。', fmt1((r.unconstrained.ehp / r.ehp - 1) * 100)) : '';
   renderResultWarnings(warns, tradeoff);
-  $('#noteBox').textContent = `目标防御 ${fmt1(c.defTarget ?? 50)}%${c.noCritRes ? ' · 不要暴击抗性' : ` · 目标暴击抗性 ${fmt1(c.critResTarget ?? 100)}%`} · 有效防御 ${fmt1(r.effectiveDef)}% · 对手有效暴击率 ${fmt1(r.effectiveCR)}% · 技能树防御 ${r.baseDef}% · ${c.allowOverflow === false ? '严格不溢出' : '最多溢出 3%（优先最佳攻防）'}`;
+  const targets = [
+    formatUI('{1}（目标 ≥{2}%）', formatUI('防御'), fmt1(c.defTarget ?? 50)),
+    c.noCritRes ? formatUI('不要暴击抗性')
+      : formatUI('{1}（目标 ≥{2}%）', formatUI('暴击抗性'), fmt1(c.critResTarget ?? 100)),
+  ].join(' · ');
+  const effective = formatUI('有效防御 {1}% · 对手有效暴击率 {2}% · 技能树防御 {3}% · {4}{5}',
+    fmt1(r.effectiveDef), fmt1(r.effectiveCR), r.baseDef,
+    formatUI(c.allowOverflow === false ? '严格不溢出' : '最多溢出 3%（优先最佳攻防）'), '');
+  $('#noteBox').textContent = targets + ' · ' + effective;
   const cost = c.mode === 'retake' ? planCostLabel(c,r) : '';
   lastPlan = () => [
-    `SGM 防御配装 · ${c.variant} · ${c.coverage === 'partial' || r.objectiveCertified === false ? SGM_I18N.translateText('推荐分配') : PLAN_NAMES[c.mode]}`,
+    planHeading('SGM 防御配装 · {1} · {2}', c, r),
     ...(c.mode === 'retake' ? [cost] : []),
-    `对手穿透 ${fmt1(c.enemyPierce)}% · 暴击率 ${fmt1(c.enemyCR)}% · 暴伤 ${fmt1(c.enemyCD)}%`,
-    `目标防御 ${fmt1(c.defTarget ?? 50)}%${c.noCritRes ? ' · 不要暴击抗性' : ` · 目标暴击抗性 ${fmt1(c.critResTarget ?? 100)}%`} · 最低抗性 ${fmt1(c.resTarget)}%${c.accTarget > 0 ? ` · 准度 ${fmt1(c.accTarget)}%` : ''}${c.reqPierce > 0 ? ` · 穿透 ≥${fmt1(c.reqPierce)}%` : ''}${c.reqMeter > 0 ? ` · 充条率 ≥${fmt1(c.reqMeter)}%` : ''}${c.reqAtk > 0 ? ` · 攻击 ≥${fmt1(c.reqAtk)}%` : ''}`,
+    formatUI('对手穿透 {1}% · 暴击率 {2}% · 暴伤 {3}%', fmt1(c.enemyPierce), fmt1(c.enemyCR), fmt1(c.enemyCD)),
+    [targets, formatUI('抗性') + ' ≥' + fmt1(c.resTarget) + '%',
+      targetStats([['准度', c.accTarget], ['穿透', c.reqPierce], ['充条率', c.reqMeter], ['攻击', c.reqAtk]])].filter(Boolean).join(' · '),
     ...rows.map(row => row()),
-    `最终生命 ${fmt(r.finalHp)} · EHP ${fmt(r.ehp)}`,
+    formatUI('最终生命 {1} · EHP {2}', fmt(r.finalHp), fmt(r.ehp)),
   ].join('\n');
 }
 
@@ -1778,17 +1792,17 @@ function restoreConfig(raw = new URLSearchParams(location.hash.slice(1)).get('cf
 
 async function copy(text, label, status = $('#status')) {
   const localized = SGM_I18N?.lang !== 'zh';
-  const output = localized ? SGM_I18N.translateText(text) : text;
+  // URLs and assembled localized plans must reach the clipboard verbatim.
   const shownLabel = localized ? SGM_I18N.translateText(label) : label;
   const copiedText = localized ? SGM_I18N.translateText('已复制。') : '已复制。';
   const manualText = localized ? SGM_I18N.translateText('请手动复制以下内容。') : '请手动复制以下内容。';
   try {
     if (!navigator.clipboard?.writeText) throw new Error();
-    await navigator.clipboard.writeText(output);
+    await navigator.clipboard.writeText(text);
     status.textContent = localized ? `${shownLabel}: ${copiedText}` : `${label}已复制。`;
   } catch {
     const field = document.createElement('textarea');
-    field.value = output;
+    field.value = text;
     field.setAttribute('aria-label', shownLabel);
     field.style.cssText = 'position:fixed;left:12px;top:12px;width:20px;height:20px;opacity:0;';
     (status.closest('dialog[open]') || document.body).append(field);
@@ -1857,8 +1871,13 @@ function applyTheme() {
   const dark = themePreference === 'dark' ||
     (themePreference !== 'light' && systemTheme.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  $('#themeBtn').setAttribute('aria-pressed', dark);
-  $('#themeBtn').textContent = dark ? '浅色模式' : '深色模式';
+  const themeBtn = $('#themeBtn');
+  themeBtn.setAttribute('aria-pressed', dark);
+  // The button is icon-only: the moon and sun marks swap through CSS, so only
+  // the spoken label changes here.
+  const themeLabel = SGM_I18N.translateText(dark ? '浅色模式' : '深色模式');
+  themeBtn.setAttribute('aria-label', themeLabel);
+  themeBtn.title = themeLabel;
 }
 $('#themeBtn').addEventListener('click', () => {
   themePreference = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -2289,6 +2308,7 @@ function renderSearch() {
     const button = document.createElement('button');
     button.type = 'button';
     button.setAttribute('role', 'option');
+    button.dataset.i18nSkip = '';
     button.append(
       textElement('span', localized
         ? `${SGM_I18N.variantName(v)} · ${SGM_I18N.charName(v.ch)}`
@@ -2452,7 +2472,7 @@ $('#resumeDraft').addEventListener('click', () => {
   try { history.replaceState(history.state, '', url); } catch {}
   showDraftShortcut();
   if ($('#presetsSheet').open) $('#presetsSheet').close();
-  $('#presetStatus').textContent = `已载入方案「${SGM_I18N.variantName(draft.variant)}」。`;
+  showNamedStatus($('#presetStatus'), '已载入方案「{1}」。', SGM_I18N.variantName(draft.variant));
 });
 
 function updateVariantLabels() {
@@ -2954,6 +2974,11 @@ function moveSummary(move) {
   if (!move) return '';
   return MOVE_TYPES[move.type] || move.type;
 }
+function loadoutName(item, index) {
+  const name = item?.name || `搭配 ${index + 1}`;
+  return /^搭配 \d+$/.test(name) ? SGM_I18N.translateText(name) : name;
+}
+
 function renderMoveLoadouts() {
   const barWrap = $('#loadoutBar');
   if (!curVariant || !barWrap) return;
@@ -2984,7 +3009,8 @@ function renderMoveLoadouts() {
   const bar = document.createElement('div');
   bar.className = 'loadout-groups';
   state.groups.forEach((item, i) => {
-    const chip = textElement('button', item.name || `搭配 ${i + 1}`);
+    const chip = textElement('button', loadoutName(item, i));
+    chip.dataset.i18nSkip = '';
     chip.type = 'button';
     chip.setAttribute('aria-pressed', String(i === state.active));
     chip.addEventListener('click', () => {
@@ -3010,8 +3036,8 @@ function renderMoveLoadouts() {
   rename.type = 'button';
   rename.style.marginLeft = 'auto';
   rename.addEventListener('click', () => {
-    const name = prompt(SGM_I18N.translateText('搭配名称'), group.name || `搭配 ${state.active + 1}`);
-    if (name === null) return;
+    const name = prompt(SGM_I18N.translateText('搭配名称'), loadoutName(group, state.active));
+    if (name === null || name.trim() === loadoutName(group, state.active)) return;
     group.name = name.trim() || group.name;
     saveLoadouts();
     renderMoveLoadouts();
@@ -3022,7 +3048,7 @@ function renderMoveLoadouts() {
     del.type = 'button';
     del.style.marginLeft = '0';
     del.addEventListener('click', () => {
-      if (!confirm(SGM_I18N.translateText(`删除「${group.name}」？`))) return;
+      if (!confirm(formatUI('删除「{1}」？', loadoutName(group, state.active)))) return;
       state.groups.splice(state.active, 1);
       state.active = Math.max(0, state.active - 1);
       saveLoadouts();
@@ -3081,7 +3107,10 @@ function renderMoveLoadouts() {
     }
     syncQuickPointRow(row);
     const editTitle = $(`#edit-title-${def.k}`);
-    if (editTitle) editTitle.textContent = move ? `${def.label} · ${SGM_I18N.moveName({id:moveId, ...move})}` : def.label;
+    if (editTitle) {
+      editTitle.dataset.i18nSkip = '';
+      editTitle.textContent = move ? `${formatUI(def.label)} · ${SGM_I18N.moveName({id:moveId, ...move})}` : formatUI(def.label);
+    }
   }
 
   const guestRow = $('#move-g');
@@ -3110,7 +3139,10 @@ function renderMoveLoadouts() {
     }
     syncQuickPointRow(guestRow);
     const guestTitle = $('#edit-title-g');
-    if (guestTitle) guestTitle.textContent = guestMove ? `支援嘉宾 · ${guestDisplayName(group.guest)}` : '支援嘉宾';
+    if (guestTitle) {
+      guestTitle.dataset.i18nSkip = '';
+      guestTitle.textContent = guestMove ? `${formatUI('支援嘉宾')} · ${guestDisplayName(group.guest)}` : formatUI('支援嘉宾');
+    }
   }
   cacheActiveCardArt();
 }
@@ -3313,7 +3345,9 @@ function updateExportSummary() {
   const overLimit = loadout.bb3 > loadout.bb3Limit;
   groupBox.dataset.invalid = overLimit;
   groupBox.title = overLimit ? 'BB3 超出上限' : '';
-  groupBox.replaceChildren(textElement('strong', exportSelection.name));
+  const name = textElement('strong', exportSelection.name);
+  name.dataset.i18nSkip = '';
+  groupBox.replaceChildren(name);
 }
 
 function buildCustomChart() {
@@ -3338,14 +3372,14 @@ function buildCustomChart() {
     const pts = points.map(input => +input.value);
     const cur = statValues(el, '.cur');
     if (points.some(input => !input.validity.valid) || pts.some(v => !Number.isSafeInteger(v) || v < 0)) {
-      throw new Error(`${def.label}的点数须为非负整数。`);
+      throw new Error(formatUI('{1}的点数须为非负整数。', formatUI(def.label)));
     }
     if (def.guest && pts.reduce((a, b) => a + b, 0) > 19) {
       throw new Error('支援嘉宾的点数合计最多 19 点。');
     }
     const chosen = cur.filter(x => x != null);
     if (new Set(chosen).size !== chosen.length) {
-      throw new Error(`${def.label}的词条有重复，请检查。`);
+      throw new Error(formatUI('{1}的词条有重复，请检查。', formatUI(def.label)));
     }
     const arr = [];
     for (let j = 0; j < cur.length; j++) {
@@ -3424,7 +3458,7 @@ function applyExportLoadoutGroup(chart, previewIndex) {
   const group = state.groups[index];
   exportSelection = {
     chart, index,
-    name: group?.name || '当前搭配',
+    name: group ? loadoutName(group, index) : formatUI('当前搭配'),
     current: cardModel.exportLoadout(chart.variant, group, guideMoves, guides.movesetsByVariant),
     recommended: cardModel.exportLoadout(chart.variant, group, guideMoves, guides.movesetsByVariant, true),
   };
@@ -3432,7 +3466,8 @@ function applyExportLoadoutGroup(chart, previewIndex) {
   if (tabs) {
     tabs.classList.toggle('hidden', state.groups.length <= 1);
     tabs.replaceChildren(...state.groups.map((item, i) => {
-      const button = textElement('button', item.name || `搭配 ${i + 1}`);
+      const button = textElement('button', loadoutName(item, i));
+      button.dataset.i18nSkip = '';
       button.type = 'button';
       button.setAttribute('aria-pressed', String(i === index));
       button.addEventListener('click', () => {
@@ -3607,7 +3642,7 @@ function updateExportControls() {
   const busy = exportAction !== null;
   const { format } = QUALITY_META[exportQuality];
   $('#exportGo').disabled = busy;
-  $('#exportGo').textContent = exportAction === 'download' ? '生成中…' : `生成 ${format}`;
+  $('#exportGo').textContent = exportAction === 'download' ? '生成中…' : formatUI('生成 {1}', format);
   $('#exportCopy').disabled = busy;
   $('#exportCopy').textContent = exportAction === 'copy' ? '复制中…' : '复制 JPG';
   $('#exportFillRecommended').disabled = busy;
@@ -3731,7 +3766,7 @@ async function exportChart(action) {
       try {
         await writeImage(COPY_META.mime, image);
         blob = await image;
-        message = '已复制 JPG 配装卡到剪贴板';
+        message = formatUI('已复制 JPG 配装卡到剪贴板');
       } catch {
         // Chromium 系浏览器只接受 PNG 剪贴板：退回同一张 720P 图的 PNG 编码。
         image.catch(() => {});
@@ -3739,7 +3774,7 @@ async function exportChart(action) {
         pngImage.catch(() => {});
         await writeImage('image/png', pngImage);
         blob = await pngImage;
-        message = '已复制 720P 配装卡到剪贴板（浏览器限制，使用 PNG）';
+        message = formatUI('已复制 720P 配装卡到剪贴板（浏览器限制，使用 PNG）');
       }
     } else {
       const output = await renderDownload(options);
@@ -3751,8 +3786,8 @@ async function exportChart(action) {
       const date = new Date().toISOString().slice(0, 10);
       const name = `SGM_${variantName}_${tag}_${date}.${meta.format.toLowerCase()}`;
       downloadBlob(blob, name);
-      message = output.quality === quality ? `已导出 ${name}` : SGM_I18N.t(
-        `原画质生成失败，已改用 ${meta.label} 导出 ${name}`, `Exported ${name} at ${meta.enLabel} after the original quality failed.`);
+      message = output.quality === quality ? formatUI('已导出 {1}', name)
+        : formatUI('原画质生成失败，已改用 {1} 导出 {2}', SGM_I18N.translateText(meta.label), name);
     }
     const size = (blob.size / 1_000_000).toFixed(2);
     const elapsed = ((performance.now() - start) / 1000).toFixed(2);
@@ -3766,8 +3801,8 @@ async function exportChart(action) {
     // If the clipboard rejected synchronously, still consume the encoder's result.
     await image?.catch(() => {});
     $('#exportHint').textContent = copyImage
-      ? `复制失败（可直接保存图片）：${error.message}`
-      : `导出失败：${error.message}`;
+      ? formatUI('复制失败（可直接保存图片）：{1}', SGM_I18N.translateText(error.message))
+      : formatUI('导出失败：{1}', SGM_I18N.translateText(error.message));
   } finally {
     exportAction = null;
     updateExportControls();
@@ -4141,6 +4176,14 @@ function applyBuildSnapshot(snap) {
   planMode === 'custom' ? scheduleCustomLivePreview() : invalidateResult();
 }
 
+function showNamedStatus(status, template, name) {
+  const message = textElement('span', formatUI(template, name));
+  message.dataset.i18nSkip = '';
+  message.dataset.buildMessage = template;
+  message.dataset.buildName = name;
+  status.replaceChildren(message);
+}
+
 function refreshPresetDropdown(selectedName) {
   const sel = $('#presetSel');
   if (!sel || !curVariant) return;
@@ -4148,8 +4191,11 @@ function refreshPresetDropdown(selectedName) {
   sel.replaceChildren(new Option(`已存方案（${list.length}）`, ''));
   list.forEach((item, idx) => {
     const mode = item.mode === 'free' ? 'fixed' : item.mode;
-    const label = item.kind === 'result' ? SGM_I18N.t('计算结果', 'Result') : PLAN_NAMES[mode] || mode;
-    sel.add(new Option(`${item.name}（${label}）`, idx));
+    const label = item.kind === 'result' ? formatUI('计算结果') : formatUI(PLAN_NAMES[mode] || PLAN_NAMES.fixed);
+    const suffix = SGM_I18N.lang === 'zh' ? `（${label}）` : ` (${label})`;
+    const option = new Option(item.name + suffix, idx);
+    option.dataset.i18nSkip = '';
+    sel.add(option);
   });
   const selected = list.findIndex(item => item.name === selectedName);
   sel.value = selected < 0 ? '' : String(selected);
@@ -4169,7 +4215,7 @@ $('#presetSel')?.addEventListener('change', () => {
   $('#presetDel').disabled = idx === '';
   if (idx !== '' && list[+idx]) {
     applyBuildSnapshot(list[+idx]);
-    $('#presetStatus').textContent = `已载入方案「${list[+idx].name}」。`;
+    showNamedStatus($('#presetStatus'), '已载入方案「{1}」。', list[+idx].name);
   }
 });
 
@@ -4200,7 +4246,7 @@ async function saveBuild(fromResult, status) {
     if (saved === null) return;
     if (!saved) throw new Error('Storage unavailable');
     if (curVariant?.id === variantId) refreshPresetDropdown(name);
-    status.textContent = `已保存方案「${name}」。`;
+    showNamedStatus(status, '已保存方案「{1}」。', name);
   } catch {
     status.textContent = SGM_I18N.t('保存失败，浏览器无法写入方案。', 'Could not save the build to browser storage.');
   }
@@ -4213,7 +4259,7 @@ $('#presetDel')?.addEventListener('click', async () => {
   const variantId = curVariant?.id;
   const idx = $('#presetSel').value;
   const selected = savedBuilds[variantId]?.[idx];
-  if (!selected || !confirm(SGM_I18N.translateText(`删除「${selected.name}」？`))) return;
+  if (!selected || !confirm(formatUI('删除「{1}」？', selected.name))) return;
   const status = $('#presetStatus');
   try {
     const deleted = await withBuildLibraryLock(() => {
@@ -4230,8 +4276,8 @@ $('#presetDel')?.addEventListener('click', async () => {
       return true;
     });
     if (curVariant?.id === variantId) refreshPresetDropdown();
-    status.textContent = deleted ? `已删除方案「${selected.name}」。`
-      : SGM_I18N.t('方案已更新，请重新选择。', 'The build changed. Select it again.');
+    if (deleted) showNamedStatus(status, '已删除方案「{1}」。', selected.name);
+    else status.textContent = formatUI('方案已更新，请重新选择。');
   } catch {
     status.textContent = SGM_I18N.t('删除失败，浏览器无法写入方案。', 'Could not delete the build from browser storage.');
   }
@@ -4368,10 +4414,10 @@ $('#presetFile')?.addEventListener('change', async event => {
     if (planMode === 'custom') { restoreCustomAutoForVariant(); scheduleCustomLivePreview(); }
   }
   const summary = merged.added
-    ? SGM_I18N.t(`已合并导入 ${merged.added} 项。`, `Imported ${merged.added} items.`)
+    ? formatUI('已合并导入 {1} 项。', merged.added)
     : SGM_I18N.t('备份中没有新增项目。', 'This backup has no new items.');
   const kept = merged.keptDrafts
-    ? SGM_I18N.t(`已保留 ${merged.keptDrafts} 项现有草稿。`, `Kept ${merged.keptDrafts} existing drafts.`)
+    ? formatUI('已保留 {1} 项现有草稿。', merged.keptDrafts)
     : '';
   $('#presetStatus').textContent = [summary, kept].filter(Boolean).join(' ');
 });
@@ -4392,7 +4438,10 @@ window.addEventListener('sgm:langchange', () => {
   updateVariantCrossLinks();
   renderMoveLoadouts();
   syncPlanMoveLabels();
-  refreshPresetDropdown();
+  refreshPresetDropdown(savedBuilds[curVariant?.id]?.[$('#presetSel').value]?.name);
+  for (const message of document.querySelectorAll('[data-build-message]')) {
+    message.textContent = formatUI(message.dataset.buildMessage, message.dataset.buildName);
+  }
   showDraftShortcut();
   syncResultActions();
   document.querySelectorAll('.mv').forEach(syncMoveRowState);
@@ -4401,7 +4450,7 @@ window.addEventListener('sgm:langchange', () => {
   renderMobilePicker();
   if (!$('#guideView').hidden) renderGuide();
   if ($('#out').style.display === 'block' && !$('#out').classList.contains('stale')) {
-    if (lastRetake) renderRetake();
+    if (lastRetake) renderRetake(lastRetake.selectedPlan?.cost);
     else if (lastChart?.custom) updateCustomLivePreview();
     else if (lastChart) render(lastChart.r, lastChart.c);
   }
@@ -4430,6 +4479,7 @@ function showToast(message) {
   if (!toastEl) {
     toastEl = document.createElement('div');
     toastEl.className = 'n-toast';
+    toastEl.dataset.i18nSkip = '';
     toastEl.setAttribute('role', 'status');
     toastEl.setAttribute('aria-live', 'polite');
   }
@@ -4476,7 +4526,7 @@ document.addEventListener('keydown', event => {
 });
 
 if (storageRecoveryNotice) {
-  showToast('部分本地配装数据无法读取，已使用安全默认值；原数据未被覆盖，可先导出备份再检查。');
+  showToast(formatUI('部分本地配装数据无法读取，已使用安全默认值；原数据未被覆盖，可先导出备份再检查。'));
 }
 
 // Both mobile entry points share the native option rules. For a quick-sheet

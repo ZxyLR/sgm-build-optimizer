@@ -1390,7 +1390,7 @@
   },
   "game": {
     "source": "Krazete/sgm 게임 한국어 현지화 데이터(ko.json, characters.json, variants.json, sms.json, bbs.json, gss.json)",
-    "sourceUrl": "https://krazete.github.io/sgm/data/ko.json",
+    "sourceUrl": "https://github.com/Krazete/sgm/blob/e93dc10bf8d03b2eaa95c237aff771c4134cee4c/data/ko.json",
     "generated": "2026-12-08",
     "characters": {
       "an": "애니",
@@ -2823,7 +2823,7 @@
       ]
     },
     "disable_blockbusters": {
-      "name": "블록버스터 사용 제한",
+      "name": "블록버스터 비활성화",
       "desc": "블록버스터를 사용할 수 없습니다.",
       "notes": [
         "효과가 지속되는 동안 블록버스터 아이콘이 잠기고 게이지가 충전되지 않습니다. 해로운 효과에 의한 게이지 감소는 그대로 일어납니다."
@@ -2842,7 +2842,7 @@
       ]
     },
     "disable_specials": {
-      "name": "특수기 사용 제한",
+      "name": "특수기 제한",
       "desc": "특수기를 사용할 수 없습니다.",
       "notes": [
         "효과가 지속되는 동안 특수기 아이콘이 잠기고 재사용 대기시간이 줄지 않습니다."

@@ -14,7 +14,7 @@ const STR = {
     back: '← 配点优化器',
     mod: '状态图鉴',
     repoAria: '在 GitHub 上查看并 Star 项目',
-    langAria: '切换到英文',
+    langAria: '选择语言',
     theme: '深色模式',
     themeLight: '浅色模式',
     kicker: 'RAID BOSS ARCHIVE · 游戏 9.0',
@@ -46,7 +46,7 @@ const STR = {
     back: '← Build Optimizer',
     mod: 'Modifier Codex',
     repoAria: 'View and star the project on GitHub',
-    langAria: 'Switch to Chinese',
+    langAria: 'Choose language',
     theme: 'Dark Mode',
     themeLight: 'Light Mode',
     kicker: 'RAID BOSS ARCHIVE · GAME 9.0',
@@ -105,6 +105,24 @@ const STR = {
   },
 };
 
+  // The short synopsis is site commentary; names and ability text below it
+  // come straight from the audited client-string tables, not this UI copy.
+  const SUMMARY_LABEL = {
+    zh:'本站简评', en:'Site notes', es:'Notas del sitio', ja:'サイト解説', ko:'사이트 해설',
+    fr:'Notes du site', de:'Redaktion', ru:'Заметки сайта', 'pt-br':'Notas do site',
+  };
+
+  // On a cold link the host already has the chosen language, but its pack
+  // may still be downloading. Never paint a Chinese error or empty boss cards.
+  const BOOT_COPY = {
+    ja: ['レイドボス図鑑', 'ボスデータを読み込み中…'],
+    ko: ['레이드 보스 도감', '보스 정보를 불러오는 중…'],
+    fr: ['Guide des boss de raid', 'Chargement des fiches des boss…'],
+    de: ['Raidboss-Lexikon', 'Bossdaten werden geladen …'],
+    ru: ['Справочник рейдовых боссов', 'Загрузка данных боссов…'],
+    'pt-br': ['Guia de chefes de incursão', 'Carregando fichas dos chefes…'],
+  };
+
   const ELEM_META = {
     fire: { icon: 'data/art/official/ElementalIconFire.png' },
     wind: { icon: 'data/art/official/ElementalIconWind.png' },
@@ -146,13 +164,20 @@ const STR = {
     const mobileRaid = typeof matchMedia === 'function' ? matchMedia(MOBILE_QUERY) : { matches: false };
     let DATA = null;
     let loadPromise = null;
+    let loadFailed = false;
     let currentBoss = '';
+    let jumpPending = false;
 
     const lang = () => getLang();
     const pack = () => Locale?.get(lang()) || null;
     const linkedBoss = () => location.hash.startsWith('#boss-') ? location.hash.slice(6) : '';
+    const awaitingPack = () => BOOT_COPY[lang()] && !pack();
 
     function T() {
+      if (awaitingPack()) {
+        const [title, loading] = BOOT_COPY[lang()];
+        return { title, pageTitle:title, pageSub:'', loading, source:'', top:'', jump:'', update:() => '' };
+      }
       const copy = pack()?.raidUI;
       const base = STR[lang()] || STR.zh;
       return copy ? { ...STR.en, ...copy,
@@ -161,7 +186,7 @@ const STR = {
     }
 
     function field(value, localized) {
-      return localized ?? value?.[lang()] ?? value?.en ?? value?.zh ?? '';
+      return localized ?? value?.[lang()] ?? '—';
     }
 
     function portraitAlt(name) {
@@ -218,7 +243,8 @@ const STR = {
       const characterSecondary = lang() === 'zh' ? b.character.en : '';
       const element = field(b.element, copy?.element);
       const elementSecondary = lang() === 'zh' ? ` · ${b.element.en}` : '';
-      const abilities = copy?.abilities || b.abilities[lang()] || b.abilities.en || b.abilities.zh || [];
+      const tier = field(b.tier, copy?.tier);
+      const abilities = copy?.abilities || b.abilities[lang()] || [];
       const icon = ELEM_META[b.element.key].icon;
       return `<article class="boss elem-${esc(b.element.key)}" id="boss-${esc(b.id)}" aria-labelledby="boss-name-${esc(b.id)}">
         <div class="boss-visual" data-no="${String(b.order).padStart(2, '0')}">
@@ -228,19 +254,19 @@ const STR = {
           <div class="boss-identity">
             <div class="boss-topline">
               <span class="element-badge"><img src="${icon}" alt="" width="15" height="15">${esc(element)}${esc(elementSecondary)}</span>
-              <span class="boss-tier">${esc(t.tier)}${lang() === 'zh' ? ' · Diamond' : ''}</span>
+              <span class="boss-tier">${esc(tier)}${lang() === 'zh' ? ' · ' + esc(b.tier.en) : ''}</span>
             </div>
-            <h2 class="boss-name" id="boss-name-${esc(b.id)}"><span class="primary">${esc(primary)}</span>${secondary ? ` <span class="latin">${esc(secondary)}</span>` : ''}</h2>
-            <p class="boss-base"><span class="primary">${esc(character)}</span>${characterSecondary ? ` <span class="latin">${esc(characterSecondary)}</span>` : ''}</p>
+            <h2 class="boss-name" id="boss-name-${esc(b.id)}"><span class="primary">${esc(primary)}</span>${secondary ? ` <span class="latin" lang="en">${esc(secondary)}</span>` : ''}</h2>
+            <p class="boss-base"><span class="primary">${esc(character)}</span>${characterSecondary ? ` <span class="latin" lang="en">${esc(characterSecondary)}</span>` : ''}</p>
           </div>
-          <p class="boss-summary">${esc(field(b.summary, copy?.summary))}</p>
+          <p class="boss-summary"><strong>${SUMMARY_LABEL[lang()]}</strong> · ${esc(field(b.summary, copy?.summary))}</p>
           <div class="boss-stats" aria-label="${esc(t.statLabel)}">
             <div class="boss-stat"><span>${esc(t.atk)}</span><b>${b.atk}</b></div>
             <div class="boss-stat"><span>${esc(t.hp)}</span><b>${b.hp.toLocaleString(Locale?.langTag(lang()) || 'zh-CN')}</b></div>
           </div>
           <section class="ability-panel" aria-label="${esc(t.abilityLabel)}">
             <div class="ability-kicker">${esc(t.abilityLabel)}</div>
-            <h3 class="ability-title"><span class="primary">${esc(title)}</span>${titleSecondary ? ` <span class="latin">${esc(titleSecondary)}</span>` : ''}</h3>
+            <h3 class="ability-title"><span class="primary">${esc(title)}</span>${titleSecondary ? ` <span class="latin" lang="en">${esc(titleSecondary)}</span>` : ''}</h3>
             <ol class="abilities">
               ${abilities.map((a, i) => `<li><span class="num" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span><p>${liftNumbers(a)}</p></li>`).join('')}
             </ol>
@@ -260,6 +286,7 @@ const STR = {
     }
 
     function renderBoard() {
+      if (loadFailed) return showLoadError();
       if (!DATA || !els.board) return;
       els.board.innerHTML = DATA.bosses.map(bossCard).join('');
       selectBoss(DATA.bosses.some((boss) => boss.id === currentBoss) ? currentBoss : DATA.bosses[0]?.id);
@@ -267,28 +294,39 @@ const STR = {
 
     function renderAll() {
       renderChrome();
+      if (awaitingPack()) return;
       renderJump();
       renderBoard();
+      if (jumpPending) {
+        jumpPending = false;
+        if (linkedBoss()) jumpToBoss(linkedBoss());
+      }
     }
 
     function showLoadError() {
-      if (!els.board) return;
-      els.board.innerHTML = `<div class="empty">${esc(T().loadFail)}<br><a href="index.html">${esc(T().back)}</a></div>`;
+      if (!els.board || awaitingPack()) return;
+      const t = T();
+      els.board.innerHTML = `<div class="empty">${esc(t.loadFail)}<br><a href="index.html?lang=${encodeURIComponent(lang())}">${esc(t.back)}</a></div>`;
     }
 
     function ensureLoaded() {
       if (DATA) return Promise.resolve(DATA);
       if (!loadPromise) {
+        if (loadFailed && els.board) {
+          els.board.innerHTML = `<div class="empty" id="loading">${esc(T().loading)}</div>`;
+        }
+        loadFailed = false;
         loadPromise = fetch('data/raid-bosses.json')
           .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
           .then((d) => {
             DATA = d;
+            jumpPending = true;
             renderAll();
-            if (linkedBoss()) jumpToBoss(linkedBoss());
             return d;
           })
           .catch((error) => {
             loadPromise = null;
+            loadFailed = true;
             showLoadError();
             throw error;
           });
