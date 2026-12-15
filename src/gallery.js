@@ -889,12 +889,18 @@
 
   async function decorateStatuses() {
     const lang = LANG;
-    const [vocab] = await Promise.all([loadStatusVocab(lang), loadPeekEffects()]);
+    // The boss vocabulary lives in the fighter ability pack. Only load it
+    // here when the boss pane is open, keeping fighter abilities on demand.
+    const [vocab] = await Promise.all([
+      codexPaneBosses.hidden ? null : loadStatusVocab(lang),
+      loadPeekEffects(),
+    ]);
     if (lang !== LANG) return;  // a language switch landed mid-fetch
     // Only the boss ability copy: titles and summaries hold proper nouns such
     // as the boss name 末日陈述者, which must not be split into a status link.
-    const bossPane = document.getElementById('codexPaneBosses');
-    if (bossPane) for (const paragraph of bossPane.querySelectorAll('.abilities p')) linkifyStatuses(paragraph, vocab);
+    if (vocab && !codexPaneBosses.hidden) {
+      for (const paragraph of codexPaneBosses.querySelectorAll('.abilities p')) linkifyStatuses(paragraph, vocab);
+    }
     paintStatusLinks();
   }
 
@@ -926,6 +932,7 @@
     statusFrame = requestAnimationFrame(() => { statusFrame = 0; decorateStatuses(); });
   };
   for (const root of statusRoots) new MutationObserver(queueStatuses).observe(root, { childList: true, subtree: true });
+  new MutationObserver(queueStatuses).observe(codexPaneBosses, { attributeFilter: ['hidden'] });
   decorateStatuses();
 
   for (const root of statusRoots) {

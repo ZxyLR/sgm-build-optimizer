@@ -30,7 +30,11 @@ const DEFAULT_LIGHT_Z = 1.40;
 
 const VERT_SRC = `#version 100
 attribute vec2 aPos;
-varying vec2 vUv;
+#ifdef RELIGHT_LOW_FRAGMENT_PRECISION
+varying mediump vec2 vUv;
+#else
+varying highp vec2 vUv;
+#endif
 uniform vec2 uCapturePose;
 void main() {
   vUv = aPos * 0.5 + 0.5;
@@ -48,13 +52,13 @@ void main() {
 
 // Zero-dependency WebGL 1.0 Fragment Shader: POM + Sculptural Relight + SAR Micro-Etch + Optical Loupe
 const FRAG_SRC = `#version 100
-#ifdef GL_FRAGMENT_PRECISION_HIGH
+#ifndef RELIGHT_LOW_FRAGMENT_PRECISION
 precision highp float;
+varying highp vec2 vUv;
 #else
 precision mediump float;
+varying mediump vec2 vUv;
 #endif
-
-varying vec2 vUv;
 
 uniform sampler2D uTex;
 uniform vec2  uTexSize;       // Full 2x2 texture size in pixels
@@ -147,6 +151,7 @@ vec3 holoSpectrum(float t) {
 }
 
 #if !defined(RELIGHT_BANANA_PBR) && !defined(RELIGHT_LAYER_DIAGNOSTIC)
+#ifndef RELIGHT_STABLE_PRINT
 // Resolve the first surface along an orthographic tilt ray. Perspective belongs
 // to lighting and the outer card transform, not to the print at neutral tilt.
 vec2 parallaxOcclusion(vec2 uv, vec2 tilt, float depthScale, float anchor) {
@@ -186,6 +191,8 @@ vec2 parallaxOcclusion(vec2 uv, vec2 tilt, float depthScale, float anchor) {
   }
   return displaced;
 }
+
+#endif
 
 // 100% Branchless 6-step Penumbra Relief Self-Shadow toward dynamic key spotlight
 float reliefShadow(vec2 uv, float startDepth, vec3 L, float depthScale) {
@@ -328,6 +335,7 @@ float sarMicroEtch(vec2 uv, float depth, vec2 nXY, float mask, float aspect, flo
 }
 
 #ifdef RELIGHT_BANANA_PBR
+#ifndef RELIGHT_STABLE_PRINT
 float samplePortraitDepth(vec2 uv) {
   if (uProtectedDetail == 1 && mountAndInk(uv).x > 0.15) return 0.08;
   return sampleDepth(uv);
@@ -374,6 +382,8 @@ vec2 bananaParallaxOcclusion(vec2 uv, vec3 viewDir, float depthAmp) {
   vec2 finalUv = 0.5 * (loUv + hiUv);
   return clamp(finalUv, vec2(0.002), vec2(0.998));
 }
+
+#endif
 
 // Fast 6-step heightfield soft relief shadow toward dynamic key light
 float bananaReliefShadow(vec2 uv, float baseH, vec3 lightDir, float depthAmp) {
@@ -1255,6 +1265,7 @@ void main() {
     vec2 tiltRay = vec2(-uTilt.x / max(quadAspect, 0.5), uTilt.y);
     vec2 surface = baseUv;
     float wall = 0.0;
+#ifndef RELIGHT_STABLE_PRINT
     if (uProtectedDetail == 1 && dot(tiltRay, tiltRay) > 0.00001 && uDepth * rev > 0.0) {
       vec2 mountRay = tiltRay * (0.42 * uDepth * rev);
       mountRay *= inversesqrt(1.0 + dot(mountRay, mountRay) / 0.00062);
@@ -1264,12 +1275,15 @@ void main() {
         wall = 0.0;
       }
     }
+#endif
     vec2 protection = uProtectedDetail == 1 ? mountAndInk(surface) : vec2(0.0);
     float mountVal = protection.x;
     float printWeight = smoothstep(0.01, 0.70, protection.y);
     float anchor = smoothstep(0.02, 0.28, max(protection.x, protection.y));
     vec2 pomUv = surface;
-    if (anchor < 0.99) {
+#ifndef RELIGHT_STABLE_PRINT
+    // Perspective still drives specular light, not portrait coordinates at rest.
+    if (anchor < 0.99 && (uProtectedDetail == 0 || dot(tiltRay, tiltRay) > 0.00001)) {
       pomUv = bananaParallaxOcclusion(surface, Vb, uDepth * rev * (1.0 - anchor));
       if (uProtectedDetail == 1) {
         float dstMount = mountAndInk(pomUv).x;
@@ -1285,6 +1299,9 @@ void main() {
       if (sampleAlbedoTexel(pomUv).a < 0.7) pomUv = baseUv;
     }
 
+#endif
+    // The touch/low-precision shader keeps the composited print in place.
+    // Its normals, relief shadows and angle-dependent foil still respond.
     float hitDepth = sampleDepth(pomUv);
     vec3 albedo = sampleAlbedo(pomUv);
     vec3 rawN   = sampleNormalRaw(pomUv);
@@ -1432,14 +1449,19 @@ void main() {
   vec2 surface = baseUv;
   float wall = 0.0;
   bool mounted = uProtectedDetail == 1 && uTransparentFront == 1 && uMaterialMap == 1;
+#ifndef RELIGHT_STABLE_PRINT
   if (mounted && dot(tiltRay,tiltRay) > 0.00001 && uDepth * rev > 0.0) {
     vec2 ray = tiltRay * (0.42 * uDepth * rev);
     ray *= inversesqrt(1.0 + dot(ray,ray) / 0.00062);
     surface = projectMount(baseUv, ray, wall);
   }
+#endif
   vec2 protection = uProtectedDetail == 1 ? mountAndInk(surface) : vec2(0.0);
   float anchor = smoothstep(0.02, mounted ? 0.28 : 0.80, max(protection.x, protection.y));
   float printWeight = smoothstep(0.01, 0.70, protection.y);
+#ifdef RELIGHT_STABLE_PRINT
+  vec2 pomUv = baseUv;
+#else
   vec2 pomUv = parallaxOcclusion(surface, tiltRay, uDepth * rev, anchor);
   if (uTransparentFront == 1) {
     // Fade displacement where either endpoint approaches a cutout.
@@ -1447,6 +1469,7 @@ void main() {
     pomUv = mix(baseUv, pomUv, smoothstep(0.88, 0.995, sourceCoverage));
     if (sampleAlbedoTexel(pomUv).a < 0.7) pomUv = vUv;
   }
+#endif
   float hitDepth = sampleDepth(pomUv);
   vec3 albedo = sampleAlbedo(pomUv);
   float mask = sampleMask(pomUv);
@@ -3171,11 +3194,18 @@ class RelightCardElement extends HTMLElement {
     });
     if (!gl) return;
     this._gl = gl;
+    const fragmentPrecision = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT)?.precision || 0;
+    const touchFirst = matchMedia('(hover: none) and (pointer: coarse)').matches;
+    this._stablePrint = touchFirst || fragmentPrecision < 16;
+    const lowPrecision = fragmentPrecision ? '' : '\n#define RELIGHT_LOW_FRAGMENT_PRECISION 1';
+    const stablePrint = this._stablePrint ? '\n#define RELIGHT_STABLE_PRINT 1' : '';
+    const vertexSource = VERT_SRC.replace('#version 100', '#version 100' + lowPrecision);
+    this._fragmentSource = FRAG_SRC.replace('#version 100', '#version 100' + lowPrecision + stablePrint);
     let vs;
     let stable;
     try {
-      vs = this._compileShader(gl.VERTEX_SHADER, VERT_SRC);
-      stable = this._linkProgram(vs, FRAG_SRC);
+      vs = this._compileShader(gl.VERTEX_SHADER, vertexSource);
+      stable = this._linkProgram(vs, this._fragmentSource);
     } catch (error) {
       if (vs) gl.deleteShader(vs);
       this._gl = null;
@@ -3742,7 +3772,7 @@ class RelightCardElement extends HTMLElement {
     if (!canvas.width || !canvas.height || canvas.width > limit || canvas.height > limit) return false;
     if (!this._layerProgram) {
       try {
-        this._layerProgram = this._linkProgram(this._glResources.vs, FRAG_SRC.replace('#version 100', '#version 100\n#define RELIGHT_LAYER_DIAGNOSTIC 1'));
+        this._layerProgram = this._linkProgram(this._glResources.vs, this._fragmentSource.replace('#version 100', '#version 100\n#define RELIGHT_LAYER_DIAGNOSTIC 1'));
       } catch (error) {
         this.dispatchEvent(new CustomEvent('webglerror', { detail: { error, layerDiagnostic: true } }));
         return false;
@@ -3777,7 +3807,7 @@ class RelightCardElement extends HTMLElement {
     const diag = s.layerDiagnostic && this._layerTex && this._layerProgram;
     if (s.bananaPbr && !diag && !this._bananaProgram && !this._bananaFailed) {
       try {
-        this._bananaProgram = this._linkProgram(this._glResources.vs, FRAG_SRC.replace('#version 100', '#version 100\n#define RELIGHT_BANANA_PBR 1'));
+        this._bananaProgram = this._linkProgram(this._glResources.vs, this._fragmentSource.replace('#version 100', '#version 100\n#define RELIGHT_BANANA_PBR 1'));
       } catch (error) {
         this._bananaFailed = true;
         this.dispatchEvent(new CustomEvent('webglerror', { detail: { error, bananaPbr: true } }));
