@@ -8,6 +8,7 @@
   'use strict';
 
   const api = window.SGM_NATIVE_CARD;
+  const { mirrorCardContour } = api;
   const Locale = window.SGM_LOCALES;
   const allVariants = typeof VARIANTS !== 'undefined' ? VARIANTS.slice() : [];
   const TIER_ZH = ['铜', '银', '金', '钻'];
@@ -843,6 +844,8 @@
 
   let flagshipSourceActive = false;
   function syncBananaRelightMode(flagshipActive, reset = false) {
+    relightEl.toggleAttribute('protected-detail', true);
+    relightEl.removeAttribute('material-map');
     // Keep user-adjusted sliders intact when rebuilding the same mode.
     const switching = flagshipSourceActive !== flagshipActive;
     if (!reset && !switching) return;
@@ -852,11 +855,10 @@
       relightEl.removeAttribute('src');
     }
     relightEl.toggleAttribute('banana-pbr', true);
+    relightEl.setAttribute('transparent-front', '');
+    relightEl.setAttribute('matched-back', '');
     relightEl.setAttribute('auto-smooth', 'false');
     relightEl.setAttribute('ambient', '0.36');
-    for (const attr of ['protected-detail', 'material-map', 'matched-back', 'transparent-front']) {
-      relightEl.removeAttribute(attr);
-    }
     const depth = flagshipActive ? '0.062' : '0.058';
     document.getElementById('stSlDepth').value = depth;
     document.getElementById('stValDepth').textContent = depth;
@@ -1052,18 +1054,30 @@
     const useAtomic = Boolean(studio.targetTier === 3 && res.layers.atomicParts && typeof api.buildAtomicDiamondAtlas === 'function');
     studio.isAtomicDiamond = useAtomic;
     const built = api.buildModularCardGBuffer(res.canvas, res.layers, {
-      qW: 720, qH: 960, visibleLayers: studio.visibleLayers, bananaStyle: true,
+      qW: 720, qH: 960, visibleLayers: studio.visibleLayers, transparentFront: true, bananaStyle: true,
     });
     const flagship = isFlagshipBananaActive();
     syncBananaRelightMode(flagship);
     syncBananaButton();
-    // Preserve the original flat export even when the GPU uses the prepared sheet.
-    const png2dUrl = built.albedoCanvas.toDataURL('image/png');
     const gbufUrl = flagship ? BANANA_GBUFFER_MAP[studio.variant.id].src : built.gbufCanvas.toDataURL('image/png');
+    if (flagship) {
+      // Canvas resampling varies by browser. Use the GPU sheet's exact Q1 for
+      // the flat face and mirrored contour, including antialiased edge pixels.
+      const sheet = new Image();
+      sheet.crossOrigin = 'anonymous';
+      sheet.src = gbufUrl;
+      await sheet.decode();
+      if (seq !== studio.seq) return;
+      const ctx = built.albedoCanvas.getContext('2d');
+      ctx.clearRect(0, 0, built.albedoCanvas.width, built.albedoCanvas.height);
+      ctx.drawImage(sheet, 0, 0);
+    }
+    const png2dUrl = built.albedoCanvas.toDataURL('image/png');
+    const backContour = mirrorCardContour(built.albedoCanvas);
     // Avoid pinning dozens of full-resolution canvases just for diagnostics.
     const layersRef = typeof WeakRef === 'function' ? new WeakRef(res.layers) : null;
-    studio.latest = { gbufUrl, png2dUrl, layersRef };
-    relightEl.setBackContour(null);
+    studio.latest = { gbufUrl, png2dUrl, layersRef, backContour };
+    relightEl.setBackContour(backContour.toDataURL('image/png'));
     relightEl.removeAttribute('back-src');
     scheduleBackRender();
     for (const button of studioFrontExports) button.disabled = false;
@@ -1633,6 +1647,7 @@
         variant: studio.variant, build: studio.backBuild, backStyle: studio.backStyle, lang: LANG,
         design:{...studio.design, element:studio.targetElement},
         charCn: studio.variant.chCN || '',
+        contour: front.backContour,
         cardState: {
           targetTier: studio.targetTier,
           level: studio.level,

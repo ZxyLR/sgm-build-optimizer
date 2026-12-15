@@ -1217,8 +1217,41 @@ void main() {
   if (uBananaPbr == 1) {
     vec3 Vb = normalize(camPos - vec3(centered * 0.42, 0.0));
 
-    float hitDepth = 0.0;
-    vec2 pomUv = bananaParallaxOcclusion(baseUv, Vb, uDepth * rev, hitDepth);
+    // Project hardware as rigid planes before tracing the portrait and window.
+    vec2 tiltRay = vec2(-uTilt.x / max(quadAspect, 0.5), uTilt.y);
+    vec2 surface = baseUv;
+    float wall = 0.0;
+    if (uProtectedDetail == 1 && dot(tiltRay, tiltRay) > 0.00001 && uDepth * rev > 0.0) {
+      vec2 mountRay = tiltRay * (0.58 * uDepth * rev);
+      mountRay *= inversesqrt(1.0 + dot(mountRay, mountRay) / 0.00105);
+      surface = projectMount(baseUv, mountRay, wall);
+      if (uTransparentFront == 1 && sampleAlbedoTexel(surface).a < 0.7) {
+        surface = baseUv;
+        wall = 0.0;
+      }
+    }
+    float mountVal = uProtectedDetail == 1 ? mountAndInk(surface).x : 0.0;
+    float anchor = smoothstep(0.02, 0.28, mountVal);
+    float hitDepth = sampleDepth(surface);
+    vec2 pomUv = surface;
+    if (anchor < 0.99) {
+      pomUv = bananaParallaxOcclusion(surface, Vb, uDepth * rev * (1.0 - anchor), hitDepth);
+      if (uProtectedDetail == 1) {
+        float dstMount = mountAndInk(pomUv).x;
+        float midMount = mountAndInk(mix(surface, pomUv, 0.5)).x;
+        if (max(dstMount, midMount) > 0.15) {
+          pomUv = surface;
+          hitDepth = sampleDepth(pomUv);
+        }
+      }
+    }
+    if (uTransparentFront == 1) {
+      // Fade POM displacement cleanly at die-cut cutout borders so the outer silhouette never shifts or shows black fringes.
+      float sourceCoverage = min(coverage, sampleAlbedoTexel(pomUv).a);
+      pomUv = mix(baseUv, pomUv, smoothstep(0.88, 0.995, sourceCoverage));
+      if (sampleAlbedoTexel(pomUv).a < 0.7) pomUv = baseUv;
+      hitDepth = sampleDepth(pomUv);
+    }
 
     vec3 albedo = sampleAlbedo(pomUv);
     vec3 rawN   = sampleNormalRaw(pomUv);
@@ -1319,16 +1352,29 @@ void main() {
     float glaze = pow(max(dot(cardN, normalize(Vb + L)), 0.0), 54.0) * 0.22 * uLightPower;
     litColor += mix(vec3(1.0), holoSpectrum(uTilt.x + baseUv.y), uFoil * 0.28) * glaze;
 
+    if (uProtectedDetail == 1 && wall > 0.01) {
+      vec3 sideWall = mix(
+        vec3(0.10, 0.085, 0.13),
+        uLightColor * vec3(0.82, 0.70, 0.58) + uRimColor * 0.22,
+        0.20 + 0.60 * max(0.0, dot(normalize(vec3(-tiltRay, 0.14)), L))
+      );
+      litColor = mix(litColor, sideWall, wall * 0.92);
+    }
+    if (uProtectedDetail == 1) {
+      litColor *= mix(1.0, shadow, 0.54);
+    }
     litColor = max(vec3(0.0), litColor);
     litColor = (litColor * (2.51 * litColor + 0.03)) / (litColor * (2.43 * litColor + 0.59) + 0.14);
     litColor = mix(albedo * 0.25 + litColor * 0.75, litColor, 0.82);
 
-    float frameRim = 1.0 - smoothstep(0.004, 0.022, min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y)));
-    litColor += mix(vec3(0.95, 0.86, 0.66), uRimColor, 0.45) * frameRim * (0.22 + 0.35 * min(length(uTilt), 1.2)) * rev;
+    if (uTransparentFront == 0) {
+      float frameRim = 1.0 - smoothstep(0.004, 0.022, min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y)));
+      litColor += mix(vec3(0.95, 0.86, 0.66), uRimColor, 0.45) * frameRim * (0.22 + 0.35 * min(length(uTilt), 1.2)) * rev;
+    }
 
     vec3 finalColor = finishPreview(sampleAlbedo(baseUv), litColor, rev, 0.0,
                                     quadAspect, lensOpen, rLens, lensR, dLensVec);
-    gl_FragColor = vec4(clamp(finalColor, 0.0, 1.0), 1.0);
+    gl_FragColor = facePixel(finalColor, coverage);
     return;
   }
 

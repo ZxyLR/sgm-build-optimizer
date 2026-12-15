@@ -842,13 +842,25 @@
     return dst;
   }
 
-  // Collector sheets use grayscale depth and mask. The transparent export and
-  // all layer samples share the same fit, with the slab painted only on Q1.
+  // The back rotates 180° about Y. Mirror the alpha without flipping the print.
+  function mirrorCardContour(source) {
+    const mask = makeLayerCanvas(source.width, source.height);
+    const ctx = mask.getContext('2d');
+    ctx.setTransform(-1, 0, 0, 1, mask.width, 0);
+    ctx.drawImage(source, 0, 0);
+    ctx.resetTransform();
+    ctx.globalCompositeOperation = 'source-in';
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, mask.width, mask.height);
+    return mask;
+  }
+
+  // Collector sheets use grayscale depth and packed foil, mount and ink masks. The transparent export and
+  // all layer samples share the same fit, with an optional slab behind Q1.
   function buildCollectorGBuffer(compositeCanvas, {
-    qW, qH, ox, oy, dw, dh, popOver, sBg, sPort, sTopFrame, sBotFrame, sBadges, sText,
+    qW, qH, ox, oy, dw, dh, transparentFront, popOver, sBg, sPort, sTopFrame, sBotFrame, sBadges, sText, plates, crown,
   }) {
-    const FRAME_D = 0.45;
-    const BG_D = 0.086;
+    const BG_D = 0.08, RAIL_D = 0.38, PLATE_D = 0.68, HIGH_D = 0.90;
     const len = qW * qH;
     const clamp01 = v => Math.min(1, Math.max(0, v));
     const q1Canvas = makeLayerCanvas(qW, qH);
@@ -857,8 +869,10 @@
     q1Ctx.drawImage(compositeCanvas, ox, oy, dw, dh);
     const gbuf = makeLayerCanvas(qW * 2, qH * 2);
     const gCtx = gbuf.getContext('2d');
-    gCtx.fillStyle = '#070a12';
-    gCtx.fillRect(0, 0, qW, qH);
+    if (!transparentFront) {
+      gCtx.fillStyle = '#070a12';
+      gCtx.fillRect(0, 0, qW, qH);
+    }
     gCtx.drawImage(q1Canvas, 0, 0);
 
     // Separable max filter. The second pass expands corners as well as edges.
@@ -885,10 +899,7 @@
       }
       return out;
     }
-    const botGuard = dilate(sBotFrame.alpha, 2);
-    const badgeGuard = dilate(sBadges.alpha, 2);
     const textGuard = dilate(sText.alpha, 2);
-    const topGuard = dilate(sTopFrame.alpha, 2);
     const portHalo = boxBlurFloat(dilate(sPort.alpha, 1), qW, qH, 2);
     const domeFine = boxBlurFloat(sPort.alpha, qW, qH, 6);
     const domeMid = boxBlurFloat(sPort.alpha, qW, qH, 18);
@@ -913,34 +924,42 @@
     const visiblePort = scratch;
     const bevel = boxBlurFloat(frameAlpha, qW, qH, 3);
     const depth = new Float32Array(len);
-    const rigid = new Uint8Array(len);
+    const rigidPin = new Uint8Array(len);
     const q4 = gCtx.createImageData(qW, qH);
     for (let i = 0, p = 0; i < len; i++, p += 4) {
       const aBg = sBg.alpha[i], aPort = sPort.alpha[i], aTop = sTopFrame.alpha[i];
-      const front = Math.max(sBotFrame.alpha[i], sBadges.alpha[i], sText.alpha[i]);
-      const frontLocked = front > 0.12 || Math.max(botGuard[i], badgeGuard[i], textGuard[i]) > 0.30;
-      const railLocked = aTop > 0.12 || topGuard[i] > 0.30;
-      const popsOut = popOver && aPort > 0.12;
+      const aBot = sBotFrame.alpha[i], aBadge = sBadges.alpha[i], aText = sText.alpha[i];
+      const frontGap = (1 - aBot) * (1 - aBadge) * (1 - aText);
+      const exposedTop = popOver ? aTop * (1 - aPort) : aTop;
+      const anchor = 1 - frontGap * (1 - exposedTop);
+      let mountG = 0, pin = 0;
       // Bevels change only the direction of reflected light, never the POM plane.
       frameRelief[i] = bevel[i] + 0.38 * frameRelief[i];
-      // Only a pop-out portrait can cover a guarded rail.
-      if (frontLocked || (railLocked && !popsOut)) {
-        rigid[i] = 1;
-      } else if (popsOut) {
+      if (anchor >= 0.35) {
+        const raised = crown && crown[p + 3] > 96;
+        const plate = !plates || plates[p + 3] > 96;
+        const high = raised || aBadge > 0.35 || (aText > 0.35 && i < 0.5 * len);
+        const middle = (aBot > 0.35 && plate) || aText > 0.35;
+        mountG = high ? 255 : middle ? 178 : 90;
+        pin = high ? HIGH_D : middle ? PLATE_D : RAIL_D;
+      } else if (popOver && aPort > 0.12) {
         const protrude = clamp01(aTop + (1 - aBg));
-        const portD = Math.min(0.96, Math.max(0.47,
-          0.48 + portVol[i] * 0.32 + portRelief[i] * 0.10 + protrude * 0.08));
-        const underD = aTop > 0.2 || aBg < 0.2 ? FRAME_D : BG_D;
+        const portD = Math.min(0.93, Math.max(0.46,
+          0.46 + portVol[i] * 0.34 + portRelief[i] * 0.10 + protrude * 0.08));
+        const underD = aTop > 0.2 || aBg < 0.2 ? RAIL_D : BG_D;
         depth[i] = underD * (1 - aPort) + portD * aPort;
       } else if (!popOver && aPort > 0.12 && aTop < 0.25) {
-        const portD = Math.min(0.43, Math.max(0.22, 0.22 + portVol[i] * 0.16 + portRelief[i] * 0.04));
+        const portD = Math.min(0.36, Math.max(0.20, 0.20 + portVol[i] * 0.14 + portRelief[i] * 0.03));
         depth[i] = BG_D * (1 - aPort) + portD * aPort;
       } else if (aBg > 0.20) {
-        depth[i] = BG_D + portHalo[i] * (popOver ? 0.10 : 0.04);
+        depth[i] = BG_D + portHalo[i] * (popOver ? 0.08 : 0.03);
       } else {
-        rigid[i] = 1;
+        pin = RAIL_D;
       }
-      if (rigid[i]) depth[i] = FRAME_D;
+      if (pin) {
+        depth[i] = pin;
+        rigidPin[i] = Math.round(pin * 255);
+      }
 
       let portraitMask = 0.84;
       if (aPort > 0) {
@@ -949,9 +968,11 @@
           portraitMask -= 0.42 * clamp01((sPort.luma[i] - 0.38) / 0.2);
         }
       }
-      visiblePort[i] = (1 - sBotFrame.alpha[i]) * (1 - sBadges.alpha[i]) * aPort * (popOver ? 1 : 1 - aTop);
-      const mask = frameAlpha[i] * (0.94 + 0.06 * sBadges.alpha[i]) + visiblePort[i] * portraitMask;
-      q4.data[p] = q4.data[p + 1] = q4.data[p + 2] = Math.round(255 * Math.max(mask, sText.alpha[i]));
+      visiblePort[i] = (1 - aBot) * (1 - aBadge) * aPort * (popOver ? 1 : 1 - aTop);
+      const mask = frameAlpha[i] * (0.94 + 0.06 * aBadge) + visiblePort[i] * portraitMask;
+      q4.data[p] = Math.round(255 * Math.max(mask, aText));
+      q4.data[p + 1] = mountG;
+      q4.data[p + 2] = Math.round(255 * Math.min(1, textGuard[i]));
       q4.data[p + 3] = 255;
     }
 
@@ -964,9 +985,8 @@
     const q2 = gCtx.createImageData(qW, qH);
     const q3 = gCtx.createImageData(qW, qH);
     for (let i = 0, p = 0; i < len; i++, p += 4) {
-      // Re-pin even the outermost guard texel after smoothing the window.
-      const d = rigid[i] ? FRAME_D : smoothDepth[i];
-      q2.data[p] = q2.data[p + 1] = q2.data[p + 2] = Math.round(d * 255);
+      // Restore exact hardware heights after smoothing the portrait and window.
+      q2.data[p] = q2.data[p + 1] = q2.data[p + 2] = rigidPin[i] || Math.round(smoothDepth[i] * 255);
       q2.data[p + 3] = 255;
       let gx = 0, gy = 0;
       if (textGuard[i] === 0 && i >= qW && i < len - qW && i % qW > 0 && i % qW < qW - 1) {
@@ -1054,19 +1074,19 @@
     const sBotFrame = sampleLayer(layers.bottomFrame || layers.frame, vis.bottomFrame);
     const sBadges = sampleLayer(layers.badges, vis.badges);
     const sText = sampleLayer(layers.text, vis.text);
-    if (bananaStyle === true) {
-      return buildCollectorGBuffer(compositeCanvas, {
-        qW, qH, ox, oy, dw, dh, popOver: Boolean(layers.portraitOverFrame),
-        sBg, sPort, sTopFrame, sBotFrame, sBadges, sText,
-      });
-    }
-    const matte = layers.matteParts?.length ? rasterize(layers.matteParts) : null;
     // Keep the plate and its lettering on one rigid surface. Reuse the
     // visible parts, including the smaller crown sitting above the plate.
     const reliefMask = keys => layers.atomicVisibility && rasterize(keys
       .filter(key => layers.visibleParts[key] !== false).map(key => layers.atomicParts[key]));
     const plates = reliefMask(['bot_var_plate','bot_var_bezel','bot_char_plate','bot_char_bezel']);
     const crown = reliefMask(['bot_skulls','bot_skull_bar']);
+    if (bananaStyle === true) {
+      return buildCollectorGBuffer(compositeCanvas, {
+        qW, qH, ox, oy, dw, dh, transparentFront, popOver: Boolean(layers.portraitOverFrame),
+        sBg, sPort, sTopFrame, sBotFrame, sBadges, sText, plates, crown,
+      });
+    }
+    const matte = layers.matteParts?.length ? rasterize(layers.matteParts) : null;
 
     // Reuse the painted silhouette, including antialiasing and any true holes.
     // Black ink/linework is not a mask. Leave legacy sheets opaque by default.
@@ -1420,6 +1440,7 @@
     formatFighterScore,
     renderModularNativeCard,
     buildModularCardGBuffer,
+    mirrorCardContour,
     ATOMIC_DIAMOND_PARTS,
     buildModularLayerAtlas,
     buildAtomicDiamondAtlas,

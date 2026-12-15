@@ -8,6 +8,7 @@
   'use strict';
 
   const api = window.SGM_NATIVE_CARD;
+  const { mirrorCardContour } = api;
   const designer = window.SGM_CARD_DESIGN;
   const Locale = window.SGM_LOCALES;
   const allVariants = typeof VARIANTS !== 'undefined' ? VARIANTS.slice() : [];
@@ -450,15 +451,16 @@
     const useAtomic = Boolean(studio.targetTier === 3 && res.layers.atomicParts && typeof api.buildAtomicDiamondAtlas === 'function');
     studio.isAtomicDiamond = useAtomic;
     const built = api.buildModularCardGBuffer(res.canvas, res.layers, {
-      qW: 720, qH: 960, visibleLayers: studio.visibleLayers, bananaStyle: true,
+      qW: 720, qH: 960, visibleLayers: studio.visibleLayers, transparentFront: true, bananaStyle: true,
     });
     const gbufUrl = built.gbufCanvas.toDataURL('image/png');
     const png2dUrl = built.albedoCanvas.toDataURL('image/png');
+    const backContour = mirrorCardContour(built.albedoCanvas);
     const preview = document.querySelector('#stDesignPreview img');
     if (preview) preview.src = png2dUrl;
     const layersRef = typeof WeakRef === 'function' ? new WeakRef(res.layers) : null;
-    studio.latest = { gbufUrl, png2dUrl, layersRef };
-    relightEl.setBackContour(null);
+    studio.latest = { gbufUrl, png2dUrl, layersRef, backContour };
+    relightEl.setBackContour(backContour.toDataURL('image/png'));
     relightEl.removeAttribute('back-src');
     scheduleBackRender();
     for (const button of studioFrontExports) button.disabled = false;
@@ -557,6 +559,7 @@
         backStyle: 'gemini',
         design: studio.design,
         charCn: variant.chCN,
+        contour: front.backContour,
         lang: LANG,
         cardState: {
           targetTier: studio.targetTier,
