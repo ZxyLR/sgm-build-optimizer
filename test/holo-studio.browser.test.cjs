@@ -680,6 +680,8 @@ test('holographic workbench', { skip: process.env.SGM_BROWSER_TEST !== '1' }, as
       assert.ok(await tabs.evaluate(tab => tab.matches(':focus')));
       const lightMode = page.locator('#stLightModeSeg [aria-pressed=true]');
       await click('#stLightingDetails > summary');
+      assert.equal(await lightMode.getAttribute('data-lmode'), 'manual');
+      await click('#stLightModeSeg [data-lmode="follow"]');
       assert.equal(await lightMode.getAttribute('data-lmode'), 'follow');
       await page.locator('#stLightPad').press('ArrowRight');
       assert.equal(await lightMode.getAttribute('data-lmode'), 'manual');
@@ -689,7 +691,7 @@ test('holographic workbench', { skip: process.env.SGM_BROWSER_TEST !== '1' }, as
       await foil.press('Home');
       assert.equal(await page.locator('#studioRelight').getAttribute('foil'),'0');
       await click('#stBtnResetShader');
-      assert.equal(await lightMode.getAttribute('data-lmode'),'follow');
+      assert.equal(await lightMode.getAttribute('data-lmode'),'manual');
       assert.equal(await page.locator('#studioRelight').getAttribute('foil'),'0.88');
       assert.equal(await page.locator('#studioRelight').getAttribute('render-style'), 'dramatic');
       if (width === 1280) {

@@ -398,8 +398,8 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
 :is(.studio-dialog, .designer-shell) .light-pad::after { inset: 50% 6px auto; height: 1px; }
 :is(.studio-dialog, .designer-shell) .light-orb {
   position: absolute;
-  left: 68%;
-  top: 28%;
+  left: 81%;
+  top: 18%;
   z-index: 1;
   transform: translate(-50%, -50%);
   width: 16px;

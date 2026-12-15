@@ -947,7 +947,7 @@
     layerDiagnostic: false,
     useBanana: false,
     debugMode: 'final',
-    lightMode: 'follow', // 'follow' | 'orbit' | 'manual'
+    lightMode: 'manual', // 'follow' | 'orbit' | 'manual'
     backStyle: 'gemini',
     backOptions: [],
     selectedBackId: null,
@@ -1201,7 +1201,7 @@
       if (seq !== studio.seq) return;
       const ctx = built.albedoCanvas.getContext('2d');
       ctx.clearRect(0, 0, built.albedoCanvas.width, built.albedoCanvas.height);
-      ctx.drawImage(sheet, 0, 0);
+      ctx.drawImage(sheet, 0, 0, sheet.naturalWidth / 2, sheet.naturalHeight / 2, 0, 0, built.albedoCanvas.width, built.albedoCanvas.height);
     }
     const png2dUrl = built.albedoCanvas.toDataURL('image/png');
     const backContour = mirrorCardContour(built.albedoCanvas);
@@ -1250,6 +1250,15 @@
     stTimer = setTimeout(requestStudioPreview, 35);
   }
 
+  function resetDefaultLight() {
+    studio.lightMode = 'manual';
+    stopOrbitLight();
+    if (typeof relightEl.setLightPosition === 'function') relightEl.setLightPosition(0.93, 0.96, 1.40, true, true);
+    document.querySelectorAll('#stLightModeSeg button').forEach(b => setStudioPressed(b, b.dataset.lmode === 'manual'));
+    if (lightOrb) { lightOrb.style.left = '81%'; lightOrb.style.top = '18%'; }
+  }
+  resetDefaultLight();
+
   function stopOrbitLight() {
     if (studio.orbitRaf) { cancelAnimationFrame(studio.orbitRaf); studio.orbitRaf = 0; }
   }
@@ -1283,15 +1292,10 @@
     scheduleBackRender();
     relightEl.setAttribute('spin-mode', 'none');
     relightEl.setAttribute('loupe', 'false');
-    studio.lightMode = 'follow';
-    stopOrbitLight();
-    if (typeof relightEl.setLightPosition === 'function') relightEl.setLightPosition(null, null, 1.25, false);
-
-    document.querySelectorAll('#stLightModeSeg button').forEach(b => setStudioPressed(b, b.dataset.lmode === 'follow'));
+    resetDefaultLight();
     setStudioPressed(document.getElementById('stBtnSpin'), false);
     setStudioPressed(document.getElementById('stBtnFloat'), false);
     setStudioPressed(document.getElementById('stBtnLoupe'), false);
-    if (lightOrb) { lightOrb.style.left = '68%'; lightOrb.style.top = '28%'; }
     updateStatusPill();
   }
 
@@ -1339,6 +1343,7 @@
     try { sessionStorage.setItem('sgm_last_variant', variant.id); } catch {}
     const design = await designer.read(variant.id).catch(()=>null);
     if (session !== studioSession) return;
+    resetDefaultLight();
     selectPreviewMode('final');
     invalidateFrontPreview();
     relightEl.setBackContour(null);
@@ -1537,11 +1542,11 @@
     studio.lightMode = btn.dataset.lmode;
     document.querySelectorAll('#stLightModeSeg button').forEach(b => setStudioPressed(b, b === btn));
     if (studio.lightMode === 'orbit') startOrbitLight();
-    else {
+    else if (studio.lightMode === 'follow') {
       stopOrbitLight();
-      if (studio.lightMode === 'follow' && typeof relightEl.setLightPosition === 'function') {
-        relightEl.setLightPosition(null, null, 1.25, false);
-      }
+      if (typeof relightEl.setLightPosition === 'function') relightEl.setLightPosition(null, null, 1.40, false);
+    } else if (studio.lightMode === 'manual') {
+      setManualLight(parseFloat(lightOrb?.style.left || '81') / 100, parseFloat(lightOrb?.style.top || '18') / 100);
     }
   });
   function setManualLight(nx, ny) {
@@ -1567,8 +1572,8 @@
     } else if (moves[event.key]) {
       event.preventDefault();
       const [dx, dy] = moves[event.key];
-      setManualLight((parseFloat(lightOrb.style.left || '68') / 100) + dx,
-        (parseFloat(lightOrb.style.top || '28') / 100) + dy);
+      setManualLight((parseFloat(lightOrb.style.left || '81') / 100) + dx,
+        (parseFloat(lightOrb.style.top || '18') / 100) + dy);
     }
   });
   let padDrag = false;

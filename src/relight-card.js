@@ -24,6 +24,10 @@
  * Zero external dependencies. Drop into any HTML page via <script type="module" src="relight-card.js"></script>.
  */
 
+const DEFAULT_LIGHT_X = 0.93;
+const DEFAULT_LIGHT_Y = 0.96;
+const DEFAULT_LIGHT_Z = 1.40;
+
 const VERT_SRC = `#version 100
 attribute vec2 aPos;
 varying vec2 vUv;
@@ -44,7 +48,11 @@ void main() {
 
 // Zero-dependency WebGL 1.0 Fragment Shader: POM + Sculptural Relight + SAR Micro-Etch + Optical Loupe
 const FRAG_SRC = `#version 100
+#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
+#else
+precision mediump float;
+#endif
 
 varying vec2 vUv;
 
@@ -65,7 +73,6 @@ uniform int   uFoilMode;      // 0: Prism, 1: Cosmos, 2: Gilded Gold, 3: Pure PB
 uniform float uEtch;          // Tactile SAR micro-etched ridge intensity (0.0 .. 1.2, default 0.52)
 uniform float uReveal;        // 0.0 = dead flat 2D card, 1.0 = full 3D relit holo card
 uniform float uWavePos;       // Awakening light sweep progress (-0.4 .. 1.5)
-uniform int uBananaPbr;       // Opt in to Potebo lighting for external G-Buffers.
 uniform float uTime;          // Elapsed seconds for starlight shimmer.
 uniform int   uDebugMode;     // 0: Final, 1: Albedo, 2: Depth, 3: Normal, 4: Mask, 5: 2x2 Quad, 6: Clay, 7: 2D|3D Compare
 uniform int   uRenderStyle;   // 0: Collector TCG (default), 1: Fine-Art Matte Portrait
@@ -139,6 +146,7 @@ vec3 holoSpectrum(float t) {
   return 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67)));
 }
 
+#if !defined(RELIGHT_BANANA_PBR) && !defined(RELIGHT_LAYER_DIAGNOSTIC)
 // Resolve the first surface along an orthographic tilt ray. Perspective belongs
 // to lighting and the outer card transform, not to the print at neutral tilt.
 vec2 parallaxOcclusion(vec2 uv, vec2 tilt, float depthScale, float anchor) {
@@ -197,6 +205,7 @@ float reliefShadow(vec2 uv, float startDepth, vec3 L, float depthScale) {
   float softOcc = clamp((occ / max(wSum, 0.001)) * 1.48, 0.0, 1.0);
   return clamp(1.0 - softOcc * uShadowStr, 0.32, 1.0);
 }
+#endif
 
 #ifdef RELIGHT_LAYER_DIAGNOSTIC
 // Half-texel guarded multi-grid Layer Atlas sampler (3x2 or 4x3 Atomic Diamond -> ZERO edge smear)
@@ -264,6 +273,7 @@ float ggxSpecular(vec3 N, vec3 V, vec3 L, float roughness) {
   return (D * Gv * Gl) / (4.0 * NdotV * NdotL + 0.001);
 }
 
+#ifndef RELIGHT_BANANA_PBR
 // Multi-layer Cosmos Starlight Glitter (aspect-corrected 4-point flares)
 float cosmosSparkle(vec2 uv, vec2 tilt, float mask, float aspect) {
   float stars = 0.0;
@@ -281,7 +291,7 @@ float cosmosSparkle(vec2 uv, vec2 tilt, float mask, float aspect) {
     float crossFlare = exp(-abs(p.x) * 30.0) * exp(-abs(p.y) * 6.0)
                      + exp(-abs(p.y) * 30.0) * exp(-abs(p.x) * 6.0);
     float core = 1.0 - smoothstep(0.0, 0.15, d);
-    float twinkle = pow(0.5 + 0.5 * sin(rnd * 25.0 + tilt.x * 11.0 - tilt.y * 9.0), 5.0);
+    float twinkle = pow(max(0.5 + 0.5 * sin(rnd * 25.0 + tilt.x * 11.0 - tilt.y * 9.0), 1e-4), 5.0);
     stars += step(0.74, rnd) * (core + crossFlare * 0.62) * twinkle;
   }
   return stars * mix(1.0, 0.32, mask);
@@ -298,9 +308,11 @@ float cosmosOrbs(vec2 uv, vec2 tilt, float mask, float aspect) {
   float rad = 0.14 + 0.16 * hash21(id + 9.2);
   float d = length(f - off);
   float disc = 1.0 - smoothstep(rad - 0.035, rad, d);
-  float catchAng = pow(0.5 + 0.5 * sin(rnd * 19.0 + tilt.x * 9.5 - tilt.y * 8.0), 3.2);
+  float catchAng = pow(max(0.5 + 0.5 * sin(rnd * 19.0 + tilt.x * 9.5 - tilt.y * 8.0), 1e-4), 3.2);
   return step(0.58, rnd) * disc * catchAng * (1.0 - mask * 0.80);
 }
+
+#endif
 
 // Tactile Japanese SAR Topographic Silk Relief Grain (Moiré-free Nyquist-safe contour shimmer; fine grooves under 2.4x Loupe)
 float sarMicroEtch(vec2 uv, float depth, vec2 nXY, float mask, float aspect, float inLens, vec2 tilt) {
@@ -315,65 +327,67 @@ float sarMicroEtch(vec2 uv, float depth, vec2 nXY, float mask, float aspect, flo
   return pattern * reliefWeight;
 }
 
-// Parallax Occlusion Mapping (centered depth pivot + 32 linear steps + 6 binary refinement steps)
-vec2 bananaParallaxOcclusion(vec2 uv, vec3 viewDir, float depthAmp, out float hitDepth) {
+#ifdef RELIGHT_BANANA_PBR
+float samplePortraitDepth(vec2 uv) {
+  if (uProtectedDetail == 1 && mountAndInk(uv).x > 0.15) return 0.08;
+  return sampleDepth(uv);
+}
+
+// Parallax Occlusion Mapping (centered depth pivot + 16 linear steps + 4 binary refinement steps)
+vec2 bananaParallaxOcclusion(vec2 uv, vec3 viewDir, float depthAmp) {
   float edgeDist = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
   float borderGuard = smoothstep(0.0, 0.048, edgeDist);
   float amp = depthAmp * borderGuard;
-  if (amp < 0.0005) {
-    hitDepth = sampleDepth(uv);
-    return uv;
-  }
+  if (amp < 0.0005) return uv;
 
-  vec2 maxShift = (viewDir.xy / max(viewDir.z, 0.52)) * amp;
+  vec2 maxShift = uProtectedDetail == 1
+    ? (viewDir.xy / max(viewDir.z, 0.72)) * min(amp, 0.048)
+    : (viewDir.xy / max(viewDir.z, 0.52)) * amp;
   // Center pivot at mid-depth (0.45): foreground pops OUT, background sinks DEEP
   vec2 startUv = uv + maxShift * 0.55;
   vec2 endUv   = uv - maxShift * 0.45;
-  vec2 deltaUv = (endUv - startUv) / 32.0;
+  vec2 deltaUv = (endUv - startUv) / 16.0;
 
   float curLayer = 1.0;
-  float layerStep = 1.0 / 32.0;
+  float layerStep = 1.0 / 16.0;
   vec2 curUv = startUv;
-  float curH = sampleDepth(curUv);
 
-  for (int i = 0; i < 32; i++) {
-    if (curLayer <= curH) break;
+  for (int i = 0; i < 16; i++) {
     curUv += deltaUv;
     curLayer -= layerStep;
-    curH = sampleDepth(curUv);
+    if (curLayer <= samplePortraitDepth(curUv)) break;
   }
 
-  // 6-step binary search refinement for razor-sharp, stair-step-free silhouettes
+  // 4-step binary search refinement for razor-sharp, stair-step-free silhouettes
   vec2 loUv = curUv - deltaUv;
   vec2 hiUv = curUv;
   float loL = curLayer + layerStep;
   float hiL = curLayer;
-  for (int j = 0; j < 6; j++) {
+  for (int j = 0; j < 4; j++) {
     vec2 midUv = 0.5 * (loUv + hiUv);
     float midL = 0.5 * (loL + hiL);
-    float midH = sampleDepth(midUv);
+    float midH = samplePortraitDepth(midUv);
     if (midL > midH) { loUv = midUv; loL = midL; }
     else             { hiUv = midUv; hiL = midL; }
   }
 
   vec2 finalUv = 0.5 * (loUv + hiUv);
-  hitDepth = sampleDepth(finalUv);
   return clamp(finalUv, vec2(0.002), vec2(0.998));
 }
 
-// Fast 8-step heightfield soft relief shadow toward dynamic key light
+// Fast 6-step heightfield soft relief shadow toward dynamic key light
 float bananaReliefShadow(vec2 uv, float baseH, vec3 lightDir, float depthAmp) {
   if (uShadowStr <= 0.001 || depthAmp <= 0.001) return 1.0;
-  vec2 stepUv = (lightDir.xy / max(lightDir.z, 0.35)) * depthAmp * 0.14;
+  vec2 stepUv = (lightDir.xy / max(lightDir.z, 0.35)) * depthAmp * (0.14 * 8.0 / 6.0);
   float occ = 0.0;
-  for (int i = 1; i <= 8; i++) {
+  for (int i = 1; i <= 6; i++) {
     float fi = float(i);
     vec2 sUv = uv + stepUv * fi;
     float sH = sampleDepth(sUv);
-    float rayH = baseH + lightDir.z * (fi * 0.055);
+    float rayH = baseH + lightDir.z * (fi * 0.072);
     float diff = sH - rayH;
     if (diff > 0.0) {
-      occ = max(occ, diff * (1.0 - fi / 9.5) * 4.8);
+      occ = max(occ, diff * (1.0 - fi / 7.5) * 4.8);
     }
   }
   return clamp(1.0 - occ * uShadowStr, 0.28, 1.0);
@@ -394,12 +408,14 @@ float bananaCosmosSparkle(vec2 uv, vec2 tilt, float mask) {
     float crossFlare = exp(-abs(p.x) * 28.0) * exp(-abs(p.y) * 5.5)
                      + exp(-abs(p.y) * 28.0) * exp(-abs(p.x) * 5.5);
     float core = 1.0 - smoothstep(0.0, 0.16, d);
-    float twinkle = pow(0.5 + 0.5 * sin(rnd * 25.0 + tilt.x * 11.0 - tilt.y * 9.0 + uTime * 1.4), 5.0);
+    float twinkle = pow(max(0.5 + 0.5 * sin(rnd * 25.0 + tilt.x * 11.0 - tilt.y * 9.0 + uTime * 1.4), 1e-4), 5.0);
     stars += step(0.72, rnd) * (core + crossFlare * 0.65) * twinkle;
   }
   return stars * mix(1.0, 0.48, mask);
 }
+#endif
 
+#ifndef RELIGHT_LAYER_DIAGNOSTIC
 vec3 finishPreview(vec3 flat2D, vec3 shadedColor, float rev, float printWeight,
                    float quadAspect, float lensOpen, float rLens, float lensR, vec2 dLensVec) {
   float diagCoord = vUv.x * 0.55 + (1.0 - vUv.y) * 0.45;
@@ -412,8 +428,11 @@ vec3 finishPreview(vec3 flat2D, vec3 shadedColor, float rev, float printWeight,
 
   vec3 finalColor = mix(flat2D, shadedColor, localReveal);
   vec3 scanColor = mix(vec3(0.45, 0.92, 1.0), vec3(1.0, 0.88, 0.55), 0.45);
-  if (uBananaPbr == 1) finalColor += scanColor * scanGlow * 0.95;
-  else finalColor += scanColor * scanGlow * 0.58 * (1.0 - finalColor) * (1.0 - printWeight);
+#ifdef RELIGHT_BANANA_PBR
+  finalColor += scanColor * scanGlow * 0.95;
+#else
+  finalColor += scanColor * scanGlow * 0.58 * (1.0 - finalColor) * (1.0 - printWeight);
+#endif
 
   // Live 2D | 3D Split-Screen Compare Mode (uDebugMode == 7)
   if (uDebugMode == 7) {
@@ -448,6 +467,7 @@ vec3 finishPreview(vec3 flat2D, vec3 shadedColor, float rev, float printWeight,
   }
   return finalColor;
 }
+#endif
 
 void main() {
   if (uDebugMode == 5) {
@@ -584,7 +604,7 @@ void main() {
       vec3 rimDirA = normalize(vec3(-uLightPos.x, -uLightPos.y * 0.6, 0.65));
 
       float tiltMagA = length(uTilt);
-      float lightShiftA = length(uLightPos.xy - vec2(0.45, 0.55));
+      float lightShiftA = length(uLightPos.xy - vec2(0.93, 0.96));
       float wakeA = smoothstep(0.015, 0.44, tiltMagA + lightShiftA * 0.52);
       float isClayA = (uDebugMode == 6) ? 1.0 : 0.0;
       float isFineA = (uRenderStyle == 1) ? 1.0 : 0.0;
@@ -608,14 +628,16 @@ void main() {
         if (isClayA < 0.5 && uFoil > 0.001 && uFoilMode != 3) {
           float diagB = dot(uvBgA, vec2(0.72, 0.69));
           float phB = diagB * 2.55 + uTilt.x * 2.35 - uTilt.y * 1.85 + dot(nBgA.xy, vec2(0.48, -0.42));
-          float beamW = exp(-pow((diagB - 0.50 + uTilt.x * 0.50 - uTilt.y * 0.38), 2.0) * 6.5);
-          float beamC = exp(-pow((diagB - 0.50 + uTilt.x * 0.50 - uTilt.y * 0.38), 2.0) * 28.0);
-          float beam2 = exp(-pow((dot(uvBgA, vec2(-0.62, 0.78)) - 0.14 - uTilt.x * 0.44 - uTilt.y * 0.40), 2.0) * 14.0);
+          float beamDist = diagB - 0.50 + uTilt.x * 0.50 - uTilt.y * 0.38;
+          float beamW = exp(-beamDist * beamDist * 6.5);
+          float beamC = exp(-beamDist * beamDist * 28.0);
+          float beam2Dist = dot(uvBgA, vec2(-0.62, 0.78)) - 0.14 - uTilt.x * 0.44 - uTilt.y * 0.40;
+          float beam2 = exp(-beam2Dist * beam2Dist * 14.0);
           float etchB = (uEtch > 0.001 || uFoilMode == 4) ? sarMicroEtch(uvBgA, zBgA, nBgA.xy, 0.0, quadAspect, inLens, uTilt) : 0.0;
           vec3 holoA = vec3(0.0);
           if (uFoilMode == 0) {
             holoA = holoSpectrum(phB) * (0.30 + beamW * 0.85 + beamC * 0.95 + beam2 * 0.55)
-                  + holoSpectrum(phB + 0.34) * pow(ndhB, 7.0) * 0.85;
+                  + holoSpectrum(phB + 0.34) * pow(max(ndhB, 1e-4), 7.0) * 0.85;
             holoA *= (0.72 + 0.65 * etchB * uEtch + 0.35 * hash21(floor(uvBgA * 110.0 + uTilt * 2.0)));
           } else if (uFoilMode == 1) {
             float orb1 = cosmosOrbs(uvBgA, uTilt, 0.0, quadAspect);
@@ -625,8 +647,8 @@ void main() {
                   + holoSpectrum(phB + 0.25) * (orb1 * 1.10 + orb2 * 0.85)
                   + mix(vec3(1.0, 0.97, 0.90), holoSpectrum(phB + 0.52), 0.58) * glt * 2.15;
           } else if (uFoilMode == 2) {
-            vec3 gCol = mix(vec3(0.96, 0.72, 0.22), vec3(1.0, 0.96, 0.76), pow(ndhB, 3.0));
-            holoA = gCol * (0.32 + beamW * 0.95 + beamC * 1.05 + beam2 * 0.55) + vec3(1.0, 0.94, 0.78) * pow(ndhB, 14.0) * 0.95;
+            vec3 gCol = mix(vec3(0.96, 0.72, 0.22), vec3(1.0, 0.96, 0.76), pow(max(ndhB, 1e-4), 3.0));
+            holoA = gCol * (0.32 + beamW * 0.95 + beamC * 1.05 + beam2 * 0.55) + vec3(1.0, 0.94, 0.78) * pow(max(ndhB, 1e-4), 14.0) * 0.95;
           } else {
             holoA = mix(vec3(0.92, 0.96, 1.0), holoSpectrum(phB), 0.72) * (0.18 + etchB * (0.75 + beamW * 1.25 + beamC * 1.35 + beam2 * 0.85));
           }
@@ -642,7 +664,7 @@ void main() {
       if (uPopOver == 0 && sPortA.a > 0.01) {
         vec3 nP = computeLayerNormal(uvPortA, cPortA, 1.8, 1.35, 1.65);
         float wrap = clamp((dot(nP, LA) + 0.32) / 1.32, 0.0, 1.0);
-        float fres = pow(1.0 - max(dot(nP, V), 0.0), 2.8);
+        float fres = pow(max(1.0 - max(dot(nP, V), 0.0), 1e-4), 2.8);
         float rimA = clamp(dot(nP, rimDirA) * 0.5 + 0.5, 0.0, 1.0);
         float pL = dot(sPortA.rgb, vec3(0.299, 0.587, 0.114));
         float pHi = 1.0 - smoothstep(0.80, 0.97, pL) * 0.78;
@@ -670,7 +692,8 @@ void main() {
         if (isClayA < 0.5 && uFoil > 0.001 && uFoilMode != 3) {
           float dC = dot(uvChassisA, vec2(0.72, 0.69));
           vec3 fColC = (uFoilMode == 2) ? vec3(1.0, 0.86, 0.42) : holoSpectrum(dC * 2.0 + uTilt.x * 1.85 - uTilt.y * 1.45);
-          colC += fColC * (bev * pow(ndh, 8.0) * 0.75 + exp(-pow((dC - 0.50 + uTilt.x * 0.45 - uTilt.y * 0.34), 2.0) * 10.0) * 0.38) * uFoil * mix(0.30, 1.0, wakeA) * 0.52 * cInk * cHi;
+          float sweepDist = dC - 0.50 + uTilt.x * 0.45 - uTilt.y * 0.34;
+          colC += fColC * (bev * pow(max(ndh, 1e-4), 8.0) * 0.75 + exp(-sweepDist * sweepDist * 10.0) * 0.38) * uFoil * mix(0.30, 1.0, wakeA) * 0.52 * cInk * cHi;
         }
         float shC = min(
           castLayerShadow(uvChassisA, cPillarsA, shVecA * 0.30),
@@ -686,18 +709,18 @@ void main() {
         float ndl = max(dot(nK, LA), 0.0);
         float ndh = max(dot(nK, HA), 0.0);
         float wrap = clamp((dot(nK, LA) + 0.25) / 1.25, 0.0, 1.0);
-        float fres = pow(1.0 - max(dot(nK, V), 0.0), 2.4);
+        float fres = pow(max(1.0 - max(dot(nK, V), 0.0), 1e-4), 2.4);
         float bev = smoothstep(0.06, 0.52, length(nK.xy));
         float kL = dot(sPillarsA.rgb, vec3(0.299, 0.587, 0.114));
         float kInk = smoothstep(0.05, 0.20, kL);
         float kHi = 1.0 - smoothstep(0.86, 0.98, kL) * 0.65;
         vec3 baseK = mix(sPillarsA.rgb, vec3(0.74, 0.79, 0.88), isClayA);
         vec3 colK = baseK * mix(0.66, 1.16, wrap) * (0.88 + 0.22 * uLightPower * attenA);
-        float spK = ggxSpecular(nK, V, LA, 0.08) * 0.85 + pow(ndh, 18.0) * 0.65;
+        float spK = ggxSpecular(nK, V, LA, 0.08) * 0.85 + pow(max(ndh, 1e-4), 18.0) * 0.65;
         colK += min(spK * mix(uLightColor, baseK * 1.45 + vec3(0.18), 0.45) * ndl * attenA * uLightPower, vec3(0.75)) * kInk * kHi;
         if (isClayA < 0.5 && uFoil > 0.001) {
           float prismPh = dot(uvPillarsA, vec2(0.8, 0.6)) * 3.2 + uTilt.x * 2.6 - uTilt.y * 2.0 + dot(nK.xy, vec2(0.8, -0.6));
-          colK += holoSpectrum(prismPh) * (fres * 0.55 + bev * pow(ndh, 6.0) * 0.95) * uFoil * mix(0.38, 1.0, wakeA) * 0.72 * kInk * kHi;
+          colK += holoSpectrum(prismPh) * (fres * 0.55 + bev * pow(max(ndh, 1e-4), 6.0) * 0.95) * uFoil * mix(0.38, 1.0, wakeA) * 0.72 * kInk * kHi;
         }
         if (uPopOver == 1) {
           colK *= castLayerShadow(uvPillarsA, cPortA, shVecA * (zPortA - zPillarsA) * 1.45);
@@ -709,7 +732,7 @@ void main() {
         vec3 nP = computeLayerNormal(uvPortA, cPortA, 1.9, 1.40, 1.75);
         float ndh = max(dot(nP, HA), 0.0);
         float wrap = clamp((dot(nP, LA) + 0.34) / 1.34, 0.0, 1.0);
-        float fres = pow(1.0 - max(dot(nP, V), 0.0), 2.8);
+        float fres = pow(max(1.0 - max(dot(nP, V), 0.0), 1e-4), 2.8);
         float rimA = clamp(dot(nP, rimDirA) * 0.5 + 0.5, 0.0, 1.0);
         float pL = dot(sPortA.rgb, vec3(0.299, 0.587, 0.114));
         float pInk = smoothstep(0.05, 0.24, pL);
@@ -721,7 +744,7 @@ void main() {
         colP += uRimColor * fres * (0.30 + 0.70 * rimA) * 0.48 * pHi * (0.45 + 0.55 * uLightPower);
         float spotUv = smoothstep(0.40, 0.75, pSat) * smoothstep(0.26, 0.86, pL) * (1.0 - isClayA);
         colP += mix(vec3(1.0), holoSpectrum(dot(uvPortA, vec2(0.72, 0.69)) * 1.9 + uTilt.x * 1.75), 0.68)
-              * pow(ndh, 10.0) * spotUv * mix(0.35, 1.0, wakeA) * 0.52 * pHi * pInk;
+              * pow(max(ndh, 1e-4), 10.0) * spotUv * mix(0.35, 1.0, wakeA) * 0.52 * pHi * pInk;
         accA = mix(accA, colP, sPortA.a);
       }
 
@@ -754,7 +777,8 @@ void main() {
         if (isClayA < 0.5 && uFoil > 0.001 && uFoilMode != 3) {
           float dB1 = dot(uvBezels1A, vec2(0.72, 0.69));
           vec3 fB1 = (uFoilMode == 2) ? vec3(1.0, 0.88, 0.45) : holoSpectrum(dB1 * 2.1 + uTilt.x * 1.9 - uTilt.y * 1.5);
-          colB1 += fB1 * (bev * pow(ndh, 7.0) * 0.82 + exp(-pow((dB1 - 0.50 + uTilt.x * 0.45 - uTilt.y * 0.34), 2.0) * 11.0) * 0.40) * uFoil * mix(0.34, 1.0, wakeA) * 0.60 * bInk * bHi;
+          float sweepDist = dB1 - 0.50 + uTilt.x * 0.45 - uTilt.y * 0.34;
+          colB1 += fB1 * (bev * pow(max(ndh, 1e-4), 7.0) * 0.82 + exp(-sweepDist * sweepDist * 11.0) * 0.40) * uFoil * mix(0.34, 1.0, wakeA) * 0.60 * bInk * bHi;
         }
         float shB1 = min(
           castLayerShadow(uvBezels1A, cPlates2A, shVecA * 0.26),
@@ -788,7 +812,7 @@ void main() {
         float ndl = max(dot(nB2, LA), 0.0);
         float ndh = max(dot(nB2, HA), 0.0);
         float wrap = clamp((dot(nB2, LA) + 0.25) / 1.25, 0.0, 1.0);
-        float fres = pow(1.0 - max(dot(nB2, V), 0.0), 2.6);
+        float fres = pow(max(1.0 - max(dot(nB2, V), 0.0), 1e-4), 2.6);
         float bev = smoothstep(0.06, 0.50, length(nB2.xy));
         float bL = dot(sBezels2A.rgb, vec3(0.299, 0.587, 0.114));
         float bInk = smoothstep(0.05, 0.22, bL);
@@ -802,7 +826,7 @@ void main() {
         if (isClayA < 0.5 && uFoil > 0.001 && uFoilMode != 3) {
           float dB2 = dot(uvBezels2A, vec2(0.72, 0.69));
           vec3 fB2 = (uFoilMode == 2) ? vec3(1.0, 0.90, 0.48) : holoSpectrum(dB2 * 2.2 + uTilt.x * 2.1 - uTilt.y * 1.6);
-          colB2 += fB2 * (bev * pow(ndh, 6.5) * 0.90 + fres * 0.38) * uFoil * mix(0.36, 1.0, wakeA) * 0.65 * bInk * bHi;
+          colB2 += fB2 * (bev * pow(max(ndh, 1e-4), 6.5) * 0.90 + fres * 0.38) * uFoil * mix(0.36, 1.0, wakeA) * 0.65 * bInk * bHi;
         }
         colB2 *= castLayerShadow(uvBezels2A, cEmblemsA, shVecA * 0.26);
         accA = mix(accA, colB2, sBezels2A.a);
@@ -820,12 +844,12 @@ void main() {
         float ndl = max(dot(nE, LA), 0.0);
         float ndh = max(dot(nE, HA), 0.0);
         float wrap = clamp((dot(nE, LA) + 0.32) / 1.32, 0.0, 1.0);
-        float fres = pow(1.0 - max(dot(nE, V), 0.0), 2.5);
+        float fres = pow(max(1.0 - max(dot(nE, V), 0.0), 1e-4), 2.5);
         float eL = dot(sEmblemsA.rgb, vec3(0.299, 0.587, 0.114));
         float eInk = smoothstep(0.05, 0.22, eL);
         vec3 baseE = mix(sEmblemsA.rgb, vec3(0.88, 0.90, 0.95), isClayA);
         vec3 colE = baseE * mix(0.72, 1.16, wrap) * (0.90 + 0.18 * uLightPower * attenA);
-        float glaze = ggxSpecular(nE, V, LA, 0.09) * 0.72 + pow(ndh, 22.0) * 0.55;
+        float glaze = ggxSpecular(nE, V, LA, 0.09) * 0.72 + pow(max(ndh, 1e-4), 22.0) * 0.55;
         colE += min(glaze * uLightColor * ndl * attenA * uLightPower, vec3(0.68)) * eInk;
         colE += uRimColor * fres * 0.42 * eInk;
         accA = mix(accA, colE, sEmblemsA.a);
@@ -833,7 +857,8 @@ void main() {
 
       if (isClayA < 0.5) {
         float diagG = dot(baseUv, vec2(0.72, 0.69));
-        float clearBand = exp(-pow((diagG - 0.50 + uTilt.x * 0.52 - uTilt.y * 0.38) * 9.0, 2.0));
+        float clearDist = (diagG - 0.50 + uTilt.x * 0.52 - uTilt.y * 0.38) * 9.0;
+        float clearBand = exp(-clearDist * clearDist);
         accA += mix(vec3(1.0), holoSpectrum(uTilt.x + baseUv.y), uFoil * 0.28) * clearBand * wakeA * 0.12;
         vec2 eVec = baseUv - 0.5;
         float eAlign = clamp(dot(normalize(eVec + vec2(1e-4)), vec2(-uTilt.x, uTilt.y) + LA.xy * 0.25), 0.0, 1.0);
@@ -849,7 +874,8 @@ void main() {
       float diagCA = vUv.x * 0.55 + (1.0 - vUv.y) * 0.45;
       float waveEA = smoothstep(uWavePos - 0.14, uWavePos + 0.02, diagCA);
       float locRevA = (uWavePos > -0.35 && uWavePos < 1.45) ? (1.0 - waveEA) * rev : rev;
-      float scanGA = (uWavePos > -0.35 && uWavePos < 1.45) ? exp(-pow((diagCA - uWavePos) * 26.0, 2.0)) * rev : 0.0;
+      float scanDist = (diagCA - uWavePos) * 26.0;
+      float scanGA = (uWavePos > -0.35 && uWavePos < 1.45) ? exp(-scanDist * scanDist) * rev : 0.0;
       vec3 outColA = mix(flat2DA, atomicShaded, locRevA);
       outColA += mix(vec3(0.45, 0.92, 1.0), vec3(1.0, 0.88, 0.55), 0.45) * scanGA * 0.88;
 
@@ -923,7 +949,7 @@ void main() {
     vec3 rimDirM = normalize(vec3(-uLightPos.x, -uLightPos.y * 0.6, 0.65));
 
     float tiltMagM = length(uTilt);
-    float lightShiftM = length(uLightPos.xy - vec2(0.45, 0.55));
+    float lightShiftM = length(uLightPos.xy - vec2(0.93, 0.96));
     float wakeM = smoothstep(0.015, 0.44, tiltMagM + lightShiftM * 0.52);
     float holoWake = mix(0.24, 1.0, wakeM); // Subtle collector gleam at rest, ignites dramatically on tilt!
 
@@ -953,9 +979,12 @@ void main() {
       float bgLuma = dot(sBg.rgb, vec3(0.299, 0.587, 0.114));
       float diagBg = dot(uvBg, vec2(0.72, 0.69));
       float phaseBg = diagBg * 2.15 + dot(nBg.xy, vec2(1.15, -0.95)) + uTilt.x * 2.10 - uTilt.y * 1.65;
-      float beamWide = exp(-pow((diagBg - 0.50 + uTilt.x * 0.44 - uTilt.y * 0.32), 2.0) * 6.5);
-      float beamCore = exp(-pow((diagBg - 0.50 + uTilt.x * 0.48 - uTilt.y * 0.36), 2.0) * 22.0);
-      float beam2    = exp(-pow((diagBg - 0.14 + uTilt.x * 0.34 - uTilt.y * 0.24), 2.0) * 18.0) * 0.68;
+      float wideDist = diagBg - 0.50 + uTilt.x * 0.44 - uTilt.y * 0.32;
+      float beamWide = exp(-wideDist * wideDist * 6.5);
+      float coreDist = diagBg - 0.50 + uTilt.x * 0.48 - uTilt.y * 0.36;
+      float beamCore = exp(-coreDist * coreDist * 22.0);
+      float beam2Dist = diagBg - 0.14 + uTilt.x * 0.34 - uTilt.y * 0.24;
+      float beam2    = exp(-beam2Dist * beam2Dist * 18.0) * 0.68;
       float etchBg = (uEtch > 0.001 || uFoilMode == 4)
         ? sarMicroEtch(uvBg, zBg, nBg.xy, 0.0, quadAspect, inLens, uTilt) : 0.0;
 
@@ -971,7 +1000,7 @@ void main() {
           vec3 rb1 = holoSpectrum(phaseBg);
           vec3 rb2 = holoSpectrum(phaseBg * 1.35 + 0.38);
           rb1 = mix(vec3(dot(rb1, vec3(0.333))), rb1, 1.35);
-          float sweep = beamWide * 0.62 + beamCore * 0.55 + beam2 * 0.52 + pow(ndh, 7.0) * 0.48;
+          float sweep = beamWide * 0.62 + beamCore * 0.55 + beam2 * 0.52 + pow(max(ndh, 1e-4), 7.0) * 0.48;
           fg = (rb1 * sweep + rb2 * beamCore * 0.42) * chevCatch * mix(vec3(1.0), baseCol * 1.45 + vec3(0.28), 0.28);
         } else if (uFoilMode == 1) {
           // Vintage Collector Cosmos Holo: dense 2-plane 4-point starlight + glowing WotC bokeh orbs
@@ -985,12 +1014,12 @@ void main() {
         } else if (uFoilMode == 2) {
           // 24K Gilded Liquid Gold Foil
           float brushed = 0.86 + 0.14 * sin((uvBg.x * 130.0 - uvBg.y * 76.0) + nBg.x * 10.0);
-          vec3 gold = mix(vec3(1.0, 0.76, 0.22), vec3(1.0, 0.97, 0.78), pow(ndh, 4.5));
-          fg = gold * ((beamWide * 0.68 + beamCore * 0.55 + pow(ndh, 7.0) * 0.82) * brushed) * chevCatch;
+          vec3 gold = mix(vec3(1.0, 0.76, 0.22), vec3(1.0, 0.97, 0.78), pow(max(ndh, 1e-4), 4.5));
+          fg = gold * ((beamWide * 0.68 + beamCore * 0.55 + pow(max(ndh, 1e-4), 7.0) * 0.82) * brushed) * chevCatch;
         } else if (uFoilMode == 4) {
           // Japanese SAR Topographic Silk Guilloché Etch
           vec3 sarRb = mix(vec3(1.0, 0.96, 0.88), holoSpectrum(phaseBg + etchBg * 0.28), 0.66);
-          fg = sarRb * (0.22 + 0.78 * etchBg) * (beamWide * 0.85 + beamCore * 0.65 + beam2 * 0.55 + pow(ndh, 6.0) * 0.55) * 1.08;
+          fg = sarRb * (0.22 + 0.78 * etchBg) * (beamWide * 0.85 + beamCore * 0.65 + beam2 * 0.55 + pow(max(ndh, 1e-4), 6.0) * 0.55) * 1.08;
         }
         colBg += fg * uFoil * mix(0.38, 1.0, wakeM) * mix(1.05, 0.52, isFine);
       }
@@ -1011,7 +1040,7 @@ void main() {
       float ndl = max(dot(nP, Lm), 0.0);
       float ndh = max(dot(nP, Hm), 0.0);
       float wrap = clamp((dot(nP, Lm) + 0.32) / 1.32, 0.0, 1.0);
-      float fres = pow(1.0 - max(dot(nP, V), 0.0), 2.8);
+      float fres = pow(max(1.0 - max(dot(nP, V), 0.0), 1e-4), 2.8);
       float rimA = clamp(dot(nP, rimDirM) * 0.5 + 0.5, 0.0, 1.0);
       float pLuma = dot(sPort.rgb, vec3(0.299, 0.587, 0.114));
       float pInk = smoothstep(0.05, 0.24, pLuma);
@@ -1024,7 +1053,7 @@ void main() {
       colP += uRimColor * fres * (0.28 + 0.72 * rimA) * 0.44 * pHi * (0.45 + 0.55 * uLightPower);
       float spotUv = smoothstep(0.42, 0.76, pSat) * smoothstep(0.28, 0.86, pLuma) * (1.0 - isClay);
       colP += mix(vec3(1.0), holoSpectrum(dot(uvPort, vec2(0.72, 0.69)) * 1.8 + uTilt.x * 1.6), 0.68)
-            * pow(ndh, 11.0) * spotUv * mix(0.32, 1.0, wakeM) * 0.46 * pHi * pInk;
+            * pow(max(ndh, 1e-4), 11.0) * spotUv * mix(0.32, 1.0, wakeM) * 0.46 * pHi * pInk;
       float shFromTop = castLayerShadow(uvPort, cTop, shVec * (zTop - zPort) * 1.25);
       colP *= shFromTop;
       accum = mix(accum, colP, sPort.a);
@@ -1036,7 +1065,7 @@ void main() {
       float ndl = max(dot(nT, Lm), 0.0);
       float ndh = max(dot(nT, Hm), 0.0);
       float wrap = clamp((dot(nT, Lm) + 0.28) / 1.28, 0.0, 1.0);
-      float fres = pow(1.0 - max(dot(nT, V), 0.0), 2.8);
+      float fres = pow(max(1.0 - max(dot(nT, V), 0.0), 1e-4), 2.8);
       float bevel = smoothstep(0.08, 0.56, length(nT.xy));
       float tLuma = dot(sTop.rgb, vec3(0.299, 0.587, 0.114));
       float tInk = smoothstep(0.05, 0.22, tLuma);
@@ -1051,9 +1080,10 @@ void main() {
       if (isClay < 0.5 && uFoil > 0.001 && uFoilMode != 3) {
         float dT = dot(uvTop, vec2(0.72, 0.69));
         float phT = dT * 2.0 + uTilt.x * 1.85 - uTilt.y * 1.45;
-        float swT = exp(-pow((dT - 0.50 + uTilt.x * 0.45 - uTilt.y * 0.34), 2.0) * 10.0);
+        float sweepDist = dT - 0.50 + uTilt.x * 0.45 - uTilt.y * 0.34;
+        float swT = exp(-sweepDist * sweepDist * 10.0);
         vec3 fCol = (uFoilMode == 2) ? vec3(1.0, 0.86, 0.42) : holoSpectrum(phT);
-        colT += fCol * (swT * 0.42 + bevel * (pow(ndh, 8.0) * 0.85 + fres * 0.45)) * uFoil * mix(0.32, 1.0, wakeM) * 0.58 * tInk * tHi;
+        colT += fCol * (swT * 0.42 + bevel * (pow(max(ndh, 1e-4), 8.0) * 0.85 + fres * 0.45)) * uFoil * mix(0.32, 1.0, wakeM) * 0.58 * tInk * tHi;
       }
       if (uPopOver == 1) {
         colT *= castLayerShadow(uvTop, cPort, shVec * (zPort - zTop) * 1.55);
@@ -1067,7 +1097,7 @@ void main() {
       float ndl = max(dot(nP, Lm), 0.0);
       float ndh = max(dot(nP, Hm), 0.0);
       float wrap = clamp((dot(nP, Lm) + 0.34) / 1.34, 0.0, 1.0);
-      float fres = pow(1.0 - max(dot(nP, V), 0.0), 2.8);
+      float fres = pow(max(1.0 - max(dot(nP, V), 0.0), 1e-4), 2.8);
       float rimA = clamp(dot(nP, rimDirM) * 0.5 + 0.5, 0.0, 1.0);
       float pLuma = dot(sPort.rgb, vec3(0.299, 0.587, 0.114));
       float pInk = smoothstep(0.05, 0.24, pLuma);
@@ -1086,7 +1116,7 @@ void main() {
       colP += uLightColor * ggxSpecular(nP, V, Lm, 0.22) * pBevel * 0.24 * ndl * attenM * uLightPower * pInk * pHi * pSpecSafe;
       float spotUv = smoothstep(0.42, 0.76, pSat) * smoothstep(0.28, 0.86, pLuma) * (1.0 - isClay) * pSpecSafe;
       colP += mix(vec3(1.0), holoSpectrum(dot(uvPort, vec2(0.72, 0.69)) * 1.85 + uTilt.x * 1.65), 0.68)
-            * pow(ndh, 10.0) * spotUv * mix(0.32, 1.0, wakeM) * 0.50 * pHi * pInk;
+            * pow(max(ndh, 1e-4), 10.0) * spotUv * mix(0.32, 1.0, wakeM) * 0.50 * pHi * pInk;
       accum = mix(accum, colP, sPort.a);
     }
 
@@ -1097,7 +1127,7 @@ void main() {
       float ndl = max(dot(nB, Lm), 0.0);
       float ndh = max(dot(nB, Hm), 0.0);
       float wrap = clamp((dot(nB, Lm) + 0.28) / 1.28, 0.0, 1.0);
-      float fres = pow(1.0 - max(dot(nB, V), 0.0), 2.8);
+      float fres = pow(max(1.0 - max(dot(nB, V), 0.0), 1e-4), 2.8);
       float bevel = smoothstep(0.08, 0.56, length(nB.xy));
       float bLuma = dot(sBot.rgb, vec3(0.299, 0.587, 0.114));
       float bInk = smoothstep(0.05, 0.22, bLuma);
@@ -1112,9 +1142,10 @@ void main() {
       if (isClay < 0.5 && uFoil > 0.001 && uFoilMode != 3) {
         float dB = dot(uvBot, vec2(0.72, 0.69));
         float phB = dB * 2.0 + uTilt.x * 1.85 - uTilt.y * 1.45;
-        float swB = exp(-pow((dB - 0.50 + uTilt.x * 0.45 - uTilt.y * 0.34), 2.0) * 10.0);
+        float sweepDist = dB - 0.50 + uTilt.x * 0.45 - uTilt.y * 0.34;
+        float swB = exp(-sweepDist * sweepDist * 10.0);
         vec3 fCol = (uFoilMode == 2) ? vec3(1.0, 0.86, 0.42) : holoSpectrum(phB);
-        colB += fCol * (swB * 0.45 + bevel * (pow(ndh, 8.0) * 0.85 + fres * 0.45)) * uFoil * mix(0.32, 1.0, wakeM) * 0.60 * bInk * bHi;
+        colB += fCol * (swB * 0.45 + bevel * (pow(max(ndh, 1e-4), 8.0) * 0.85 + fres * 0.45)) * uFoil * mix(0.32, 1.0, wakeM) * 0.60 * bInk * bHi;
       }
       accum = mix(accum, colB, sBot.a);
     }
@@ -1125,7 +1156,7 @@ void main() {
       float ndl = max(dot(nG, Lm), 0.0);
       float ndh = max(dot(nG, Hm), 0.0);
       float wrap = clamp((dot(nG, Lm) + 0.30) / 1.30, 0.0, 1.0);
-      float fres = pow(1.0 - max(dot(nG, V), 0.0), 2.8);
+      float fres = pow(max(1.0 - max(dot(nG, V), 0.0), 1e-4), 2.8);
       float bevel = smoothstep(0.08, 0.56, length(nG.xy));
       float gLuma = dot(sBdg.rgb, vec3(0.299, 0.587, 0.114));
       float gInk = smoothstep(0.05, 0.22, gLuma);
@@ -1133,13 +1164,13 @@ void main() {
       vec3 baseG = mix(sBdg.rgb, vec3(0.80, 0.83, 0.90), isClay);
       vec3 colG = baseG * mix(0.72, 1.12, wrap) * (0.88 + 0.16 * uLightPower * attenM);
       float metalG = clamp((0.40 + 0.60 * bevel) * uMetallic, 0.0, 1.0);
-      float specG = ggxSpecular(nG, V, Lm, 0.10) * 0.54 + pow(ndh, 20.0) * 0.38;
+      float specG = ggxSpecular(nG, V, Lm, 0.10) * 0.54 + pow(max(ndh, 1e-4), 20.0) * 0.38;
       colG += min(specG * mix(uLightColor, vec3(1.0), 0.45) * ndl * attenM * uLightPower * metalG, vec3(0.62)) * gInk * gHi;
       colG += uRimColor * fres * (0.30 + 0.70 * bevel) * 0.34 * gHi;
       if (isClay < 0.5 && uFoil > 0.001 && uFoilMode != 3) {
         float phG = dot(uvBdg, vec2(0.72, 0.69)) * 2.0 + uTilt.x * 1.85 - uTilt.y * 1.45;
         vec3 fCol = (uFoilMode == 2) ? vec3(1.0, 0.86, 0.42) : holoSpectrum(phG);
-        colG += fCol * bevel * (pow(ndh, 9.0) * 0.80 + fres * 0.42) * uFoil * mix(0.32, 1.0, wakeM) * 0.52 * gInk * gHi;
+        colG += fCol * bevel * (pow(max(ndh, 1e-4), 9.0) * 0.80 + fres * 0.42) * uFoil * mix(0.32, 1.0, wakeM) * 0.52 * gInk * gHi;
       }
       accum = mix(accum, colG, sBdg.a);
     }
@@ -1156,7 +1187,8 @@ void main() {
     // Global Collector Glass Clear-Coat Sweep & Diamond-Cut Edge Chamfer
     if (isClay < 0.5) {
       float diagG = dot(baseUv, vec2(0.72, 0.69));
-      float clearBand = exp(-pow((diagG - 0.50 + uTilt.x * 0.52 - uTilt.y * 0.38) * 9.0, 2.0));
+      float clearDist = (diagG - 0.50 + uTilt.x * 0.52 - uTilt.y * 0.38) * 9.0;
+      float clearBand = exp(-clearDist * clearDist);
       accum += mix(vec3(1.0), holoSpectrum(uTilt.x + baseUv.y), uFoil * 0.28) * clearBand * wakeM * 0.12;
       vec2 eVec = baseUv - 0.5;
       float eAlign = clamp(dot(normalize(eVec + vec2(1e-4)), vec2(-uTilt.x, uTilt.y) + Lm.xy * 0.25), 0.0, 1.0);
@@ -1174,7 +1206,8 @@ void main() {
     float diagCM = vUv.x * 0.55 + (1.0 - vUv.y) * 0.45;
     float waveEM = smoothstep(uWavePos - 0.14, uWavePos + 0.02, diagCM);
     float locRevM = (uWavePos > -0.35 && uWavePos < 1.45) ? (1.0 - waveEM) * rev : rev;
-    float scanGM = (uWavePos > -0.35 && uWavePos < 1.45) ? exp(-pow((diagCM - uWavePos) * 26.0, 2.0)) * rev : 0.0;
+    float scanDist = (diagCM - uWavePos) * 26.0;
+    float scanGM = (uWavePos > -0.35 && uWavePos < 1.45) ? exp(-scanDist * scanDist) * rev : 0.0;
 
     vec3 outCol = mix(flat2DM, multiShaded, locRevM);
     outCol += mix(vec3(0.45, 0.92, 1.0), vec3(1.0, 0.88, 0.55), 0.45) * scanGM * 0.88;
@@ -1213,8 +1246,9 @@ void main() {
 
 #endif
 
+#ifdef RELIGHT_BANANA_PBR
   // Potebo's full PBR path for pixel-aligned external sheets.
-  if (uBananaPbr == 1) {
+  {
     vec3 Vb = normalize(camPos - vec3(centered * 0.42, 0.0));
 
     // Project hardware as rigid planes before tracing the portrait and window.
@@ -1222,27 +1256,26 @@ void main() {
     vec2 surface = baseUv;
     float wall = 0.0;
     if (uProtectedDetail == 1 && dot(tiltRay, tiltRay) > 0.00001 && uDepth * rev > 0.0) {
-      vec2 mountRay = tiltRay * (0.58 * uDepth * rev);
-      mountRay *= inversesqrt(1.0 + dot(mountRay, mountRay) / 0.00105);
+      vec2 mountRay = tiltRay * (0.42 * uDepth * rev);
+      mountRay *= inversesqrt(1.0 + dot(mountRay, mountRay) / 0.00062);
       surface = projectMount(baseUv, mountRay, wall);
       if (uTransparentFront == 1 && sampleAlbedoTexel(surface).a < 0.7) {
         surface = baseUv;
         wall = 0.0;
       }
     }
-    float mountVal = uProtectedDetail == 1 ? mountAndInk(surface).x : 0.0;
-    float anchor = smoothstep(0.02, 0.28, mountVal);
-    float hitDepth = sampleDepth(surface);
+    vec2 protection = uProtectedDetail == 1 ? mountAndInk(surface) : vec2(0.0);
+    float mountVal = protection.x;
+    float printWeight = smoothstep(0.01, 0.70, protection.y);
+    float anchor = smoothstep(0.02, 0.28, max(protection.x, protection.y));
     vec2 pomUv = surface;
     if (anchor < 0.99) {
-      pomUv = bananaParallaxOcclusion(surface, Vb, uDepth * rev * (1.0 - anchor), hitDepth);
+      pomUv = bananaParallaxOcclusion(surface, Vb, uDepth * rev * (1.0 - anchor));
       if (uProtectedDetail == 1) {
         float dstMount = mountAndInk(pomUv).x;
         float midMount = mountAndInk(mix(surface, pomUv, 0.5)).x;
-        if (max(dstMount, midMount) > 0.15) {
-          pomUv = surface;
-          hitDepth = sampleDepth(pomUv);
-        }
+        float mountBlock = smoothstep(0.05, 0.25, max(dstMount, midMount));
+        pomUv = mix(pomUv, surface, mountBlock);
       }
     }
     if (uTransparentFront == 1) {
@@ -1250,12 +1283,13 @@ void main() {
       float sourceCoverage = min(coverage, sampleAlbedoTexel(pomUv).a);
       pomUv = mix(baseUv, pomUv, smoothstep(0.88, 0.995, sourceCoverage));
       if (sampleAlbedoTexel(pomUv).a < 0.7) pomUv = baseUv;
-      hitDepth = sampleDepth(pomUv);
     }
 
+    float hitDepth = sampleDepth(pomUv);
     vec3 albedo = sampleAlbedo(pomUv);
     vec3 rawN   = sampleNormalRaw(pomUv);
     float mask  = sampleMask(pomUv);
+    float isPortrait = uProtectedDetail == 1 ? (1.0 - anchor) * smoothstep(0.25, 0.65, mask) : 0.0;
 
     vec3 N = normalize(vec3((rawN.xy * 2.0 - 1.0) * uNormalScale, max(rawN.z * 2.0 - 1.0, 0.15)));
 
@@ -1264,8 +1298,8 @@ void main() {
     float dist = length(toLight);
     vec3 L = toLight / max(dist, 0.001);
 
-    float atten = 1.0 / (1.0 + 0.22 * dist * dist);
-    float spotBeam = 1.0 - smoothstep(0.15, 2.45, dist) * 0.65;
+    float atten = 1.0 / (1.0 + 0.14 * dist * dist);
+    float spotBeam = 1.0 - smoothstep(0.25, 3.10, dist) * 0.42;
 
     float NdotL = max(dot(N, L), 0.0);
     float wrapDiff = clamp((dot(N, L) + 0.28) / 1.28, 0.0, 1.0);
@@ -1276,14 +1310,16 @@ void main() {
     float minC = min(albedo.r, min(albedo.g, albedo.b));
     float sat  = (maxC - minC) / (maxC + 0.001);
     float armorMetal = clamp(mask * (0.48 + 0.52 * smoothstep(0.18, 0.78, luma)) * uMetallic, 0.0, 1.0);
+    armorMetal *= mix(1.0, 0.24, isPortrait);
     float roughness  = mix(0.46, 0.17, armorMetal);
 
     float specBroad = ggxSpecular(N, Vb, L, roughness);
     float specSharp = ggxSpecular(N, Vb, L, 0.09) * 0.45;
     vec3 specTint   = mix(vec3(1.0), albedo * 1.45 + 0.25, armorMetal * 0.62);
     vec3 specular   = (specBroad * 0.65 + specSharp * (0.35 + 0.65 * armorMetal)) * specTint * uLightColor * NdotL * shadow;
+    specular *= mix(1.0, 0.34, isPortrait);
 
-    float fresnel = pow(1.0 - clamp(dot(N, Vb), 0.0, 1.0), 3.1);
+    float fresnel = pow(max(1.0 - clamp(dot(N, Vb), 0.0, 1.0), 1e-4), 3.1);
     vec3 rimDir = normalize(vec3(-uLightPos.x, -uLightPos.y * 0.6, 0.65));
     float rimAlign = clamp(dot(N, rimDir) * 0.5 + 0.5, 0.0, 1.0);
     vec3 rimLight = uRimColor * fresnel * (0.28 + 0.72 * rimAlign) * (0.35 + 0.65 * mask) * uLightPower * 0.55;
@@ -1294,7 +1330,7 @@ void main() {
                 + vec3(1.0, 0.96, 0.90) * (specBroad * 0.55 + specSharp * 0.4) * NdotL * shadow * atten
                 + rimLight * 0.8;
       clay = clay / (clay + vec3(0.65));
-      vec3 clayOut = pow(clay, vec3(0.95));
+      vec3 clayOut = pow(max(clay, vec3(1e-4)), vec3(0.95));
       if (lensOpen > 0.005) {
         float bRing = 1.0 - smoothstep(0.0012, 0.0045, abs(rLens - lensR));
         clayOut = mix(clayOut, vec3(0.85, 0.92, 1.0), bRing * 0.9);
@@ -1304,7 +1340,8 @@ void main() {
     }
 
     vec3 keyDiff = uLightColor * wrapDiff * shadow * atten * spotBeam * uLightPower;
-    vec3 litColor = albedo * (uAmbient + keyDiff * 0.86) + specular * atten * uLightPower * 0.72 + rimLight;
+    float effAmbient = mix(uAmbient, max(uAmbient, 0.56), max(isPortrait, anchor * 0.72));
+    vec3 litColor = albedo * (effAmbient + keyDiff * 0.86) + specular * atten * uLightPower * 0.72 + rimLight;
 
     vec3 foilGlow = vec3(0.0);
     if (uFoil > 0.001 && uFoilMode != 3) {
@@ -1318,38 +1355,46 @@ void main() {
       if (uFoilMode == 0) {
         vec3 rainbow = holoSpectrum(phase);
         rainbow = mix(vec3(dot(rainbow, vec3(0.333))), rainbow, 1.25);
-        float beam1 = exp(-pow(abs(diag - 0.52 + uTilt.x * 0.36 - uTilt.y * 0.28), 2.0) * 26.0);
-        float beam2 = exp(-pow(abs(diag - 0.18 + uTilt.x * 0.28 - uTilt.y * 0.20), 2.0) * 38.0) * 0.55;
+        float d1 = diag - 0.52 + uTilt.x * 0.36 - uTilt.y * 0.28;
+        float beam1 = exp(-d1 * d1 * 26.0);
+        float d2 = diag - 0.18 + uTilt.x * 0.28 - uTilt.y * 0.20;
+        float beam2 = exp(-d2 * d2 * 38.0) * 0.55;
         float bgRibbon = (1.0 - mask * 0.78) * (0.08 + 0.92 * (beam1 + beam2));
-        float ridgeCatch = pow(ndh, 11.0) * 1.15 + fresnel * 0.62 + smoothstep(0.55, 0.95, sat) * beam1 * 0.28;
+        float ridgeCatch = pow(max(ndh, 1e-4), 11.0) * 1.15 + fresnel * 0.62 + smoothstep(0.55, 0.95, sat) * beam1 * 0.28;
         float armorFoil = mask * ridgeCatch * (0.45 + 0.55 * armorMetal);
+        armorFoil *= mix(1.0, 0.32, isPortrait);
         float sparkle = bananaCosmosSparkle(pomUv, uTilt, mask * 0.65) * (0.45 + 0.55 * beam1);
         vec3 prism = rainbow * (bgRibbon * 0.62 + armorFoil * 0.95) * mix(vec3(1.0), albedo * 1.5 + 0.25, 0.38);
         foilGlow = prism * inkGuard + mix(vec3(1.0), rainbow, 0.5) * sparkle * 0.75;
       } else if (uFoilMode == 1) {
         vec3 opal = holoSpectrum(phase * 0.85 + 0.18);
         float stars = bananaCosmosSparkle(pomUv, uTilt, mask * 0.55);
-        float sweep = exp(-pow(abs(diag - 0.5 + uTilt.x * 0.34 - uTilt.y * 0.26), 2.0) * 20.0);
+        float sweepDist = diag - 0.5 + uTilt.x * 0.34 - uTilt.y * 0.26;
+        float sweep = exp(-sweepDist * sweepDist * 20.0);
         foilGlow = mix(vec3(1.0, 0.98, 0.92), opal, 0.45) * stars * 1.45
                  + opal * (sweep * (1.0 - mask * 0.65) * 0.34 + fresnel * 0.42) * inkGuard;
       } else if (uFoilMode == 2) {
         float fineBrushed = 0.86 + 0.14 * sin((pomUv.x * 520.0 - pomUv.y * 260.0) + N.x * 18.0);
-        vec3 gold = mix(vec3(1.0, 0.76, 0.28), vec3(1.0, 0.95, 0.72), pow(ndh, 5.0));
-        float sheen = exp(-pow(abs(diag - 0.5 + uTilt.x * 0.38 - uTilt.y * 0.28), 2.0) * 22.0);
-        foilGlow = gold * ((sheen * 0.75 + pow(ndh, 10.0) * 1.05) * fineBrushed + fresnel * 0.45) * (0.42 + 0.58 * mask) * inkGuard;
+        vec3 gold = mix(vec3(1.0, 0.76, 0.28), vec3(1.0, 0.95, 0.72), pow(max(ndh, 1e-4), 5.0));
+        float sheenDist = diag - 0.5 + uTilt.x * 0.38 - uTilt.y * 0.28;
+        float sheen = exp(-sheenDist * sheenDist * 22.0);
+        foilGlow = gold * ((sheen * 0.75 + pow(max(ndh, 1e-4), 10.0) * 1.05) * fineBrushed + fresnel * 0.45) * (0.42 + 0.58 * mask) * inkGuard;
       } else if (uFoilMode == 4) {
         float ridges = sarMicroEtch(pomUv, hitDepth, N.xy, mask, quadAspect, inLens, uTilt);
         float etch = sqrt(clamp(uEtch / 1.2, 0.0, 1.0));
         vec3 tint = mix(vec3(1.0, 0.93, 0.82), holoSpectrum(phase), 0.52);
-        foilGlow = tint * (0.42 + 2.25 * ridges * etch) * (pow(ndh, 10.0) + fresnel * 0.45) * inkGuard;
+        foilGlow = tint * (0.42 + 2.25 * ridges * etch) * (pow(max(ndh, 1e-4), 10.0) + fresnel * 0.45) * inkGuard;
       }
 
-      float angleWake = clamp(0.24 + length(uTilt) * 1.0 + pow(ndh, 4.0) * 0.52, 0.0, 1.35);
+      if (uFoilMode == 1 || uFoilMode == 2 || uFoilMode == 4) {
+        foilGlow *= mix(1.0, 0.45, isPortrait);
+      }
+      float angleWake = clamp(0.24 + length(uTilt) * 1.0 + pow(max(ndh, 1e-4), 4.0) * 0.52, 0.0, 1.35);
       litColor += foilGlow * uFoil * angleWake * 0.62;
     }
 
     vec3 cardN = normalize(vec3(uTilt.x * 0.08, -uTilt.y * 0.08, 1.0));
-    float glaze = pow(max(dot(cardN, normalize(Vb + L)), 0.0), 54.0) * 0.22 * uLightPower;
+    float glaze = pow(max(dot(cardN, normalize(Vb + L)), 1e-4), 54.0) * 0.22 * uLightPower;
     litColor += mix(vec3(1.0), holoSpectrum(uTilt.x + baseUv.y), uFoil * 0.28) * glaze;
 
     if (uProtectedDetail == 1 && wall > 0.01) {
@@ -1366,18 +1411,21 @@ void main() {
     litColor = max(vec3(0.0), litColor);
     litColor = (litColor * (2.51 * litColor + 0.03)) / (litColor * (2.43 * litColor + 0.59) + 0.14);
     litColor = mix(albedo * 0.25 + litColor * 0.75, litColor, 0.82);
+    litColor = mix(litColor, albedo, printWeight);
 
     if (uTransparentFront == 0) {
       float frameRim = 1.0 - smoothstep(0.004, 0.022, min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y)));
       litColor += mix(vec3(0.95, 0.86, 0.66), uRimColor, 0.45) * frameRim * (0.22 + 0.35 * min(length(uTilt), 1.2)) * rev;
     }
 
-    vec3 finalColor = finishPreview(sampleAlbedo(baseUv), litColor, rev, 0.0,
+    vec3 finalColor = finishPreview(sampleAlbedo(baseUv), litColor, rev, printWeight,
                                     quadAspect, lensOpen, rLens, lensR, dLensVec);
     gl_FragColor = facePixel(finalColor, coverage);
     return;
   }
 
+#endif
+#if !defined(RELIGHT_BANANA_PBR) && !defined(RELIGHT_LAYER_DIAGNOSTIC)
   // SGM packs rigid frame/badges and print coverage into Q4.gb. Do not
   // infer these channels from external grayscale material masks.
   vec2 tiltRay = vec2(-uTilt.x / max(quadAspect, 0.5), uTilt.y);
@@ -1436,7 +1484,7 @@ void main() {
 
   vec3 rimDir   = normalize(vec3(-uLightPos.x, -uLightPos.y * 0.6, 0.65));
   float rimAlign = clamp(dot(N, rimDir) * 0.5 + 0.5, 0.0, 1.0);
-  float fresnel  = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.2);
+  float fresnel  = pow(max(1.0 - clamp(dot(N, V), 0.0, 1.0), 1e-4), 3.2);
 
   if (uDebugMode == 6) {
     float clayMetal = clamp(mask * (0.35 + 0.65 * bevelMask) * uMetallic, 0.0, 1.0);
@@ -1447,7 +1495,7 @@ void main() {
               + vec3(1.0, 0.96, 0.90) * (claySpecB * 0.5 + claySpecS * 0.4) * NdotL * shadow * atten
               + uRimColor * fresnel * (0.3 + 0.7 * rimAlign) * (0.35 + 0.65 * mask) * 0.38;
     clay = clay / (clay + vec3(0.68));
-    vec3 clayOut = pow(clay, vec3(0.95));
+    vec3 clayOut = pow(max(clay, vec3(1e-4)), vec3(0.95));
     if (lensOpen > 0.005) {
       float bRing = 1.0 - smoothstep(0.0012, 0.0045, abs(rLens - lensR));
       clayOut = mix(clayOut, vec3(0.85, 0.92, 1.0), bRing * 0.9);
@@ -1459,7 +1507,7 @@ void main() {
   // Preserve the source artwork as the diffuse print. Only the lighting
   // contrast and finish strength differ between collector and matte stock.
   bool matte = uRenderStyle == 1;
-  float wake = smoothstep(0.03, 0.60, length(uTilt) + 0.4 * length(uLightPos.xy - vec2(0.45, 0.55)));
+  float wake = smoothstep(0.03, 0.60, length(uTilt) + 0.4 * length(uLightPos.xy - vec2(0.93, 0.96)));
   float fill = clamp(0.66 + 0.32 * uAmbient, 0.60, 0.98);
   float key = clamp(0.94 + 0.19 * uLightPower * atten * spotBeam, 0.88, 1.14);
   float sculpt = mix(fill, key, smoothstep(-0.22, 0.92, dot(N, L)));
@@ -1498,7 +1546,7 @@ void main() {
     // order either side catches the small patches visible around the artwork.
     vec2 plate = (baseUv - 0.5) * vec2(quadAspect, 1.0);
     float turn = dot(uTilt, vec2(0.31, -0.24));
-    float lightShift = dot(uLightPos.xy - vec2(0.45, 0.55), vec2(0.036, -0.027));
+    float lightShift = dot(uLightPos.xy - vec2(0.93, 0.96), vec2(0.036, -0.027));
     float track = dot(plate, vec2(0.80, 0.60)) - 0.085 + turn + lightShift;
     float side = abs(track) - 0.32;
     float width = mix(80.0, 220.0, polish);
@@ -1560,6 +1608,7 @@ void main() {
   vec3 finalColor = finishPreview(flat2D, shadedColor, rev, printWeight,
                                   quadAspect, lensOpen, rLens, lensR, dLensVec);
   gl_FragColor = facePixel(finalColor, coverage);
+#endif
 }
 `;
 
@@ -2253,6 +2302,7 @@ class RelightCardElement extends HTMLElement {
         }
         :host([matched-back]) .face-back .rim-sheen { display: none; }
         :host([matched-back]) .face-back:not([data-build-print]) {
+          -webkit-mask: var(--matched-back-mask) center / 100% 100% no-repeat;
           mask: var(--matched-back-mask) center / 100% 100% no-repeat;
         }
         :host([matched-back]) .face-back:not([data-has-contour]) { visibility: hidden; }
@@ -2272,6 +2322,7 @@ class RelightCardElement extends HTMLElement {
           border: 0;
           border-radius: 0;
           box-shadow: none;
+          -webkit-mask: var(--matched-back-mask) center / 100% 100% no-repeat;
           mask: var(--matched-back-mask) center / 100% 100% no-repeat;
           background: linear-gradient(115deg,#241e2d,#967550 32%,#362a3a 55%,#dac189 78%,#534039);
         }
@@ -2321,7 +2372,7 @@ class RelightCardElement extends HTMLElement {
            reflection is masked, never the image or the whole face. */
         .face-back[data-build-print] :is(.back-holo,.back-glare) { display: none; }
         .back-film { display: none; }
-        @supports (mask-composite: intersect) {
+        @supports (mask-composite: intersect) or (-webkit-mask-composite: source-in) {
           :host([matched-back]) .face-back[data-build-print][data-has-contour] .back-film {
             position: absolute;
             inset: 0;
@@ -2330,6 +2381,12 @@ class RelightCardElement extends HTMLElement {
             mix-blend-mode: screen;
             /* Mirrored die cut ∩ (side margins ∪ top/bottom margins).
                Feather to zero before x116..604, y89..885 on the 720×960 print. */
+            -webkit-mask-image: var(--matched-back-mask),
+              linear-gradient(90deg, #fff 14.8%, transparent 16%, transparent 84%, #fff 85.2%),
+              linear-gradient(#fff 8%, transparent 9.2%, transparent 92.2%, #fff 93%);
+            -webkit-mask-size: 100% 100%;
+            -webkit-mask-repeat: no-repeat;
+            -webkit-mask-composite: source-in, source-over;
             mask-image: var(--matched-back-mask),
               linear-gradient(90deg, #fff 14.8%, transparent 16%, transparent 84%, #fff 85.2%),
               linear-gradient(#fff 8%, transparent 9.2%, transparent 92.2%, #fff 93%);
@@ -2496,7 +2553,7 @@ class RelightCardElement extends HTMLElement {
       curPitch: 0,
     };
     this._drag = { active: false, pointerId: null, lastX: 0, lastY: 0, moved: false, touchAxis: null };
-    this._light = { x: 0.45, y: 0.55, z: 1.25, tx: 0.45, ty: 0.55, manual: false };
+    this._light = { x: DEFAULT_LIGHT_X, y: DEFAULT_LIGHT_Y, z: DEFAULT_LIGHT_Z, tx: DEFAULT_LIGHT_X, ty: DEFAULT_LIGHT_Y, manual: true };
     this._loupeState = { x: 0.5, y: 0.56, tx: 0.5, ty: 0.56, open: 0 };
     this._splitState = { pos: 0.5, target: 0.5 };
     this._altLoupe = false;
@@ -2867,8 +2924,8 @@ class RelightCardElement extends HTMLElement {
   _clearTilt() {
     this._orbit.hoverYaw = this._orbit.hoverPitch = 0;
     if (!this._light.manual) {
-      this._light.tx = 0.45;
-      this._light.ty = 0.55;
+      this._light.tx = DEFAULT_LIGHT_X;
+      this._light.ty = DEFAULT_LIGHT_Y;
     }
   }
 
@@ -2964,11 +3021,15 @@ class RelightCardElement extends HTMLElement {
     this._markDirty();
   }
 
-  setLightPosition(x, y, z = 1.25, manual = true) {
+  setLightPosition(x, y, z = DEFAULT_LIGHT_Z, manual = true, immediate = false) {
     this._light.manual = manual;
-    this._light.tx = x ?? 0.45;
-    this._light.ty = y ?? 0.55;
+    this._light.tx = x ?? DEFAULT_LIGHT_X;
+    this._light.ty = y ?? DEFAULT_LIGHT_Y;
     this._light.z = z;
+    if (immediate) {
+      this._light.x = this._light.tx;
+      this._light.y = this._light.ty;
+    }
     this._markDirty();
   }
 
@@ -3141,6 +3202,8 @@ class RelightCardElement extends HTMLElement {
 
     this._layerTex = null;
     this._layerProgram = null;
+    this._bananaProgram = null;
+    this._bananaFailed = false;
     this._atlasSize = null;
     this._atlasGrid = null;
     this._useLayers = 0;
@@ -3181,7 +3244,7 @@ class RelightCardElement extends HTMLElement {
       'uTex', 'uTexSize', 'uTilt', 'uLightPos', 'uLightColor', 'uRimColor', 'uCapturePose',
       'uDepth', 'uNormalScale', 'uLightPower', 'uAmbient', 'uMetallic',
       'uShadowStr', 'uFoil', 'uFoilMode', 'uEtch', 'uReveal', 'uWavePos',
-      'uBananaPbr', 'uTime',
+      'uTime',
       'uDebugMode', 'uRenderStyle', 'uSplitPos', 'uLoupe', 'uProtectedDetail', 'uMaterialMap', 'uTransparentFront',
       'uLayerAtlas', 'uAtlasSize', 'uAtlasGrid', 'uUseLayers', 'uPopOver', 'uLayerSpread',
     ];
@@ -3199,6 +3262,10 @@ class RelightCardElement extends HTMLElement {
         gl.deleteProgram(this._layerProgram.prog);
         gl.deleteShader(this._layerProgram.fs);
       }
+      if (this._bananaProgram) {
+        gl.deleteProgram(this._bananaProgram.prog);
+        gl.deleteShader(this._bananaProgram.fs);
+      }
       if (r.buf) gl.deleteBuffer(r.buf);
       if (r.prog) gl.deleteProgram(r.prog);
       if (r.vs) gl.deleteShader(r.vs);
@@ -3206,6 +3273,7 @@ class RelightCardElement extends HTMLElement {
     }
     this._glResources = null;
     this._layerProgram = null;
+    this._bananaProgram = null;
     this._layerTex = null;
     this._faceFront.removeAttribute('data-gpu');
     this._prog = null;
@@ -3707,10 +3775,19 @@ class RelightCardElement extends HTMLElement {
     const s = capture?.state || this._state;
     const light = capture?.light || this._light;
     const diag = s.layerDiagnostic && this._layerTex && this._layerProgram;
-    const u = diag ? diag.uniforms : this._u;
+    if (s.bananaPbr && !diag && !this._bananaProgram && !this._bananaFailed) {
+      try {
+        this._bananaProgram = this._linkProgram(this._glResources.vs, FRAG_SRC.replace('#version 100', '#version 100\n#define RELIGHT_BANANA_PBR 1'));
+      } catch (error) {
+        this._bananaFailed = true;
+        this.dispatchEvent(new CustomEvent('webglerror', { detail: { error, bananaPbr: true } }));
+      }
+    }
+    const program = diag || (s.bananaPbr && this._bananaProgram);
+    const u = program ? program.uniforms : this._u;
     const ls = this._loupeState;
 
-    gl.useProgram(diag ? diag.prog : this._prog);
+    gl.useProgram(program ? program.prog : this._prog);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this._tex);
     gl.uniform1i(u.uTex, 0);
@@ -3731,7 +3808,6 @@ class RelightCardElement extends HTMLElement {
     gl.uniform1f(u.uEtch, s.etch);
     gl.uniform1f(u.uReveal, s.reveal);
     gl.uniform1f(u.uWavePos, s.wavePos);
-    gl.uniform1i(u.uBananaPbr, s.bananaPbr ? 1 : 0);
     gl.uniform1f(u.uTime, elapsed || 0);
     gl.uniform1i(u.uDebugMode, s.debugMode);
     gl.uniform1i(u.uRenderStyle, s.renderStyle);

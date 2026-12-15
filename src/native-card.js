@@ -944,12 +944,12 @@
         pin = high ? HIGH_D : middle ? PLATE_D : RAIL_D;
       } else if (popOver && aPort > 0.12) {
         const protrude = clamp01(aTop + (1 - aBg));
-        const portD = Math.min(0.93, Math.max(0.46,
-          0.46 + portVol[i] * 0.34 + portRelief[i] * 0.10 + protrude * 0.08));
+        const portD = Math.min(0.84, Math.max(0.46,
+          0.46 + portVol[i] * 0.28 + portRelief[i] * 0.08 + protrude * 0.06));
         const underD = aTop > 0.2 || aBg < 0.2 ? RAIL_D : BG_D;
         depth[i] = underD * (1 - aPort) + portD * aPort;
       } else if (!popOver && aPort > 0.12 && aTop < 0.25) {
-        const portD = Math.min(0.36, Math.max(0.20, 0.20 + portVol[i] * 0.14 + portRelief[i] * 0.03));
+        const portD = Math.min(0.36, Math.max(0.24, 0.24 + portVol[i] * 0.10 + portRelief[i] * 0.02));
         depth[i] = BG_D * (1 - aPort) + portD * aPort;
       } else if (aBg > 0.20) {
         depth[i] = BG_D + portHalo[i] * (popOver ? 0.08 : 0.03);
@@ -962,7 +962,7 @@
       }
 
       let portraitMask = 0.84;
-      if (aPort > 0) {
+      if (aPort > 0 && sPort.rgba) {
         const r = sPort.rgba[p], g = sPort.rgba[p + 1], b = sPort.rgba[p + 2];
         if (r > g && g > b && r - b < 0.34 * 255 && sPort.luma[i] > 0.38) {
           portraitMask -= 0.42 * clamp01((sPort.luma[i] - 0.38) / 0.2);
@@ -998,15 +998,19 @@
           gy += frame * sobel(frameRelief, i, qW, 1);
         }
         if (art > 0) {
-          const micro = 0.56 * inkSafe[i];
-          gx += art * (4.2 * sobel(portVol, i, 1, qW) + micro * sobel(sPort.luma, i, 1, qW));
-          gy += art * (4.2 * sobel(portVol, i, qW, 1) + micro * sobel(sPort.luma, i, qW, 1));
+          const micro = 0.38 * inkSafe[i];
+          gx += art * (2.0 * sobel(portVol, i, 1, qW) + micro * sobel(sPort.luma, i, 1, qW));
+          gy += art * (2.0 * sobel(portVol, i, qW, 1) + micro * sobel(sPort.luma, i, qW, 1));
         }
         if (bg > 0) {
           gx += bg * 0.65 * sobel(sBg.luma, i, 1, qW);
           gy += bg * 0.65 * sobel(sBg.luma, i, qW, 1);
         }
       }
+      const mag2 = gx * gx + gy * gy;
+      const roll = 1 / Math.sqrt(1 + mag2 / 2.25);
+      gx *= roll;
+      gy *= roll;
       const inv = 1 / Math.sqrt(1 + gx * gx + gy * gy);
       q3.data[p] = Math.round((0.5 - gx * inv * 0.5) * 255);
       q3.data[p + 1] = Math.round((0.5 + gy * inv * 0.5) * 255);
