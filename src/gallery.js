@@ -12,6 +12,9 @@
   const allVariants = typeof VARIANTS !== 'undefined' ? VARIANTS.slice() : [];
   const TIER_ZH = ['铜', '银', '金', '钻'];
   const ELEM_ZH = { light: '光', dark: '暗', fire: '火', water: '水', wind: '风', neutral: '无' };
+  const BANANA_GBUFFER_MAP = {
+    mekaStar: { src: './data/gbuffer/mekaStar.png', label: 'Gemini Nano Banana 3 · 3D 升级版' },
+  };
   const LAYER_DEFS = [
     { key: 'bg',          label: '底纹背景', z: 'Z1 · 全息层' },
     { key: 'topFrame',    label: '顶部外框', z: 'Z2 · 金属框' },
@@ -404,6 +407,7 @@
       tile.setAttribute('aria-haspopup', 'dialog');
       tile.setAttribute('aria-label', `${v.chCN} · ${v.cn}，原生${TIER_ZH[v.tier]}卡，${ELEM_ZH[v.element]}属性，攻击 ${stats.atk}，生命 ${stats.hp}，战力 ${stats.fsExact}，查看卡面和技能`);
       tile._variant = v;
+      if (hasBananaAsset(v)) tile.title = BANANA_GBUFFER_MAP[v.id].label;
       tile.innerHTML = `
         <div class="tile-canvas-wrap"></div>
         <div class="tile-info">
@@ -684,6 +688,7 @@
   const gifLabel = gifButton.textContent;
   let gifJob;
   const studioFlip = document.getElementById('stBtnFlip');
+  const bananaButton = document.getElementById('stBtnBanana');
   const studioPressables = dialog.querySelectorAll(
     'button[data-debug], button[data-back], button[data-lmode], button[data-tier], button[data-elem], #stPresetMax, #stPresetNative, #stBtnSpin, #stBtnFloat, #stBtnExplode, #stBtnLoupe, #stBtnGyro'
   );
@@ -752,6 +757,7 @@
     visibleParts: {},
     isAtomicDiamond: false,
     layerDiagnostic: false,
+    useBanana: false,
     debugMode: 'final',
     lightMode: 'follow', // 'follow' | 'orbit' | 'manual'
     backStyle: 'gemini',
@@ -762,10 +768,65 @@
     seq: 0,
   };
 
+  function hasBananaAsset(variant) {
+    return Boolean(variant && Object.hasOwn(BANANA_GBUFFER_MAP, variant.id));
+  }
+
+  function matchesFlagshipArtwork() {
+    // The prepared sheet also bakes in the portrait, score and level labels.
+    return hasBananaAsset(studio.variant) && !studio.design && studio.targetTier === 3 &&
+      (!studio.targetElement || studio.targetElement === studio.variant.element) &&
+      studio.lang === 'zh' && studio.colorizeBg && studio.compactScore &&
+      studio.level === 60 && studio.fullTree && studio.marqueeLevel === 11 && studio.prestigeLevel === 100 &&
+      !Object.values(studio.visibleLayers).includes(false) && !Object.values(studio.visibleParts).includes(false);
+  }
+
+  function isFlagshipBananaActive() {
+    return studio.useBanana === true && !studio.layerDiagnostic && matchesFlagshipArtwork();
+  }
+
+  let flagshipSourceActive = false;
+  function syncBananaRelightMode(flagshipActive, reset = false) {
+    // Keep user-adjusted sliders intact when rebuilding the same mode.
+    const switching = flagshipSourceActive !== flagshipActive;
+    if (!reset && !switching) return;
+    if (switching) {
+      flagshipSourceActive = flagshipActive;
+      loadedStudioSource = null;
+      relightEl.removeAttribute('src');
+    }
+    relightEl.toggleAttribute('banana-pbr', true);
+    relightEl.setAttribute('auto-smooth', 'false');
+    relightEl.setAttribute('ambient', '0.36');
+    for (const attr of ['protected-detail', 'material-map', 'matched-back', 'transparent-front']) {
+      relightEl.removeAttribute(attr);
+    }
+    const depth = flagshipActive ? '0.062' : '0.058';
+    document.getElementById('stSlDepth').value = depth;
+    document.getElementById('stValDepth').textContent = depth;
+    relightEl.setAttribute('depth', depth);
+  }
+
+  function syncBananaButton() {
+    bananaButton.hidden = !hasBananaAsset(studio.variant);
+    const active = isFlagshipBananaActive();
+    setStudioPressed(bananaButton, active);
+    bananaButton.textContent = active ? '✦ Nano Banana 3D' : '动态 3D 对比';
+    bananaButton.disabled = !matchesFlagshipArtwork();
+    bananaButton.title = bananaButton.disabled
+      ? '自定义卡面使用动态 3D，恢复默认卡面后可一键对比 Gemini Nano Banana 3 旗舰精修'
+      : '一键对比 Gemini Nano Banana 3 旗舰精修 G-Buffer 与全站动态刚性卡框 3D';
+  }
+
   function updateStatusPill() {
     if (!statusPill) return;
     if (studio.latest && !relightEl.canRelight) {
       statusPill.textContent = '当前设备暂未启用 WebGL · 显示原画';
+      statusPill.hidden = false;
+      return;
+    }
+    if (isFlagshipBananaActive() && studio.debugMode === 'final') {
+      statusPill.textContent = '✦ Gemini Nano Banana 3 · 旗舰 3D 精修';
       statusPill.hidden = false;
       return;
     }
@@ -866,7 +927,6 @@
     updateStatusPill();
   }
 
-  // The regular preview reads mounting heights from the composed sheet.
   // Only an exploded diagnostic needs the separate full layer atlas.
   function releaseLayerAtlas() {
     if (!relightEl.hasAttribute('layer-diagnostic')) return;
@@ -937,17 +997,18 @@
     const useAtomic = Boolean(studio.targetTier === 3 && res.layers.atomicParts && typeof api.buildAtomicDiamondAtlas === 'function');
     studio.isAtomicDiamond = useAtomic;
     const built = api.buildModularCardGBuffer(res.canvas, res.layers, {
-      qW: 720, qH: 960, visibleLayers: studio.visibleLayers, transparentFront: true,
+      qW: 720, qH: 960, visibleLayers: studio.visibleLayers, bananaStyle: true,
     });
-    // Q4 has independent mask channels; JPEG chroma subsampling mixes them.
-    const gbufUrl = built.gbufCanvas.toDataURL('image/png');
-    // Flat preview, both exported faces and the GPU use the very same card plane.
+    const flagship = isFlagshipBananaActive();
+    syncBananaRelightMode(flagship);
+    syncBananaButton();
+    // Preserve the original flat export even when the GPU uses the prepared sheet.
     const png2dUrl = built.albedoCanvas.toDataURL('image/png');
-    const backContour = mirrorCardContour(built.albedoCanvas);
+    const gbufUrl = flagship ? BANANA_GBUFFER_MAP[studio.variant.id].src : built.gbufCanvas.toDataURL('image/png');
     // Avoid pinning dozens of full-resolution canvases just for diagnostics.
     const layersRef = typeof WeakRef === 'function' ? new WeakRef(res.layers) : null;
-    studio.latest = { gbufUrl, png2dUrl, layersRef, backContour };
-    relightEl.setBackContour(backContour.toDataURL('image/png'));
+    studio.latest = { gbufUrl, png2dUrl, layersRef };
+    relightEl.setBackContour(null);
     relightEl.removeAttribute('back-src');
     scheduleBackRender();
     for (const button of studioFrontExports) button.disabled = false;
@@ -1016,6 +1077,7 @@
       slider.value = slider.defaultValue;
       slider.dispatchEvent(new Event('input'));
     }
+    syncBananaRelightMode(isFlagshipBananaActive(), true);
     studio.backStyle = 'gemini';
     relightEl.setAttribute('back-style', studio.backStyle);
     scheduleBackRender();
@@ -1072,6 +1134,7 @@
     relightEl.removeAttribute('front-src');
     clearTimeout(stTimer);
     studio.variant = variant;
+    studio.useBanana = hasBananaAsset(variant);
     studio.isAtomicDiamond = false;
     studioFlip.textContent = '翻转卡片';
     touchHint.textContent = frontHint;
@@ -1090,6 +1153,8 @@
     studio.visibleLayers = { bg: true, topFrame: true, portrait: true, bottomFrame: true, badges: true, text: true };
     studio.visibleParts = {};
 
+    syncBananaRelightMode(isFlagshipBananaActive());
+    syncBananaButton();
     const title = document.getElementById('studioTitle');
     const en = document.createElement('span');
     en.className = 'studio-title-english';
@@ -1108,8 +1173,7 @@
     if (typeof relightEl.showFront === 'function') relightEl.showFront();
     for (const section of dialog.querySelectorAll('.studio-fold[open]')) section.open = false;
     studioWorkspace.reset();
-    statusPill.textContent = '';
-    statusPill.hidden = true;
+    updateStatusPill();
     requestStudioPreview();
     initStudioBack(variant);
   }
@@ -1119,6 +1183,9 @@
   dialog?.addEventListener('close', () => {
     ++studioSession;
     savedDesign = studio.design = null;
+    studio.useBanana = false;
+    syncBananaRelightMode(false);
+    syncBananaButton();
     stopOrbitLight();
     clearTimeout(stTimer);
     setLayerDiagnostic(false);
@@ -1218,6 +1285,16 @@
   // Stage Motion Controls
   document.getElementById('stBtnFlip')?.addEventListener('click', () => {
     if (typeof relightEl.flip === 'function') relightEl.flip();
+  });
+  bananaButton.addEventListener('click', () => {
+    studio.useBanana = !studio.useBanana;
+    if (studio.useBanana && studio.layerDiagnostic) setLayerDiagnostic(false);
+    clearTimeout(stTimer);
+    invalidateFrontPreview();
+    syncBananaButton();
+    syncBananaRelightMode(isFlagshipBananaActive());
+    updateStatusPill();
+    requestStudioPreview();
   });
   document.getElementById('stBtnSpin')?.addEventListener('click', (e) => {
     const on = !e.currentTarget.classList.contains('active');
@@ -1321,6 +1398,14 @@
     if (studio.layerDiagnostic) return setLayerDiagnostic(false);
     if (!studio.latest) return;
     setLayerDiagnostic(true);
+    // The exploded atlas belongs to the procedural card.
+    if (studio.useBanana) {
+      studio.useBanana = false;
+      syncBananaButton();
+      syncBananaRelightMode(false);
+      scheduleStudio();
+      return;
+    }
     const layers = studio.latest.layersRef?.deref();
     if (layers) uploadDiagnosticAtlas(layers);
     else scheduleStudio();
@@ -1454,23 +1539,6 @@
   const backInputs = ['stBackWatermark', 'stBackSerial'].map(id => document.getElementById(id));
   const backTribute = document.getElementById('stBackEasterEgg');
 
-  // The back face rotates 180° about Y. Mirror only coverage, never
-  // the readable labels, so asymmetric artwork aligns in physical space.
-  function mirrorCardContour(source) {
-    const mask = document.createElement('canvas');
-    mask.width = source.width;
-    mask.height = source.height;
-    const ctx = mask.getContext('2d');
-    ctx.translate(mask.width, 0);
-    ctx.scale(-1, 1);
-    ctx.drawImage(source, 0, 0);
-    ctx.resetTransform();
-    ctx.globalCompositeOperation = 'source-in';
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, mask.width, mask.height);
-    return mask;
-  }
-
   function invalidateBackRender() {
     clearTimeout(backRenderTimer);
     backSave.disabled = true;
@@ -1498,20 +1566,20 @@
 
   function scheduleBackRender() {
     const request = invalidateBackRender();
-    if (studio.backBuild && studio.latest?.backContour) backRenderTimer = setTimeout(() => renderStudioBack(request), 60);
+    if (studio.backBuild && studio.latest) backRenderTimer = setTimeout(() => renderStudioBack(request), 60);
   }
 
   async function renderStudioBack(request = invalidateBackRender()) {
     const backApi = window.SGM_CARD_BACK;
     const front = studio.latest;
-    if (!backApi || !studio.variant || !studio.backBuild || !front?.backContour) return;
+    if (!backApi || !studio.variant || !studio.backBuild || !front) return;
     const totals = backApi.summarizeTotals(studio.backBuild);
     backMini.textContent = totals.items.slice(0, 3).map(x => x.text).join(' · ') || '无已配置词条';
     try {
       const canvas = await backApi.renderCardBackCanvas({
         variant: studio.variant, build: studio.backBuild, backStyle: studio.backStyle,
         design:{...studio.design, element:studio.targetElement},
-        charCn: studio.variant.chCN || '', contour: front.backContour,
+        charCn: studio.variant.chCN || '',
         cardState: {
           targetTier: studio.targetTier,
           level: studio.level,

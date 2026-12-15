@@ -10,9 +10,9 @@
 <title>角色与首领图鉴 · SGM 招式配点优化器</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 7l7 4v6c0 5-3 7-7 8-4-1-7-3-7-8v-6z' fill='%23111113'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./tokens.css?v=20261214-v146">
-<link rel="stylesheet" href="./styles.css?v=20261214-v146">
-<link rel="stylesheet" href="./navigation.css?v=20261214-v146">
+<link rel="stylesheet" href="./tokens.css?v=20261215-v148">
+<link rel="stylesheet" href="./styles.css?v=20261215-v148">
+<link rel="stylesheet" href="./navigation.css?v=20261215-v148">
 <style>
   @font-face {
     font-family: 'Washington';
@@ -208,6 +208,11 @@
 
   #studioDialog .look-caption { min-width: 0; }
   #studioDialog #stStatusPill { text-align: start; }
+  #studioDialog #stBtnBanana[hidden] { display: none; }
+  #studioDialog .studio-quick-actions:has(#stBtnBanana:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr) minmax(0, 0.8fr);
+  }
+  #studioDialog #stBtnBanana { padding-inline: 3px; }
 
   /* Top-level codex switcher: fighters | raid bosses. */
   .codex-tabs {
@@ -402,9 +407,9 @@
     .raid-pane .raid-footer { margin-top: 10px; padding-block: 8px; font-size: 11px; }
   }
 </style>
-<link rel="stylesheet" href="./page-headings.css?v=20261214-v146">
-<link rel="stylesheet" href="./holographic-studio.css?v=20261214-v146">
-<link rel="stylesheet" href="./studio-mobile.css?v=20261214-v146">
+<link rel="stylesheet" href="./page-headings.css?v=20261215-v148">
+<link rel="stylesheet" href="./holographic-studio.css?v=20261215-v148">
+<link rel="stylesheet" href="./studio-mobile.css?v=20261215-v148">
 </head>
 <body class="gallery-page notranslate" translate="no">
 <div class="wrap" id="top">
@@ -545,12 +550,10 @@
           back-style="gemini"
           render-style="dramatic"
           foil-mode="prism"
-          depth="0.044"
+          depth="0.058"
           layer-spread="0"
-          protected-detail
-          transparent-front
-          matched-back
-          material-map
+          banana-pbr
+          ambient="0.36"
           normal-scale="1.35"
           light-intensity="1.44"
           metallic="0.96"
@@ -569,6 +572,7 @@
 
       <div class="studio-quick-actions" role="group" aria-label="卡面操作">
         <button type="button" class="sbtn" id="stBtnFlip">翻转卡片</button>
+        <button type="button" class="sbtn accent" id="stBtnBanana" hidden aria-pressed="true">✦ Nano Banana 3D</button>
         <details class="studio-export" id="stExportMenu">
           <summary class="sbtn" id="stExportSummary">导出</summary>
           <div class="studio-export-options" aria-label="导出格式" role="group">
@@ -641,8 +645,8 @@
               <input type="range" id="stSlEtch" min="0" max="1.2" step="0.02" value="0.10">
             </div>
             <div class="sl-row">
-              <div class="sl-head"><label for="stSlDepth">卡面纵深</label><strong id="stValDepth">0.044</strong></div>
-              <input type="range" id="stSlDepth" min="0" max="0.16" step="0.002" value="0.044">
+              <div class="sl-head"><label for="stSlDepth">卡面纵深</label><strong id="stValDepth">0.058</strong></div>
+              <input type="range" id="stSlDepth" min="0" max="0.16" step="0.002" value="0.058">
             </div>
             <div class="sl-row">
               <div class="sl-head"><label for="stSlNormal">凹凸强度</label><strong id="stValNormal">1.35</strong></div>
@@ -824,24 +828,24 @@
 
 <div class="icon-tooltip" id="iconTooltip" role="tooltip" hidden></div>
 
-<script src="./data/variants.js?v=20261214-v146"></script>
-<script src="./src/locales.js?v=20261214-v146"></script>
+<script src="./data/variants.js?v=20261215-v148"></script>
+<script src="./src/locales.js?v=20261215-v148"></script>
 <script>
   // Keep ?lang=… in every navigation before the shared nav reads document.lang.
   document.documentElement.lang = SGM_LOCALES.langTag(SGM_LOCALES.initial());
 </script>
-<script src="./src/site-nav.js?v=20261214-v146"></script>
-<script src="./src/native-card.js?v=20261214-v146"></script>
-<script src="./src/relight-card.js?v=20261214-v146"></script>
-<script src="./src/default-loadout.js?v=20261214-v146"></script>
-<script src="./src/card-back-film.js?v=20261214-v146"></script>
-<script src="./src/card-back-frame.js?v=20261214-v146"></script>
-<script src="./src/card-edition.js?v=20261214-v146"></script>
-<script src="./src/card-design.js?v=20261214-v146"></script>
-<script src="./src/card-back.js?v=20261214-v146"></script>
-<script src="./src/studio-workspace.js?v=20261214-v146"></script>
-<script src="./src/abilities.js?v=20261214-v146"></script>
-<script src="./src/raid-codex.js?v=20261214-v146"></script>
-<script src="./src/gallery.js?v=20261214-v146"></script>
+<script src="./src/site-nav.js?v=20261215-v148"></script>
+<script src="./src/native-card.js?v=20261215-v148"></script>
+<script src="./src/relight-card.js?v=20261215-v148"></script>
+<script src="./src/default-loadout.js?v=20261215-v148"></script>
+<script src="./src/card-back-film.js?v=20261215-v148"></script>
+<script src="./src/card-back-frame.js?v=20261215-v148"></script>
+<script src="./src/card-edition.js?v=20261215-v148"></script>
+<script src="./src/card-design.js?v=20261215-v148"></script>
+<script src="./src/card-back.js?v=20261215-v148"></script>
+<script src="./src/studio-workspace.js?v=20261215-v148"></script>
+<script src="./src/abilities.js?v=20261215-v148"></script>
+<script src="./src/raid-codex.js?v=20261215-v148"></script>
+<script src="./src/gallery.js?v=20261215-v148"></script>
 </body>
 </html>

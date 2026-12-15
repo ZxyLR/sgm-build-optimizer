@@ -836,6 +836,163 @@
     return dst;
   }
 
+  // Collector sheets use grayscale depth and mask. The transparent export and
+  // all layer samples share the same fit, with the slab painted only on Q1.
+  function buildCollectorGBuffer(compositeCanvas, {
+    qW, qH, ox, oy, dw, dh, popOver, sBg, sPort, sTopFrame, sBotFrame, sBadges, sText,
+  }) {
+    const FRAME_D = 0.45;
+    const BG_D = 0.086;
+    const len = qW * qH;
+    const clamp01 = v => Math.min(1, Math.max(0, v));
+    const q1Canvas = makeLayerCanvas(qW, qH);
+    const q1Ctx = q1Canvas.getContext('2d');
+    q1Ctx.imageSmoothingQuality = 'high';
+    q1Ctx.drawImage(compositeCanvas, ox, oy, dw, dh);
+    const gbuf = makeLayerCanvas(qW * 2, qH * 2);
+    const gCtx = gbuf.getContext('2d');
+    gCtx.fillStyle = '#070a12';
+    gCtx.fillRect(0, 0, qW, qH);
+    gCtx.drawImage(q1Canvas, 0, 0);
+
+    // Separable max filter. The second pass expands corners as well as edges.
+    const scratch = new Float32Array(len);
+    function dilate(alpha, radius) {
+      const out = new Float32Array(len);
+      for (let y = 0; y < qH; y++) {
+        const row = y * qW;
+        for (let x = 0; x < qW; x++) {
+          let a = alpha[row + x];
+          for (let k = 1; k <= radius; k++) {
+            a = Math.max(a, alpha[row + Math.max(0, x - k)], alpha[row + Math.min(qW - 1, x + k)]);
+          }
+          scratch[row + x] = a;
+        }
+      }
+      for (let i = 0; i < len; i++) {
+        let a = scratch[i];
+        for (let k = qW; k <= radius * qW; k += qW) {
+          if (i >= k) a = Math.max(a, scratch[i - k]);
+          if (i + k < len) a = Math.max(a, scratch[i + k]);
+        }
+        out[i] = a;
+      }
+      return out;
+    }
+    const botGuard = dilate(sBotFrame.alpha, 2);
+    const badgeGuard = dilate(sBadges.alpha, 2);
+    const textGuard = dilate(sText.alpha, 2);
+    const topGuard = dilate(sTopFrame.alpha, 2);
+    const portHalo = boxBlurFloat(dilate(sPort.alpha, 1), qW, qH, 2);
+    const domeFine = boxBlurFloat(sPort.alpha, qW, qH, 6);
+    const domeMid = boxBlurFloat(sPort.alpha, qW, qH, 18);
+    const domeWide = boxBlurFloat(sPort.alpha, qW, qH, 38);
+    const portVol = new Float32Array(len);
+    const inkSafe = new Float32Array(len);
+    const frameAlpha = new Float32Array(len);
+    const frameRelief = new Float32Array(len);
+    for (let i = 0; i < len; i++) {
+      portVol[i] = domeFine[i] * 0.25 + domeMid[i] * 0.45 + domeWide[i] * 0.30;
+      inkSafe[i] = clamp01((sPort.luma[i] - 0.08) / 0.18);
+      scratch[i] = sPort.luma[i] * inkSafe[i];
+      // Source-over weights exclude hidden rails from bevels and foil.
+      const badge = sBadges.alpha[i];
+      const bot = sBotFrame.alpha[i] * (1 - badge);
+      const top = sTopFrame.alpha[i] * (1 - badge - bot) * (popOver ? 1 - sPort.alpha[i] : 1);
+      frameAlpha[i] = top + bot + badge;
+      frameRelief[i] = top * sTopFrame.luma[i] + bot * sBotFrame.luma[i] + badge * sBadges.luma[i];
+    }
+    const portRelief = boxBlurFloat(scratch, qW, qH, 6);
+    // The blur owns its output. Reuse its input for Q3/Q4 portrait coverage.
+    const visiblePort = scratch;
+    const bevel = boxBlurFloat(frameAlpha, qW, qH, 3);
+    const depth = new Float32Array(len);
+    const rigid = new Uint8Array(len);
+    const q4 = gCtx.createImageData(qW, qH);
+    for (let i = 0, p = 0; i < len; i++, p += 4) {
+      const aBg = sBg.alpha[i], aPort = sPort.alpha[i], aTop = sTopFrame.alpha[i];
+      const front = Math.max(sBotFrame.alpha[i], sBadges.alpha[i], sText.alpha[i]);
+      const frontLocked = front > 0.12 || Math.max(botGuard[i], badgeGuard[i], textGuard[i]) > 0.30;
+      const railLocked = aTop > 0.12 || topGuard[i] > 0.30;
+      const popsOut = popOver && aPort > 0.12;
+      // Bevels change only the direction of reflected light, never the POM plane.
+      frameRelief[i] = bevel[i] + 0.38 * frameRelief[i];
+      // Only a pop-out portrait can cover a guarded rail.
+      if (frontLocked || (railLocked && !popsOut)) {
+        rigid[i] = 1;
+      } else if (popsOut) {
+        const protrude = clamp01(aTop + (1 - aBg));
+        const portD = Math.min(0.96, Math.max(0.47,
+          0.48 + portVol[i] * 0.32 + portRelief[i] * 0.10 + protrude * 0.08));
+        const underD = aTop > 0.2 || aBg < 0.2 ? FRAME_D : BG_D;
+        depth[i] = underD * (1 - aPort) + portD * aPort;
+      } else if (!popOver && aPort > 0.12 && aTop < 0.25) {
+        const portD = Math.min(0.43, Math.max(0.22, 0.22 + portVol[i] * 0.16 + portRelief[i] * 0.04));
+        depth[i] = BG_D * (1 - aPort) + portD * aPort;
+      } else if (aBg > 0.20) {
+        depth[i] = BG_D + portHalo[i] * (popOver ? 0.10 : 0.04);
+      } else {
+        rigid[i] = 1;
+      }
+      if (rigid[i]) depth[i] = FRAME_D;
+
+      let portraitMask = 0.84;
+      if (aPort > 0) {
+        const r = sPort.rgba[p], g = sPort.rgba[p + 1], b = sPort.rgba[p + 2];
+        if (r > g && g > b && r - b < 0.34 * 255 && sPort.luma[i] > 0.38) {
+          portraitMask -= 0.42 * clamp01((sPort.luma[i] - 0.38) / 0.2);
+        }
+      }
+      visiblePort[i] = (1 - sBotFrame.alpha[i]) * (1 - sBadges.alpha[i]) * aPort * (popOver ? 1 : 1 - aTop);
+      const mask = frameAlpha[i] * (0.94 + 0.06 * sBadges.alpha[i]) + visiblePort[i] * portraitMask;
+      q4.data[p] = q4.data[p + 1] = q4.data[p + 2] = Math.round(255 * Math.max(mask, sText.alpha[i]));
+      q4.data[p + 3] = 255;
+    }
+
+    // The common fit has a transparent gutter. Only interior pixels need Sobel.
+    function sobel(field, i, step, cross) {
+      return field[i + step - cross] + 2 * field[i + step] + field[i + step + cross]
+        - field[i - step - cross] - 2 * field[i - step] - field[i - step + cross];
+    }
+    const smoothDepth = boxBlurFloat(depth, qW, qH, 1);
+    const q2 = gCtx.createImageData(qW, qH);
+    const q3 = gCtx.createImageData(qW, qH);
+    for (let i = 0, p = 0; i < len; i++, p += 4) {
+      // Re-pin even the outermost guard texel after smoothing the window.
+      const d = rigid[i] ? FRAME_D : smoothDepth[i];
+      q2.data[p] = q2.data[p + 1] = q2.data[p + 2] = Math.round(d * 255);
+      q2.data[p + 3] = 255;
+      let gx = 0, gy = 0;
+      if (textGuard[i] === 0 && i >= qW && i < len - qW && i % qW > 0 && i % qW < qW - 1) {
+        const frame = frameAlpha[i];
+        const art = visiblePort[i];
+        const bg = (1 - frame - art) * sBg.alpha[i];
+        if (frame > 0) {
+          gx += frame * sobel(frameRelief, i, 1, qW);
+          gy += frame * sobel(frameRelief, i, qW, 1);
+        }
+        if (art > 0) {
+          const micro = 0.56 * inkSafe[i];
+          gx += art * (4.2 * sobel(portVol, i, 1, qW) + micro * sobel(sPort.luma, i, 1, qW));
+          gy += art * (4.2 * sobel(portVol, i, qW, 1) + micro * sobel(sPort.luma, i, qW, 1));
+        }
+        if (bg > 0) {
+          gx += bg * 0.65 * sobel(sBg.luma, i, 1, qW);
+          gy += bg * 0.65 * sobel(sBg.luma, i, qW, 1);
+        }
+      }
+      const inv = 1 / Math.sqrt(1 + gx * gx + gy * gy);
+      q3.data[p] = Math.round((0.5 - gx * inv * 0.5) * 255);
+      q3.data[p + 1] = Math.round((0.5 + gy * inv * 0.5) * 255);
+      q3.data[p + 2] = Math.round((0.5 + inv * 0.5) * 255);
+      q3.data[p + 3] = 255;
+    }
+    gCtx.putImageData(q2, qW, 0);
+    gCtx.putImageData(q3, 0, qH);
+    gCtx.putImageData(q4, qW, qH);
+    return { gbufCanvas: gbuf, albedoCanvas: q1Canvas };
+  }
+
   /**
    * Q1: albedo, Q2.rgb: depth / foil coverage / roughness (material-map),
    * Q1 alpha is the native cutout when transparentFront is set.
@@ -848,6 +1005,7 @@
     qH = 960,
     visibleLayers = null,
     transparentFront = false,
+    bananaStyle = false,
   } = {}) {
     const srcW = compositeCanvas.width;
     const srcH = compositeCanvas.height;
@@ -880,6 +1038,7 @@
         alpha[i] = d[p + 3] / 255;
         luma[i] = (0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2]) / 255;
       }
+      if (bananaStyle === true && layerCanvas === layers.portrait) return { alpha, luma, rgba: d };
       return { alpha, luma };
     }
 
@@ -889,6 +1048,12 @@
     const sBotFrame = sampleLayer(layers.bottomFrame || layers.frame, vis.bottomFrame);
     const sBadges = sampleLayer(layers.badges, vis.badges);
     const sText = sampleLayer(layers.text, vis.text);
+    if (bananaStyle === true) {
+      return buildCollectorGBuffer(compositeCanvas, {
+        qW, qH, ox, oy, dw, dh, popOver: Boolean(layers.portraitOverFrame),
+        sBg, sPort, sTopFrame, sBotFrame, sBadges, sText,
+      });
+    }
     const matte = layers.matteParts?.length ? rasterize(layers.matteParts) : null;
     // Keep the plate and its lettering on one rigid surface. Reuse the
     // visible parts, including the smaller crown sitting above the plate.
