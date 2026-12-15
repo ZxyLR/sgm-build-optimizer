@@ -918,3 +918,90 @@ test('reference export prints aggregate stats and foil while moves stay editable
   await card.evaluate(el => el.showFront());
   await waitFace(page, false);
 });
+
+test('mobile Ciclón carmesí portrait stays coherent at rest and after touch swipes', {
+  skip: process.env.SGM_BROWSER_TEST !== '1',
+}, async t => {
+  const { chromium } = require('playwright');
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN || undefined });
+  t.after(() => browser.close());
+  for (const gpu of [true, false]) await t.test(gpu ? 'WebGL' : 'flat fallback', async t => {
+    const page = await browser.newPage({
+      viewport: { width: 360, height: 634 }, deviceScaleFactor: 2.56,
+      isMobile: true, hasTouch: true, serviceWorkers: 'block',
+    });
+    t.after(() => page.close());
+    if (!gpu) await page.addInitScript(() => {
+      const native = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+        return /webgl/.test(type) ? null : native.call(this, type, ...args);
+      };
+    });
+    await page.route('**/*', serve);
+    await page.goto(origin + '/gallery.html?lang=es');
+    await page.locator('#gallerySearch').fill('cCyclone');
+    const tile = page.locator('.fighter-tile:only-child');
+    assert.match(await tile.innerText(), /Ciclón carmesí/);
+    await tile.tap();
+    const card = page.locator('#studioRelight');
+    await page.waitForFunction(() => !!document.querySelector('#studioRelight').getAttribute('front-src'));
+    if (gpu) await card.locator('[part=front][data-gpu=ready]').waitFor();
+    else await card.locator('[part=front-image]').waitFor();
+    assert.equal(await page.locator('#stBtnSave3D').isEnabled(), gpu);
+    if (gpu) assert.equal(await card.evaluate(el => el._stablePrint), true);
+
+    for (const dx of [0, 44, -88]) {
+      if (dx) {
+        await swipeCard(page, dx, 0);
+        await page.waitForFunction(sign =>
+          sign * document.querySelector('#studioRelight')._orbit.curYaw > 20, Math.sign(dx));
+      }
+      const score = await card.evaluate(async (el, gpu) => {
+        // Independently project the original cutout onto plain green stock.
+        // Comparing only the die cut misses severe RGB corruption inside it.
+        const ref = new Image();
+        ref.src = '/data/art/cutouts/ce/cCyclone.webp';
+        await ref.decode();
+        const ctx = Object.assign(document.createElement('canvas'), { width: 120, height: 160 })
+          .getContext('2d', { willReadFrequently: true });
+        ctx.imageSmoothingQuality = 'high';
+        ctx.fillStyle = '#42ad4b';
+        ctx.fillRect(0, 0, 120, 160);
+        // The 395×504 frame fits a 692px span on the 720×960 print.
+        const scale = 692 / 395 / 6, h = 341 * scale, w = h * ref.naturalWidth / ref.naturalHeight;
+        ctx.drawImage(ref, 60 - w / 2, 38 / 6 + 3 * scale, w, h);
+        const a = ctx.getImageData(23, 32, 74, 68).data;
+        ctx.clearRect(0, 0, 120, 160);
+        const src = el.shadowRoot.querySelector(gpu ? 'canvas' : '[part=front-image]');
+        if (gpu) el._render(0, el._lastTiltX, el._lastTiltY);
+        else await src.decode();
+        ctx.drawImage(src, 0, 0, 120, 160);
+        const b = ctx.getImageData(23, 32, 74, 68).data;
+        // Pearson correlation of red minus green in the artwork window
+        // tolerates lighting and small parallax but rejects displaced bands.
+        let x = 0, y = 0, xx = 0, yy = 0, xy = 0;
+        const n = a.length / 4;
+        for (let i = 0; i < a.length; i += 4) {
+          const u = a[i] - a[i + 1], v = b[i] - b[i + 1];
+          x += u; y += v; xx += u * u; yy += v * v; xy += u * v;
+        }
+        return (n * xy - x * y) / Math.sqrt((n * xx - x * x) * (n * yy - y * y));
+      }, gpu);
+      assert.ok(score > (dx ? .68 : .80), 'portrait correlation after ' + dx + 'px: ' + score);
+    }
+    if (gpu) {
+      // At the same tilted pose, changing depth may affect shadows but must
+      // not reproject the printed art. Freeze the other optical inputs.
+      const fixedPrint = await card.evaluate(el => {
+        if (!el._bananaProgram) return false;
+        el.setAttribute('shadow', '0');
+        el.setAttribute('foil', '0');
+        el.setAttribute('depth', '0');
+        const flatDepth = el.captureSnapshot();
+        el.setAttribute('depth', '0.10');
+        return !!flatDepth && flatDepth === el.captureSnapshot();
+      });
+      assert.ok(fixedPrint, 'touch PBR must not warp the same print as the depth slider changes');
+    }
+  });
+});
