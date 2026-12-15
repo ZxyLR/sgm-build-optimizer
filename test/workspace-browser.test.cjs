@@ -175,7 +175,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await page.locator('#stBackBuildList .back-build-item').count(), 1);
   });
 
-  await t.test('gallery sorts by ATK and HP from the arrow group left of the reset', async t => {
+  await t.test('gallery keeps three sort keys whose active one flips its own direction', async t => {
     const page = await workspace(t, 390);
     const base = 'http://127.0.0.1:' + server.address().port;
     await page.goto(base + '/gallery.html?lang=zh');
@@ -184,26 +184,79 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     const read = async key => (await page.locator('#cardGrid .tile-' + key).allInnerTexts())
       .slice(0, 8).map(text => Number(text.replace(/[^0-9]/g, '')));
     const names = () => page.locator('#cardGrid .tile-name').allInnerTexts();
+    const key = name => page.locator('#gallerySort [data-sort="' + name + '"]');
+    const pressed = name => key(name).getAttribute('aria-pressed');
+    const arrow = name => key(name).locator('.sort-arrow').innerText();
+    const opacity = name => key(name).evaluate(el => Number(getComputedStyle(el).opacity));
     const defaultFirst = (await names())[0];
 
-    await page.locator('#gallerySort [data-sort="atk-desc"]').click();
-    assert.equal(await page.locator('#gallerySort [data-sort="atk-desc"]').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('#gallerySort button').count(), 3, 'only three sort keys exist');
+    assert.equal(await pressed('fs'), 'true', 'FS descending is the default sort');
+    assert.equal(await arrow('fs'), '↓');
+    const fs = await read('fs');
+    assert.deepEqual(fs, [...fs].sort((a, b) => b - a), 'FS ↓ prints the strongest fighter first');
+    assert.equal(await opacity('fs'), 1, 'the active key stays at full strength');
+    assert.ok(await opacity('atk') < 0.9, 'inactive keys sit dimmed');
+
+    await key('atk').click();
+    assert.equal(await pressed('atk'), 'true');
+    assert.equal(await pressed('fs'), 'false');
+    assert.equal(await page.locator('#gallerySort [aria-pressed="true"]').count(), 1, 'one highlighted key at a time');
+    assert.equal(await opacity('atk'), 1);
+    assert.ok(await opacity('fs') < 0.9);
+    assert.equal(await arrow('atk'), '↓');
     const atk = await read('atk');
-    assert.deepEqual(atk, [...atk].sort((a, b) => b - a), 'ATK ↓ must print the biggest attack first');
-    assert.equal(await page.locator('#galleryReset').isEnabled(), true, 'clearing filters also undoes the sort');
+    assert.deepEqual(atk, [...atk].sort((a, b) => b - a), 'ATK ↓ prints the biggest attack first');
 
-    await page.locator('#gallerySort [data-sort="atk-desc"]').click();
-    assert.equal(await page.locator('#gallerySort [data-sort="atk-desc"]').getAttribute('aria-pressed'), 'false');
-    assert.equal((await names())[0], defaultFirst, 'clicking the active arrow restores the FS order');
+    await key('atk').click();
+    assert.equal(await pressed('atk'), 'true', 'the same key stays selected');
+    assert.equal(await arrow('atk'), '↑');
+    const atkUp = await read('atk');
+    assert.deepEqual(atkUp, [...atkUp].sort((a, b) => a - b), 'a second press flips ATK to ascending');
 
-    await page.locator('#gallerySort [data-sort="hp-asc"]').click();
+    await key('hp').click();
+    assert.equal(await pressed('hp'), 'true');
+    assert.equal(await arrow('hp'), '↓');
     const hp = await read('hp');
-    assert.deepEqual(hp, [...hp].sort((a, b) => a - b), 'HP ↑ must print the smallest health first');
+    assert.deepEqual(hp, [...hp].sort((a, b) => b - a), 'HP ↓ prints the biggest health first');
 
-    await page.locator('#galleryReset').click();
-    assert.equal(await page.locator('#gallerySort [aria-pressed="true"]').count(), 0, 'reset drops the sort');
-    assert.equal(await page.locator('#galleryReset').isDisabled(), true);
+    await key('hp').click();
+    const hpUp = await read('hp');
+    assert.deepEqual(hpUp, [...hpUp].sort((a, b) => a - b), 'HP flips back to ascending');
+
+    await key('fs').click();
+    assert.equal(await pressed('fs'), 'true');
+    assert.equal(await arrow('fs'), '↓', 'FS kept its remembered direction');
     assert.equal((await names())[0], defaultFirst);
+    assert.equal(await page.locator('#galleryReset').isDisabled(), true, 'sorting alone is not a filter');
+    assert.match(await page.locator('#galleryCount').innerText(), /共\s*\d+\s*个变体/);
+  });
+
+  await t.test('ability status links open a blurred peek instead of leaving the gallery', async t => {
+    const page = await workspace(t, 390);
+    const base = 'http://127.0.0.1:' + server.address().port;
+    await page.goto(base + '/gallery.html?variant=sStiff&lang=zh');
+    const studio = page.locator('#studioDialog[open]');
+    await studio.waitFor();
+    const link = page.locator('#stAbilityList a[href*="#fx-"]').first();
+    await link.waitFor();
+    const label = (await link.innerText()).trim();
+    const href = await link.getAttribute('href');
+    const peek = page.locator('#statusPeek');
+    await link.click();
+    await peek.locator('#peekName').waitFor();
+    assert.ok(await peek.evaluate(el => el.open), 'the peek dialog opens in place');
+    assert.equal(new URL(link.page().url()).pathname.endsWith('/gallery.html'), true, 'the gallery is still the page');
+    assert.equal((await peek.locator('#peekName').innerText()).trim(), label);
+    assert.match(href, /#fx-/);
+    assert.equal(await peek.locator('#peekLink').getAttribute('href'),
+      'modifiers.html?lang=zh#fx-' + href.split('#fx-')[1], 'the footer keeps the full codex entry');
+    assert.ok((await peek.locator('#peekDesc').innerText()).length > 6, 'the peek carries the effect text');
+    const blur = await peek.evaluate(el => getComputedStyle(el, '::backdrop').backdropFilter);
+    assert.match(blur, /blur\(/, 'the layer under the peek is blurred');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.getElementById('statusPeek').open);
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('href')), href, 'focus returns to the status link');
   });
 
   await t.test('explicit gallery variant links take priority over a navigation draft', async t => {

@@ -123,7 +123,10 @@
   const empty = document.getElementById('galleryEmpty');
   const toggleCharacters = document.getElementById('toggleCharacters');
   let searchTimer;
-  const filter = { query: search.value, ch: 'all', tier: 'all', elem: 'all', view: 'max', sort: '' };
+  const filter = { query: search.value, ch: 'all', tier: 'all', elem: 'all', view: 'max' };
+  // Sorting is always on: 战力 high-to-low by default, and every key keeps its
+  // own direction so switching back and forth never loses the last choice.
+  const sortState = { key: 'fs', desc: { fs: true, atk: true, hp: true } };
 
   // Official character mastery totems. Names live in the tooltip only.
   const CHAR_MASTERY_ICON = {
@@ -286,12 +289,9 @@
   const galleryCount = document.getElementById('galleryCount');
   let observer = null;
 
-  // Sorting does not narrow the list, so the count keeps reporting the full roster.
-  function hasQueryFilters() {
-    return Boolean(filter.query.trim()) || filter.ch !== 'all' || filter.tier !== 'all' || filter.elem !== 'all';
-  }
+  // Sorting never narrows the list, so the count keeps reporting the full roster.
   function hasFilters() {
-    return hasQueryFilters() || Boolean(filter.sort);
+    return Boolean(filter.query.trim()) || filter.ch !== 'all' || filter.tier !== 'all' || filter.elem !== 'all';
   }
 
   // FS-descending is the default gallery order. Cache per view so filtering
@@ -323,16 +323,19 @@
     }).sort(compareVariants);
   }
 
-  // ATK/HP sorting borrows the same view stats the tiles print, so the order
-  // always matches the numbers a visitor can read. Clicking the active arrow
-  // again (or clearing filters) returns the gallery to its FS-first default.
+  // Sorting borrows the same view stats the tiles print, so the order always
+  // matches the numbers a visitor can read. Each key remembers its direction;
+  // clicking the highlighted key flips it in place instead of leaving the key.
   function compareVariants(a, b) {
-    if (filter.sort) {
-      const field = filter.sort.startsWith('hp') ? 'hp' : 'atk';
-      const delta = (statsFor(a)[field] - statsFor(b)[field]) * (filter.sort.endsWith('-asc') ? 1 : -1);
+    const key = sortState.key;
+    const dir = sortState.desc[key] ? -1 : 1;
+    if (key !== 'fs') {
+      const delta = (statsFor(a)[key] - statsFor(b)[key]) * dir;
       if (delta) return delta;
+      // Stats tie: the stronger fighter still leads, whatever the direction.
+      return statsFor(b).fs - statsFor(a).fs || b.tier - a.tier || a.id.localeCompare(b.id);
     }
-    return statsFor(b).fs - statsFor(a).fs || b.tier - a.tier || a.id.localeCompare(b.id);
+    return (statsFor(a).fs - statsFor(b).fs) * dir || b.tier - a.tier || a.id.localeCompare(b.id);
   }
 
   async function paintTile(tile, variant) {
@@ -410,7 +413,7 @@
     if (observer) observer.disconnect();
     paintQueue.length = 0;
     const list = filteredVariants();
-    galleryCount.textContent = hasQueryFilters()
+    galleryCount.textContent = hasFilters()
       ? ui('匹配 {0} / {1} 个变体', list.length, allVariants.length)
       : ui('共 {0} 个变体', allVariants.length);
     resetButton.disabled = !hasFilters();
@@ -584,17 +587,30 @@
       renderGrid();
     });
   }
-  // Sort arrows are a single-choice group; the same arrow toggles the default order back on.
+  // One key per row: clicking a dimmed key selects it at its stored direction,
+  // clicking the highlighted key flips that direction in place.
+  const SORT_KEYS = { fs: '战力', atk: '攻击', hp: '生命' };
   const sortGroup = document.getElementById('gallerySort');
   const sortButtons = sortGroup ? [...sortGroup.querySelectorAll('button[data-sort]')] : [];
   function syncSort() {
-    for (const btn of sortButtons) btn.setAttribute('aria-pressed', String(btn.dataset.sort === filter.sort));
+    for (const btn of sortButtons) {
+      const key = btn.dataset.sort;
+      const desc = sortState.desc[key];
+      btn.setAttribute('aria-pressed', String(key === sortState.key));
+      const label = btn.querySelector('.sort-label');
+      if (label) label.textContent = ui(SORT_KEYS[key]);
+      const arrow = btn.querySelector('.sort-arrow');
+      if (arrow) arrow.textContent = desc ? '↓' : '↑';
+      btn.setAttribute('aria-label', ui(SORT_KEYS[key]) + ' · ' + ui(desc ? '从高到低' : '从低到高'));
+    }
   }
   syncSort();
   sortGroup?.addEventListener('click', e => {
     const button = e.target.closest('button[data-sort]');
     if (!button) return;
-    filter.sort = filter.sort === button.dataset.sort ? '' : button.dataset.sort;
+    const key = button.dataset.sort;
+    if (sortState.key === key) sortState.desc[key] = !sortState.desc[key];
+    else sortState.key = key;
     syncSort();
     renderGrid();
   });
@@ -603,9 +619,8 @@
     button.addEventListener('click', () => {
       // The selected card presentation is not a filter.
       search.value = '';
-      Object.assign(filter, { query: '', ch: 'all', tier: 'all', elem: 'all', sort: '' });
+      Object.assign(filter, { query: '', ch: 'all', tier: 'all', elem: 'all' });
       syncChoices();
-      syncSort();
       expandCharacters(false);
       document.querySelectorAll('.chip-row').forEach(row => { row.scrollLeft = 0; });
       renderGrid();
@@ -707,6 +722,7 @@
 
   function renderChrome() {
     staticLabels.forEach(update => update());
+    syncSort();
     syncCharTotemTips();
     toggleCharacters.textContent = ui(charFilter.classList.contains('expanded') ? '收起' : '展开');
     if (tipTarget) showTooltip(tipTarget);
@@ -768,6 +784,64 @@
   const spreadSlider = document.getElementById('stSlSpread');
   const studioWorkspace = window.SGM_STUDIO_WORKSPACE.create(dialog);
   const abilities = window.SGM_ABILITIES.create(dialog);
+
+  // === Status peek: ability text keeps its codex links, but inside the gallery
+  // they open a small overlay so the card and the move text stay put. ===
+  const peek = document.getElementById('statusPeek');
+  const peekIcon = document.getElementById('peekIcon');
+  const peekName = document.getElementById('peekName');
+  const peekSub = document.getElementById('peekSub');
+  const peekType = document.getElementById('peekType');
+  const peekDesc = document.getElementById('peekDesc');
+  const peekLink = document.getElementById('peekLink');
+  const peekClose = document.getElementById('peekClose');
+  let peekEffects = null, peekReturn = null;
+
+  function loadPeekEffects() {
+    if (!peekEffects) {
+      peekEffects = fetch('./data/modifiers.json', { signal: AbortSignal.timeout(5000) })
+        .then(r => r.ok ? r.json() : null)
+        .then(data => (data?.effects || []).filter(e => e && typeof e.id === 'string'))
+        .catch(() => { peekEffects = null; return []; });
+    }
+    return peekEffects;
+  }
+
+  async function openStatusPeek(link) {
+    const id = (link.getAttribute('href').split('#fx-')[1] || '').trim();
+    if (!id) return;
+    const effects = await loadPeekEffects();
+    const fx = effects.find(e => e.id === id);
+    if (!fx) { location.href = link.href; return; }  // data unavailable: keep the plain codex hop
+    const zh = LANG === 'zh';
+    peekName.textContent = link.textContent.trim() || (zh ? fx.zh : fx.en);
+    peekSub.textContent = zh ? fx.en || '' : '';
+    peekIcon.src = fx.icon || '';
+    peekIcon.hidden = !fx.icon;
+    peekType.textContent = ui(fx.type === 'debuff' ? '减益' : '增益');
+    peekType.className = 'peek-type ' + (fx.type === 'debuff' ? 'debuff' : 'buff');
+    peekDesc.textContent = (zh ? fx.desc : fx.descEn) || fx.desc || fx.descEn || '';
+    peekLink.textContent = ui('查看状态图鉴');
+    peekLink.href = 'modifiers.html?lang=' + LANG + '#fx-' + fx.id;
+    peekClose.setAttribute('aria-label', ui('关闭'));
+    peekReturn = link;
+    if (!peek.open) peek.showModal();
+    peekClose.focus({ preventScroll: true });
+  }
+
+  document.getElementById('stAbilityList')?.addEventListener('click', e => {
+    const link = e.target.closest('a[href*="modifiers.html"][href*="#fx-"]');
+    if (!link) return;
+    e.preventDefault();
+    openStatusPeek(link);
+  });
+  peekClose?.addEventListener('click', () => peek.close());
+  peek?.addEventListener('click', e => { if (e.target === peek) peek.close(); });
+  peek?.addEventListener('close', () => {
+    peekReturn?.focus?.({ preventScroll: true });
+    peekReturn = null;
+  });
+
   const studioNarrow = studioWorkspace.narrow;
   const studioFrontExports = ['stBtnSave2D', 'stBtnSaveGbuf'].map(id => document.getElementById(id));
   const studio3DExport = document.getElementById('stBtnSave3D');

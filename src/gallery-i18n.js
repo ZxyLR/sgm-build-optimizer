@@ -14,7 +14,10 @@
     '角色、变体或 ID': ['Fighter, variant or ID','Personaje, variante o ID','名前・バリエーション・ID','캐릭터, 변형 또는 ID','Nom, variante ou ID','Name, Variante oder ID','Имя, вариант или ID','Nome, variante ou ID'],
     '查看详情': ['Details','Detalles','詳細','상세 보기','Détails','Details','Подробнее','Detalhes'],
     '卡面形态': ['Card view','Vista de carta','カード表示','카드 보기','Vue des cartes','Kartenansicht','Вид карт','Exibição da carta'],
-    '按攻击或生命排序': ['Sort by attack or health','Ordenar por ataque o salud','攻撃・HP 順で並べ替え','공격/HP 정렬','Trier par attaque ou PV','Nach Angriff oder LP sortieren','Сортировка по атаке или HP','Ordenar por ataque ou vida'],
+    '排序方式': ['Sort order','Ordenar por','並べ替え','정렬 기준','Trier par','Sortierung','Сортировка','Ordenar por'],
+    '战力': ['FS','FS','戦闘力','전투력','FS','FS','FS','FS'],
+    '从高到低': ['high to low','de mayor a menor','高い順','높은 순','décroissant','absteigend','по убыванию','maior para menor'],
+    '从低到高': ['low to high','de menor a mayor','低い順','낮은 순','croissant','aufsteigend','по возрастанию','menor para maior'],
     '满配钻卡（Lv.60）': ['Max diamond (Lv. 60)','Diamante al máximo (Nv. 60)','最大強化ダイヤモンド（Lv.60）','다이아몬드 최대 강화 (Lv. 60)','Diamant au maximum (niv. 60)','Diamant auf Stufe 60','Алмаз на ур. 60','Diamante no máximo (Nv. 60)'],
     '满配钻卡': ['Max level','Máximo','最大強化','최대 강화','Niv. max','Maximal','Макс. ур.','Máximo'],
     '原生卡面': ['Original','Original','初期状態','기본','Origine','Original','Исходная','Original'],
@@ -34,6 +37,12 @@
     '匹配 {0} / {1} 个变体': ['Matches: {0} / {1}','Resultados: {0} / {1}','該当：{0} / {1}','검색 결과: {0} / {1}','Résultats : {0} / {1}','Treffer: {0} / {1}','Найдено: {0} / {1}','Resultados: {0} / {1}'],
     '共 {0} 个变体': ['Variants: {0}','Variantes: {0}','全 {0} 体','총 {0}개','Variantes : {0}','Varianten: {0}','Вариантов: {0}','Variantes: {0}'],
     '查看卡面和技能': ['View card and abilities','Ver carta y habilidades','カードと能力を表示','카드 및 능력 보기','Voir la carte et les capacités','Karte und Fähigkeiten anzeigen','Открыть карту и способности','Ver carta e habilidades'],
+
+    // Status peek inside the ability list
+    '增益': ['Buff','Mejora','強化','버프','Bonus','Buff','Усиление','Bônus'],
+    '减益': ['Debuff','Penalización','弱体','디버프','Malus','Debuff','Ослабление','Penalidade'],
+    '查看状态图鉴': ['Open the status codex','Abrir el código de estados','状態図鑑で開く','상태 도감에서 열기','Ouvrir le codex des états','Status-Kodex öffnen','Открыть кодекс статусов','Abrir o código de status'],
+    '关闭': ['Close','Cerrar','閉じる','닫기','Fermer','Schließen','Закрыть','Fechar'],
 
     // Card preview, sharing and light controls
     '角色图鉴': ['Fighters','Luchadores','ファイター','캐릭터','Combattants','Kämpfer','Бойцы','Lutadores'],
