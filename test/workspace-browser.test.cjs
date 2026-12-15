@@ -243,6 +243,15 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     const label = (await link.innerText()).trim();
     const href = await link.getAttribute('href');
     const peek = page.locator('#statusPeek');
+    await page.waitForFunction(() => document.querySelector('#stAbilityList a[data-fx]'));
+    assert.equal(await link.getAttribute('data-fx'), 'buff', 'a buff status is tagged green');
+    const buffInk = await link.evaluate(a => getComputedStyle(a).color);
+    const debuff = page.locator('#stAbilityList a[data-fx="debuff"]').first();
+    await debuff.waitFor({ state: 'attached' });
+    const debuffInk = await debuff.evaluate(a => getComputedStyle(a).color);
+    assert.notEqual(buffInk, debuffInk, 'buffs and debuffs must not share one colour');
+    assert.match(buffInk, /^rgb\(47, 107, 73\)$/, 'buffs read green');
+    assert.match(debuffInk, /^rgb\(169, 55, 31\)$/, 'debuffs read red');
     await link.click();
     await peek.locator('#peekName').waitFor();
     assert.ok(await peek.evaluate(el => el.open), 'the peek dialog opens in place');

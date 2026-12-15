@@ -797,11 +797,32 @@
   const peekClose = document.getElementById('peekClose');
   let peekEffects = null, peekReturn = null;
 
+  let peekTypes;
+
+  // Colour the inline status words before anyone clicks: buffs green, debuffs
+  // red, unknown ids left as plain codex links. Runs again whenever the ability
+  // list re-renders (level change, language switch).
+  function paintStatusLinks() {
+    const list = document.getElementById('stAbilityList');
+    if (!list || !peekTypes) return;
+    for (const link of list.querySelectorAll('a[href*="modifiers.html"][href*="#fx-"]')) {
+      const id = (link.getAttribute('href').split('#fx-')[1] || '').trim();
+      const type = peekTypes.get(id);
+      if (type === 'buff' || type === 'debuff') link.dataset.fx = type;
+      else delete link.dataset.fx;
+    }
+  }
+
   function loadPeekEffects() {
     if (!peekEffects) {
       peekEffects = fetch('./data/modifiers.json', { signal: AbortSignal.timeout(5000) })
         .then(r => r.ok ? r.json() : null)
         .then(data => (data?.effects || []).filter(e => e && typeof e.id === 'string'))
+        .then(effects => {
+          peekTypes = new Map(effects.map(effect => [effect.id, effect.type]));
+          paintStatusLinks();
+          return effects;
+        })
         .catch(() => { peekEffects = null; return []; });
     }
     return peekEffects;
@@ -829,7 +850,11 @@
     peekClose.focus({ preventScroll: true });
   }
 
-  document.getElementById('stAbilityList')?.addEventListener('click', e => {
+  const abilityList = document.getElementById('stAbilityList');
+  if (abilityList) new MutationObserver(paintStatusLinks).observe(abilityList, { childList: true, subtree: true });
+  loadPeekEffects();
+
+  abilityList?.addEventListener('click', e => {
     const link = e.target.closest('a[href*="modifiers.html"][href*="#fx-"]');
     if (!link) return;
     e.preventDefault();

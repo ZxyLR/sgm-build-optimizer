@@ -1004,6 +1004,28 @@ dialog.studio-dialog::backdrop { background: rgb(9 12 18 / .60); }
 #stAbilityList strong { font-weight: 750; color: var(--holo-accent); font-variant-numeric: tabular-nums; }
 #stAbilityList a { color: inherit; text-decoration: underline dotted var(--holo-accent); text-underline-offset: 4px; }
 #stAbilityList a:hover, #stAbilityList a:focus-visible { color: var(--holo-accent); text-decoration-style: solid; }
+/* Peekable statuses carry their own colour, matching the peek chip: buffs hold
+   green, debuffs hold red, so the reader can scan the move text without a click. */
+#stAbilityList a[data-fx] {
+  padding: 0 3px; border-radius: 5px; text-decoration-style: solid; text-decoration-thickness: 1px;
+  font-weight: 650;
+}
+#stAbilityList a[data-fx="buff"] {
+  --fx-ink: #2F6B49; --fx-wash: rgb(63 125 88 / .13); --fx-line: rgb(47 107 73 / .5);
+  color: var(--fx-ink); background: var(--fx-wash); text-decoration-color: var(--fx-line);
+}
+#stAbilityList a[data-fx="debuff"] {
+  --fx-ink: #A9371F; --fx-wash: rgb(194 69 45 / .13); --fx-line: rgb(169 55 31 / .5);
+  color: var(--fx-ink); background: var(--fx-wash); text-decoration-color: var(--fx-line);
+}
+#stAbilityList a[data-fx="buff"]:hover, #stAbilityList a[data-fx="buff"]:focus-visible,
+#stAbilityList a[data-fx="debuff"]:hover, #stAbilityList a[data-fx="debuff"]:focus-visible { color: var(--fx-ink); text-decoration-style: solid; }
+:root[data-theme="dark"] #stAbilityList a[data-fx="buff"] {
+  --fx-ink: #7FC59B; --fx-wash: rgb(104 179 133 / .17); --fx-line: rgb(127 197 155 / .48);
+}
+:root[data-theme="dark"] #stAbilityList a[data-fx="debuff"] {
+  --fx-ink: #F0937F; --fx-wash: rgb(229 112 90 / .17); --fx-line: rgb(240 147 127 / .48);
+}
 #stAbilityList small { display: block; color: var(--holo-muted); margin-block: 0 3px; font-size: 11.5px; }
 
 /* Two columns only when the inspector can hold both without shrinking the
