@@ -899,6 +899,7 @@ function collect() {
   const enemyDef = 50;
   const crTarget = crMode === 'full' ? 100 : crMode === 'none' ? 0 : +$('#crCust').value;
   const pierceTarget = pieMode === 'full' ? 50 : pieMode === 'none' ? 0 : +$('#pieCust').value;
+  const ebTarget = Math.min(50, Math.max(0, +$('#ebTarget').value || 0));
   const coverage = enteredCoverage();
   const mode = planMode === 'custom' ? 'custom' : coverage.names ? 'retake' : 'fixed';
   const unifiedPlanning = mode !== 'custom';
@@ -948,7 +949,7 @@ function collect() {
     reqMeter: defense ? defReqMeter : reqMeter,
     reqHp: defense ? 0 : reqHp,
     noCritRes,
-    useEB: false, mode, unifiedPlanning, coverage:coverage.kind, crStrict: strictCritTarget(crTarget), allowOverflow: $('#allowOverflow').checked,
+    useEB: ebTarget > 0, ebTarget, mode, unifiedPlanning, coverage:coverage.kind, crStrict: strictCritTarget(crTarget), allowOverflow: $('#allowOverflow').checked,
     maxOverflow: $('#allowOverflow').checked ? 3 : 0,
     retakeFullTargets: mode === 'retake', costMetric: $('#costMetric').value === 'slots' ? 'slots' : 'steps',
     tolerance: $('#retakeTolerance').validity.valid ? +$('#retakeTolerance').value : 1, keepGuest: $('#keepGuest').checked,
@@ -1591,6 +1592,9 @@ function render(r, c) {
   if (!c.precision && c.crTarget > 0 && r.crPct < c.crTarget - crTolerance) {
     warns.push(formatUI('面板暴击率 {1}%，低于 {2}% 的目标。', fmt1(r.crPct), fmt1(c.crTarget)));
   }
+  if (c.useEB && c.ebTarget > 0 && r.ebPct < c.ebTarget - .001) {
+    warns.push(formatUI('元素增益 {1}%，低于 {2}% 的目标。', fmt1(r.ebPct), fmt1(c.ebTarget)));
+  }
   for (const { label, value, target, cap } of utilityBars) {
     if (target > 0 && value < target - .001) {
       warns.push(formatUI('{1} {2}%，低于额外要求 {3}%。', formatUI(label), fmt1(value), fmt1(target)));
@@ -1610,7 +1614,7 @@ function render(r, c) {
     c.deadeye ? formatUI('死亡之眼（无视防御）') : formatUI('目标穿透 {1}% · 对手 DEF {2}%', fmt1(pieCapUsed), fmt1(c.enemyDef)),
     c.combatAtk > 0 ? formatUI('局内 ATK +{1}%', fmt1(c.combatAtk)) : '',
     c.enrage > 0 ? formatUI('激怒 {1} 层', c.enrage) : '',
-    c.useEB ? formatUI('属性克制') : '',
+    c.useEB ? formatUI('属性克制 · 元素增益 {1}%', fmt1(r.ebPct)) : '',
     targetStats([['特招冷却', c.reqCooldown], ['准度', c.reqAccuracy], ['充条率', c.reqMeter],
       ['换人冷却', c.reqTagCooldown], ['生命', c.reqHp]]),
   ];
@@ -1703,7 +1707,7 @@ const ATTACK_EFFECT_FIELDS = ['precision', 'deadeye'];
 const ATTACK_REQUIREMENT_FIELDS = ['reqCooldown', 'reqAccuracy', 'reqMeter', 'reqTagCooldown', 'reqHp'];
 const SHARE_FIELDS = [
   'tree', 'noCrit', 'guestOn', 'crStrict', 'allowOverflow',
-  'crCust', 'pieCust',
+  'crCust', 'pieCust', 'ebTarget',
   'costMetric', 'retakeTolerance', 'keepGuest', 'requireRetakeTargets', ...DEFENSE_FIELDS, ...ATTACK_EFFECT_FIELDS,
   ...ATTACK_REQUIREMENT_FIELDS,
 ];
@@ -1742,7 +1746,7 @@ function restoreConfig(raw = new URLSearchParams(location.hash.slice(1)).get('cf
       const el = $('#' + field);
       if (!el) continue;
       const restoreDefault = DEFENSE_FIELDS.includes(field) || ATTACK_EFFECT_FIELDS.includes(field) ||
-        ATTACK_REQUIREMENT_FIELDS.includes(field) || field === 'allowOverflow';
+        ATTACK_REQUIREMENT_FIELDS.includes(field) || field === 'allowOverflow' || field === 'ebTarget';
       const value = settings[field] ?? (restoreDefault ? el.type === 'checkbox' ? el.defaultChecked : +el.defaultValue : undefined);
       if (el.type === 'checkbox') {
         if (typeof value === 'boolean') el.checked = value;
@@ -3397,7 +3401,8 @@ function buildCustomChart() {
   }
   const deathMark = false;
   const enemyDef = 50;
-  const useEB = false;
+  const ebTarget = Math.min(50, Math.max(0, +$('#ebTarget').value || 0));
+  const useEB = ebTarget > 0;
   const combatAtk = 0;
   const enrage = 0;
   const enemyPierce = 50;
@@ -3432,7 +3437,7 @@ function buildCustomChart() {
     ? { plan, guest, feasible: true, baseDef, finalHp, ehp, defRaw, defPct, hpPct, critResPct, resRaw, resPct, accRaw, accPct, effectiveDef, effectiveCR: effectiveCRDef,
         pierceRaw: gear[1], piercePct: Math.min(50, gear[1]), meterPct: gear[6], atkPct: gear[0] }
     : { plan, guest, feasible: true,
-        ...solverEngine.evaluateAttack(gear, { tree, noCritTree, baseAtk, precision, deadeye, deathMark, enemyDef, useEB, combatAtk, enrage }),
+        ...solverEngine.evaluateAttack(gear, { tree, noCritTree, baseAtk, precision, deadeye, deathMark, enemyDef, useEB, ebTarget, combatAtk, enrage }),
         cooldownPct: solverEngine.cooldownBase(tree) + gear[5],
         tagCooldownPct: solverEngine.tagCooldownBase(tree) + gear[13],
         meterPct: gear[6], accuracyPct: gear[7], hpPct: gear[GUARD.HP] };
@@ -3446,7 +3451,7 @@ function buildCustomChart() {
     reqMeter: defense ? defReqMeter : reqMeter,
     reqHp: defense ? 0 : reqHp,
     noCritRes: $('#noCritRes').checked,
-    useEB, combatAtk, enrage, crStrict: strictCritTarget(crTarget), allowOverflow: $('#allowOverflow').checked,
+    useEB, ebTarget, combatAtk, enrage, crStrict: strictCritTarget(crTarget), allowOverflow: $('#allowOverflow').checked,
   };
   return { custom: true, variant: curVariant, r, c };
 }

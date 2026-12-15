@@ -552,6 +552,32 @@ test('element bonus total is capped at 50% in results and damage', () => {
   assert.ok(free.ebRawPct <= 50, `solver allocated over-cap EB ${free.ebRawPct}`);
 });
 
+test('elemental advantage target decides how much Element Bonus the plan may use', () => {
+  const moves = Array.from({ length: 5 }, () => ({ pts: [5, 5, 4], locks: [null, null, null] }));
+  const base = { ...attack, mode: 'fixed', tree: true, allowOverflow: true };
+  const hasEB = result => result.plan.flat().some(([stat]) => stat === 4);
+
+  const off = solve(moves, null, { ...base, useEB: false });
+  assert.equal(off.ebPct, 0, '0 means Element Bonus is not counted');
+  assert.equal(hasEB(off), false, 'no Element Bonus affixes when the target is 0');
+
+  const twenty = solve(moves, null, { ...base, useEB: true, ebTarget: 20 });
+  assert.equal(twenty.ebPct, 20, 'the free 20% baseline alone meets a 20% target');
+  assert.equal(hasEB(twenty), false, 'a 20% target must not spend affixes on Element Bonus');
+
+  const thirtyFive = solve(moves, null, { ...base, useEB: true, ebTarget: 35 });
+  assert.ok(thirtyFive.ebPct <= 35 && thirtyFive.ebPct >= 20, `35% cap budgets EB, got ${thirtyFive.ebPct}`);
+
+  const capped = solve(moves, null, { ...base, useEB: true, ebTarget: 80 });
+  assert.ok(capped.ebPct <= 50, 'inputs above the game cap never print more than 50%');
+  assert.ok(capped.ebRawPct <= 50, 'inputs above the game cap never allocate past 50%');
+  assert.ok(capped.ebPct >= thirtyFive.ebPct, 'a larger budget never shrinks the counted bonus');
+
+  const partial = solve(moves, null, { ...base, useEB: true, ebTarget: 10 });
+  assert.equal(partial.ebPct, 10, 'a sub-baseline target only counts that much advantage');
+  assert.equal(hasEB(partial), false, 'a sub-baseline target leaves no room for affixes');
+});
+
 test('no-crit branch only loses 16 ATK, 15 crit rate and 15 crit damage', () => {
   const { critBase, cooldownBase, tagCooldownBase } = require('../src/solver.js');
   assert.deepEqual(critBase(true, false), [20, 35]);

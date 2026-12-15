@@ -319,13 +319,20 @@ function createSolverEngine() {
   function attackContext(opt) {
     const [panelCR, panelCD] = critBase(opt.tree, opt.noCritTree);
     const critScale = opt.deathMark ? 1.5 : 1;
+    // Element Bonus target is the total the player wants counted, including the
+    // free 20% elemental advantage. 0 disables it; 50 is the game cap.
+    const ebTarget = opt.useEB ? Math.min(ELEMENT_CAP, Math.max(0, opt.ebTarget ?? ELEMENT_CAP)) : 0;
+    const baseEB = Math.min(20, ebTarget);
     return {
       panelCR, panelCD,
       baseCR: opt.precision ? 100 : panelCR,
       // Apply Death Mark to the entire critical hit in the linear search formula.
       baseCD: panelCD + 100 - 100 / critScale,
       critScale, critCap: 100,
-      baseEB: opt.useEB ? 20 : 0,
+      baseEB,
+      // Element Bonus the moves and gear may add on top of the free baseline.
+      ebRoom: Math.max(0, ebTarget - baseEB),
+      ebTarget,
       useEB: !!opt.useEB, combatAtk: opt.combatAtk || 0,
       enemyDef: opt.deadeye ? 0 : opt.enemyDef,
       pierceCap: opt.deadeye ? 0 : PIERCE_CAP,
@@ -1040,14 +1047,12 @@ function createSolverEngine() {
           pierceGoal > 0 ? pierceGoal + maxOverflow : Infinity,
           Infinity,
           !opt.precision && critTarget > 0 ? Math.max(0, critTarget - ctx.baseCR) + maxOverflow : Infinity,
-          ctx.baseEB ? Math.max(0, ELEMENT_CAP - ctx.baseEB) + maxOverflow : Infinity,
+          ctx.useEB ? ctx.ebRoom : Infinity,
           Infinity, Infinity, Infinity, Infinity, Infinity,
         ])).slice();
     // Element Bonus is a hard damage cap in every mode, not only strict mode.
     // Under default bounded overflow (<= 3%), allow up to +maxOverflow on EB only if needed.
-    if (!defense && ctx.baseEB) {
-      upperLimits[4] = Math.max(0, ELEMENT_CAP - ctx.baseEB) + (boundedOverflow ? maxOverflow : 0);
-    }
+    if (!defense && ctx.useEB) upperLimits[4] = ctx.ebRoom;
     if (noCritFill && !retake) {
       // Utility fillers are useful only up to their in-game caps.  Without
       // these bounds a no-crit plan would happily overfill accuracy and turn
@@ -1220,7 +1225,7 @@ function createSolverEngine() {
         high[1] = !opt.deadeye && opt.pierceTarget > 0 ? opt.pierceTarget : PIERCE_CAP;
         // A custom raw CR goal can exceed 100% (only its damage benefit caps).
         high[3] = !opt.precision && critTarget > 0 ? critTarget - baseCR : 100 - baseCR;
-        if (ctx.useEB) high[4] = ELEMENT_CAP - ctx.baseEB;
+        if (ctx.useEB) high[4] = ctx.ebRoom;
         high[5] = 100 - cooldownFromTree; high[6] = 100; high[7] = 50; high[8] = 100 - tagCooldownFromTree;
       }
       // Even with raw overflow allowed, an impossible EFFECTIVE target (e.g.

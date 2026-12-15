@@ -262,6 +262,18 @@ try {
         </div>
         <p class="override-note" id="pierceEffectNotice">已启用死亡之眼：忽略对手防御。</p>
         </div>
+        <div class="target-group">
+          <div class="target-head">
+            <div class="lbl" id="ebTargetLabel">属性克制目标</div>
+          </div>
+          <div class="segwrap">
+            <div style="display:flex;align-items:center;gap:6px">
+              <input type="number" id="ebTarget" aria-label="属性克制目标（%）" value="0" min="0" max="50" step="1" class="cust" style="width:88px">
+              <span style="font-size:12px;color:var(--ink3)">%</span>
+            </div>
+            <div class="note" style="margin-top:5px;color:var(--ink3)">0 表示不追求。克制时白送 20% 基础元素增益，招式词条补到目标为止，总上限 50%。</div>
+          </div>
+        </div>
         <section class="extra-requirements" role="group" aria-labelledby="extraTargetsTitle">
           <h3 class="settings-group-title" id="extraTargetsTitle">额外属性要求 <span class="wide-label">（至少）</span></h3>
           <div class="note">0 表示不设最低要求。</div>

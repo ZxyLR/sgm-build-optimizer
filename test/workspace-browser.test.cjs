@@ -681,6 +681,33 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await restored.locator('#move-m1 .hard').first().getAttribute('aria-pressed'),'true');
   });
 
+  await t.test('best attack takes an elemental advantage target from 0 to 50', async t => {
+    const page = await workspace(t);
+    const eb = page.locator('#ebTarget');
+    assert.equal(await eb.inputValue(), '0', 'elemental advantage starts off');
+    assert.equal(await eb.getAttribute('max'), '50', 'the input stops at the 50% game cap');
+
+    await eb.fill('50');
+    await page.locator('#calcBtn').click();
+    await page.locator('#outTag[data-feasible="yes"]').waitFor({ timeout: 20000 });
+    assert.equal(await page.evaluate(() => lastChart.c.useEB), true);
+    assert.equal(await page.evaluate(() => lastChart.r.ebPct), 50, 'a 50% target plans the full elemental bonus');
+    assert.match(await page.evaluate(() => lastPlan()), /属性克制 · 元素增益 50%/, 'the copied plan names the counted bonus');
+
+    await eb.fill('0');
+    await page.locator('#calcBtn').click();
+    await page.locator('#outTag[data-feasible="yes"]').waitFor({ timeout: 20000 });
+    assert.equal(await page.evaluate(() => lastChart.c.useEB), false, '0 turns elemental advantage off');
+    assert.equal(await page.evaluate(() => lastChart.r.ebPct), 0);
+
+    await eb.fill('35');
+    const url = await page.evaluate(() => configLink());
+    const restored = await page.context().newPage();
+    await restored.goto(url, { waitUntil: 'domcontentloaded' });
+    await restored.locator('#ebTarget').waitFor();
+    assert.equal(await restored.locator('#ebTarget').inputValue(), '35', 'share links keep the elemental target');
+  });
+
   await t.test('one desktop page accepts a partial loadout, keeps locks and labels only planned slots', async t=>{
     const page=await workspace(t),dialogs=[];
     page.on('dialog',async d=>{dialogs.push(d.message());await d.dismiss();});
