@@ -15,6 +15,7 @@
   const ELEM_ZH = { light: '光', dark: '暗', fire: '火', water: '水', wind: '风', neutral: '无' };
   const BANANA_GBUFFER_MAP = {
     mekaStar: { src: './data/gbuffer/mekaStar.png', label: 'Gemini Nano Banana 3 · 3D 升级版' },
+    rei: { src: './data/gbuffer/rei.png', label: 'Gemini Nano Banana 3 · 3D 升级版' },
   };
   const LAYER_DEFS = [
     { key: 'bg',          label: '底纹背景', z: 'Z1 · 全息层' },
