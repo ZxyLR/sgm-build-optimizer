@@ -805,10 +805,11 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await page.locator('#move-g .mv-drag-handle').count(),0,'guest has no reorder grip');
     const row = page.locator('#move-m1');
     assert.equal(await row.locator('.mv-skill-trigger:visible').count(),0,'最优配点不显示招式选择入口');
-    const [handle,art,label,points] = await Promise.all(
-      ['.mv-drag-handle','.mv-frame-btn','.nm','.mv-quick-points'].map(s=>row.locator(s).boundingBox()));
-    assert.ok(handle && art && label && points);
-    assert.ok(handle.x+handle.width<=Math.min(art.x,label.x)+1, 'grip has its own leftmost hit area');
+    assert.equal(await page.locator('#movesBox .mv-frame-btn:visible').count(),0,'最优配点不显示招式图标');
+    const [handle,label,points] = await Promise.all(
+      ['.mv-drag-handle','.nm','.mv-quick-points'].map(s=>row.locator(s).boundingBox()));
+    assert.ok(handle && label && points);
+    assert.ok(handle.x+handle.width<=label.x+1, 'grip has its own leftmost hit area');
     assert.ok(label.x+label.width<=points.x+1, 'point editor does not intercept the slot label');
   });
 

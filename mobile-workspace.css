@@ -110,9 +110,9 @@
   }
   #movesBox .mv:not(.guest) .nm{pointer-events:none}
   #movesBox .mv > .mv-skill{grid-area:name;min-width:0;align-self:start;padding:0}
-  /* 最优配点：去掉招式名那一行，编号标题与图标/点数垂直居中 */
+  /* 最优配点：隐藏招式图标与招式名那一行，编号标题与点数垂直居中 */
   .home-page[data-plan-mode="fixed"] #movesBox .mv{
-    grid-template:"grip art caption points" auto / var(--grip) 44px minmax(0,1fr) max-content;
+    grid-template:"grip caption points" auto / var(--grip) minmax(0,1fr) max-content;
     align-items:center;
   }
   .home-page[data-plan-mode="fixed"] #movesBox .mv .nm{align-self:center;padding:0 2px}

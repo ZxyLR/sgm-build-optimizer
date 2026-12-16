@@ -203,17 +203,15 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
   width:100%;min-width:0;min-height:34px;padding:5px 28px 5px 10px;
   font-size:13px;border-radius:10px;background-color:var(--n-seg-active);
 }
-/* v168 最优配点：只留招式槽 1–5 的编号供编辑，角色/变体、招式与搭配条在自定义模式才显示 */
+/* v168 最优配点：只留招式槽 1–5 的编号供编辑，角色/变体、招式、招式图标与搭配条在自定义模式才显示 */
 .mv .mv-slot-label{display:none}
 body[data-plan-mode="fixed"] #sharedCharacter,
 body[data-plan-mode="fixed"] #loadoutBar,
 body[data-plan-mode="fixed"] #movesBox .mv-skill,
 body[data-plan-mode="fixed"] #movesBox .mv-type-pill,
+body[data-plan-mode="fixed"] #movesBox .mv-frame-btn,
 body[data-plan-mode="fixed"] #movesBox .mv-label{display:none}
 body[data-plan-mode="fixed"] #movesBox .mv .mv-slot-label{display:inline}
-body[data-plan-mode="fixed"] #movesBox .mv-frame-btn{cursor:default}
-body[data-plan-mode="fixed"] #movesBox .mv-frame-btn:hover,
-body[data-plan-mode="fixed"] #movesBox .mv-frame-btn:active{transform:none}
 .mv .pts{grid-area:3 / 1 / 4 / 3;margin-top:3px;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
 .mv .pts input{
   width:100%;min-height:38px;padding:6px 4px;text-align:center;

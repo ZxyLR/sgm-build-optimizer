@@ -90,16 +90,17 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
         return {viewportWidth:innerWidth,docWidth:document.documentElement.scrollWidth,top:Math.max(0,panel.top),
           bottom:Math.min(innerHeight,panel.bottom,rect(document.querySelector('#workflowActions')).top),
           metrics:rows.map(row=>{
-            const r=rect(row),q=rect(row.querySelector('.mv-quick-points')),nm=rect(row.querySelector('.nm')), art=rect(row.querySelector('.mv-frame-btn')),grip=rect(row.querySelector('.mv-drag-handle'));
-            return {top:r.top,bottom:r.bottom,qW:q.width,qH:q.height,pW:nm.width,pH:nm.height,aW:art.width,aH:art.height,gW:grip.width,gH:grip.height};
+            const r=rect(row),q=rect(row.querySelector('.mv-quick-points')),nm=rect(row.querySelector('.nm')),grip=rect(row.querySelector('.mv-drag-handle'));
+            return {top:r.top,bottom:r.bottom,qW:q.width,qH:q.height,pW:nm.width,pH:nm.height,gW:grip.width,gH:grip.height};
           })};
       });
       assert.ok(layout.docWidth<=layout.viewportWidth+1,'page does not scroll sideways');
       for(const r of layout.metrics){
         assert.ok(r.qW>=40&&r.qH>=40,'quick point button should be a finger-sized target: '+JSON.stringify(r));
         assert.ok(r.pW>=24&&r.pH>=8,'the slot label stays visible: '+JSON.stringify(r));
-        assert.ok(r.aW>=44&&r.aH>=44&&r.gW>=44&&r.gH>=44,'art and grip remain independent finger-sized targets: '+JSON.stringify(r));
+        assert.ok(r.gW>=44&&r.gH>=44,'grip remains a finger-sized target: '+JSON.stringify(r));
       }
+      assert.equal(await page.locator('#movesBox .mv-frame-btn:visible').count(),0,'最优配点不显示招式图标');
       if(width===360) assert.ok(layout.metrics[0].top>=layout.top-1&&layout.metrics[4].bottom<=layout.bottom+1,
         'all five regular moves should fit between the points header and bottom actions: '+JSON.stringify(layout));
       await open(page);
@@ -422,10 +423,9 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     const label=await row.locator('.nm').boundingBox();
     await page.touchscreen.tap(label.x+label.width/2,label.y+label.height/2);
     assert.equal(await page.locator('dialog[open]').count(),0,'slot label should not open any editor');
-    // 最优配点不允许换招：点击卡面也不弹出招式选择器。
-    const fixedArt=await row.locator('.mv-frame-canvas').boundingBox();
-    await page.touchscreen.tap(fixedArt.x+fixedArt.width/2,fixedArt.y+fixedArt.height/2);
-    assert.equal(await page.locator('dialog[open]').count(),0,'最优配点点击卡面不打开招式选择');
+    // 最优配点不显示招式图标，也不允许换招。
+    assert.equal(await row.locator('.mv-frame-btn:visible').count(),0,'最优配点不显示招式图标');
+    assert.equal(await page.locator('dialog[open]').count(),0,'最优配点不打开任何招式选择');
     await setPlanMode(page,'custom');
     const before=await read(page),next=await unusedSkill(page);
     assert.equal(await row.locator('.mv-pick').isVisible(),false);
