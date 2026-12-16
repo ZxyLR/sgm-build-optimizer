@@ -88,25 +88,25 @@
     }[el] || 'DiamondGradientLight.png'),
   };
 
-  // Official 6-element background gradient-map stops from Krazete/sgmcard
+  // Official 6-element background gradient-map stops calibrated against Krazete/sgmcard & official cards
   const ELEMENT_BG_STOPS = {
     fire: [
-      ['#301', 0], ['#c40818', 0.20], ['#f54', 0.50], ['#fb7', 1.0],
+      ['#610007', 0.0], ['#a80b16', 0.15], ['#df2426', 0.30], ['#fc5041', 0.50], ['#ff895a', 0.75], ['#ffae69', 1.0],
     ],
     water: [
-      ['#013', 0], ['#06b', 0.20], ['#3be', 0.50], ['#40f4ff', 0.80], ['#40f4ff', 1.0],
+      ['#0e1f68', 0.0], ['#0c4f98', 0.15], ['#0a81c8', 0.30], ['#20b4e3', 0.50], ['#3eecfb', 0.75], ['#46f9ff', 1.0],
     ],
     wind: [
-      ['#010', 0], ['#208038', 0.20], ['#48c048', 0.50], ['#bf7', 1.0],
+      ['#003420', 0.0], ['#006830', 0.15], ['#13963d', 0.30], ['#46bf4b', 0.50], ['#7ce15b', 0.75], ['#a5f967', 1.0],
     ],
     light: [
-      ['#950', 0], ['#db5', 0.20], ['#fea', 0.50], ['#fff', 1.0],
+      ['#a77019', 0.0], ['#cfa548', 0.15], ['#e9ca75', 0.30], ['#fee8ad', 0.50], ['#fff6cf', 0.75], ['#fffef7', 1.0],
     ],
     dark: [
-      ['#113', 0], ['#536', 0.20], ['#a464a4', 0.50], ['#ead', 1.0],
+      ['#21183f', 0.0], ['#4b3164', 0.15], ['#71447d', 0.30], ['#9e619f', 0.50], ['#c583c2', 0.75], ['#db97d6', 1.0],
     ],
     neutral: [
-      ['#333', 0], ['#6b6b6b', 0.20], ['#a0a0a0', 0.50], ['#eee', 1.0],
+      ['#3a3a3a', 0.0], ['#666666', 0.15], ['#7d7d7d', 0.30], ['#9f9f9f', 0.50], ['#c3c3c3', 0.75], ['#d7d7d7', 1.0],
     ],
   };
 
@@ -136,12 +136,15 @@
     for (let i = 0; i < d.length; i += 4) {
       const a = d[i + 3];
       if (a === 0) continue;
-      const intensity = ((d[i] + d[i + 1] + d[i + 2]) / 3) | 0;
-      const gi = intensity * 4;
-      d[i] = gData[gi];
-      d[i + 1] = gData[gi + 1];
-      d[i + 2] = gData[gi + 2];
-      d[i + 3] = Math.min(a, gData[gi + 3]);
+      const f = Math.min(255, Math.max(0, 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]));
+      const lo = f | 0;
+      const hi = Math.min(255, lo + 1);
+      const t = f - lo;
+      const g0 = lo * 4, g1 = hi * 4;
+      d[i] = Math.round(gData[g0] + (gData[g1] - gData[g0]) * t);
+      d[i + 1] = Math.round(gData[g0 + 1] + (gData[g1 + 1] - gData[g0 + 1]) * t);
+      d[i + 2] = Math.round(gData[g0 + 2] + (gData[g1 + 2] - gData[g0 + 2]) * t);
+      d[i + 3] = Math.min(a, Math.round(gData[g0 + 3] + (gData[g1 + 3] - gData[g0 + 3]) * t));
     }
     ctx.putImageData(imgData, 0, 0);
     bgLutCache.set(key, c);
@@ -332,35 +335,7 @@
     return 0;
   }
 
-  // Per-variant official frame-clipping table (audited pixel-by-pixel across all 309 official native cards:
-  // 222 pop-out over frame, 45 naturally inside, 42 explicitly clipped inside frame)
-  const CLIP_INSIDE_IDS = new Set(['dDefier', 'lethalW', 'psyco', 'unholy', 'fFight', 'uDog', 'wBane', 'gMatt', 'sGiver', 'cTheory', 'sSin', 'Draccy', 'dCrypt', 'mDear', 'iThreat', 'pWeave', 'sTipper', 'eEcho', 'hBelle', 'iTwin', 'pThread', 'puppet', 'rCopy_', 'teto', 'lRegent', 'mCorpse', 'mOfHonor', 'pWrangler', 'sSeraph', 'tMystic', 'fFury', 'fur', 'bBelle', 'wBorne', 'bDrive', 'bKill', 'rAppr', 'aSent', 'nDepart', 'shriek', 'puddlePirate', 'roseTinted', 'gloom']);
-
-  // Detect whether a cutout has a solid rectangular special-effect backdrop (e.g. dDefier, psyco, sSeraph)
-  const rectBgCache = new WeakMap();
-  function isRectBackdrop(img) {
-    if (!img) return false;
-    if (rectBgCache.has(img)) return rectBgCache.get(img);
-    try {
-      const s = 32;
-      const c = document.createElement('canvas');
-      c.width = s; c.height = s;
-      const ctx = c.getContext('2d');
-      ctx.drawImage(img, 0, 0, s, s);
-      const d = ctx.getImageData(0, 0, s, s).data;
-      let topOp = 0, leftOp = 0, rightOp = 0;
-      for (let x = 0; x < s; x++) if (d[(1 * s + x) * 4 + 3] > 128) topOp++;
-      for (let y = 0; y < s; y++) {
-        if (d[(y * s + 1) * 4 + 3] > 128) leftOp++;
-        if (d[(y * s + (s - 2)) * 4 + 3] > 128) rightOp++;
-      }
-      const res = (topOp / s > 0.50) || (leftOp / s > 0.50 && rightOp / s > 0.50);
-      rectBgCache.set(img, res);
-      return res;
-    } catch {
-      return false;
-    }
-  }
+  // All 311 official transparent cutouts render above TopFrame and behind BottomFrame & Badges.
 
 
   /**
@@ -451,8 +426,7 @@
     const layerBadges = makeLayerCanvas(W, H);
     const layerSkulls = makeLayerCanvas(W, H);
     const layerText = makeLayerCanvas(W, H);
-    const portraitOverFrame = design?.frame === 'over' || (design?.frame !== 'inside' &&
-      usedCutout && !CLIP_INSIDE_IDS.has(variant?.id) && !isRectBackdrop(artImg));
+    const portraitOverFrame = design?.frame === 'over' || (design?.frame !== 'inside' && usedCutout);
 
     // 1. Background diamond-chevron layer (full-bleed 299x324 tucked cleanly under outer rails)
     {
@@ -471,7 +445,8 @@
         ctx.save();
         ctx.beginPath();
         if (portraitOverFrame) {
-          ctx.rect(0, 0, BASE_W, 344);
+          const botCut = stats.tier >= 2 ? 341 : 344;
+          ctx.rect(0, 0, BASE_W, botCut);
         } else {
           ctx.rect(48, 38, 299, 324);
         }
@@ -1411,8 +1386,8 @@
     };
 
     drawCell(0, 0, ['bg_holo'], true);
-    drawCell(1, 0, ['top_sockets', 'top_rail', 'bot_base'], false);
-    drawCell(2, 0, ['top_left_pillar', 'top_right_pillar', 'bot_right_pillar'], false);
+    drawCell(1, 0, ['top_sockets', 'top_rail'], false);
+    drawCell(2, 0, ['top_left_pillar', 'top_right_pillar'], false);
     drawCell(3, 0, ['portrait'], false);
     drawCell(0, 1, ['bot_var_plate', 'elem_score_plate', 'lvl_plate'], false);
     drawCell(1, 1, ['bot_var_bezel', 'elem_score_bezel', 'bot_skull_bar'], false);
@@ -1423,6 +1398,7 @@
       drawCell(1, 2, ['txt_tier1'], false);
       drawCell(2, 2, ['txt_tier2'], false);
     }
+    drawCell(3, 2, ['bot_base', 'bot_right_pillar'], false);
 
     return {
       atlasCanvas: atlas,

@@ -553,11 +553,12 @@ void main() {
       vec2 pDirA = (V.xy / max(abs(V.z), 0.48)) * depthAmpA * 2.25;
       vec2 pDirPortA = pDirA * vec2(1.0, 0.48);
 
-      // 11 Physical Z-Planes pivoted at the solid card chassis (zChassis = 0.0)
-      float zBgA      = -0.88;
-      float zChassisA =  0.00;
-      float zPillarsA =  0.09;
-      float zPortA    = (uPopOver == 1) ? 0.56 : -0.36;
+      // 12 Physical Z-Planes pivoted at the solid card chassis (zChassis = zBotChassis = 0.0)
+      float zBgA        = -0.88;
+      float zChassisA   =  0.00;
+      float zPillarsA   =  0.09;
+      float zPortA      = (uPopOver == 1) ? 0.26 : -0.36;
+      float zBotChassisA = 0.00;
       float zPlates1A =  0.12;
       float zBezels1A =  0.19;
       float zPlates2A =  0.25;
@@ -566,10 +567,11 @@ void main() {
       float zTxt1A    =  0.20;
       float zTxt2A    =  0.33;
 
-      vec2 uvBgA      = baseUv - pDirA     * zBgA;
-      vec2 uvChassisA = baseUv - pDirA     * zChassisA;
-      vec2 uvPillarsA = baseUv - pDirA     * zPillarsA;
-      vec2 uvPortA    = baseUv - pDirPortA * zPortA;
+      vec2 uvBgA        = baseUv - pDirA     * zBgA;
+      vec2 uvChassisA   = baseUv - pDirA     * zChassisA;
+      vec2 uvPillarsA   = baseUv - pDirA     * zPillarsA;
+      vec2 uvPortA      = baseUv - pDirPortA * zPortA;
+      vec2 uvBotChassisA = baseUv - pDirA    * zBotChassisA;
       vec2 uvPlates1A = baseUv - pDirA     * zPlates1A;
       vec2 uvBezels1A = baseUv - pDirA     * zBezels1A;
       vec2 uvPlates2A = baseUv - pDirA     * zPlates2A;
@@ -587,16 +589,18 @@ void main() {
       vec2 cPlates2A = vec2(2.0, 1.0);
       vec2 cBezels2A = vec2(3.0, 1.0);
       vec2 cEmblemsA = vec2(0.0, 0.0);
-      vec2 cTxt1A    = vec2(1.0, 0.0);
-      vec2 cTxt2A    = vec2(2.0, 0.0);
+      vec2 cTxt1A       = vec2(1.0, 0.0);
+      vec2 cTxt2A       = vec2(2.0, 0.0);
+      vec2 cBotChassisA = vec2(3.0, 0.0);
 
-      float winMaskA = smoothstep(0.118, 0.128, uvChassisA.x) * smoothstep(0.882, 0.872, uvChassisA.x)
-                     * smoothstep(0.286, 0.298, uvChassisA.y) * smoothstep(0.908, 0.896, uvChassisA.y);
+      float winMaskA = smoothstep(0.132, 0.138, uvChassisA.x) * smoothstep(0.865, 0.859, uvChassisA.x)
+                     * smoothstep(0.296, 0.303, uvChassisA.y) * smoothstep(0.896, 0.889, uvChassisA.y);
 
-      vec4 sBgA      = sampleLayerCell(uvBgA,      cBgA);      sBgA.a *= winMaskA;
-      vec4 sChassisA = sampleLayerCell(uvChassisA, cChassisA);
-      vec4 sPillarsA = sampleLayerCell(uvPillarsA, cPillarsA);
-      vec4 sPortA    = sampleLayerCell(uvPortA,    cPortA);    if (uPopOver == 0) sPortA.a *= winMaskA;
+      vec4 sBgA        = sampleLayerCell(uvBgA,        cBgA);        sBgA.a *= winMaskA;
+      vec4 sChassisA   = sampleLayerCell(uvChassisA,   cChassisA);
+      vec4 sPillarsA   = sampleLayerCell(uvPillarsA,   cPillarsA);
+      vec4 sPortA      = sampleLayerCell(uvPortA,      cPortA);      if (uPopOver == 0) sPortA.a *= winMaskA;
+      vec4 sBotChassisA = sampleLayerCell(uvBotChassisA, cBotChassisA);
       vec4 sPlates1A = sampleLayerCell(uvPlates1A, cPlates1A);
       vec4 sBezels1A = sampleLayerCell(uvBezels1A, cBezels1A);
       vec4 sPlates2A = sampleLayerCell(uvPlates2A, cPlates2A);
@@ -624,6 +628,7 @@ void main() {
       vec3 accA = mix(vec3(0.095, 0.105, 0.145), vec3(0.032, 0.036, 0.055), smoothstep(0.08, 0.72, slabDistA));
       float cardShadowA = clamp(
         sampleLayerCell(uvChassisA + shVecA * 0.50, cChassisA).a +
+        sampleLayerCell(uvBotChassisA + shVecA * 0.50, cBotChassisA).a +
         sampleLayerCell(uvPillarsA + shVecA * 0.60, cPillarsA).a +
         sampleLayerCell(uvPortA + shVecA * 0.75, cPortA).a, 0.0, 1.0
       );
@@ -665,7 +670,10 @@ void main() {
           colBgA += holoA * uFoil * mix(0.38, 1.0, wakeA) * mix(1.05, 0.52, isFineA);
         }
         float shPortBg = castLayerShadow(uvBgA, cPortA, shVecA * (zPortA - zBgA) * 1.45);
-        float shChasBg = castLayerShadow(uvBgA, cChassisA, shVecA * (zChassisA - zBgA) * 1.15);
+        float shChasBg = min(
+          castLayerShadow(uvBgA, cChassisA, shVecA * (zChassisA - zBgA) * 1.15),
+          castLayerShadow(uvBgA, cBotChassisA, shVecA * (zBotChassisA - zBgA) * 1.15)
+        );
         float shPilBg  = castLayerShadow(uvBgA, cPillarsA, shVecA * (zPillarsA - zBgA) * 1.15);
         colBgA *= min(shPortBg, min(shChasBg, shPilBg));
         accA = mix(accA, colBgA, sBgA.a);
@@ -680,8 +688,10 @@ void main() {
         float pHi = 1.0 - smoothstep(0.80, 0.97, pL) * 0.78;
         vec3 colP = mix(sPortA.rgb, vec3(0.76, 0.79, 0.86), isClayA) * mix(0.68, 1.10, wrap) * (0.88 + 0.16 * uLightPower * attenA);
         colP += uRimColor * fres * (0.28 + 0.72 * rimA) * 0.44 * pHi * (0.45 + 0.55 * uLightPower);
-        colP *= min(castLayerShadow(uvPortA, cChassisA, shVecA * (zChassisA - zPortA) * 1.25),
-                    castLayerShadow(uvPortA, cPillarsA, shVecA * (zPillarsA - zPortA) * 1.25));
+        colP *= min(
+          min(castLayerShadow(uvPortA, cChassisA, shVecA * (zChassisA - zPortA) * 1.25),
+              castLayerShadow(uvPortA, cBotChassisA, shVecA * (zBotChassisA - zPortA) * 1.25)),
+          castLayerShadow(uvPortA, cPillarsA, shVecA * (zPillarsA - zPortA) * 1.25));
         accA = mix(accA, colP, sPortA.a);
       }
 
@@ -755,7 +765,33 @@ void main() {
         float spotUv = smoothstep(0.40, 0.75, pSat) * smoothstep(0.26, 0.86, pL) * (1.0 - isClayA);
         colP += mix(vec3(1.0), holoSpectrum(dot(uvPortA, vec2(0.72, 0.69)) * 1.9 + uTilt.x * 1.75), 0.68)
               * pow(max(ndh, 1e-4), 10.0) * spotUv * mix(0.35, 1.0, wakeA) * 0.52 * pHi * pInk;
+        colP *= castLayerShadow(uvPortA, cBotChassisA, shVecA * 0.24);
         accA = mix(accA, colP, sPortA.a);
+      }
+
+      if (sBotChassisA.a > 0.01) {
+        vec3 nBC = computeLayerNormal(uvBotChassisA, cBotChassisA, 2.4, 1.8, 1.05);
+        float ndl = max(dot(nBC, LA), 0.0);
+        float ndh = max(dot(nBC, HA), 0.0);
+        float wrap = clamp((dot(nBC, LA) + 0.28) / 1.28, 0.0, 1.0);
+        float bev = smoothstep(0.08, 0.55, length(nBC.xy));
+        float cL = dot(sBotChassisA.rgb, vec3(0.299, 0.587, 0.114));
+        float cInk = smoothstep(0.05, 0.22, cL);
+        float cHi = 1.0 - smoothstep(0.84, 0.98, cL) * 0.72;
+        vec3 baseBC = mix(sBotChassisA.rgb, vec3(0.66, 0.70, 0.77), isClayA);
+        vec3 colBC = baseBC * mix(0.64, 1.12, wrap) * (0.86 + 0.20 * uLightPower * attenA);
+        float metBC = clamp((0.40 + 0.60 * bev) * uMetallic, 0.0, 1.0);
+        float spBC = ggxSpecular(nBC, V, LA, mix(0.26, 0.09, metBC)) * 0.52 + ggxSpecular(nBC, V, LA, 0.07) * bev * 0.55;
+        colBC += min(spBC * mix(uLightColor, baseBC * 1.35 + vec3(0.12), 0.50) * ndl * attenA * uLightPower * metBC, vec3(0.58)) * cInk * cHi;
+        if (isClayA < 0.5 && uFoil > 0.001 && uFoilMode != 3) {
+          float dBC = dot(uvBotChassisA, vec2(0.72, 0.69));
+          vec3 fColBC = (uFoilMode == 2) ? vec3(1.0, 0.86, 0.42) : holoSpectrum(dBC * 2.0 + uTilt.x * 1.85 - uTilt.y * 1.45);
+          float sweepDist = dBC - 0.50 + uTilt.x * 0.45 - uTilt.y * 0.34;
+          colBC += fColBC * (bev * pow(max(ndh, 1e-4), 8.0) * 0.75 + exp(-sweepDist * sweepDist * 10.0) * 0.38) * uFoil * mix(0.30, 1.0, wakeA) * 0.52 * cInk * cHi;
+        }
+        float shBC = castLayerShadow(uvBotChassisA, cPlates1A, shVecA * 0.36);
+        colBC *= shBC;
+        accA = mix(accA, colBC, sBotChassisA.a);
       }
 
       if (sPlates1A.a > 0.01) {
@@ -937,8 +973,8 @@ void main() {
     vec2 cTxt  = vec2(2.0, 0.0);
 
     // Sealed 3D diorama window clip locked to the card frame's own uvTop coordinates (prevents bg/framed-art from ever leaking outside the frame!)
-    float winMask = smoothstep(0.118, 0.128, uvTop.x) * smoothstep(0.882, 0.872, uvTop.x)
-                  * smoothstep(0.286, 0.298, uvTop.y) * smoothstep(0.908, 0.896, uvTop.y);
+    float winMask = smoothstep(0.133, 0.139, uvTop.x) * smoothstep(0.867, 0.861, uvTop.x)
+                  * smoothstep(0.295, 0.302, uvTop.y) * smoothstep(0.895, 0.888, uvTop.y);
 
     vec4 sBg   = sampleLayerCell(uvBg,   cBg);
     sBg.a *= winMask;
