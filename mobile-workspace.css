@@ -504,6 +504,8 @@
   #resultsSheet .chip-origin{color:var(--n-ink-2)}
   #resultsSheet .chip-measure{grid-column:2;color:var(--n-ink-2);font-size:10.5px}
   #resultsSheet .chip-value{color:var(--n-ink)}
+  #resultsSheet .chip.diff-over{background:color-mix(in srgb,var(--n-error) 13%,var(--n-seg-active));color:var(--n-error)}
+  #resultsSheet .chip.diff-over .chip-measure,#resultsSheet .chip.diff-over .chip-value{color:var(--n-error)}
   #resultsSheet .bars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 6px;margin:0}
   #resultsSheet .bar{min-width:0;padding:5px 6px;background:var(--n-well);border-radius:6px}
   #resultsSheet .bar .top{gap:4px;align-items:baseline;font-size:11.5px;margin:0}

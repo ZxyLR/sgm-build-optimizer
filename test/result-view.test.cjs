@@ -46,6 +46,25 @@ test('utility bars include an uncapped HP requirement', () => {
   assert.equal(hp.value, 12);
 });
 
+test('statUseful flags rolls that cannot help the current goal as point overflow', () => {
+  const defense = { objective: 'defense', noCritRes: false, resTarget: 50, accTarget: 0, reqPierce: 0, reqMeter: 0, reqAtk: 0 };
+  for (const stat of [9, 10, 11, 12]) assert.equal(view.statUseful(stat, defense), true, 'defense core ' + stat);
+  for (const stat of [0, 1, 2, 3, 4, 5, 6, 7, 13]) assert.equal(view.statUseful(stat, defense), false, 'wasted in defense ' + stat);
+  assert.equal(view.statUseful(11, { ...defense, noCritRes: true }), false, 'no crit resistance goal');
+  assert.equal(view.statUseful(0, { ...defense, reqAtk: 10 }), true, 'an ATK target makes attack useful');
+  assert.equal(view.statUseful(7, { ...defense, accTarget: 50 }), true);
+  assert.equal(view.statUseful(1, { ...defense, reqPierce: 40 }), true);
+  assert.equal(view.statUseful(6, { ...defense, reqMeter: 30 }), true);
+  for (const stat of [0, 1, 2, 3]) assert.equal(view.statUseful(stat, { objective: 'attack', pierceTarget: 50, crTarget: 100 }), true);
+  for (const stat of [4, 5, 6, 7, 9, 10, 11, 12, 13]) assert.equal(view.statUseful(stat, { objective: 'attack', pierceTarget: 50, crTarget: 100 }), false);
+  assert.equal(view.statUseful(4, { objective: 'attack', pierceTarget: 50, crTarget: 100, useEB: true }), true);
+  assert.equal(view.statUseful(3, { objective: 'attack', pierceTarget: 50, crTarget: 100, precision: true }), false, 'precision drops crit rate');
+  assert.equal(view.statUseful(2, { objective: 'attack', pierceTarget: 50, crTarget: 100, precision: true }), true);
+  assert.equal(view.statUseful(5, { objective: 'attack', pierceTarget: 50, crTarget: 100, reqCooldown: 20 }), true);
+  assert.equal(view.statUseful(13, { objective: 'attack', pierceTarget: 50, crTarget: 100, reqTagCooldown: 20 }), true);
+  assert.equal(view.statUseful(9, { objective: 'attack', pierceTarget: 50, crTarget: 100, reqHp: 20 }), true);
+});
+
 test('unchanged full-tree cooldown bases stay out of the overview', () => {
   const rows = view.utilityBars(
     { cooldownPct: 15, tagCooldownPct: 15, accuracyPct: 0, meterPct: 0 },

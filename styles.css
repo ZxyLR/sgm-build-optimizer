@@ -310,6 +310,11 @@ body[data-plan-mode="fixed"] #movesBox .mv .mv-slot-label{display:inline}
 .chip-measure{font-variant-numeric:tabular-nums}
 .chip-value{font-weight:650}
 .chip-lock{padding:0 3px;border-radius:3px;background:var(--n-well);font-size:.82em}
+/* Overflow roll: the points do nothing for the current goal, so the chip reads red. */
+.chip.diff-over{background:color-mix(in srgb,var(--n-error) 13%,var(--n-seg-active));color:var(--n-error)}
+.chip.diff-over .chip-measure,.chip.diff-over .chip-value{color:var(--n-error)}
+#optimizerView .chip.diff-over{background:color-mix(in srgb,var(--n-error) 13%,var(--n-seg-active));color:var(--n-error)}
+#optimizerView .chip.diff-over .chip-measure,#optimizerView .chip.diff-over .chip-value{color:var(--n-error)}
 .result-tradeoff{margin:7px 0 0;color:var(--n-ink-2);font-size:12px;line-height:1.45}
 #resultConditions{margin-top:9px;color:var(--n-ink-2)}
 #resultConditions summary{cursor:pointer;font-size:12px;font-weight:600;min-height:32px;padding:6px 0}

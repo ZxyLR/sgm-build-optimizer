@@ -715,6 +715,7 @@
     "面板暴击率 {1}%，低于 {2}% 的目标。": "Taux critique affiché : {1} %, sous l’objectif de {2} %.",
     "{1} {2}%，低于额外要求 {3}%。": "{1} : {2} %, sous le minimum supplémentaire de {3} %.",
     "{1} {2}%，超出显示上限 {3}%，溢出部分无收益。": "{1} : {2} %, au-delà du plafond de {3} %. L’excédent est sans effet.",
+    "当前方案存在点数溢出：{1}（对当前目标无收益）。": "Excédent de points dans ce plan : {1} (aucun effet sur l’objectif actuel).",
     "放开配装目标后，模型期望伤害可提升 {1}%。": "Sans les objectifs d’équipement, les dégâts moyens pourraient augmenter de {1} %.",
     "目标暴击率 {1}%{2}": "Objectif de taux critique : {1} %{2}",
     "（严格）": " (obligatoire)",

@@ -51,6 +51,7 @@
     "面板暴击率 {1}%，低于 {2}% 的目标。": "Crit Rate: {1}%, below the {2}% target.",
     "{1} {2}%，低于额外要求 {3}%。": "{1}: {2}%, below the extra target of {3}%.",
     "{1} {2}%，超出显示上限 {3}%，溢出部分无收益。": "{1}: {2}%. Values above {3}% have no effect.",
+    "当前方案存在点数溢出：{1}（对当前目标无收益）。": "Point overflow in this plan: {1} (no benefit to the current objective).",
     "放开配装目标后，模型期望伤害可提升 {1}%。": "Without build targets, expected damage could increase by {1}%.",
     "目标暴击率 {1}%{2}": "Crit Rate target: {1}%{2}",
     "目标穿透 {1}% · 对手 DEF {2}%": "Piercing target: {1}% · Enemy DEF: {2}%",

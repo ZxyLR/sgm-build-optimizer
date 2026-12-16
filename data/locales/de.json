@@ -711,6 +711,7 @@
     "面板暴击率 {1}%，低于 {2}% 的目标。": "Angezeigte Krit-Chance: {1} % (Ziel: {2} %).",
     "{1} {2}%，低于额外要求 {3}%。": "{1}: {2} %, unter der Zusatzvorgabe von {3} %.",
     "{1} {2}%，超出显示上限 {3}%，溢出部分无收益。": "{1}: {2} %, über der Anzeigegrenze von {3} %. Der Überschuss hat keine Wirkung.",
+    "当前方案存在点数溢出：{1}（对当前目标无收益）。": "Punkteüberschuss in diesem Plan: {1} (kein Nutzen für das aktuelle Ziel).",
     "放开配装目标后，模型期望伤害可提升 {1}%。": "Ohne die Build-Ziele kann der erwartete Schaden um {1} % steigen.",
     "目标暴击率 {1}%{2}": "Ziel-Krit-Chance: {1} %{2}",
     "（严格）": " (verbindlich)",

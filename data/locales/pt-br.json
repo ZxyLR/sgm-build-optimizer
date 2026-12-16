@@ -711,6 +711,7 @@
     "面板暴击率 {1}%，低于 {2}% 的目标。": "Taxa crítica no painel de {1}%, abaixo da meta de {2}%.",
     "{1} {2}%，低于额外要求 {3}%。": "{1}: {2}%, abaixo da meta adicional de {3}%.",
     "{1} {2}%，超出显示上限 {3}%，溢出部分无收益。": "{1}: {2}%, acima do limite exibido de {3}%. O excedente não traz benefício.",
+    "当前方案存在点数溢出：{1}（对当前目标无收益）。": "Excesso de pontos neste plano: {1} (sem benefício para o objetivo atual).",
     "放开配装目标后，模型期望伤害可提升 {1}%。": "Sem as metas da build, o dano esperado pode aumentar {1}%.",
     "目标暴击率 {1}%{2}": "Meta de taxa crítica: {1}%{2}",
     "（严格）": " (obrigatória)",

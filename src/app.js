@@ -1481,6 +1481,7 @@ function render(r, c) {
   const rows = r.plan.map((arr, i) => ({ ...c.moves[i], slotIndex: i, arr }));
   if (r.guest) rows.push({ ...c.moves.find(m => m.guest), slotIndex: -1, arr: r.guest.arr });
   const shareRows = [];
+  const overflow = [];
   for (const row of rows) {
     const el = document.createElement('div');
     el.className = 'prow';
@@ -1489,15 +1490,18 @@ function render(r, c) {
     el.dataset.slotLabel = row.label;
     const chips = row.arr.map(([stat, pts], i) => {
       const locked = retake && row.cur[i] != null && (row.locks[i] || (row.guest && c.keepGuest));
-      const value = stat === 8 ? '' : ` · ${linePercent(stat, pts, row.guest)}%`;
+      const pct = stat === 8 ? null : linePercent(stat, pts, row.guest);
+      const value = pct == null ? '' : ` · ${pct}%`;
       const old = retake ? row.cur[i] : null;
       const changed = retake && old != null && old !== stat;
       const fill = c.coverage === 'partial' && (old == null || row.pts[i] == null);
       const origin = changed ? `${formatUI(STAT_NAME[old])} → ` : '';
       const text = `${origin}${formatUI(STAT_NAME[stat])} ${pts}${value}${locked ? formatUI('（锁）') : ''}`;
       const style = changed ? ' diff-changed' : fill ? ' diff-fill' : retake ? ' diff-muted' : '';
-      return { stat, pts, percentage: value ? value.slice(3) : '', origin, locked, fill, text, style };
+      const wasted = c.mode !== 'custom' && !window.SGM_RESULT_VIEW.statUseful(stat, c);
+      return { stat, pts, pct, percentage: value ? value.slice(3) : '', origin, locked, fill, text, style, wasted };
     });
+    for (const chip of chips) if (chip.wasted) overflow.push({ stat: chip.stat, pts: chip.pts, pct: chip.pct });
     const label = row.label;
     const moveId = equippedMoveId(row.slotIndex, !!row.guest);
     const moveName = equippedMoveLabel(row.slotIndex, !!row.guest);
@@ -1520,9 +1524,9 @@ function render(r, c) {
     setPlanRowIndex(idxEl, label, moveName);
     const chipsEl = document.createElement('div');
     chipsEl.className = 'chips';
-    for (const { stat, pts, percentage, origin, locked, fill, style } of chips) {
+    for (const { stat, pts, percentage, origin, locked, fill, style, wasted } of chips) {
       const chip = document.createElement('span');
-      chip.className = `chip${style}`;
+      chip.className = `chip${style}${wasted ? ' diff-over' : ''}`;
       if (fill) chip.dataset.recommended = '';
       const swatch = document.createElement('i');
       swatch.style.background = STAT_COLOR[stat];
@@ -1548,7 +1552,7 @@ function render(r, c) {
   }
 
   if (defense) {
-    renderDefense(r, c, shareRows);
+    renderDefense(r, c, shareRows, overflow);
     return;
   }
 
@@ -1588,6 +1592,7 @@ function render(r, c) {
   if (r.overflowFallback) {
     warns.push(c.allowOverflow === false ? '当前锁定词条已超过属性上限，无法在严格不溢出条件下求解，已自动放宽上限限制。' : '当前锁定/点数无法将溢出控制在 3% 内，已自动放宽上限限制。');
   }
+  if (overflow.length) warns.push(overflowWarning(overflow));
   const crTolerance = c.crTarget === 100 ? 0 : (c.retakeFullTargets || c.crStrict || c.allowOverflow) ? .001 : 3.001;
   const pieTolerance = c.retakeFullTargets || c.allowOverflow ? .001 : 3.001;
   if (pieCapUsed > 0 && ((c.unifiedPlanning || c.retakeFullTargets) ? r.piercePct : r.effectivePierce) < pieCapUsed - pieTolerance) {
@@ -1642,6 +1647,14 @@ function render(r, c) {
   ].join('\n');
 }
 
+function overflowWarning(items) {
+  if (!items.length) return '';
+  const detail = items.map(item => item.pct == null
+    ? formatUI('{1} {2}', formatUI(STAT_NAME[item.stat]), item.pts)
+    : formatUI('{1} {2} +{3}%', formatUI(STAT_NAME[item.stat]), item.pts, item.pct)).join('; ');
+  return formatUI('当前方案存在点数溢出：{1}（对当前目标无收益）。', detail);
+}
+
 function renderResultWarnings(warnings, tradeoff) {
   const box = $('#warnBox');
   box.replaceChildren(...warnings.map(message => textElement('div', message, 'warn')));
@@ -1652,7 +1665,7 @@ function renderBars(bars) {
   $('#barsBox').innerHTML = window.SGM_RESULT_VIEW.renderBars(bars, fmt1);
 }
 
-function renderDefense(r, c, rows) {
+function renderDefense(r, c, rows, overflow = []) {
   const bars = [
     { k: '生命', v: r.hpPct, color: STAT_COLOR[GUARD.HP] },
     { k: '防御', v: r.defPct, raw: r.defRaw ?? r.defPct, cap: 50, color: STAT_COLOR[GUARD.DEF] },
@@ -1670,6 +1683,7 @@ function renderDefense(r, c, rows) {
   if (r.overflowFallback) {
     warns.push(c.allowOverflow === false ? '当前锁定词条已超过属性上限，无法在严格不溢出条件下求解，已自动放宽上限限制。' : '当前锁定/点数无法将溢出控制在 3% 内，已自动放宽上限限制。');
   }
+  if (overflow.length) warns.push(overflowWarning(overflow));
   const defTol = c.allowOverflow === false && !c.retakeFullTargets ? 3.001 : .001;
   for (const [name, actual, target] of [
     ['防御', r.defPct, c.defTarget ?? 50],

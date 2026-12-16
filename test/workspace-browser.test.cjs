@@ -698,6 +698,35 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await restored.locator('#move-m1 .hard').first().getAttribute('aria-pressed'),'true');
   });
 
+  await t.test('best defense default points keep the average split and flag the wasted ATK roll as point overflow', async t=>{
+    const page=await workspace(t);
+    const triplets=[...Array.from({length:5},()=>[5,5,4]),[8,6,5]];
+    await page.locator('#objectiveSeg button[data-v="defense"]').click();
+    await page.locator('#calcBtn').click();
+    await page.waitForFunction(()=>lastChart?.c?.objective==='defense' && document.querySelectorAll('#planBox .chip').length>0,null,{timeout:60000});
+    assert.deepEqual(await page.evaluate(()=>lastChart.r.plan.concat([lastChart.r.guest.arr]).map(row=>row.map(([,p])=>p))),triplets,'default average allocation is preserved');
+    const over=page.locator('#planBox .chip.diff-over');
+    assert.equal(await over.count(),1,'only the ATK line is wasted in best defense');
+    assert.match(await over.innerText(),/攻击\s*5\s*点\s*·\s*21%/);
+    assert.match(await page.locator('#warnBox').innerText(),/当前方案存在点数溢出：攻击 5 \+21%（对当前目标无收益）。/);
+    const red=await over.evaluate(el=>{
+      const probe=document.createElement('span');
+      probe.style.color='var(--n-error)';
+      el.parentElement.append(probe);
+      const expected=getComputedStyle(probe).color;
+      probe.remove();
+      return {actual:getComputedStyle(el).color,measure:getComputedStyle(el.querySelector('.chip-measure')).color,expected};
+    });
+    assert.equal(red.actual,red.expected,'the overflow chip text is red');
+    assert.equal(red.measure,red.expected);
+
+    await page.locator('#objectiveSeg button[data-v="attack"]').click();
+    await page.locator('#calcBtn').click();
+    await page.waitForFunction(()=>lastChart?.c?.objective==='attack' && document.querySelectorAll('#planBox .chip').length>0,null,{timeout:60000});
+    assert.equal(await page.locator('#planBox .chip.diff-over').count(),0,'best attack defaults have no wasted roll');
+    assert.doesNotMatch(await page.locator('#warnBox').innerText(),/点数溢出/);
+  });
+
   await t.test('best attack takes an elemental advantage target from 0 to 50', async t => {
     const page = await workspace(t);
     const eb = page.locator('#ebTarget');

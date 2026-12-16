@@ -35,5 +35,32 @@
     })).filter(row => row.target > 0 || row.changed);
   }
 
-  window.SGM_RESULT_VIEW = { renderBars, utilityBars };
+  // A stat roll is wasteful when the current goal cannot use it and no extra
+  // requirement asks for it (for example an ATK line in a best-defense plan).
+  // Those points overflow the plan: flag the chip red and warn the user.
+  function statUseful(stat, c = {}) {
+    if (c.objective === 'defense') {
+      if (stat === 10 || stat === 9) return true;           // DEF / HP drive EHP
+      if (stat === 11) return !c.noCritRes;                 // Crit Resistance goal
+      if (stat === 12) return (c.resTarget || 0) > 0;       // Debuff Resistance target
+      if (stat === 7) return (c.accTarget || 0) > 0;        // Accuracy target
+      if (stat === 1) return (c.reqPierce || 0) > 0;        // Piercing target
+      if (stat === 6) return (c.reqMeter || 0) > 0;         // Meter Gain target
+      if (stat === 0) return (c.reqAtk || 0) > 0;           // ATK target
+      return false;
+    }
+    if (stat === 0) return true;                            // ATK drives damage
+    if (stat === 1) return (c.pierceTarget || 0) > 0 && !c.deadeye;
+    if (stat === 2) return (c.crTarget || 0) > 0 || !!c.precision;
+    if (stat === 3) return (c.crTarget || 0) > 0 && !c.precision;
+    if (stat === 4) return !!c.useEB;
+    if (stat === 5) return (c.reqCooldown || 0) > 0;
+    if (stat === 13) return (c.reqTagCooldown || 0) > 0;
+    if (stat === 6) return (c.reqMeter || 0) > 0;
+    if (stat === 7) return (c.reqAccuracy || 0) > 0;
+    if (stat === 9) return (c.reqHp || 0) > 0;
+    return false;
+  }
+
+  window.SGM_RESULT_VIEW = { renderBars, utilityBars, statUseful };
 })();
