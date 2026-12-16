@@ -34,6 +34,20 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.waitForSelector('#move-m1 .cur', { state: 'attached' });
     return page;
   }
+  // 最优配点隐藏角色/变体与招式选择器；需要挑选它们时切到完全自定义。
+  async function setPlanMode(page, mode) {
+    await page.evaluate(mode => {
+      const button = document.querySelector('#modeSeg button[data-v="' + mode + '"]');
+      if (button && !button.classList.contains('on')) button.click();
+    }, mode);
+    await page.waitForFunction(mode => document.body.dataset.planMode === mode, mode);
+  }
+
+  // 最优配点隐藏角色/变体选择器；测试仍通过原生下拉挑选（强制操作隐藏控件）。
+  async function pickVariant(page, ch, id) {
+    await page.locator('#charSel').selectOption(ch, {force:true});
+    await page.locator('#varSel').selectOption(id, {force:true});
+  }
 
   await t.test('four pages share a heading scale and mobile dock without horizontal overflow', async t => {
     for (const width of [320, 390, 1280]) {
@@ -76,6 +90,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
 
   await t.test('mobile settings, fighter and presets sheets share a stable shell', async t => {
     const page = await workspace(t, 390);
+    await setPlanMode(page, 'custom');
     await page.emulateMedia({reducedMotion:'reduce'});
     const positions = [];
     for (const [trigger, id] of [['openFighter', 'fighterSheet'], ['openSettings', 'settingsSheet'], ['openPresets', 'presetsSheet']]) {
@@ -326,10 +341,9 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     const guestId = await guest.evaluate(el => [...el.options].find(option => option.value && option.value !== el.value).value);
     await page.locator('#calcBtn').click();
     await page.locator('#copyPlan:enabled').waitFor();
-    await first.selectOption('bd_burst');
-    await page.locator('#move-g .mv-skill-trigger').click();
-    await page.locator('#mobileSkillSheet [data-ms-element="all"]').click();
-    await page.locator('#mobileSkillSheet .ms-option[data-skill-id="' + guestId + '"]').click();
+    await first.selectOption('bd_burst', {force:true});
+    // 最优配点不提供招式和嘉宾选择器，这里只验证换装后的分享/文本联动。
+    await guest.selectOption(guestId, {force:true});
     await page.locator('#copyPlan').click();
     assert.match(await page.evaluate(() => window.copiedBuild), /技能 1（爆发）/);
     await page.locator('#copyLink').click();
@@ -340,7 +354,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await recipient.locator('#move-g .mv-pick').inputValue(), guestId);
     page.once('dialog', dialog => dialog.accept('招式方案'));
     await page.locator('#presetSave').click();
-    await first.selectOption(defaultMove);
+    await first.selectOption(defaultMove, {force:true});
     await page.locator('#presetSel').selectOption('');
     await page.locator('#presetSel').selectOption('0');
     assert.equal(await first.inputValue(), 'bd_burst');
@@ -365,12 +379,15 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.ok(await page.locator('#mobileClearPointInputs').isDisabled());
     assert.ok(await page.locator('#movesBox .pt').evaluateAll(inputs => inputs.every(input => input.value === '')));
     await page.locator('#openPresets').click();
-    await page.locator('#loadoutBar button').first().waitFor();
+    assert.equal(await page.locator('#presetsSheet #loadoutBar').isVisible(), false, '最优配点不显示搭配条');
     await page.locator('#presetsSheet form button').click();
     await page.locator('#openSettings').click();
     await page.locator('#modeSeg button[data-v="custom"]').click();
     await page.locator('#settingsSheet form button').click();
     assert.equal(await page.locator('#mobileCustomExport').isVisible(), true);
+    await page.locator('#openPresets').click();
+    await page.locator('#loadoutBar button').first().waitFor();
+    await page.locator('#presetsSheet form button').click();
     await page.goto(new URL('?lang=ru', page.url()).href);
     await page.waitForFunction(() => SGM_I18N.lang === 'ru' && guideStatus === 'loaded');
     assert.equal((await measure()).fit, true, 'long labels keep all moves visible');
@@ -478,13 +495,13 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
 
   await t.test('export loadout preview is temporary until explicitly applied', async t => {
     const page = await workspace(t);
+    await setPlanMode(page, 'custom');
     const first = page.locator('#move-m1 .mv-pick');
     await first.locator('option[value="bd_burst"]').waitFor({state:'attached'});
     const original = await first.inputValue();
     await page.locator('#loadoutBar .grp-add').click();
     await first.selectOption('bd_burst');
     await page.locator('#loadoutBar button[aria-pressed]').first().click();
-    await page.locator('#modeSeg [data-v="custom"]').click();
     const tryOtherGroup = async () => {
       await page.locator('#customExportBtn').click();
       await page.locator('#exportGroupTabs button').nth(1).click();
@@ -787,11 +804,12 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await page.locator('#movesBox .mv-drag-handle:visible').count(),5);
     assert.equal(await page.locator('#move-g .mv-drag-handle').count(),0,'guest has no reorder grip');
     const row = page.locator('#move-m1');
-    const [handle,art,name,points] = await Promise.all(
-      ['.mv-drag-handle','.mv-frame-btn','.mv-skill-trigger','.mv-quick-points'].map(s=>row.locator(s).boundingBox()));
-    assert.ok(handle && art && name && points);
-    assert.ok(handle.x+handle.width<=Math.min(art.x,name.x)+1, 'grip has its own leftmost hit area');
-    assert.ok(name.x+name.width<=points.x+1, 'point editor does not intercept the skill target');
+    assert.equal(await row.locator('.mv-skill-trigger:visible').count(),0,'最优配点不显示招式选择入口');
+    const [handle,art,label,points] = await Promise.all(
+      ['.mv-drag-handle','.mv-frame-btn','.nm','.mv-quick-points'].map(s=>row.locator(s).boundingBox()));
+    assert.ok(handle && art && label && points);
+    assert.ok(handle.x+handle.width<=Math.min(art.x,label.x)+1, 'grip has its own leftmost hit area');
+    assert.ok(label.x+label.width<=points.x+1, 'point editor does not intercept the slot label');
   });
 
   await t.test('a running solver cannot overwrite a custom preview', async t => {
@@ -869,6 +887,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
 
   await t.test('mobile fighter sheet uses the visual picker and hides base stats', async t => {
     const page = await workspace(t, 390);
+    await setPlanMode(page, 'custom');
     await page.locator('#openFighter').click();
     await page.waitForFunction(() => document.querySelector('#fighterSheet')?.open);
     assert.equal(await page.locator('#mobileFighterPicker').isVisible(), true);
@@ -899,6 +918,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
 
   await t.test('closing the sheet after rotating remounts controls in desktop columns', async t => {
     const page = await workspace(t, 390);
+    await setPlanMode(page, 'custom');
     await page.locator('#openFighter').click();
     await page.locator('#varSearch').focus();
     await page.setViewportSize({width:1280,height:860});
@@ -1209,10 +1229,12 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     const credit={zh:sourceLine('sOut'),en:sourceLine('sOut','en')};
     assert.match(credit.zh,/DIO/i);
     assert.match(credit.en,/DIO/i);
+    await setPlanMode(page, 'custom');
     await page.locator('#openFighter').click();
     await page.locator('#mpCharStrip [data-ch="el"]').click();
     await page.locator('#mpVariantGrid [data-id="sOut"]').click();
     await page.locator('#fighterSheet button[type=submit]').click();
+    await setPlanMode(page, 'fixed');
     await page.locator('#calcBtn').click();
     await page.waitForFunction(() => document.querySelectorAll('#planBox .chip').length > 0, {timeout:60_000});
     await page.evaluate(recordCollectorInk,CARD_W);
@@ -1249,8 +1271,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     const page=await workspace(t);
     const credit={zh:sourceLine('rNerv'),en:sourceLine('rNerv','en')};
     assert.match(credit.zh,/初号机/);
-    await page.locator('#charSel').selectOption('pw');
-    await page.locator('#varSel').selectOption('rNerv');
+    await pickVariant(page, 'pw', 'rNerv');
     await page.locator('#calcBtn').click();
     await page.waitForFunction(() => document.querySelectorAll('#planBox .chip').length>0,{timeout:60_000});
     await page.evaluate(recordCollectorInk,CARD_W);
@@ -1275,8 +1296,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
   await t.test('Grave Danger pairs a pixel grass block with its clue and Minecraft attribution below', async t => {
     const page=await workspace(t);
     const {caption}=collectorCatalog.gDanger, credit={zh:sourceLine('gDanger')};
-    await page.locator('#charSel').selectOption('sq');
-    await page.locator('#varSel').selectOption('gDanger');
+    await pickVariant(page, 'sq', 'gDanger');
     await page.locator('#calcBtn').click();
     await page.locator('#planBox .chip').first().waitFor();
     await page.evaluate(recordCollectorInk,CARD_W);
@@ -1345,8 +1365,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     });
     for (const id of ids) {
       const row=catalog[id];
-      await page.locator('#charSel').selectOption(row.fighter);
-      await page.locator('#varSel').selectOption(id);
+      await pickVariant(page, row.fighter, id);
       await page.locator('#calcBtn').click();
       await page.waitForFunction(key=>lastChart?.variant?.id===key && !document.querySelector('#exportPng').disabled,id,{timeout:60000});
       await page.evaluate(()=>{window.auditedInk.length=0;});
@@ -1630,19 +1649,19 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       await page.waitForFunction(value => window.SGM_I18N.lang === value,lang);
     };
     await choose('ko');
-    await page.locator('#charSel').selectOption('fu');
+    await page.locator('#charSel').selectOption('fu', {force:true});
     await page.waitForFunction(() => document.querySelector('option[value="fu_drill_of_my_dreams"]')?.textContent === '꿈에 그렸던 드릴');
     assert.equal(await page.locator('option[value="fu_twice_shy"]').first().textContent(),'두 번째는 망설임');
     assert.equal(await page.locator('#move-g option[value="bdrain_gphantasm_a1"]').textContent(),'바람 · 블라스터 마스터 · 브레인스토밍');
 
     await choose('de');
-    await page.locator('#charSel').selectOption('fi');
+    await page.locator('#charSel').selectOption('fi', {force:true});
     assert.equal(await page.locator('option[value="fi_blowout"]').first().textContent(),'Haaruption');
     assert.equal(await page.locator('option[value="fi_drill_tempered"]').first().textContent(),'Bin ganz Bohr');
     await choose('pt-br');
     assert.equal(await page.locator('#charSel option[value="bd"]').textContent(),'Dália Negra');
     await choose('ja');
-    await page.locator('#charSel').selectOption('do');
+    await page.locator('#charSel').selectOption('do', {force:true});
     assert.match(await page.locator('#varSel option[value="xMorph"]').textContent(),/^生命線維/);
     const guest = await page.evaluate(()=>window.SGM_I18N.guestTitle({id:'bdrain_gphantasm_a1'}));
     assert.equal(guest,'ブレインボルト');

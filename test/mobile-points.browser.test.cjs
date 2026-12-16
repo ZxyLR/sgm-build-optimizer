@@ -33,6 +33,14 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     await page.waitForFunction(id=>window.SGM_I18N?.lang===id && document.querySelector('#move-m5 .mv-pick')?.options.length>1,lang);
     return page;
   }
+  // 最优配点隐藏招式选择入口，需要换招的用例先切到完全自定义。
+  async function setPlanMode(page,mode){
+    await page.evaluate(mode=>{
+      const button=document.querySelector('#modeSeg button[data-v="'+mode+'"]');
+      if(button && !button.classList.contains('on')) button.click();
+    },mode);
+    await page.waitForFunction(mode=>document.body.dataset.planMode===mode,mode);
+  }
   const read=page=>page.evaluate(()=>[...document.querySelectorAll('#movesBox > .mv')].map(row=>({
     id:row.id,skill:row.querySelector('.mv-pick').value,
     points:[...row.querySelectorAll('.pt')].map(x=>x.value),
@@ -82,14 +90,14 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
         return {viewportWidth:innerWidth,docWidth:document.documentElement.scrollWidth,top:Math.max(0,panel.top),
           bottom:Math.min(innerHeight,panel.bottom,rect(document.querySelector('#workflowActions')).top),
           metrics:rows.map(row=>{
-            const r=rect(row),q=rect(row.querySelector('.mv-quick-points')),pick=rect(row.querySelector('.mv-skill-trigger')), art=rect(row.querySelector('.mv-frame-btn')),grip=rect(row.querySelector('.mv-drag-handle'));
-            return {top:r.top,bottom:r.bottom,qW:q.width,qH:q.height,pW:pick.width,pH:pick.height,aW:art.width,aH:art.height,gW:grip.width,gH:grip.height};
+            const r=rect(row),q=rect(row.querySelector('.mv-quick-points')),nm=rect(row.querySelector('.nm')), art=rect(row.querySelector('.mv-frame-btn')),grip=rect(row.querySelector('.mv-drag-handle'));
+            return {top:r.top,bottom:r.bottom,qW:q.width,qH:q.height,pW:nm.width,pH:nm.height,aW:art.width,aH:art.height,gW:grip.width,gH:grip.height};
           })};
       });
       assert.ok(layout.docWidth<=layout.viewportWidth+1,'page does not scroll sideways');
       for(const r of layout.metrics){
         assert.ok(r.qW>=40&&r.qH>=40,'quick point button should be a finger-sized target: '+JSON.stringify(r));
-        assert.ok(r.pW>=24&&r.pH>=24,'the name target fits its text: '+JSON.stringify(r));
+        assert.ok(r.pW>=24&&r.pH>=8,'the slot label stays visible: '+JSON.stringify(r));
         assert.ok(r.aW>=44&&r.aH>=44&&r.gW>=44&&r.gH>=44,'art and grip remain independent finger-sized targets: '+JSON.stringify(r));
       }
       if(width===360) assert.ok(layout.metrics[0].top>=layout.top-1&&layout.metrics[4].bottom<=layout.bottom+1,
@@ -353,6 +361,7 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
 
   await t.test('320px dark English: long game names remain readable in the editor and copy preview',async t=>{
     const page=await workspace(t,320,640,'en');
+    await setPlanMode(page,'custom');
     await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
     await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
     // Use the longest eligible native option for this row, not artificial text.
@@ -407,12 +416,22 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     return next;
   }
   await t.test('only a tap on the name or artwork opens the skill chooser; choosing updates the live row',async t=>{
-    const page=await workspace(t,390,844,'ko'),before=await read(page);
-    const row=page.locator('#move-m1'),next=await unusedSkill(page);
-    assert.equal(await row.locator('.mv-pick').isVisible(),false);
+    const page=await workspace(t,390,844,'ko');
+    const row=page.locator('#move-m1');
     await row.scrollIntoViewIfNeeded();
     const label=await row.locator('.nm').boundingBox();
     await page.touchscreen.tap(label.x+label.width/2,label.y+label.height/2);
+    assert.equal(await page.locator('dialog[open]').count(),0,'slot label should not open any editor');
+    // 最优配点不允许换招：点击卡面也不弹出招式选择器。
+    const fixedArt=await row.locator('.mv-frame-canvas').boundingBox();
+    await page.touchscreen.tap(fixedArt.x+fixedArt.width/2,fixedArt.y+fixedArt.height/2);
+    assert.equal(await page.locator('dialog[open]').count(),0,'最优配点点击卡面不打开招式选择');
+    await setPlanMode(page,'custom');
+    const before=await read(page),next=await unusedSkill(page);
+    assert.equal(await row.locator('.mv-pick').isVisible(),false);
+    await row.scrollIntoViewIfNeeded();
+    const customLabel=await row.locator('.nm').boundingBox();
+    await page.touchscreen.tap(customLabel.x+customLabel.width/2,customLabel.y+customLabel.height/2);
     assert.equal(await page.locator('dialog[open]').count(),0,'slot label should not open any editor');
     const art=await row.locator('.mv-frame-canvas').boundingBox();
     await page.touchscreen.tap(art.x+art.width/2,art.y+art.height/2);
@@ -433,6 +452,7 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
 
   await t.test('retake merges skill, points, affix and lock into one draft and prevents duplicates before selection',async t=>{
     const page=await workspace(t,360,740);
+    await setPlanMode(page,'custom');
     const before=await read(page),next=await unusedSkill(page);
     const stat=i=>statButton(page,i);
     const lock=i=>sheet(page).locator('.qp-lock[data-slot="'+i+'"]');
@@ -522,10 +542,14 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
       assert.ok(await option(page,'0').isEnabled(),'current stat is not disabled as a duplicate of itself');
       assert.equal(await option(page,'').getAttribute('aria-pressed'),'false');
       await affixes(page).locator('.ma-back').tap();
-      await sheet(page).locator('#qpChangeSkill').tap();
-      assert.ok(await noSoftKeyboard(page),'browsing skills must not open the keyboard either');
-      await sheet(page).locator('#qpSkillHost .ms-cancel').tap();
-      assert.equal(await statButton(page,1).getAttribute('data-value'),'0','skill and affix pickers share the same draft');
+      if(mode==='custom'){
+        await sheet(page).locator('#qpChangeSkill').tap();
+        assert.ok(await noSoftKeyboard(page),'browsing skills must not open the keyboard either');
+        await sheet(page).locator('#qpSkillHost .ms-cancel').tap();
+      } else {
+        assert.equal(await sheet(page).locator('#qpChangeSkill').isVisible(),false,'最优配点不提供更换招式');
+      }
+      assert.equal(await statButton(page,1).getAttribute('data-value'),'0','affix picker changes stay in the same draft');
       assert.deepEqual(await read(page),before);
       await close(page);
       assert.deepEqual(await read(page),before,'Cancel drops the entire editor draft, not merely the last picker');
@@ -589,7 +613,9 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
   });
 
   await t.test('guest skill search and Back stay inside the original points transaction',async t=>{
-    const page=await workspace(t,320,740,'ja'),before=await read(page);
+    const page=await workspace(t,320,740,'ja');
+    await setPlanMode(page,'custom');
+    const before=await read(page);
     const next=await unusedSkill(page,5);
     await open(page,'move-g');
     await enter(page,['7','5','3']);
@@ -616,6 +642,7 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
 
   await t.test('real touch gestures: grip drags immediately, holding the skill name reorders without opening it',async t=>{
     const page=await workspace(t,390,844);
+    await setPlanMode(page,'custom');
     const client=await page.context().newCDPSession(page);
     const touch=(type,x,y)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'||type==='touchCancel'?[]:[{x,y,id:1}]});
     for(const [selector,hold] of [['.mv-drag-handle',false],['.mv-skill-trigger',true]]){
@@ -641,6 +668,7 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
 
   await t.test('desktop keeps all eighteen inline fields and normal drag affordances',async t=>{
     const page=await workspace(t,1280,860);
+    await setPlanMode(page,'custom');
     assert.equal(await page.locator('#movesBox .pt:visible').count(),18);
     assert.equal(await page.locator('#movesBox select.mv-pick:visible').count(),5);
     assert.equal(await page.locator('#movesBox .mv-skill-trigger:visible').count(),1,'only the guest uses an element picker on desktop');

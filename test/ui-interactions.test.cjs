@@ -172,11 +172,11 @@ const i18nSrc = readText('src/i18n.js');
 
 const { body: syncBody } = extractFunction(appSrc, 'syncMoveRowState');
 const { body: quickBody } = extractFunction(appSrc, 'syncQuickPointRow');
-const syncMoveRowState = new Function('SGM_I18N', 'MOVE_DEFS', 'STAT_NAME', 'syncUnifiedState',
+const syncMoveRowState = new Function('SGM_I18N', 'MOVE_DEFS', 'STAT_NAME', 'syncUnifiedState', 'planMode',
   `function syncQuickPointRow(el, inputs) {${quickBody}}
    return function syncMoveRowState(el) {${syncBody}};`)(
   {translateText: value => value}, [{k: 'm1', label: '技能 1'}, {k: 'g', label: '支援嘉宾', guest: true}],
-  ['攻击', '穿透', '暴伤'], () => {});
+  ['攻击', '穿透', '暴伤'], () => {}, 'custom');
 
 const setHardLock = (button, locked) => {
   button.setAttribute('aria-pressed', String(locked));

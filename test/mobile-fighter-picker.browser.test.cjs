@@ -36,7 +36,16 @@ test('mobile fighter and variant picker', {skip: process.env.SGM_BROWSER_TEST !=
     await page.waitForFunction(l => document.querySelector('#varSel')?.value==='dBand' && window.SGM_I18N?.lang===l,lang);
     return page;
   }
+  async function setPlanMode(page,mode){
+    await page.evaluate(mode=>{
+      const button=document.querySelector('#modeSeg button[data-v="'+mode+'"]');
+      if(button && !button.classList.contains('on')) button.click();
+    },mode);
+    await page.waitForFunction(mode=>document.body.dataset.planMode===mode,mode);
+  }
   async function open(page) {
+    // 最优配点隐藏角色选择入口，选角色/变体前切到完全自定义。
+    await setPlanMode(page,'custom');
     await page.locator('#openFighter').click();
     await page.locator('#fighterSheet[open] #mpVariantGrid .mp-card').first().waitFor();
   }
@@ -124,6 +133,8 @@ test('mobile fighter and variant picker', {skip: process.env.SGM_BROWSER_TEST !=
 
   await t.test('roster, global search, cancel and Done isolate the optimizer from browsing', async t=>{
     const page=await workspace(t,390,844);
+    // 角色选择器属于自定义模式；先把编辑状态建立在同一模式下再浏览图鉴。
+    await setPlanMode(page,'custom');
     // Seed an actual user-edited existing stat. Do not rely on a pristine form to detect lost input.
     await page.locator('#move-m1 .mv-quick-points').click();
     await page.locator('#quickPointsSheet[open] button.qp-stat[data-slot="0"]').tap();
@@ -186,6 +197,7 @@ test('mobile fighter and variant picker', {skip: process.env.SGM_BROWSER_TEST !=
 
   await t.test('desktop keeps native selection and desktop search without the mobile gallery',async t=>{
     const page=await workspace(t,1280,860,'en');
+    await setPlanMode(page,'custom');
     assert.equal(await page.locator('#openFighter').isVisible(),false);
     assert.equal(await page.locator('#charSel').isVisible(),true);
     assert.equal(await page.locator('#varSel').isVisible(),true);

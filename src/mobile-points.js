@@ -46,7 +46,10 @@
       return el.value && el.validity.valid && Number.isSafeInteger(n) && n >= 0 ? String(n) : el.value;
     });
     const guest = row.classList.contains('guest');
-    const label = (guest ? row.querySelector('.nm .wide-label') : row.querySelector('.nm'))?.textContent.trim() || row.id;
+    const fixed = document.body.dataset.planMode !== 'custom';
+    const label = (guest ? row.querySelector('.nm .wide-label')
+      : row.querySelector(fixed ? '.nm .mv-slot-label' : '.nm .mv-label') || row.querySelector('.nm'))
+      ?.textContent.trim() || row.id;
     const pick = row.querySelector('.mv-pick');
     const skill = pick?.value ?? '', skillLabel = pick?.selectedOptions[0]?.textContent.trim();
     const statControls = Array.from(row.querySelectorAll('.cur'));
@@ -257,10 +260,14 @@
     function show(at) {
       session.at = at;
       const r = current(), n = session.rows.length;
+      // 最优配点只保留「招式槽 N」编号：不显示招式名，也不提供更换招式入口。
+      const showSkill = sheet.dataset.qpMode === 'custom';
       el('qpProgress').textContent = (at + 1) + ' / ' + n;
       el('qpRowName').textContent = r.label;
+      el('qpSkill').hidden = !showSkill;
       el('qpSkill').textContent = r.skillLabel || tr('未选择');
-      el('qpChangeSkill').disabled = !g.SGM_MOBILE_SKILLS || typeof options.groups !== 'function' || Boolean(r.row.querySelector('.mv-pick')?.disabled);
+      el('qpChangeSkill').hidden = !showSkill;
+      el('qpChangeSkill').disabled = !showSkill || !g.SGM_MOBILE_SKILLS || typeof options.groups !== 'function' || Boolean(r.row.querySelector('.mv-pick')?.disabled);
       el('qpPrev').disabled = at === 0;
       el('qpNext').disabled = at + 1 === n;
       fields.forEach((f, i) => {
@@ -348,8 +355,9 @@
       host.hidden = false; panelKind = 'copy';
       sheet.removeAttribute('aria-labelledby');
       sheet.setAttribute('aria-label', tr('复制到其他招式'));
+      const showSkill = sheet.dataset.qpMode === 'custom';
       panel = g.SGM_POINT_COPY.open({host, sourceId: r.id, points: source.values.slice(),
-        rows: session.rows.map(item => ({id: item.id, label: item.skill && item.skillLabel ? item.label + ' · ' + item.skillLabel : item.label,
+        rows: session.rows.map(item => ({id: item.id, label: showSkill && item.skill && item.skillLabel ? item.label + ' · ' + item.skillLabel : item.label,
           guest: item.guest, locks: item.locks.slice(), points: item.raw.map(x => integer(x) ?? x)})),
         onApply(ids, values) {
           if (!session) return;
@@ -363,6 +371,7 @@
       if (!panel) returnMain();
     }
     function changeSkill() {
+      if (sheet.dataset.qpMode !== 'custom') return;
       if (panelKind || !g.SGM_MOBILE_SKILLS || typeof options.groups !== 'function') return;
       if (!fresh()) { error(staleError); return; }
       const r = current();

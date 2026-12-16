@@ -701,6 +701,11 @@
     '技能 3': 'Move 3',
     '技能 4': 'Move 4',
     '技能 5': 'Move 5',
+    '招式槽 1': 'Move Slot 1',
+    '招式槽 2': 'Move Slot 2',
+    '招式槽 3': 'Move Slot 3',
+    '招式槽 4': 'Move Slot 4',
+    '招式槽 5': 'Move Slot 5',
     /* v27 compact workspace and export labels */
     '基础面板': 'Base Panel',
     '超 100% 按 100% 算伤害': 'over 100% counts as 100% for damage',

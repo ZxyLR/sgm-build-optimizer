@@ -34,6 +34,9 @@
   #movesPanel .mobile-build-header{
     display:grid;grid-template-columns:minmax(0,1fr) auto minmax(96px,.72fr);align-items:stretch;gap:5px;
   }
+  /* v168 最优配点不显示角色入口：头部只剩图鉴与目标切换 */
+  .home-page[data-plan-mode="fixed"] #movesPanel .mobile-build-header{grid-template-columns:auto minmax(0,1fr)}
+  .home-page[data-plan-mode="fixed"] #openFighter{display:none}
   .profile-trigger{
     min-width:0;min-height:46px;display:flex;align-items:center;justify-content:space-between;gap:4px;
     padding:5px 8px;border:1px solid var(--n-hairline);border-radius:10px;
@@ -107,6 +110,12 @@
   }
   #movesBox .mv:not(.guest) .nm{pointer-events:none}
   #movesBox .mv > .mv-skill{grid-area:name;min-width:0;align-self:start;padding:0}
+  /* 最优配点：去掉招式名那一行，编号标题与图标/点数垂直居中 */
+  .home-page[data-plan-mode="fixed"] #movesBox .mv{
+    grid-template:"grip art caption points" auto / var(--grip) 44px minmax(0,1fr) max-content;
+    align-items:center;
+  }
+  .home-page[data-plan-mode="fixed"] #movesBox .mv .nm{align-self:center;padding:0 2px}
   #movesBox .mv > .mv-skill .mv-pick{display:none}
   #movesBox .mv-skill .mv-skill-trigger{
     display:inline-block;vertical-align:top;width:fit-content;max-width:100%;min-width:0;min-height:32px;

@@ -195,7 +195,7 @@ function buildMoves() {
           : `<button type="button" class="mv-drag-handle" aria-label="拖动调整顺序" title="拖动调整顺序" aria-describedby="pointsHint"><svg viewBox="0 0 12 16" width="11" height="15" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="3.5" cy="3" r="1.3"/><circle cx="8.5" cy="3" r="1.3"/><circle cx="3.5" cy="8" r="1.3"/><circle cx="8.5" cy="8" r="1.3"/><circle cx="3.5" cy="13" r="1.3"/><circle cx="8.5" cy="13" r="1.3"/></svg></button>`}
         <label class="nm">${m.guest
           ? '<input type="checkbox" id="guestOn" checked aria-label="支援嘉宾"><span class="wide-label">支援嘉宾</span><span class="mobile-only">嘉宾</span>'
-          : m.label}</label>
+          : `<span class="mv-label">${m.label}</span><span class="mv-slot-label">招式槽 ${idx + 1}</span>`}</label>
         <span class="mv-type-pill"></span>
         <span class="mv-pts-sum" data-i18n-skip></span>
       </div>
@@ -291,6 +291,7 @@ function buildMoves() {
         delete el.dataset.suppressClick;
         return;
       }
+      if (planMode !== 'custom') return;
       if (!skillSelect || skillSelect.disabled) return;
       if (mobileLayout.matches || (m.guest && window.SGM_MOBILE_SKILLS)) {
         if (isSkillTap(event)) openMobileSkillPicker(el, frameButton);
@@ -300,7 +301,7 @@ function buildMoves() {
       try { skillSelect.showPicker?.(); } catch {}
     });
     skillButton?.addEventListener('click', event => {
-      if (el.dataset.suppressClick === '1' || !isSkillTap(event)) return;
+      if (planMode !== 'custom' || el.dataset.suppressClick === '1' || !isSkillTap(event)) return;
       openMobileSkillPicker(el, event.currentTarget);
     });
     skillSelect.addEventListener('change', () => {
@@ -700,9 +701,11 @@ function syncQuickPointRow(el, inputs = [...el.querySelectorAll('.pt')]) {
   if (quick) {
     quick.querySelector('.mv-points-values').textContent = pointValues;
     quick.dataset.autoPoints = String(auto);
-    const slot = MOVE_DEFS.find(move => 'move-' + move.k === el.id);
-    const moveName = picker?.value && skill;
-    const label = moveName || SGM_I18N.translateText(slot?.label || '招式');
+    const slotIdx = MOVE_DEFS.findIndex(move => 'move-' + move.k === el.id);
+    const slot = MOVE_DEFS[slotIdx];
+    const fixed = planMode !== 'custom';
+    const moveName = fixed ? '' : picker?.value && skill;
+    const label = moveName || SGM_I18N.translateText(fixed && !slot?.guest ? `招式槽 ${slotIdx + 1}` : (slot?.label || '招式'));
     const stats = [...el.querySelectorAll('.cur')].filter(input => input.value !== '');
     const entered = stats.length;
     const locks = [...el.querySelectorAll('.hard')].filter(button => button.getAttribute('aria-pressed') === 'true').length;
@@ -770,6 +773,7 @@ function selectPlanMode(mode) {
   }
   planMode = actual;
   document.body.dataset.planMode = actual;
+  syncSkipInputsTarget();
   const custom = actual === 'custom';
   $('#movesBox').classList.toggle('retake-mode', !custom);
   $('#movesBox').classList.toggle('custom-mode', custom);
@@ -2563,9 +2567,18 @@ for (const id of ['openVariantGallery', 'mobileVariantGallery']) {
 }
 window.addEventListener('popstate', showLocationView);
 
+function syncSkipInputsTarget() {
+  const skip = $('#skipInputs');
+  if (!skip) return;
+  // 最优配点不显示角色/招式选择器，跳转落到招式槽列表。
+  const target = planMode !== 'custom' ? '#movesBox'
+    : mobileLayout.matches ? '#openFighter' : '#charSel';
+  skip.setAttribute('href', target);
+}
+
 function placeCharacterPicker() {
   const picker = $('#sharedCharacter');
-  $('#skipInputs').setAttribute('href', mobileLayout.matches ? '#openFighter' : '#charSel');
+  syncSkipInputsTarget();
   const mobile = mobileLayout.matches && document.body.dataset.page !== 'guide';
   if (mobile) $('#fighterSheetContent').prepend(picker);
   else $('#characterDock').after(picker);
@@ -4569,6 +4582,8 @@ function mobileSkillGroups(row, draftRows = []) {
 }
 
 function openMobileSkillPicker(row, trigger) {
+  // 最优配点模式不提供招式选择，只有完全自定义才能更换招式。
+  if (planMode !== 'custom') return;
   const eligible = () => mobileLayout.matches || row.classList.contains('guest');
   if (!eligible() || document.querySelector('dialog[open]') ||
       (row.classList.contains('guest') && !$('#guestOn').checked)) return;

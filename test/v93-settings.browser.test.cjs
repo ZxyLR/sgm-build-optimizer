@@ -23,6 +23,14 @@ test('settings, guest elements and full-crit target', {skip:process.env.SGM_BROW
     await p.waitForFunction(lang=>window.SGM_I18N?.lang===lang&&document.querySelector('#move-g .mv-pick')?.options.length>2,lang);
     return p;
   }
+  // 最优配点隐藏角色变体与招式元素选择入口，相关用例先切到完全自定义。
+  async function setPlanMode(p,mode){
+    await p.evaluate(mode=>{
+      const button=document.querySelector('#modeSeg button[data-v="'+mode+'"]');
+      if(button && !button.classList.contains('on')) button.click();
+    },mode);
+    await p.waitForFunction(mode=>document.body.dataset.planMode===mode,mode);
+  }
   await t.test('320px dark settings keep one scrolling page intact without horizontal overflow',async t=>{
     const p=await workspace(t,320,'de','dark');
     await p.locator('#openSettings').tap();
@@ -39,7 +47,9 @@ test('settings, guest elements and full-crit target', {skip:process.env.SGM_BROW
   });
   for(const [width,lang] of [[320,'ja'],[1280,'en']]){
     await t.test(width+'px '+lang+': guest opens on equipped element, All is last, search scoped; browsing never equips',async t=>{
-      const p=await workspace(t,width,lang),row=p.locator('#move-g'),native=row.locator('.mv-pick'),trigger=row.locator('.mv-skill-trigger');
+      const p=await workspace(t,width,lang);
+      await setPlanMode(p,'custom');
+      const row=p.locator('#move-g'),native=row.locator('.mv-pick'),trigger=row.locator('.mv-skill-trigger');
       const open=()=>trigger.click(),picker=p.locator('#mobileSkillSheet[open]'),chips=picker.locator('[data-ms-element]');
       const v93Keys=['fire','water','wind','light','dark','neutral','all'];
       const ids=()=>picker.locator('.ms-option[data-skill-id]:visible').evaluateAll(es=>es.map(e=>e.dataset.skillId).filter(Boolean).sort());
@@ -153,6 +163,7 @@ test('settings, guest elements and full-crit target', {skip:process.env.SGM_BROW
   });
   await t.test('Spanish catalog names are not translated twice by the DOM observer',async t=>{
     const p=await workspace(t,1280,'es');
+    await setPlanMode(p,'custom');
     await p.locator('#charSel').selectOption('pe');
     await p.locator('#varSel').selectOption('uViolent');
     await p.locator('#move-m1 .mv-pick').selectOption('pe_bang_bang_bang');

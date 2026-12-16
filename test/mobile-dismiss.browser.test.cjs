@@ -34,7 +34,7 @@ test('one gesture dismisses one layer of the mobile editor',{skip:process.env.SG
     ['bulk copy','m1','#qpCopy','#qpCopyHost > .qp-copy','#qpCancel'],
   ]) {
     await t.test(title+': outside tap cannot save, cancel, change move or lose a draft',async t=>{
-      const p=await setup(t,title==='guest');
+      const p=await setup(t,title==='guest'||title==='skill'); // 更换招式按钮只在完全自定义中提供
       const target=row==='guest'?'#movesBox .mv.guest':'#move-m1';
       const inp=p.locator(target+' .pt').first(),orig=await inp.inputValue();
       await p.locator(target+' .mv-quick-points').tap();
@@ -71,7 +71,7 @@ test('one gesture dismisses one layer of the mobile editor',{skip:process.env.SG
     });
   }
   await t.test('standalone guest backdrop does not open the editor underneath it',async t=>{
-    const p=await setup(t);
+    const p=await setup(t,true);
     const row=p.locator('#movesBox .mv.guest');
     const open=row.locator('.mv-skill-trigger');
     await open.tap();
@@ -87,7 +87,7 @@ test('one gesture dismisses one layer of the mobile editor',{skip:process.env.SG
     assert.ok(await p.locator('#quickPointsSheet[open] #qpMain').isVisible());
   });
   await t.test('Escape and native close requests back out of only the visible layer',async t=>{
-    const p=await setup(t);
+    const p=await setup(t,true);
     await p.locator('#move-m1 .mv-quick-points').tap();
     await p.locator('#qpSlot1').fill('7');
     for(const [trigger,kind] of [['#qpChangeSkill','escape'],['.qp-stat[data-slot="0"]','native'],['#qpCopy','native']]){

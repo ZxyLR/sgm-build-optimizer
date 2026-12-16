@@ -44,8 +44,9 @@ test('every rarity can switch gold/prism without changing card content', { skip:
   }
   async function open(variant, width = 1280) {
     await page.setViewportSize({ width: 1280, height: 860 });
-    await page.locator('#charSel').selectOption('el');
-    await page.locator('#varSel').selectOption(variant);
+    // 最优配点隐藏角色/变体选择器，导出用例强制操作原生下拉切换角色。
+    await page.locator('#charSel').selectOption('el', { force: true });
+    await page.locator('#varSel').selectOption(variant, { force: true });
     await page.setViewportSize({ width, height: 780 });
     await page.locator('#calcBtn').click();
     await page.waitForFunction(key => lastChart?.variant?.id === key && !document.querySelector('#exportPng').disabled, variant);
