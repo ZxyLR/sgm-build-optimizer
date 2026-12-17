@@ -3,6 +3,19 @@
  * then reviewed for the game-specific vocabulary used by the official
  * Spanish localization. */
 window.SGM_ES_UI = {
+  "计算结果": "Resultados",
+  "点击「计算配点」，推荐词条与本次改动会显示在这里。": "Haz clic en «Calcular puntos» para ver aquí los atributos recomendados y los cambios.",
+  "角色与招式 · 已收起": "Luchador y movimientos · oculto",
+  "角色与招式 · 已展开": "Luchador y movimientos · visible",
+  "额外属性与技能树": "Objetivos extra y árbol de habilidades",
+  "改动方案": "Plan de cambios",
+  "{1} 处词条变化": "{1} cambios de atributo",
+  "涉及 {1} 个招式": "en {1} movimientos",
+  "最少 {1} 步": "mín. {1} pasos",
+  "最少 {1} 处": "mín. {1} cambios",
+  "高亮 = 本次改动": "Resaltado = modificado",
+  "{1} 个招式 · {2} 点": "{1} movimientos · {2} pts",
+  "纯配点模式 · 角色与招式默认收起": "Asignador puro · luchador y movimientos ocultos por defecto",
   "攻击 ATK%": "Ataque %",
   "暴击伤害 Crit DMG": "Daño crítico",
   "暴击率 Crit Rate": "Prob. de crítico",

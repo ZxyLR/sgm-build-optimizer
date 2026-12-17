@@ -24,14 +24,15 @@ try {
 <link rel="preload" as="image" href="./data/art/card/badge/SM.webp" fetchpriority="high">
 <link rel="preload" as="image" href="./data/art/card/badge/Assist.webp" fetchpriority="high">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 7l7 4v6c0 5-3 7-7 8-4-1-7-3-7-8v-6z' fill='%23111113'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./tokens.css?v=20261218-v178">
-<link rel="stylesheet" href="./styles.css?v=20261218-v178">
-<link rel="stylesheet" href="./navigation.css?v=20261218-v178">
-<link rel="stylesheet" href="./mobile-workspace.css?v=20261218-v178">
-<link rel="stylesheet" href="./mobile-skill-picker.css?v=20261218-v178">
-<link rel="stylesheet" href="./mobile-points-editor.css?v=20261218-v178">
-<link rel="stylesheet" href="./mobile-affix-picker.css?v=20261218-v178">
-<link rel="stylesheet" href="./page-headings.css?v=20261218-v178">
+<link rel="stylesheet" href="./tokens.css?v=20261218-v179">
+<link rel="stylesheet" href="./styles.css?v=20261218-v179">
+<link rel="stylesheet" href="./navigation.css?v=20261218-v179">
+<link rel="stylesheet" href="./mobile-workspace.css?v=20261218-v179">
+<link rel="stylesheet" href="./mobile-skill-picker.css?v=20261218-v179">
+<link rel="stylesheet" href="./mobile-points-editor.css?v=20261218-v179">
+<link rel="stylesheet" href="./mobile-affix-picker.css?v=20261218-v179">
+<link rel="stylesheet" href="./page-headings.css?v=20261218-v179">
+<link rel="stylesheet" href="./desktop-workspace.css?v=20261218-v179">
 </head>
 <body class="home-page notranslate" translate="no">
 <script>
@@ -51,7 +52,7 @@ try {
         <h1>SGM 招式配点优化器</h1>
         <button class="help-btn" id="helpBtn" type="button" aria-haspopup="dialog" aria-controls="introDialog" aria-label="查看配点说明" title="配点说明">?</button>
       </div>
-      <div class="sub" id="workspaceSubtitle">选择角色与变体，按招式强化点数分配词条。</div>
+      <div class="sub" id="workspaceSubtitle"><span class="sub-default">选择角色与变体，按招式强化点数分配词条。</span><span class="desktop-pure-sub">纯配点模式 · 角色与招式默认收起</span></div>
     </div>
     <div class="head-tools" id="homeTools">
       <div class="seg" id="objectiveSeg" role="group" aria-label="优化目标">
@@ -320,6 +321,10 @@ try {
           <label class="chk" id="treeChk"><input type="checkbox" id="tree" checked> <span>满技能树 <small class="setting-detail" id="treeDetails">攻 +50% · 暴击 20% · 暴伤 35% · 特招/换人冷却 -15%</small></span></label>
           <label class="chk" id="noCritChk"><input type="checkbox" id="noCrit"> <span>无爆分支 <small class="setting-detail" id="noCritDelta">相较满技能树：攻击加成少 16 个百分点，暴击率与暴伤各少 15 个百分点。</small></span></label>
         </div>
+        <div class="desktop-cmd-actions">
+          <button type="button" class="action" id="desktopAdvancedToggle" aria-expanded="false" aria-controls="attackFields defenseFields treeSettings"><span>额外属性与技能树</span><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button type="button" class="action" id="desktopSetupToggle" aria-expanded="false" aria-controls="sharedCharacter fighterPanel"><span id="desktopSetupLabel">角色与招式 · 已收起</span><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
       </section>
 
       <div id="workflowActions">
@@ -335,6 +340,11 @@ try {
         <div id="retakeWorkingMinimum" class="note" role="status" hidden></div>
       </div>
 
+      <section class="card desktop-result-placeholder" id="resultPlaceholder" aria-label="计算结果">
+        <svg class="ui-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4v16h16M8 16v-4m5 4V7m5 9v-6"/></svg>
+        <strong>计算结果</strong>
+        <p>点击「计算配点」，推荐词条与本次改动会显示在这里。</p>
+      </section>
       <section class="card work-panel" id="out" aria-labelledby="outHeading">
         <h2 id="outHeading" tabindex="-1"><span id="outTitle">最优分配</span> <span class="tag" id="outTag">—</span></h2>
         <p class="warn" id="resultNotice" role="status"></p>
@@ -342,8 +352,20 @@ try {
         <div id="resultAllocation">
           <h3 class="mobile-only result-section-title">词条分配</h3>
           <div id="retakeResults" class="hidden">
+            <div class="desktop-diff-summary">
+              <span class="diff-summary-label">改动方案</span>
+              <span class="diff-summary-strong" id="diffSummaryChanges"></span>
+              <span class="diff-summary-sep" aria-hidden="true">·</span>
+              <span id="diffSummaryRows"></span>
+              <span class="diff-summary-sep" aria-hidden="true">·</span>
+              <span id="diffSummaryMin"></span>
+            </div>
             <div id="ladder" class="actions retake-ladder" role="group" aria-label="改动预算阶梯"></div>
             <div id="retakeHint" class="note" aria-live="polite"></div>
+          </div>
+          <div class="desktop-allocation-head">
+            <div class="allocation-title"><h3>词条分配</h3><span class="meta" id="allocationMeta"></span></div>
+            <span class="diff-legend" hidden><span class="legend-swatch" aria-hidden="true"></span><span>高亮 = 本次改动</span></span>
           </div>
           <div class="plan" id="planBox"></div>
         </div>
@@ -524,25 +546,25 @@ try {
   </dialog>
 </div>
 
-<script src="./src/solver.js?v=20261218-v178"></script>
-<script src="./src/card-model.js?v=20261218-v178"></script>
-<script src="./src/default-loadout.js?v=20261218-v178"></script>
-<script src="./data/variants.js?v=20261218-v178"></script>
-<script src="./data/i18n/es.js?v=20261218-v178"></script>
-<script src="./src/i18n-es.js?v=20261218-v178"></script>
-<script src="./src/locales.js?v=20261218-v178"></script>
-<script src="./src/i18n.js?v=20261218-v178"></script>
-<script src="./src/skill-badge.js?v=20261218-v178"></script>
-<script src="./src/result-view.js?v=20261218-v178"></script>
-<script src="./src/card-encode.js?v=20261218-v178"></script>
-<script src="./src/site-nav.js?v=20261218-v178"></script>
-<script src="./src/mobile-point-copy.js?v=20261218-v178"></script>
-<script src="./src/mobile-skill-picker.js?v=20261218-v178"></script>
-<script src="./src/mobile-affix-picker.js?v=20261218-v178"></script>
-<script src="./src/mobile-points.js?v=20261218-v178"></script>
-<script src="./src/card-edition.js?v=20261218-v178"></script>
-<script src="./src/card-design.js?v=20261218-v178"></script>
-<script src="./src/app.js?v=20261218-v178"></script>
+<script src="./src/solver.js?v=20261218-v179"></script>
+<script src="./src/card-model.js?v=20261218-v179"></script>
+<script src="./src/default-loadout.js?v=20261218-v179"></script>
+<script src="./data/variants.js?v=20261218-v179"></script>
+<script src="./data/i18n/es.js?v=20261218-v179"></script>
+<script src="./src/i18n-es.js?v=20261218-v179"></script>
+<script src="./src/locales.js?v=20261218-v179"></script>
+<script src="./src/i18n.js?v=20261218-v179"></script>
+<script src="./src/skill-badge.js?v=20261218-v179"></script>
+<script src="./src/result-view.js?v=20261218-v179"></script>
+<script src="./src/card-encode.js?v=20261218-v179"></script>
+<script src="./src/site-nav.js?v=20261218-v179"></script>
+<script src="./src/mobile-point-copy.js?v=20261218-v179"></script>
+<script src="./src/mobile-skill-picker.js?v=20261218-v179"></script>
+<script src="./src/mobile-affix-picker.js?v=20261218-v179"></script>
+<script src="./src/mobile-points.js?v=20261218-v179"></script>
+<script src="./src/card-edition.js?v=20261218-v179"></script>
+<script src="./src/card-design.js?v=20261218-v179"></script>
+<script src="./src/app.js?v=20261218-v179"></script>
 </body>
 </html>
 

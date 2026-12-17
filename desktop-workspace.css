@@ -1,0 +1,354 @@
+/* Desktop pure allocator workspace: a single target command bar, a compact
+   two-column allocator/result layout, and change-first result presentation.
+   Every rule is scoped to desktop so the mobile workspace stays untouched. */
+.desktop-cmd-actions,
+.desktop-diff-summary,
+.desktop-allocation-head,
+.desktop-pure-sub,
+.desktop-result-placeholder{display:none}
+
+@media(min-width:769px){
+  .home-page:not(.mobile-screen){padding-top:14px}
+  .home-page:not(.mobile-screen) > .wrap{max-width:1320px}
+  .home-page:not(.mobile-screen) .compact-head{margin-bottom:8px;padding:10px 16px;gap:10px}
+  .home-page:not(.mobile-screen) .compact-head .sub{margin-top:2px;font-size:12.5px;line-height:1.3}
+  .home-page:not(.mobile-screen) .site-nav{margin-bottom:8px;padding:2px}
+  .home-page:not(.mobile-screen) .site-nav a{min-height:36px;padding:5px 12px;font-size:13px}
+
+  .home-page:not(.mobile-screen) .desktop-pure-sub,
+.desktop-result-placeholder{display:none}
+  .home-page:not(.mobile-screen)[data-plan-mode="fixed"]:not(.desktop-setup-open) .sub-default{display:none}
+  .home-page:not(.mobile-screen)[data-plan-mode="fixed"]:not(.desktop-setup-open) .desktop-pure-sub{display:inline}
+
+  /* Put both original desktop columns into one explicit grid. */
+  .home-page:not(.mobile-screen) #optimizerView{
+    display:grid;max-width:none;margin:0;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"condition" "workflow" "moves" "out" "formula";
+    gap:10px;
+  }
+  .home-page:not(.mobile-screen) #optimizerView .optimizer-column{display:contents}
+  .home-page:not(.mobile-screen) #conditionPanel{grid-area:condition}
+  .home-page:not(.mobile-screen) #workflowActions{grid-area:workflow}
+  .home-page:not(.mobile-screen) #movesPanel{grid-area:moves}
+  .home-page:not(.mobile-screen) #out{grid-area:out}
+  .home-page:not(.mobile-screen) #formulaNotes{grid-area:formula;margin:0;padding:10px 14px}
+  .home-page:not(.mobile-screen) #fighterPanel{grid-area:fighter;margin:0}
+  .home-page:not(.mobile-screen):is(.desktop-setup-open,[data-plan-mode="custom"]) #optimizerView{
+    grid-template-areas:"condition" "workflow" "fighter" "moves" "out" "formula";
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="fixed"]:not(.desktop-setup-open) #fighterPanel{display:none}
+
+  /* Compact header-area character picker only when the setup row is opened. */
+  .home-page:not(.mobile-screen) #sharedCharacter{margin-bottom:10px;padding:10px 14px}
+  .home-page:not(.mobile-screen)[data-plan-mode="fixed"].desktop-setup-open #sharedCharacter{display:grid}
+  /* Expanding the setup row restores the v168-hidden fighter/move identity controls. */
+  .home-page:not(.mobile-screen)[data-plan-mode="fixed"].desktop-setup-open #movesBox .mv-frame-btn{display:block}
+  .home-page:not(.mobile-screen)[data-plan-mode="fixed"].desktop-setup-open #movesBox .mv-skill{display:block}
+  .home-page:not(.mobile-screen)[data-plan-mode="fixed"].desktop-setup-open #movesBox .mv-type-pill{display:inline-block}
+  .home-page:not(.mobile-screen)[data-plan-mode="fixed"].desktop-setup-open #movesBox .mv-label{display:inline}
+  .home-page:not(.mobile-screen)[data-plan-mode="fixed"].desktop-setup-open #movesBox .mv-slot-label{display:none}
+
+  /* Target command bar */
+  .home-page:not(.mobile-screen) #conditionPanel{
+    display:flex;flex-wrap:wrap;align-items:center;gap:7px 12px;
+    margin:0;padding:10px 14px;border-radius:16px;position:relative;min-width:0;
+  }
+  .home-page:not(.mobile-screen) #conditionPanel > h2{
+    flex:none;margin:0;font-size:12.5px;font-weight:700;letter-spacing:.02em;color:var(--n-ink-2);
+  }
+  .home-page:not(.mobile-screen) #conditionPanel > .allow-overflow{
+    flex:none;margin:0;padding:0;gap:6px;font-size:12.5px;white-space:nowrap;
+  }
+  .home-page:not(.mobile-screen) #conditionPanel > .allow-overflow input{width:15px;height:15px}
+  .home-page:not(.mobile-screen) #conditionPanel > .allow-overflow .wide-label{display:none}
+  .home-page:not(.mobile-screen) #conditionPanel #attackFields,
+  .home-page:not(.mobile-screen) #conditionPanel #defenseFields{
+    display:flex;flex-wrap:wrap;align-items:center;gap:7px 12px;min-width:0;
+  }
+  .home-page:not(.mobile-screen) #conditionPanel .target-group{
+    display:flex;align-items:center;gap:6px;margin:0;min-width:0;
+  }
+  .home-page:not(.mobile-screen) #conditionPanel .target-head{
+    display:flex;align-items:center;gap:6px;min-width:0;
+  }
+  .home-page:not(.mobile-screen) #conditionPanel .target-head .lbl{
+    margin:0;font-size:12.5px;font-weight:650;color:var(--n-ink-2);white-space:nowrap;
+  }
+  .home-page:not(.mobile-screen) #conditionPanel .inline-effect-chk{display:none}
+  .home-page:not(.mobile-screen).desktop-advanced-open #conditionPanel .inline-effect-chk{
+    display:inline-flex;padding:0;font-size:12px;white-space:nowrap;
+  }
+  .home-page:not(.mobile-screen) #conditionPanel .segwrap{
+    display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0!important;
+  }
+  .home-page:not(.mobile-screen) #conditionPanel .segwrap > .seg{margin:0;padding:2px;gap:2px;min-width:0}
+  .home-page:not(.mobile-screen) #conditionPanel .segwrap > .seg button{
+    min-height:28px;padding:3px 10px;font-size:12px;line-height:1.2;
+  }
+  .home-page:not(.mobile-screen) #conditionPanel .segwrap > .note{display:none}
+  .home-page:not(.mobile-screen) #conditionPanel .override-note{
+    margin:0;font-size:11.5px;white-space:nowrap;
+  }
+  .home-page:not(.mobile-screen) #conditionPanel :is(#crCustWrap,#pieCustWrap){
+    display:flex;align-items:center;gap:4px;margin:0!important;font-size:12px;
+  }
+  .home-page:not(.mobile-screen) #conditionPanel :is(#crCustWrap,#pieCustWrap) input{
+    width:64px;min-height:30px;padding:4px 6px;font-size:12px;
+  }
+  .home-page:not(.mobile-screen) #conditionPanel .extra-requirements,
+  .home-page:not(.mobile-screen) #conditionPanel .tree-settings{display:none}
+  .home-page:not(.mobile-screen).desktop-advanced-open #conditionPanel .extra-requirements,
+  .home-page:not(.mobile-screen).desktop-advanced-open #conditionPanel .tree-settings{
+    display:block;flex:1 0 100%;margin:0;padding-top:8px;border-top:1px solid var(--n-hairline);
+  }
+  .home-page:not(.mobile-screen).desktop-advanced-open #conditionPanel #attackFields,
+  .home-page:not(.mobile-screen).desktop-advanced-open #conditionPanel #defenseFields{
+    flex:1 0 100%;align-items:flex-start;
+  }
+  .home-page:not(.mobile-screen).desktop-advanced-open #conditionPanel .extra-requirements .row5{
+    grid-template-columns:repeat(6,minmax(0,1fr));
+  }
+  .home-page:not(.mobile-screen).desktop-advanced-open #conditionPanel .tree-settings .chk{padding:5px 0}
+
+  .home-page:not(.mobile-screen) .desktop-cmd-actions{
+    display:flex;align-items:center;gap:6px;margin-left:auto;flex:none;
+  }
+  .home-page:not(.mobile-screen) .desktop-cmd-actions{gap:5px}
+  .home-page:not(.mobile-screen) .desktop-cmd-actions .action{
+    display:inline-flex;align-items:center;gap:4px;white-space:nowrap;
+    min-height:32px;padding:5px 10px;font-size:12px;
+  }
+  .home-page:not(.mobile-screen) .desktop-cmd-actions svg{width:12px;height:12px;flex:none;transition:transform .15s ease}
+  .home-page:not(.mobile-screen) .desktop-cmd-actions .action[aria-expanded="true"]{
+    border-color:var(--n-tint);background:color-mix(in srgb,var(--n-glow) 22%,var(--n-glass));color:var(--n-ink);
+  }
+  .home-page:not(.mobile-screen) .desktop-cmd-actions .action[aria-expanded="true"] svg{transform:rotate(180deg)}
+  .home-page:not(.mobile-screen) #desktopSetupToggle{
+    border-color:color-mix(in srgb,var(--n-tint) 42%,transparent);
+    background:color-mix(in srgb,var(--n-glow) 14%,var(--n-glass));color:var(--n-tint);font-weight:650;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #desktopSetupToggle{display:none}
+
+  /* Calculation and copy actions */
+  .home-page:not(.mobile-screen) #workflowActions{
+    display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0;padding:0;min-width:0;
+  }
+  .home-page:not(.mobile-screen) #workflowActions .calcbtn{
+    width:auto;min-height:38px;margin:0;padding:8px 20px;font-size:14px;
+  }
+  .home-page:not(.mobile-screen) #workflowActions .actions{margin:0;gap:6px;flex-wrap:nowrap}
+  .home-page:not(.mobile-screen) #workflowActions .actions .action{
+    min-height:34px;padding:5px 10px;font-size:12px;white-space:nowrap;
+  }
+  .home-page:not(.mobile-screen) #workflowActions #status,
+  .home-page:not(.mobile-screen) #workflowActions #retakeWorkingMinimum{
+    flex-basis:100%;margin:0;font-size:12px;line-height:1.4;
+  }
+
+  .home-page:not(.mobile-screen) #resultPlaceholder{
+    grid-area:out;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:7px;min-height:220px;padding:26px;text-align:center;color:var(--n-ink-2);
+    border-style:dashed;box-shadow:none;background:color-mix(in srgb,var(--n-glass) 72%,transparent);
+  }
+  .home-page:not(.mobile-screen) #resultPlaceholder .ui-glyph{width:26px;height:26px;opacity:.55}
+  .home-page:not(.mobile-screen) #resultPlaceholder strong{font-size:15px;color:var(--n-ink);font-weight:680}
+  .home-page:not(.mobile-screen) #resultPlaceholder p{font-size:12.5px;line-height:1.55;max-width:300px}
+  .home-page:not(.mobile-screen) #optimizerView:has(#out[data-result-kind][style*="block"]) #resultPlaceholder{display:none}
+
+  /* Allocator card */
+  .home-page:not(.mobile-screen) #movesPanel{padding:14px 16px;min-width:0}
+  .home-page:not(.mobile-screen) #movesPanel .moves-head{margin-bottom:4px}
+  .home-page:not(.mobile-screen) #movesPanel .moves-head-actions{gap:5px}
+  .home-page:not(.mobile-screen) #movesPanel .moves-head-actions .action{
+    min-height:30px;padding:4px 10px;font-size:12px;
+  }
+  .home-page:not(.mobile-screen) #movesPanel #modeSeg{margin:0 0 5px;padding:2px}
+  .home-page:not(.mobile-screen) #movesPanel #modeSeg button{min-height:32px;padding:5px 10px;font-size:12.5px}
+  .home-page:not(.mobile-screen) #movesPanel #retakeOptions{margin:5px 0}
+  .home-page:not(.mobile-screen) #movesPanel #retakeOptions summary{padding-block:5px;font-size:12px}
+
+  /* Pure allocator rows: generic slots only, three compact stat columns. */
+  .home-page:not(.mobile-screen)[data-plan-mode="fixed"]:not(.desktop-setup-open) #movesBox{gap:5px;margin-top:6px}
+  .home-page:not(.mobile-screen)[data-plan-mode="fixed"]:not(.desktop-setup-open) #movesBox .mv{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto auto;
+    gap:3px;padding:4px 8px 5px;border-radius:12px;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="fixed"]:not(.desktop-setup-open) #movesBox .mv .mv-head{
+    grid-area:1 / 1 / 2 / 2;display:flex;align-items:center;gap:6px;min-width:0;min-height:22px;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="fixed"]:not(.desktop-setup-open) #movesBox .mv .mv-drag-handle{
+    width:18px;height:22px;background:transparent;opacity:.55;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="fixed"]:not(.desktop-setup-open) #movesBox .mv .mv-slot-label{
+    display:inline;font-size:12.5px;font-weight:650;line-height:1.2;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="fixed"]:not(.desktop-setup-open) #movesBox .mv .mv-pts-sum{
+    margin-left:auto;font-size:11px;padding:1px 7px;line-height:1.45;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="fixed"]:not(.desktop-setup-open) #movesBox .mv > .pts{
+    grid-area:2 / 1 / 3 / 2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:5px;margin:0;padding:0;border:0;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="fixed"]:not(.desktop-setup-open) #movesBox .slot-input{
+    grid-template-columns:minmax(0,1fr) 25px;grid-template-rows:29px 23px;
+    gap:2px;align-items:stretch;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="fixed"]:not(.desktop-setup-open) #movesBox .slot-input .cur{
+    grid-column:1 / -1;grid-row:1;min-height:29px;height:29px;padding:3px 17px 3px 6px;
+    font-size:11.5px;border-radius:8px;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="fixed"]:not(.desktop-setup-open) #movesBox .slot-input .pt{
+    grid-column:1;grid-row:2;min-height:23px;height:23px;padding:1px 4px;
+    font-size:12.5px;border-radius:7px;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="fixed"]:not(.desktop-setup-open) #movesBox .slot-input .hard{
+    grid-column:2;grid-row:2;width:25px;min-height:23px;height:23px;padding:0;
+    font-size:11px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;
+  }
+
+  /* Result card */
+  .home-page:not(.mobile-screen) #out{margin:0;padding:15px 18px 14px;min-width:0}
+  .home-page:not(.mobile-screen) #out #outHeading{font-size:19px;font-weight:720;letter-spacing:-.015em;margin-bottom:4px}
+  .home-page:not(.mobile-screen) #out #outTag{font-size:11.5px;padding:3px 10px}
+  .home-page:not(.mobile-screen) #optimizerView .result-section-title.mobile-only{display:none}
+  .home-page:not(.mobile-screen) #out #outTag[data-feasible="yes"]{
+    background:color-mix(in srgb,var(--n-success) 14%,transparent);color:var(--n-success);
+  }
+  .home-page:not(.mobile-screen) #out #resultNotice{margin-bottom:6px}
+  .home-page:not(.mobile-screen) #out #retakeMinimum{font-size:11.5px}
+  .home-page:not(.mobile-screen) #out .plan{margin-bottom:8px;padding:1px 9px}
+
+  /* Pure mode never shows the in-combat ATK figure (defense keeps HP/EHP). */
+  .home-page:not(.mobile-screen)[data-plan-mode="fixed"]:not(.desktop-setup-open)
+    #out:not([data-result-kind="defense"]) .dmgbox{display:none!important}
+
+  .home-page:not(.mobile-screen) .desktop-allocation-head{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;margin:7px 0 3px;
+  }
+  .desktop-allocation-head .allocation-title{display:flex;align-items:baseline;gap:8px;min-width:0}
+  .desktop-allocation-head h3{font-size:13px;font-weight:700;color:var(--n-ink);line-height:1.3}
+  .desktop-allocation-head .meta{font-size:11.5px;color:var(--n-ink-2);font-weight:500;white-space:nowrap}
+  .desktop-allocation-head .diff-legend{
+    display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
+    font-size:11px;font-weight:650;color:var(--n-tint);
+  }
+  .diff-legend .legend-swatch{
+    display:inline-block;width:10px;height:10px;border-radius:3px;
+    border:1.5px solid var(--n-tint);background:color-mix(in srgb,var(--n-glow) 35%,transparent);
+  }
+
+  /* Change summary + budget ladder in one compact strip. */
+  .home-page:not(.mobile-screen) #retakeResults:not(.hidden){
+    display:grid;grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"hint hint" "summary ladder";
+    gap:4px 12px;align-items:center;
+    margin:3px 0 5px;padding:7px 10px;border-radius:12px;
+    background:var(--n-well);border:1px solid var(--n-hairline);
+  }
+  .home-page:not(.mobile-screen) #retakeResults #retakeHint{grid-area:hint;margin:0;font-size:11.5px;line-height:1.35}
+  .home-page:not(.mobile-screen) #retakeResults #retakeHint:empty{display:none}
+  .home-page:not(.mobile-screen) .desktop-diff-summary{
+    grid-area:summary;display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;
+    min-width:0;font-size:12px;color:var(--n-ink-2);line-height:1.35;
+  }
+  .desktop-diff-summary .diff-summary-label{
+    padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:700;
+    background:color-mix(in srgb,var(--n-glow) 24%,var(--n-glass));color:var(--n-tint);
+  }
+  .desktop-diff-summary .diff-summary-strong{color:var(--n-ink);font-weight:750}
+  .desktop-diff-summary .diff-summary-sep{color:var(--n-ink-3)}
+  .home-page:not(.mobile-screen) #retakeResults #ladder{
+    grid-area:ladder;margin:0;flex-wrap:nowrap;gap:4px;justify-content:flex-end;
+  }
+  .home-page:not(.mobile-screen) #retakeResults #ladder .action{min-height:30px;padding:4px 9px;font-size:12px}
+  .home-page:not(.mobile-screen) #retakeResults #ladder .action.on{
+    background:var(--n-glow);border-color:var(--n-tint);color:#111113;font-weight:700;
+  }
+  .home-page:not(.mobile-screen) #retakeResults #ladder .action.on small{color:#111113;font-weight:700}
+
+  /* Change-first allocation rows */
+  .home-page:not(.mobile-screen) #planBox .prow:has(.chip.diff-changed){
+    background:color-mix(in srgb,var(--n-glow) 9%,transparent);
+    box-shadow:inset 3px 0 0 var(--n-tint);border-radius:10px;padding-left:10px;
+  }
+  .home-page:not(.mobile-screen) #planBox .prow:has(.chip.diff-changed) .idx::before{
+    content:"◆";color:var(--n-tint);font-size:9px;line-height:1;margin-right:2px;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="fixed"]:not(.desktop-setup-open) #planBox .prow-frame,
+  .home-page:not(.mobile-screen)[data-plan-mode="fixed"]:not(.desktop-setup-open) #planBox .idx-move{display:none}
+  .home-page:not(.mobile-screen)[data-plan-mode="fixed"]:not(.desktop-setup-open) #planBox .prow{
+    grid-template-columns:72px minmax(0,1fr);gap:8px;padding-block:6px;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="fixed"]:not(.desktop-setup-open) #planBox .idx{
+    flex-direction:row;align-items:center;gap:3px;font-size:12px;min-width:0;
+  }
+  .home-page:not(.mobile-screen) #planBox .chip{
+    display:grid;grid-template-columns:6px minmax(0,1fr) auto;grid-template-rows:auto;
+    align-items:center;column-gap:5px;min-height:36px;padding:6px 7px;
+    font-size:11.5px;line-height:1.25;border-radius:9px;
+  }
+  .home-page:not(.mobile-screen) #planBox .chip i{grid-column:1;grid-row:1;width:6px;height:6px}
+  .home-page:not(.mobile-screen) #planBox .chip-label{
+    grid-column:2;grid-row:1;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 1px;min-width:0;
+  }
+  .home-page:not(.mobile-screen) #planBox .chip-measure{
+    grid-column:3;grid-row:1;font-size:11px;text-align:right;white-space:nowrap;
+  }
+  .home-page:not(.mobile-screen) #planBox .chip.diff-changed{
+    background:color-mix(in srgb,var(--n-glow) 22%,var(--n-glass));
+    box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--n-tint) 55%,transparent);
+  }
+  .home-page:not(.mobile-screen) #planBox .chip.diff-changed .chip-origin{
+    color:var(--n-ink-2);text-decoration:line-through;text-decoration-thickness:1px;font-weight:500;
+  }
+  .home-page:not(.mobile-screen) #planBox .chip.diff-changed .chip-arrow{
+    color:var(--n-ink-2);margin:0 2px;font-weight:500;
+  }
+  .home-page:not(.mobile-screen) #planBox .chip.diff-changed .chip-stat{font-weight:750;color:var(--n-ink)}
+  .home-page:not(.mobile-screen) #planBox .chip.diff-changed .chip-measure{color:var(--n-ink);font-weight:700}
+  .home-page:not(.mobile-screen) #planBox .chip.diff-muted:not(.diff-over){opacity:.62;background:transparent;box-shadow:none}
+  .home-page:not(.mobile-screen) #planBox .chip.diff-muted:not(.diff-over) .chip-value,
+  .home-page:not(.mobile-screen) #planBox .chip.diff-muted:not(.diff-over) .chip-measure{color:var(--n-ink-2);font-weight:600}
+  .home-page:not(.mobile-screen) #planBox .chip.diff-over{opacity:1!important}
+
+  /* Compact attribute strip and result actions */
+  .home-page:not(.mobile-screen) #out #barsBox{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px 13px;margin:2px 0 5px;
+  }
+  .home-page:not(.mobile-screen) #out #barsBox .bar{min-width:0}
+  .home-page:not(.mobile-screen) #out .bar .top{font-size:11.5px;gap:4px;margin-bottom:2px}
+  .home-page:not(.mobile-screen) #out .bar .track{height:3px}
+  .home-page:not(.mobile-screen) #out #resultActions{align-items:center;gap:6px;margin-top:6px}
+  .home-page:not(.mobile-screen) #out #resultActions .action{min-height:34px;padding:5px 11px;font-size:12.5px}
+  .home-page:not(.mobile-screen) #out #resultActions #adoptPlan:not(.hidden){
+    background:linear-gradient(180deg,var(--n-primary-top),var(--n-primary-bottom));
+    border-color:var(--n-primary-edge);color:var(--n-primary-ink);font-weight:700;
+  }
+  .home-page:not(.mobile-screen) #out #resultActions .wm-input{
+    width:168px!important;min-height:34px!important;height:34px;padding:5px 10px!important;font-size:12px!important;
+  }
+  .home-page:not(.mobile-screen) #out #resultConditions{margin-top:3px;font-size:12px}
+  .home-page:not(.mobile-screen) #out #resultConditions summary{padding-block:3px}
+}
+
+@media(min-width:1100px){
+  .home-page:not(.mobile-screen) #optimizerView{
+    grid-template-columns:minmax(380px,452px) minmax(0,1fr);
+    grid-template-areas:"condition condition" "moves out" "formula formula";
+    column-gap:16px;row-gap:12px;align-items:start;
+  }
+  .home-page:not(.mobile-screen):is(.desktop-setup-open,[data-plan-mode="custom"]) #optimizerView{
+    grid-template-areas:"condition condition" "fighter out" "moves out" "formula formula";
+  }
+  .home-page:not(.mobile-screen) #conditionPanel{padding-right:224px}
+  .home-page:not(.mobile-screen) #workflowActions{
+    grid-area:condition;justify-self:end;align-self:start;z-index:3;
+    max-width:242px;padding:10px 12px 4px 0;margin:0;
+    justify-content:flex-end;align-content:flex-start;pointer-events:none;
+  }
+  .home-page:not(.mobile-screen) #workflowActions > *{pointer-events:auto}
+  .home-page:not(.mobile-screen) #workflowActions #status,
+  .home-page:not(.mobile-screen) #workflowActions #retakeWorkingMinimum{text-align:right}
+}

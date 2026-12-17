@@ -38,6 +38,19 @@
   /* Interface copy. Game names are deliberately not listed here: they come from
      the official localization registry below. */
   const UI_EN = {
+    "计算结果": "Results",
+    "点击「计算配点」，推荐词条与本次改动会显示在这里。": "Click “Calculate points” to show recommended stats and changes here.",
+    "角色与招式 · 已收起": "Fighter & moves · hidden",
+    "角色与招式 · 已展开": "Fighter & moves · shown",
+    "额外属性与技能树": "Extra targets & skill tree",
+    "改动方案": "Change plan",
+    "{1} 处词条变化": "{1} stat changes",
+    "涉及 {1} 个招式": "across {1} moves",
+    "最少 {1} 步": "min. {1} steps",
+    "最少 {1} 处": "min. {1} changes",
+    "高亮 = 本次改动": "Highlighted = changed",
+    "{1} 个招式 · {2} 点": "{1} moves · {2} pts",
+    "纯配点模式 · 角色与招式默认收起": "Pure allocator · fighter & moves hidden by default",
     // Dynamic optimizer copy. Template numbers match the six deferred UI packs.
     "攻击 ATK%": "ATK %",
     "暴击伤害 Crit DMG": "Crit Damage",

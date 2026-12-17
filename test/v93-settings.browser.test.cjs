@@ -31,6 +31,14 @@ test('settings, guest elements and full-crit target', {skip:process.env.SGM_BROW
     },mode);
     await p.waitForFunction(mode=>document.body.dataset.planMode===mode,mode);
   }
+  async function openDesktopSetup(p){
+    await p.evaluate(()=>{const b=document.querySelector('#desktopSetupToggle');if(b&&b.getAttribute('aria-expanded')!=='true')b.click();});
+    await p.waitForFunction(()=>document.body.classList.contains('desktop-setup-open'));
+  }
+  async function openDesktopAdvanced(p){
+    await p.evaluate(()=>{const b=document.querySelector('#desktopAdvancedToggle');if(b&&b.getAttribute('aria-expanded')!=='true')b.click();});
+    await p.waitForFunction(()=>document.body.classList.contains('desktop-advanced-open'));
+  }
   await t.test('320px dark settings keep one scrolling page intact without horizontal overflow',async t=>{
     const p=await workspace(t,320,'de','dark');
     await p.locator('#openSettings').tap();
@@ -117,6 +125,8 @@ test('settings, guest elements and full-crit target', {skip:process.env.SGM_BROW
       const url=new URL(location.href);url.hash=new URLSearchParams({cfg:JSON.stringify(cfg)});return url.href;
     });
     await p.goto(initial);
+    await openDesktopSetup(p);
+    await openDesktopAdvanced(p);
     const vals=()=>p.evaluate(()=>['crCust','pieCust','reqCooldown','reqAccuracy'].map(id=>document.getElementById(id).value));
     await p.waitForFunction(()=>document.querySelector('#crCust').value==='79');
     assert.deepEqual(await vals(),['79','29','24','18']);
@@ -177,6 +187,7 @@ test('settings, guest elements and full-crit target', {skip:process.env.SGM_BROW
   });
   await t.test('language changes do not translate or deselect a named build',async t=>{
     const p=await workspace(t,1280,'de');
+    await openDesktopSetup(p);
     const name='攻击 · 雷暴 {1} $&';
     p.once('dialog',dialog=>dialog.accept(name));
     await p.locator('#presetSave').click();

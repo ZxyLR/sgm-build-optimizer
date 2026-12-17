@@ -42,6 +42,20 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     }, mode);
     await page.waitForFunction(mode => document.body.dataset.planMode === mode, mode);
   }
+  async function openDesktopAdvanced(page) {
+    await page.evaluate(() => {
+      const btn = document.querySelector('#desktopAdvancedToggle');
+      if (btn && btn.getAttribute('aria-expanded') !== 'true') btn.click();
+    });
+    await page.waitForFunction(() => document.body.classList.contains('desktop-advanced-open'));
+  }
+  async function openDesktopSetup(page) {
+    await page.evaluate(() => {
+      const btn = document.querySelector('#desktopSetupToggle');
+      if (btn && btn.getAttribute('aria-expanded') !== 'true') btn.click();
+    });
+    await page.waitForFunction(() => document.body.classList.contains('desktop-setup-open'));
+  }
 
   // 最优配点隐藏角色/变体选择器；测试仍通过原生下拉挑选（强制操作隐藏控件）。
   async function pickVariant(page, ch, id) {
@@ -356,6 +370,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await recipient.goto(url);
     await recipient.waitForFunction(() => document.querySelector('#move-m1 .mv-pick').value === 'bd_burst');
     assert.equal(await recipient.locator('#move-g .mv-pick').inputValue(), guestId);
+    await openDesktopSetup(page);
     page.once('dialog', dialog => dialog.accept('招式方案'));
     await page.locator('#presetSave').click();
     await first.selectOption(defaultMove, {force:true});
@@ -436,6 +451,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
 
   await t.test('older backup imports preserve newly saved plans and reject unrelated JSON', async t => {
     const page = await workspace(t);
+    await openDesktopSetup(page);
     async function save(name) {
       page.once('dialog', dialog => dialog.accept(name));
       await page.locator('#presetSave').click();
@@ -458,6 +474,9 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     const first = await workspace(t);
     const second = await first.context().newPage();
     await second.goto(first.url());
+    await second.locator('#move-m1 .cur').first().waitFor({state:'attached'});
+    await openDesktopSetup(first);
+    await openDesktopSetup(second);
     async function save(page, name) {
       page.once('dialog', dialog => dialog.accept(name));
       await page.locator('#presetSave').click();
@@ -473,6 +492,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
 
   await t.test('a saved result restores calculated affixes, points and guest as a custom build', async t => {
     const page = await workspace(t);
+    await openDesktopSetup(page);
     await page.locator('#calcBtn').click();
     await page.locator('#saveResult:enabled').waitFor();
     const expected = await page.evaluate(() => [...lastChart.r.plan, lastChart.r.guest.arr]);
@@ -489,6 +509,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
   await t.test('custom preview and export reject invalid battle inputs and recover on correction', async t => {
     const page = await workspace(t);
     await page.locator('#modeSeg [data-v="custom"]').click();
+    await openDesktopAdvanced(page);
     const hp = page.locator('#reqHp');
     await hp.fill('400');
     await page.locator('#customStatus',{hasText:'生命'}).waitFor();
@@ -579,6 +600,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
 
   await t.test('no-crit branch defaults to no crit target and fills utility', async t => {
     const page = await workspace(t);
+    await openDesktopAdvanced(page);
     await page.locator('#noCrit').check();
     await page.waitForFunction(() => document.querySelector('#crSeg button[data-v="none"]')?.classList.contains('on'));
     assert.equal(await page.locator('#crHint').textContent(), '不要（0%）');
@@ -673,6 +695,62 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.waitForFunction(()=>document.body.dataset.inputCoverage==='full');
   }
 
+  await t.test('desktop defaults to a compact pure allocator and expands fighter, moves and advanced settings on demand', async t => {
+    const page = await workspace(t, 1280);
+    const pureState = () => page.evaluate(() => {
+      const visible = selector => {
+        const el = document.querySelector(selector);
+        return !!el && el.checkVisibility({checkOpacity:true, checkVisibilityCSS:true});
+      };
+      const cond = document.querySelector('#conditionPanel').getBoundingClientRect();
+      return {
+        fighter: visible('#fighterPanel'), shared: visible('#sharedCharacter'),
+        icon: visible('#move-m1 .mv-frame-btn'), skill: visible('#move-m1 .mv-skill'),
+        slotLabel: visible('#move-m1 .mv-slot-label'), setupLabel: document.querySelector('#desktopSetupLabel').textContent,
+        pureSubtitle: document.querySelector('.desktop-pure-sub').textContent,
+        condHeight: Math.round(cond.height),
+        placeholder: visible('#resultPlaceholder'),
+      };
+    });
+    assert.deepEqual(await pureState(), {
+      fighter:false, shared:false, icon:false, skill:false, slotLabel:true,
+      setupLabel:'角色与招式 · 已收起', pureSubtitle:'纯配点模式 · 角色与招式默认收起',
+      condHeight:54, placeholder:true,
+    });
+    await page.locator('#calcBtn').click();
+    await page.locator('#outTag[data-feasible="yes"]').waitFor({timeout:20000});
+    assert.equal(await page.locator('#out .dmgbox').isVisible(), false, 'pure desktop attack results hide ATK');
+    assert.equal(await page.locator('#resultPlaceholder').isVisible(), false);
+    assert.equal(await page.locator('#planBox .prow-frame').first().isVisible(), false);
+    assert.equal(await page.locator('#planBox .idx-move').first().isVisible(), false);
+    assert.match(await page.locator('#allocationMeta').innerText(), /6 个招式 · 89 点/);
+    await page.locator('#desktopSetupToggle').click();
+    await page.waitForFunction(() => document.body.classList.contains('desktop-setup-open'));
+    const expanded = await pureState();
+    assert.equal(expanded.fighter, true);
+    assert.equal(expanded.shared, true);
+    assert.equal(expanded.icon, true);
+    assert.equal(expanded.skill, true);
+    assert.equal(expanded.setupLabel, '角色与招式 · 已展开');
+    assert.equal(await page.locator('#out .dmgbox').isVisible(), true, 'expanded setup restores the in-combat figure');
+    assert.equal(await page.locator('#planBox .prow-frame').first().isVisible(), true);
+    assert.equal(await page.locator('#planBox .idx-move').first().isVisible(), true);
+    assert.equal(await page.locator('#ebTarget').isVisible(), false);
+    await page.locator('#desktopAdvancedToggle').click();
+    await page.waitForFunction(() => document.body.classList.contains('desktop-advanced-open'));
+    assert.equal(await page.locator('#ebTarget').isVisible(), true);
+    assert.equal(await page.locator('#noCrit').isVisible(), true);
+    await page.locator('#desktopAdvancedToggle').click();
+    await page.locator('#desktopSetupToggle').click();
+    await page.waitForFunction(() => !document.body.classList.contains('desktop-setup-open'));
+    const collapsed = await pureState();
+    assert.equal(collapsed.fighter, false);
+    assert.equal(collapsed.shared, false);
+    assert.equal(collapsed.icon, false);
+    assert.equal(await page.locator('#out .dmgbox').isVisible(), false);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'desktop has no horizontal overflow');
+  });
+
   await t.test('desktop starts with recorded defaults; clear points preserves locks and automatic fields on restore', async t=>{
     const page=await workspace(t), clear=page.locator('#clearPointInputs');
     const points=()=>page.evaluate(()=>collect().moves.map(row=>row.pts));
@@ -741,6 +819,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
 
   await t.test('best attack takes an elemental advantage target from 0 to 50', async t => {
     const page = await workspace(t);
+    await openDesktopAdvanced(page);
     const eb = page.locator('#ebTarget');
     assert.equal(await eb.inputValue(), '0', 'elemental advantage starts off');
     assert.equal(await eb.getAttribute('max'), '50', 'the input stops at the 50% game cap');
@@ -762,12 +841,15 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     const url = await page.evaluate(() => configLink());
     const restored = await page.context().newPage();
     await restored.goto(url, { waitUntil: 'domcontentloaded' });
+    await restored.locator('#move-m1 .cur').first().waitFor({state:'attached'});
+    await openDesktopAdvanced(restored);
     await restored.locator('#ebTarget').waitFor();
     assert.equal(await restored.locator('#ebTarget').inputValue(), '35', 'share links keep the elemental target');
   });
 
   await t.test('one desktop page accepts a partial loadout, keeps locks and labels only planned slots', async t=>{
     const page=await workspace(t),dialogs=[];
+    await openDesktopAdvanced(page);
     page.on('dialog',async d=>{dialogs.push(d.message());await d.dismiss();});
     assert.equal(await page.locator('#buildSource:visible,#planSource:visible').count(),0);
     await page.locator('#clearPointInputs').click();
@@ -796,6 +878,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
 
   await t.test('a fully recorded loadout reports exact zero or one change and never offers a near miss', async t=>{
     const page=await workspace(t);
+    await openDesktopAdvanced(page);
     await seedComplete(page);
     const entered=await currentRows(page);
     await page.locator('#calcBtn').click();
@@ -812,6 +895,10 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.doesNotMatch(await page.locator('#ladder').innerText(), /\d{1,3},\d{3}/);
     assert.equal(await page.evaluate(()=>lastRetake.selectedPlan.feasible),true);
     assert.equal(await page.locator('#retakeMinimum').getAttribute('data-cost'),'1');
+    assert.equal(await page.locator('#out .dmgbox').isVisible(),false,'pure desktop results omit the in-combat ATK figure');
+    assert.match(await page.locator('.desktop-diff-summary').innerText(),/1\s*处词条变化/);
+    assert.equal(await page.locator('.diff-legend').isVisible(),true);
+    assert.equal(await page.locator('.chip.diff-changed').count(),1);
     await page.locator('#move-m1 .hard').first().click();
     await page.locator('#calcBtn').click();
     await page.getByText('当前点数与锁定条件下，无法同时满足所有目标。',{exact:true}).filter({visible:true}).first().waitFor();
@@ -899,6 +986,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await page.locator('#retakeWorkingMinimum').isVisible(), false);
     assert.match(await page.locator('#resultNotice').textContent(), /阶梯搜索未完成/);
     assert.ok(await page.locator('#exportPng').isDisabled(), 'incomplete ladder cannot be exported');
+    await openDesktopAdvanced(page);
     await page.locator('#reqAccuracy').fill('1');
     await page.waitForFunction(() => document.querySelector('#retakeMinimum').hidden);
     await page.evaluate(data => proofWorker.onmessage({ data }), witness);
@@ -1734,6 +1822,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
         return original.call(this, key, value);
       };
     });
+    await openDesktopSetup(page);
     page.on('dialog', dialog => dialog.accept('Quota test'));
     await page.locator('#presetSave').click();
     await page.locator('#presetStatus', {hasText:'保存失败'}).waitFor();

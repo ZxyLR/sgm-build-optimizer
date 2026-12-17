@@ -860,12 +860,24 @@ function selectPlanMode(mode) {
   $('#pointsHint')?.classList.toggle('hidden', custom);
   if ($('#customStatus')) $('#customStatus').textContent = '';
   if (enteringCustom || leavingCustom) invalidateResult();
+  if (actual !== 'fixed') document.body.classList.remove('desktop-setup-open');
   syncUnifiedState();
+  syncDesktopToggles();
   document.querySelectorAll('#modeSeg button').forEach(button => {
     const on = button.dataset.v === topMode;
     button.classList.toggle('on', on);
     button.setAttribute('aria-pressed', String(on));
   });
+}
+
+function syncDesktopToggles() {
+  const setupOpen = document.body.classList.contains('desktop-setup-open') && planMode === 'fixed';
+  const setupBtn = $('#desktopSetupToggle');
+  if (setupBtn) setupBtn.setAttribute('aria-expanded', String(setupOpen));
+  const setupLabel = $('#desktopSetupLabel');
+  if (setupLabel) setupLabel.textContent = SGM_I18N.translateText(setupOpen ? '角色与招式 · 已展开' : '角色与招式 · 已收起');
+  const advancedBtn = $('#desktopAdvancedToggle');
+  if (advancedBtn) advancedBtn.setAttribute('aria-expanded', String(document.body.classList.contains('desktop-advanced-open')));
 }
 
 /* --- 分段控件 --- */
@@ -1344,6 +1356,20 @@ function run() {
   }
 }
 
+function syncDesktopDiffSummary(plan, c, proof, options) {
+  const changedChips = [...document.querySelectorAll('#planBox .chip.diff-changed')];
+  const changedRows = new Set(changedChips.map(chip => chip.closest('.prow')).filter(Boolean));
+  const minimum = Number.isSafeInteger(proof?.minimumCost) ? proof.minimumCost
+    : Number.isSafeInteger(options?.[0]?.cost) ? options[0].cost
+      : Number.isSafeInteger(plan?.cost) ? plan.cost : 0;
+  const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+  set('diffSummaryChanges', formatUI('{1} 处词条变化', changedChips.length));
+  set('diffSummaryRows', formatUI('涉及 {1} 个招式', changedRows.size));
+  set('diffSummaryMin', formatUI(c.costMetric === 'slots' ? '最少 {1} 处' : '最少 {1} 步', minimum));
+  const legend = document.querySelector('.diff-legend');
+  if (legend) legend.hidden = changedChips.length === 0;
+}
+
 // Restore ranking damage/EHP by the old retake-budget ladder, but never
 // render, recommend or export a result that does not meet all targets.
 function renderRetake(selectedCost) {
@@ -1403,6 +1429,7 @@ function renderRetake(selectedCost) {
     return;
   }
   render((result.overflowFallback || (!result.tiers?.length && proof?.overflowFallback)) ? {...plan, overflowFallback:true} : plan, c);
+  syncDesktopDiffSummary(plan, c, proof, options);
   const unit = c.costMetric === 'slots' ? '处' : '步';
   // No infeasible baseline or disabled near-miss options in this list.
   $('#ladder').replaceChildren(...options.map(candidate => {
@@ -1553,6 +1580,13 @@ function render(r, c) {
   planBox.innerHTML = '';
   const rows = r.plan.map((arr, i) => ({ ...c.moves[i], slotIndex: i, arr }));
   if (r.guest) rows.push({ ...c.moves.find(m => m.guest), slotIndex: -1, arr: r.guest.arr });
+  const allocationMeta = $('#allocationMeta');
+  if (allocationMeta) {
+    const totalPoints = rows.reduce((sum, row) => sum + row.arr.reduce((rowSum, [, points]) => rowSum + (Number.isFinite(points) ? points : 0), 0), 0);
+    allocationMeta.textContent = formatUI('{1} 个招式 · {2} 点', rows.length, totalPoints);
+  }
+  const diffLegend = document.querySelector('.diff-legend');
+  if (diffLegend) diffLegend.hidden = true;
   const shareRows = [];
   const overflow = [];
   for (const row of rows) {
@@ -1572,7 +1606,7 @@ function render(r, c) {
       const text = `${origin}${formatUI(STAT_NAME[stat])} ${pts}${value}${locked ? formatUI('（锁）') : ''}`;
       const style = changed ? ' diff-changed' : fill ? ' diff-fill' : retake ? ' diff-muted' : '';
       const wasted = c.mode !== 'custom' && !window.SGM_RESULT_VIEW.statUseful(stat, c);
-      return { stat, pts, pct, percentage: value ? value.slice(3) : '', origin, locked, fill, text, style, wasted };
+      return { stat, old, pts, pct, percentage: value ? value.slice(3) : '', origin, locked, fill, text, style, wasted };
     });
     for (const chip of chips) if (chip.wasted) overflow.push({ stat: chip.stat, pts: chip.pts, pct: chip.pct });
     const label = row.label;
@@ -1597,7 +1631,7 @@ function render(r, c) {
     setPlanRowIndex(idxEl, label, moveName);
     const chipsEl = document.createElement('div');
     chipsEl.className = 'chips';
-    for (const { stat, pts, percentage, origin, locked, fill, style, wasted } of chips) {
+    for (const { stat, old, pts, percentage, origin, locked, fill, style, wasted } of chips) {
       const chip = document.createElement('span');
       chip.className = `chip${style}${wasted ? ' diff-over' : ''}`;
       if (fill) chip.dataset.recommended = '';
@@ -1606,7 +1640,10 @@ function render(r, c) {
       swatch.setAttribute('aria-hidden', 'true');
       const label = document.createElement('span');
       label.className = 'chip-label';
-      if (origin) label.append(textElement('span', origin, 'chip-origin'));
+      if (origin) {
+        label.append(textElement('span', formatUI(STAT_NAME[old]), 'chip-origin'));
+        label.append(textElement('span', '→', 'chip-arrow'));
+      }
       label.append(textElement('span', STAT_NAME[stat], 'chip-stat'));
       const measure = document.createElement('span');
       measure.className = 'chip-measure';
@@ -4903,6 +4940,18 @@ window.addEventListener('sgm:langchange', () => {
   syncMobileCondCard();
 });
 syncMobileCondCard();
+
+/* --- Desktop pure allocator controls --- */
+$('#desktopSetupToggle')?.addEventListener('click', () => {
+  document.body.classList.toggle('desktop-setup-open');
+  syncDesktopToggles();
+});
+$('#desktopAdvancedToggle')?.addEventListener('click', () => {
+  document.body.classList.toggle('desktop-advanced-open');
+  syncDesktopToggles();
+});
+window.addEventListener('sgm:langchange', syncDesktopToggles);
+syncDesktopToggles();
 
 window.SGM_MOBILE_POINTS?.install({
   groups: mobileSkillGroups,
