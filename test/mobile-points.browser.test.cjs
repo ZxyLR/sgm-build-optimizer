@@ -108,6 +108,15 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
       assert.equal(await page.locator('#movesBox .mv-frame-btn:visible').count(),0,'最优配点不显示招式图标');
       if(width===360) assert.ok(layout.metrics[0].top>=layout.top-1&&layout.metrics[4].bottom<=layout.bottom+1,
         'all five regular moves should fit between the points header and bottom actions: '+JSON.stringify(layout));
+      if(width===320){
+        const topRow=await page.evaluate(()=>{
+          const rect=s=>document.querySelector(s).getBoundingClientRect();
+          const obj=rect('#mobileObjective'),head=rect('#movesPanel .points-heading'),reset=rect('#mobileResetDefault');
+          return {objRight:obj.right,headLeft:head.left,headRight:head.right,resetW:reset.width,resetTxt:document.querySelector('#mobileResetDefault').innerText.trim()};
+        });
+        assert.ok(topRow.headLeft>=topRow.objRight-1,'short portrait keeps objective and point actions side by side without overlap: '+JSON.stringify(topRow));
+        assert.ok(topRow.resetW>=30&&topRow.resetTxt.length>0,'reset action keeps its visible label: '+JSON.stringify(topRow));
+      }
       await open(page);
       assert.equal(await sheet(page).locator('.qp-input:visible').count(),3);
       assert.ok(await page.evaluate(()=>!document.activeElement.matches('input,textarea,[contenteditable="true"]')),'opening the editor must not summon the keyboard');
@@ -253,7 +262,9 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     const page=await workspace(t,390,844,'zh');
     assert.equal(await page.locator('#movesBox > .mv:not(.guest) .mv-label:visible').count(),0,'最优配点不显示招式名');
     assert.equal(await page.locator('#movesBox .mv-pill:visible').count(),18);
-    assert.equal((await page.locator('#move-m1 .mv-pill').first().innerText()).replace(/\s+/g,' '),'槽1 5 pt');
+    assert.equal((await page.locator('#move-m1 .mv-pill').first().innerText()).replace(/\s+/g,' '),'5 +词条');
+    assert.equal(await page.locator('#mobileColHead').isVisible(),true,'最优配点用列头标注槽位与合计');
+    assert.deepEqual((await page.locator('#mobileColHead').innerText()).replace(/\s+/g,' ').trim(),'槽 1 槽 2 槽 3 合计');
     await page.locator('#move-m1 .mv-pill[data-pill-slot="1"]').tap();
     await slot(page,0).waitFor();
     assert.equal(await sheet(page).locator('.qp-field[data-focused="true"] .qp-input').getAttribute('data-slot'),'1');
@@ -301,6 +312,7 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     await page.waitForTimeout(20);
     await page.locator('#modeSeg [data-v="custom"]').tap();
     await page.waitForTimeout(50);
+    assert.equal(await page.locator('#mobileColHead').isVisible(),false,'自定义模式隐藏槽位列头');
     await page.locator('#mobileResetDefault').tap();
     await page.locator('#mabSaveBtn').tap();
     await page.locator('#mobileSaveNameDialog[open]').waitFor();
@@ -501,10 +513,8 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     await setPlanMode(page,'custom');
     const before=await read(page),next=await unusedSkill(page);
     assert.equal(await row.locator('.mv-pick').isVisible(),false);
+    assert.equal(await row.locator('.nm:visible').count(),0,'自定义紧凑行不显示槽位文字');
     await row.scrollIntoViewIfNeeded();
-    const customLabel=await row.locator('.nm').boundingBox();
-    await page.touchscreen.tap(customLabel.x+customLabel.width/2,customLabel.y+customLabel.height/2);
-    assert.equal(await page.locator('dialog[open]').count(),0,'slot label should not open any editor');
     const art=await row.locator('.mv-frame-canvas').boundingBox();
     await page.touchscreen.tap(art.x+art.width/2,art.y+art.height/2);
     await skillDialog(page).waitFor();

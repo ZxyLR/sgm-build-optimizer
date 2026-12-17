@@ -767,9 +767,9 @@ function syncMobilePillRow(el, inputs) {
     } else {
       pill.dataset.filled = 'false';
       pill.dataset.locked = 'false';
-      const slotLbl = isZh ? `槽${i + 1}` : `S${i + 1}`;
-      const ptLbl = auto ? SGM_I18N.translateText('自动') : (rawPt !== '' ? `${rawPt} pt` : '—');
-      const html = `<span class="mv-pill-top mv-pill-empty-lbl">${slotLbl}</span><strong class="mv-pill-val">${ptLbl}</strong>`;
+      const ptLbl = auto ? SGM_I18N.translateText('自动') : (rawPt !== '' ? rawPt : '—');
+      const hintLbl = isZh ? '+词条' : '+stat';
+      const html = `<strong class="mv-pill-val">${ptLbl}</strong><span class="mv-pill-hint">${hintLbl}</span>`;
       if (pill._sgmPillHtml !== html) {
         pill._sgmPillHtml = html;
         pill.innerHTML = html;
@@ -782,7 +782,7 @@ function syncMobilePillRow(el, inputs) {
     totalEl.dataset.over = String(over);
     const html = auto
       ? `<span class="mv-total-auto">${SGM_I18N.translateText('自动')}</span>`
-      : `<strong>${hasAnyPt ? sum : '—'}</strong><small>pt</small>`;
+      : `<strong>${hasAnyPt ? sum : '—'}</strong>`;
     if (totalEl._sgmPillHtml !== html) {
       totalEl._sgmPillHtml = html;
       totalEl.innerHTML = html;
@@ -4161,14 +4161,16 @@ function syncMobileCondCard() {
     chips.push({ id: 'precision', label: '精准', on: precOn });
     chips.push({ id: 'deadeye', label: '死眼', on: deadOn });
     chips.push({ id: 'tree', label: !treeOn ? '无技能树' : (noCritOn ? '无爆分支' : '满技能树'), on: treeOn && !noCritOn });
-    chips.push({ id: 'overflow', label: '允许溢出≤3%', on: allowOv });
+    chips.push({ id: 'overflow', label: '溢出 ≤3%', on: allowOv });
+    host.dataset.cols = '3';
   } else {
     const resVal = Number($('#resTarget')?.value) || 0;
     const noCrRes = Boolean($('#noCritRes')?.checked);
     chips.push({ id: 'res', label: resVal > 0 ? `抗性 ≥${resVal}%` : '不限抗性', on: resVal > 0 });
     chips.push({ id: 'noCritRes', label: '不要暴抗', on: noCrRes });
     chips.push({ id: 'tree', label: treeOn ? '满技能树' : '无技能树', on: treeOn });
-    chips.push({ id: 'overflow', label: '允许溢出≤3%', on: allowOv });
+    chips.push({ id: 'overflow', label: '允许溢出 ≤3%', on: allowOv });
+    host.dataset.cols = '2';
   }
   host.innerHTML = chips.map(c =>
     `<button type="button" class="mcc-chip${c.on ? ' on' : ''}" data-cond="${c.id}" aria-pressed="${c.on}">${SGM_I18N.translateText(c.label)}</button>`
