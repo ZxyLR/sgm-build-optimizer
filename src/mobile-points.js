@@ -149,16 +149,18 @@
     sheet.dataset.i18nSkip = '';
     sheet.setAttribute('aria-labelledby', 'qpTitle qpRowName');
     sheet.innerHTML = `<div id="qpMain" class="qp-main">
-      <div class="sheet-head qp-head"><h2 id="qpTitle"></h2>
-        <nav class="qp-pager"><button type="button" class="action qp-page-step" id="qpPrev"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button>
-          <span id="qpProgress" class="qp-progress"></span><button type="button" class="action qp-page-step" id="qpNext"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button></nav></div>
+      <div class="sheet-head qp-head">
+        <div class="qp-head-left"><h2 id="qpTitle"></h2><span id="qpProgress" class="qp-progress"></span></div>
+        <button type="button" class="action qp-cancel-head" id="qpCancel"></button>
+      </div>
       <div class="sheet-content qp-body">
+        <div id="qpSlotStrip" class="qp-slot-strip" role="tablist"></div>
         <div class="qp-skill-line"><div class="qp-context">
           <h3 id="qpRowName" class="qp-row-name" tabindex="-1" autofocus aria-live="polite" aria-atomic="true"></h3>
           <p id="qpSkill" class="qp-skill"></p></div>
           <button type="button" id="qpChangeSkill" class="action qp-change-skill" aria-controls="qpSkillHost"></button></div>
         <div class="qp-column-head" hidden aria-hidden="true"><span id="qpStatColumn"></span><span id="qpPointColumn"></span><span id="qpLockColumn"></span></div>
-        <div class="qp-fields">${[0,1,2].map(i => `<div class="qp-field">
+        <div class="qp-fields">${[0,1,2].map(i => `<div class="qp-field" data-slot="${i}">
           <label for="qpSlot${i+1}"></label>
           <button type="button" class="action qp-stat" data-slot="${i}" aria-controls="qpAffixHost" aria-expanded="false" aria-describedby="qpError" hidden>
             <span class="qp-slot-no" aria-hidden="true">${i+1}</span><span class="qp-stat-label"></span>
@@ -174,24 +176,45 @@
               <path class="qp-shackle" d="M8 11V8a4 4 0 0 1 7.7-1.5"/><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M12 15v2"/>
             </svg>
           </button></div>`).join('')}</div>
-        <div class="qp-summary"><div class="qp-meta"><span id="qpSumLabel"></span><output id="qpSum" aria-labelledby="qpSumLabel" for="qpSlot1 qpSlot2 qpSlot3"></output></div>
-          <button type="button" id="qpCopy" class="action qp-copy"></button></div>
+        <div class="qp-quick-bar" id="qpQuickBar">
+          <span class="qp-quick-label" id="qpQuickLabel"></span>
+          <div class="qp-quick-chips">
+            ${[0,3,5,7,10].map(v => `<button type="button" class="qp-qchip" data-qval="${v}">${v}</button>`).join('')}
+            <button type="button" class="qp-qchip qp-qchip-preset" id="qpPresetBtn" data-qpreset="avg"></button>
+            <button type="button" class="qp-qchip qp-qchip-clear" id="qpRowClearBtn" data-qpreset="clear"></button>
+          </div>
+        </div>
+        <div class="qp-summary">
+          <div class="qp-meta">
+            <span id="qpSumLabel"></span>
+            <output id="qpSum" aria-labelledby="qpSumLabel" for="qpSlot1 qpSlot2 qpSlot3"></output>
+            <span id="qpStatPreview" class="qp-stat-preview"></span>
+          </div>
+          <button type="button" id="qpCopy" class="action qp-copy"></button>
+        </div>
         <p id="qpError" class="qp-error" role="alert" hidden></p>
       </div>
-      <div class="sheet-foot qp-actions"><button type="button" class="action" id="qpCancel"></button><button type="button" class="primary" id="qpDone"></button></div>
+      <div class="sheet-foot qp-actions qp-thumb-foot">
+        <button type="button" class="action qp-page-step" id="qpPrev"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg><span class="qp-step-text"></span></button>
+        <button type="button" class="primary" id="qpDone"></button>
+        <button type="button" class="action qp-page-step" id="qpNext"><span class="qp-step-text"></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button>
+      </div>
     </div><div id="qpCopyHost" class="qp-copy-host" hidden></div><div id="qpSkillHost" class="qp-skill-host" hidden></div><div id="qpAffixHost" hidden></div>`;
     document.body.append(sheet);
     const el = id => sheet.querySelector('#' + id);
     const main = el('qpMain'), host = el('qpCopyHost'), fields = Array.from(sheet.querySelectorAll('.qp-input'));
     const skillHost = el('qpSkillHost'), affixHost = el('qpAffixHost'), selects = Array.from(sheet.querySelectorAll('.qp-stat')),
       lockButtons = Array.from(sheet.querySelectorAll('.qp-lock'));
-    let session = null, panel = null, panelKind = '', panelSlot = -1;
+    let session = null, panel = null, panelKind = '', panelSlot = -1, activeSlot = 0;
     function words() {
       for (const [id, key] of Object.entries({qpTitle:session.hasAffixes ? '点数与词条' : '快速配点', qpChangeSkill:'更换招式', qpSumLabel:'点数合计', qpCopy:'复制到其他招式',
         qpStatColumn:'词条', qpPointColumn:'点数', qpLockColumn:'锁定', qpCancel:'取消', qpDone:'完成'})) el(id).textContent = tr(key);
       for (const [id, key] of [['qpPrev', '上一招'], ['qpNext', '下一招']]) {
         const button = el(id); button.title = tr(key); button.setAttribute('aria-label', tr(key));
+        const span = button.querySelector('.qp-step-text');
+        if (span) span.textContent = tr(key);
       }
+      el('qpRowClearBtn').textContent = tr('清空');
       sheet.querySelector('.qp-column-head').hidden = !session.hasAffixes;
       fields.forEach((f, i) => {
         const wrap = f.closest('.qp-field'), name = tr('槽位 ' + (i + 1));
@@ -256,6 +279,49 @@
       // user directly to that draft without committing any partial changes.
       el('qpDone').disabled = Boolean(duplicates);
       el('qpCopy').disabled = !!result.error || session.rows.length < 2 || !g.SGM_POINT_COPY;
+      updateSlotStrip();
+      updateQuickBar(r);
+      updateStatPreview(r);
+    }
+    function setActiveSlot(i) {
+      activeSlot = (i >= 0 && i < 3) ? i : 0;
+      sheet.querySelectorAll('.qp-field').forEach((f, idx) => {
+        f.dataset.focused = String(idx === activeSlot);
+      });
+      const lbl = el('qpQuickLabel');
+      if (lbl) lbl.textContent = tr('槽位 ' + (activeSlot + 1)) + ' ' + tr('快填');
+    }
+    function updateQuickBar(r) {
+      const presetBtn = el('qpPresetBtn');
+      if (presetBtn) presetBtn.textContent = r.guest ? '8/6/5' : '5/5/4';
+      setActiveSlot(activeSlot);
+    }
+    function updateSlotStrip() {
+      const strip = el('qpSlotStrip');
+      if (!strip || !session) return;
+      strip.innerHTML = session.rows.map((row, idx) => {
+        const res = checked(row.raw, row.guest);
+        const sumText = res.sum === undefined ? '—' : String(res.sum);
+        const shortLabel = row.guest ? tr('嘉宾') : tr('招') + (idx + 1);
+        const active = idx === session.at;
+        const hasErr = Boolean(res.error) || duplicateSlots(row.stats).includes(true);
+        return `<button type="button" class="qp-strip-pill${active ? ' on' : ''}${hasErr ? ' err' : ''}" data-strip-idx="${idx}" role="tab" aria-selected="${active}">${shortLabel}<small>${sumText}</small></button>`;
+      }).join('');
+    }
+    function updateStatPreview(r) {
+      const box = el('qpStatPreview');
+      if (!box) return;
+      if (typeof options.linePercent !== 'function') { box.textContent = ''; return; }
+      const parts = [];
+      for (let i = 0; i < 3; i++) {
+        if (r.stats[i] === '') continue;
+        const pts = integer(r.raw[i]);
+        const name = r.statOptions[i].find(o => o.id === r.stats[i])?.label || '';
+        const short = name.length > 2 ? name.slice(0, 2) : name;
+        const pct = pts === null ? '—' : (Number(r.stats[i]) === 8 ? String(pts) : options.linePercent(Number(r.stats[i]), pts, r.guest) + '%');
+        parts.push(`${short} ${pct}`);
+      }
+      box.textContent = parts.join(' · ');
     }
     function show(at) {
       session.at = at;
@@ -309,13 +375,14 @@
       if (mq.matches && trigger.isConnected && !document.querySelector('dialog[open]')) trigger.focus({preventScroll: true});
     }
     function close() { if (sheet.open) sheet.close(); end(); }
-    function open(trigger) {
+    function open(trigger, initialSlot = 0) {
       if (session || !mq.matches || document.querySelector('dialog[open]')) return;
       const rows = activeRows().map(snapshot);
       const at = rows.findIndex(r => r.row === trigger.closest('.mv'));
       if (at < 0 || rows.some(r => r.raw.length !== 3)) return;
       const mode = document.body.dataset.planMode, hasAffixes = true;
       if (hasAffixes && rows.some(r => r.stats.length !== 3 || r.locks.length !== 3)) return;
+      activeSlot = (initialSlot >= 0 && initialSlot < 3) ? initialSlot : 0;
       session = {trigger, rows, at, hasAffixes, context: context()};
       sheet.dataset.qpAffixes = String(hasAffixes);
       sheet.dataset.qpMode = mode === 'custom' ? 'custom' : 'retake';
@@ -418,7 +485,12 @@
       current().raw[Number(e.target.dataset.slot)] = e.target.value;
       feedback();
     });
-    sheet.addEventListener('focusin', e => { if (e.target.matches('.qp-input')) e.target.select(); });
+    sheet.addEventListener('focusin', e => {
+      if (e.target.matches('.qp-input')) {
+        setActiveSlot(Number(e.target.dataset.slot));
+        e.target.select();
+      }
+    });
     sheet.addEventListener('keydown', e => {
       if (!session || !e.target.matches('.qp-input') || e.key !== 'Enter' || e.isComposing ||
           e.altKey || e.metaKey || e.ctrlKey) return;
@@ -433,9 +505,31 @@
       if (!session) return;
       const b = e.target.closest('button');
       if (!b || b.disabled || !main.contains(b)) return;
-      if (b.dataset.step) {
+      if (b.dataset.stripIdx !== undefined) {
+        const idx = Number(b.dataset.stripIdx);
+        if (idx >= 0 && idx < session.rows.length) {
+          show(idx);
+          el('qpRowName').focus({preventScroll:true});
+        }
+      } else if (b.dataset.qval !== undefined) {
+        const i = activeSlot;
+        fields[i].value = current().raw[i] = b.dataset.qval;
+        setActiveSlot((i + 1) % 3);
+        feedback();
+      } else if (b.dataset.qpreset) {
+        const r = current();
+        if (b.dataset.qpreset === 'avg') {
+          const defs = r.guest ? ['8', '6', '5'] : ['5', '5', '4'];
+          defs.forEach((v, idx) => { fields[idx].value = r.raw[idx] = v; });
+        } else if (b.dataset.qpreset === 'clear') {
+          for (let idx = 0; idx < 3; idx++) fields[idx].value = r.raw[idx] = '';
+          setActiveSlot(0);
+        }
+        feedback();
+      } else if (b.dataset.step) {
         const i = Number(b.dataset.for), n = current().raw[i] === '' ? 0 : integer(current().raw[i]);
         if (n === null) return;
+        setActiveSlot(i);
         const v = n + Number(b.dataset.step);
         if (Number.isSafeInteger(v) && v >= 0) fields[i].value = current().raw[i] = String(v);
         feedback();
@@ -462,7 +556,10 @@
     g.addEventListener('sgm:langchange', close);
     document.addEventListener('click', e => {
       const trigger = e.target.closest?.('#movesBox .mv-quick-points');
-      if (trigger && !trigger.disabled) open(trigger);
+      if (trigger && !trigger.disabled) {
+        const pill = e.target.closest?.('[data-pill-slot]');
+        open(trigger, pill ? Number(pill.dataset.pillSlot) : 0);
+      }
     });
     installed = Object.freeze({close});
     return installed;

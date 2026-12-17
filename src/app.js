@@ -195,7 +195,7 @@ function buildMoves() {
           : `<button type="button" class="mv-drag-handle" aria-label="拖动调整顺序" title="拖动调整顺序" aria-describedby="pointsHint"><svg viewBox="0 0 12 16" width="11" height="15" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="3.5" cy="3" r="1.3"/><circle cx="8.5" cy="3" r="1.3"/><circle cx="3.5" cy="8" r="1.3"/><circle cx="8.5" cy="8" r="1.3"/><circle cx="3.5" cy="13" r="1.3"/><circle cx="8.5" cy="13" r="1.3"/></svg></button>`}
         <label class="nm">${m.guest
           ? '<input type="checkbox" id="guestOn" checked aria-label="支援嘉宾"><span class="wide-label">支援嘉宾</span><span class="mobile-only">嘉宾</span>'
-          : `<span class="mv-label">${m.label}</span><span class="mv-slot-label">招式槽 ${idx + 1}</span>`}</label>
+          : `<span class="mv-label">${m.label}</span><span class="mv-slot-label">招式槽 ${idx + 1}</span><span class="mv-slot-short mobile-only">招${idx + 1}</span>`}</label>
         <span class="mv-type-pill"></span>
         <span class="mv-pts-sum" data-i18n-skip></span>
       </div>
@@ -215,6 +215,12 @@ function buildMoves() {
       <button class="action mobile-only mv-quick-points" type="button" aria-haspopup="dialog" aria-controls="quickPointsSheet" aria-label="编辑点数" data-i18n-skip>
         <span class="mv-points-values" aria-hidden="true"></span>
         <span class="mv-affix-summary" aria-hidden="true" hidden></span>
+        <span class="mv-pill-grid" aria-hidden="true">
+          <span class="mv-pill" data-pill-slot="0"></span>
+          <span class="mv-pill" data-pill-slot="1"></span>
+          <span class="mv-pill" data-pill-slot="2"></span>
+        </span>
+        <span class="mv-row-total" aria-hidden="true"></span>
       </button>
       <button class="action mobile-only move-edit" type="button" aria-haspopup="dialog" aria-controls="edit-${m.k}" aria-label="${m.label}词条">词条</button>
       <dialog class="optimizer-sheet move-editor" closedby="any" id="edit-${m.k}" aria-labelledby="edit-title-${m.k}">
@@ -721,6 +727,66 @@ function syncQuickPointRow(el, inputs = [...el.querySelectorAll('.pt')]) {
     quick.setAttribute('aria-label', label + ' · ' + SGM_I18N.translateText('点数与词条') + ' · ' + pointValues +
       ' · ' + (summary?.textContent || '') + ' · ' + SGM_I18N.translateText('已锁定') + ' ' + locks + '/3');
     quick.disabled = slot?.guest === true && !el.querySelector('#guestOn')?.checked;
+    if (typeof syncMobilePillRow === 'function') syncMobilePillRow(el, inputs);
+  }
+}
+
+const STAT_SHORT_ZH = ['攻', '穿', '暴伤', '暴率', '元素', '特冷', '充条', '准度', '其他', '生命', '防御', '暴抗', '抗性', '换冷'];
+function syncMobilePillRow(el, inputs) {
+  const quick = el.querySelector('.mv-quick-points');
+  const grid = quick?.querySelector('.mv-pill-grid');
+  if (!grid) return;
+  const pills = grid.querySelectorAll('.mv-pill');
+  const curs = el.querySelectorAll('.cur');
+  const locks = el.querySelectorAll('.hard');
+  const isGuest = el.classList.contains('guest');
+  const isZh = !SGM_I18N || SGM_I18N.lang === 'zh';
+  const auto = !el.parentElement?.classList.contains('custom-mode') && inputs.length > 0 && inputs.every(i => i.value === '');
+  let sum = 0;
+  let hasAnyPt = false;
+  pills.forEach((pill, i) => {
+    const rawPt = inputs[i]?.value ?? '';
+    const n = rawPt === '' ? null : Number(rawPt);
+    if (n !== null && Number.isFinite(n)) { sum += n; hasAnyPt = true; }
+    const statVal = curs[i]?.value ?? '';
+    const locked = locks[i]?.getAttribute('aria-pressed') === 'true';
+    if (statVal !== '') {
+      const s = Number(statVal);
+      const shortName = isZh ? (STAT_SHORT_ZH[s] || STAT_NAME[s]) : SGM_I18N.translateText(STAT_NAME[s]).slice(0, 4);
+      const color = STAT_COLOR[s] || 'var(--ink3)';
+      const pct = n !== null && Number.isFinite(n)
+        ? (s === 8 ? `${n} pt` : linePercent(s, n, isGuest) + '%')
+        : '—';
+      pill.dataset.filled = 'true';
+      pill.dataset.locked = String(locked);
+      const html = `<span class="mv-pill-top"><i class="mv-pill-dot" style="background:${color}"></i><span class="mv-pill-name">${shortName}</span>${locked ? '<span class="mv-pill-lock" aria-hidden="true">🔒</span>' : ''}</span><strong class="mv-pill-val">${pct}</strong>`;
+      if (pill._sgmPillHtml !== html) {
+        pill._sgmPillHtml = html;
+        pill.innerHTML = html;
+      }
+    } else {
+      pill.dataset.filled = 'false';
+      pill.dataset.locked = 'false';
+      const slotLbl = isZh ? `槽${i + 1}` : `S${i + 1}`;
+      const ptLbl = auto ? SGM_I18N.translateText('自动') : (rawPt !== '' ? `${rawPt} pt` : '—');
+      const html = `<span class="mv-pill-top mv-pill-empty-lbl">${slotLbl}</span><strong class="mv-pill-val">${ptLbl}</strong>`;
+      if (pill._sgmPillHtml !== html) {
+        pill._sgmPillHtml = html;
+        pill.innerHTML = html;
+      }
+    }
+  });
+  const totalEl = quick.querySelector('.mv-row-total');
+  if (totalEl) {
+    const over = isGuest && sum > 19;
+    totalEl.dataset.over = String(over);
+    const html = auto
+      ? `<span class="mv-total-auto">${SGM_I18N.translateText('自动')}</span>`
+      : `<strong>${hasAnyPt ? sum : '—'}</strong><small>pt</small>`;
+    if (totalEl._sgmPillHtml !== html) {
+      totalEl._sgmPillHtml = html;
+      totalEl.innerHTML = html;
+    }
   }
 }
 
@@ -743,10 +809,17 @@ function syncUnifiedState() {
   document.body.dataset.inputCoverage = kind;
   const custom = planMode === 'custom';
   const hasPoints = [...document.querySelectorAll('#movesBox .pt')].some(input => input.value !== '');
+  const hasAffixes = names > 0;
   document.querySelectorAll('[data-clear-points]').forEach(clear => {
-    clear.hidden = custom;
-    clear.disabled = !hasPoints;
+    if (clear.id === 'mobileClearPointInputs') {
+      clear.hidden = false;
+      clear.disabled = !hasPoints && !hasAffixes;
+    } else {
+      clear.hidden = custom;
+      clear.disabled = !hasPoints;
+    }
   });
+  if (typeof syncMobileCondCard === 'function') syncMobileCondCard();
   const btn = $('#calcBtn');
   if (btn && !btn.disabled && !custom) {
     const label = kind === 'empty' ? '计算配点' : kind === 'full' && $('#costMetric')?.value !== 'slots' ? '计算最少重洗' : '计算方案';
@@ -3950,8 +4023,197 @@ function clearPointInputs() {
   $('#movesBox').querySelectorAll('.mv').forEach(syncMoveRowState);
   invalidateResult();
 }
-document.querySelectorAll('[data-clear-points]').forEach(button =>
-  button.addEventListener('click', clearPointInputs));
+function resetDefaultPointsAndAffixes() {
+  $('#movesBox').querySelectorAll('.mv').forEach((row, i) => {
+    row.querySelectorAll('.pt').forEach((input, j) => { input.value = MOVE_DEFS[i].d[j]; });
+    row.querySelectorAll('.cur').forEach(sel => { sel.value = ''; sel.dataset.prevStat = ''; });
+    row.querySelectorAll('.hard').forEach(btn => { setHardLock(btn, false); btn.disabled = true; });
+    syncMoveRowState(row);
+  });
+  if (planMode === 'custom') scheduleCustomLivePreview();
+  else invalidateResult();
+}
+function clearAllPointsAndAffixes() {
+  $('#movesBox').querySelectorAll('.mv').forEach(row => {
+    row.querySelectorAll('.pt').forEach(input => { input.value = ''; });
+    row.querySelectorAll('.cur').forEach(sel => { sel.value = ''; sel.dataset.prevStat = ''; });
+    row.querySelectorAll('.hard').forEach(btn => { setHardLock(btn, false); btn.disabled = true; });
+    syncMoveRowState(row);
+  });
+  if (planMode === 'custom') scheduleCustomLivePreview();
+  else invalidateResult();
+}
+document.querySelectorAll('[data-clear-points]').forEach(button => {
+  if (button.id !== 'mobileClearPointInputs') button.addEventListener('click', clearPointInputs);
+});
+
+/* --- 移动端「默认 / 清空」再次点击确认横幅 & 自定义方案命名弹窗 --- */
+let mobileArmedAction = null;
+let mobileArmedTimer = null;
+function disarmMobileAction() {
+  mobileArmedAction = null;
+  clearTimeout(mobileArmedTimer);
+  mobileArmedTimer = null;
+  $('#mobileResetDefault')?.classList.remove('is-armed');
+  $('#mobileClearPointInputs')?.classList.remove('is-armed');
+  const banner = $('#mobileActionBanner');
+  if (banner) banner.hidden = true;
+}
+function armMobileAction(kind) {
+  if (mobileArmedAction === kind) {
+    disarmMobileAction();
+    if (kind === 'default') resetDefaultPointsAndAffixes();
+    else clearAllPointsAndAffixes();
+    return;
+  }
+  disarmMobileAction();
+  mobileArmedAction = kind;
+  const isCustom = planMode === 'custom';
+  const btn = kind === 'default' ? $('#mobileResetDefault') : $('#mobileClearPointInputs');
+  btn?.classList.add('is-armed');
+  const banner = $('#mobileActionBanner');
+  if (banner) {
+    $('#mabTitle').textContent = SGM_I18N.translateText('再次点击以确认');
+    $('#mabDesc').textContent = SGM_I18N.translateText(
+      kind === 'default' ? '将恢复平均点数并清空词条' : '将清空全部点数与词条'
+    );
+    const saveBtn = $('#mabSaveBtn');
+    if (saveBtn) saveBtn.hidden = !isCustom;
+    banner.dataset.kind = kind;
+    banner.hidden = false;
+  }
+  mobileArmedTimer = setTimeout(disarmMobileAction, 4500);
+}
+$('#mobileResetDefault')?.addEventListener('click', e => {
+  e.stopPropagation();
+  armMobileAction('default');
+});
+$('#mobileClearPointInputs')?.addEventListener('click', e => {
+  e.stopPropagation();
+  armMobileAction('clear');
+});
+$('#mabCloseBtn')?.addEventListener('click', e => {
+  e.stopPropagation();
+  disarmMobileAction();
+});
+document.addEventListener('click', e => {
+  if (!mobileArmedAction) return;
+  if (e.target.closest?.('#mobileActionBanner, #mobileResetDefault, #mobileClearPointInputs, #mobileSaveNameDialog')) return;
+  disarmMobileAction();
+});
+$('#mabSaveBtn')?.addEventListener('click', e => {
+  e.stopPropagation();
+  const pendingKind = mobileArmedAction;
+  clearTimeout(mobileArmedTimer);
+  const dlg = $('#mobileSaveNameDialog');
+  const inp = $('#msdNameInput');
+  const err = $('#msdErr');
+  if (!dlg || !inp) return;
+  dlg.dataset.pendingAction = pendingKind || '';
+  const localized = SGM_I18N?.lang !== 'zh';
+  const variant = curVariant ? (localized ? SGM_I18N.variantName(curVariant) : curVariant.cn) : '';
+  const suffix = SGM_I18N.t(objective === 'defense' ? '防御自定义' : '输出自定义', objective === 'defense' ? 'Defense Custom' : 'Offense Custom');
+  inp.value = variant ? `${variant} ${suffix}` : suffix;
+  if (err) { err.textContent = ''; err.hidden = true; }
+  dlg.showModal();
+  inp.focus();
+  inp.select();
+});
+$('#msdCancel')?.addEventListener('click', () => {
+  $('#mobileSaveNameDialog')?.close();
+});
+$('#mobileSaveNameForm')?.addEventListener('submit', async e => {
+  e.preventDefault();
+  const dlg = $('#mobileSaveNameDialog');
+  const inp = $('#msdNameInput');
+  const err = $('#msdErr');
+  const name = (inp?.value || '').trim();
+  if (!name) {
+    if (err) { err.textContent = SGM_I18N.t('请输入方案名称。', 'Please enter a build name.'); err.hidden = false; }
+    inp?.focus();
+    return;
+  }
+  const ok = await saveBuildWithName(name, false, $('#status'));
+  if (!ok) return;
+  const action = dlg?.dataset.pendingAction;
+  dlg?.close();
+  disarmMobileAction();
+  if (action === 'default') resetDefaultPointsAndAffixes();
+  else if (action === 'clear') clearAllPointsAndAffixes();
+});
+
+/* --- 移动端主工作区「目标条件（点击直切）」卡片 --- */
+function syncMobileCondCard() {
+  const host = $('#mobileCondChips');
+  if (!host) return;
+  const isDef = objective === 'defense';
+  const treeOn = Boolean($('#tree')?.checked);
+  const noCritOn = Boolean($('#noCrit')?.checked);
+  const allowOv = Boolean($('#allowOverflow')?.checked);
+  const chips = [];
+  if (!isDef) {
+    const crOn = crMode === 'full';
+    const pieOn = pieMode === 'full';
+    const precOn = Boolean($('#precision')?.checked);
+    const deadOn = Boolean($('#deadeye')?.checked);
+    chips.push({ id: 'cr', label: crOn ? '满爆 100%' : (crMode === 'none' ? '不堆暴击' : `暴击 ${$('#crCust')?.value || 0}%`), on: crOn || crMode === 'custom' });
+    chips.push({ id: 'pie', label: pieOn ? '满穿 50%' : (pieMode === 'none' ? '不堆穿透' : `穿透 ${$('#pieCust')?.value || 0}%`), on: pieOn || pieMode === 'custom' });
+    chips.push({ id: 'precision', label: '精准', on: precOn });
+    chips.push({ id: 'deadeye', label: '死眼', on: deadOn });
+    chips.push({ id: 'tree', label: !treeOn ? '无技能树' : (noCritOn ? '无爆分支' : '满技能树'), on: treeOn && !noCritOn });
+    chips.push({ id: 'overflow', label: '允许溢出≤3%', on: allowOv });
+  } else {
+    const resVal = Number($('#resTarget')?.value) || 0;
+    const noCrRes = Boolean($('#noCritRes')?.checked);
+    chips.push({ id: 'res', label: resVal > 0 ? `抗性 ≥${resVal}%` : '不限抗性', on: resVal > 0 });
+    chips.push({ id: 'noCritRes', label: '不要暴抗', on: noCrRes });
+    chips.push({ id: 'tree', label: treeOn ? '满技能树' : '无技能树', on: treeOn });
+    chips.push({ id: 'overflow', label: '允许溢出≤3%', on: allowOv });
+  }
+  host.innerHTML = chips.map(c =>
+    `<button type="button" class="mcc-chip${c.on ? ' on' : ''}" data-cond="${c.id}" aria-pressed="${c.on}">${SGM_I18N.translateText(c.label)}</button>`
+  ).join('');
+}
+$('#mobileCondMore')?.addEventListener('click', () => $('#openSettings')?.click());
+$('#mobileCondChips')?.addEventListener('click', e => {
+  const btn = e.target.closest?.('.mcc-chip');
+  if (!btn) return;
+  const id = btn.dataset.cond;
+  if (id === 'cr') {
+    const next = crMode === 'full' ? 'none' : 'full';
+    $(`#crSeg button[data-v="${next}"]`)?.click();
+  } else if (id === 'pie') {
+    const next = pieMode === 'full' ? 'none' : 'full';
+    $(`#pieSeg button[data-v="${next}"]`)?.click();
+  } else if (id === 'precision' || id === 'deadeye' || id === 'noCritRes') {
+    const cb = $('#' + id);
+    if (cb) { cb.checked = !cb.checked; cb.dispatchEvent(new Event('change', { bubbles: true })); }
+  } else if (id === 'overflow') {
+    const cb = $('#allowOverflow');
+    if (cb) { cb.checked = !cb.checked; cb.dispatchEvent(new Event('change', { bubbles: true })); }
+  } else if (id === 'res') {
+    const inp = $('#resTarget');
+    if (inp) { inp.value = (Number(inp.value) || 0) > 0 ? '0' : '50'; inp.dispatchEvent(new Event('change', { bubbles: true })); }
+  } else if (id === 'tree') {
+    const treeCb = $('#tree'), noCritCb = $('#noCrit');
+    if (objective === 'defense') {
+      if (treeCb) { treeCb.checked = !treeCb.checked; treeCb.dispatchEvent(new Event('change', { bubbles: true })); }
+    } else if (treeCb && noCritCb) {
+      if (treeCb.checked && !noCritCb.checked) { noCritCb.checked = true; noCritCb.dispatchEvent(new Event('change', { bubbles: true })); }
+      else if (treeCb.checked && noCritCb.checked) {
+        noCritCb.checked = false; treeCb.checked = false;
+        noCritCb.dispatchEvent(new Event('change', { bubbles: true }));
+        treeCb.dispatchEvent(new Event('change', { bubbles: true }));
+      } else {
+        const wasNoCrit = noCritCb.checked;
+        treeCb.checked = true; noCritCb.checked = false;
+        treeCb.dispatchEvent(new Event('change', { bubbles: true }));
+        if (wasNoCrit) noCritCb.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+  }
+  syncMobileCondCard();
+});
 
 /* --- 导出弹窗实时缩略预览 & 一键复制图片 --- */
 let previewTimer = null;
@@ -4263,6 +4525,13 @@ async function saveBuild(fromResult, status) {
   const defName = `${variant} ${suffix}`;
   const name = (prompt(SGM_I18N.t('请输入配装方案名称：', 'Enter a build name:'), defName) || '').trim();
   if (!name) return;
+  await saveBuildWithName(name, fromResult, status);
+}
+async function saveBuildWithName(name, fromResult, status) {
+  if (!curVariant || !name) return false;
+  const variantId = curVariant.id;
+  const chart = lastChart;
+  if (fromResult && (!chart?.r.feasible || chart.c.mode === 'custom' || $('#out').classList.contains('stale'))) return false;
   const snap = fromResult ? snapshotResultBuild(name, chart.r) : snapshotCurrentBuild(name);
   try {
     const saved = await withBuildLibraryLock(() => {
@@ -4275,12 +4544,14 @@ async function saveBuild(fromResult, status) {
       } else list.push(snap);
       return persistSavedBuilds({ ...current, [variantId]: list });
     });
-    if (saved === null) return;
+    if (saved === null) return false;
     if (!saved) throw new Error('Storage unavailable');
     if (curVariant?.id === variantId) refreshPresetDropdown(name);
     showNamedStatus(status, '已保存方案「{1}」。', name);
+    return true;
   } catch {
-    status.textContent = SGM_I18N.t('保存失败，浏览器无法写入方案。', 'Could not save the build to browser storage.');
+    if (status) status.textContent = SGM_I18N.t('保存失败，浏览器无法写入方案。', 'Could not save the build to browser storage.');
+    return false;
   }
 }
 
@@ -4628,8 +4899,18 @@ function openMobileSkillPicker(row, trigger) {
 
 // Validate the entire draft before touching the canonical build. Only touched
 // fields are applied; Existing Stats blanks stay blank and duplicate IDs fail.
+$('#conditionPanel')?.addEventListener('change', syncMobileCondCard);
+$('#conditionPanel')?.addEventListener('click', e => { if (e.target.closest?.('.seg button')) setTimeout(syncMobileCondCard, 0); });
+$('#objectiveSeg')?.addEventListener('click', () => setTimeout(syncMobileCondCard, 0));
+window.addEventListener('sgm:langchange', () => {
+  $('#movesBox')?.querySelectorAll('.mv').forEach(syncMoveRowState);
+  syncMobileCondCard();
+});
+syncMobileCondCard();
+
 window.SGM_MOBILE_POINTS?.install({
   groups: mobileSkillGroups,
+  linePercent,
   paint: (canvas, id, row) => renderMoveBadgeCanvas(canvas, id, row?.classList.contains('guest'), 40),
   commit(changes) {
     const updates = new Map();
