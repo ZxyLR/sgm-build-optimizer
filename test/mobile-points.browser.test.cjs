@@ -313,6 +313,7 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     await page.locator('#modeSeg [data-v="custom"]').tap();
     await page.waitForTimeout(50);
     assert.equal(await page.locator('#mobileColHead').isVisible(),false,'自定义模式隐藏槽位列头');
+    assert.deepEqual(await page.locator('#move-m1 .mv-frame-btn').evaluate(el=>{const r=el.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)];}),[68,68],'自定义招式图标放大一倍');
     await page.locator('#mobileResetDefault').tap();
     await page.locator('#mabSaveBtn').tap();
     await page.locator('#mobileSaveNameDialog[open]').waitFor();

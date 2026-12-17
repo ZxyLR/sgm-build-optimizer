@@ -952,16 +952,16 @@
     position:static;transform:none;width:12px;height:12px;accent-color:var(--n-tint);
   }
 
-  /* Custom mode: compact single-row layout so all 6 rows fit comfortably on one screen */
+  /* Custom mode: compact single-row layout; move artwork is enlarged to 68px */
   .home-page[data-plan-mode="custom"] #movesBox .mv{
     --grip:20px;
-    grid-template:"grip art name points" auto / 20px 34px minmax(52px,1fr) minmax(168px,1.32fr);
+    grid-template:"grip art name points" auto / 20px 68px minmax(0,1fr) minmax(168px,1.32fr);
     column-gap:5px;row-gap:0;align-items:center;
-    padding:4px 5px 4px 2px;min-height:46px;
+    padding:4px 5px 4px 2px;min-height:76px;
   }
   .home-page[data-plan-mode="custom"] #movesBox .mv .mv-drag-handle{min-height:38px}
   .home-page[data-plan-mode="custom"] #movesBox .mv .mv-drag-handle svg{width:10px;height:14px}
-  .home-page[data-plan-mode="custom"] #movesBox .mv > .mv-frame-btn{width:34px;height:34px;border-radius:7px}
+  .home-page[data-plan-mode="custom"] #movesBox .mv > .mv-frame-btn{width:68px;height:68px;border-radius:12px}
   .home-page[data-plan-mode="custom"] #movesBox .mv:not(.guest) .nm{display:none}
   .home-page[data-plan-mode="custom"] #movesBox .mv.guest .nm{
     grid-area:grip;display:grid;place-items:center;width:20px;height:38px;padding:0;
@@ -1055,4 +1055,11 @@
   #movesPanel #openFighter{grid-column:1 / -1;grid-row:2;}
   #movesPanel .points-heading #mobileResetDefault{width:auto;padding:0 8px;}
   #movesPanel .points-heading #mobileResetDefault span{display:inline;}
+}
+
+@media (max-width:340px){
+  .home-page[data-plan-mode="custom"] #movesBox .mv{
+    grid-template-columns:20px 68px minmax(0,1fr) minmax(148px,1.32fr);
+    column-gap:4px;
+  }
 }
