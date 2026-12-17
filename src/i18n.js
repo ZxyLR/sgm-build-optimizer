@@ -52,7 +52,6 @@
     "{1} {2}%，低于额外要求 {3}%。": "{1}: {2}%, below the extra target of {3}%.",
     "{1} {2}%，超出显示上限 {3}%，溢出部分无收益。": "{1}: {2}%. Values above {3}% have no effect.",
     "当前方案存在点数溢出：{1}（对当前目标无收益）。": "Point overflow in this plan: {1} (no benefit to the current objective).",
-    "放开配装目标后，模型期望伤害可提升 {1}%。": "Without build targets, expected damage could increase by {1}%.",
     "目标暴击率 {1}%{2}": "Crit Rate target: {1}%{2}",
     "目标穿透 {1}% · 对手 DEF {2}%": "Piercing target: {1}% · Enemy DEF: {2}%",
     "局内 ATK +{1}%": "In-battle ATK +{1}%",
@@ -63,7 +62,7 @@
     "{1}有效暴击率 {2}%": "{1}Effective Crit Rate: {2}%",
     "元素增益 {1}%（含基础 20%）{2}": "Element Bonus: {1}% (includes base 20%){2}",
     "SGM 招式配装 · {1} · {2}": "SGM Move Build · {1} · {2}",
-    "局内 ATK {1} · 期望伤害 {2} / 次": "In-Battle ATK: {1} · Expected damage per hit: {2}",
+    "局内 ATK {1}": "In-Battle ATK: {1}",
     "{1} {2}%，低于目标 {3}%。": "{1}: {2}%, below the {3}% target.",
     "放开最低词条目标后，EHP 可再提升 {1}%。": "Without minimum stat targets, EHP could increase by {1}%.",
     "有效防御 {1}% · 对手有效暴击率 {2}% · 技能树防御 {3}% · {4}{5}": "Effective DEF: {1}% · Effective enemy Crit Rate: {2}% · Skill tree DEF: {3}% · {4}{5}",
@@ -448,7 +447,6 @@
     '取消计算': 'Cancel',
     '最优分配': 'Best Allocation',
     '局内攻击 ATK': 'In-Battle ATK',
-    '期望伤害 / 次': 'Expected Damage / Hit',
     '复制配装文本': 'Copy Build Text',
     '采纳为当前配装': 'Apply as Current Build',
     '导出配装卡': 'Export Build Card',
@@ -670,7 +668,6 @@
     '不要（0%）': 'None (0%)',
     '0 改估算（含补齐）': '0-change estimate (with fill)',
     '当前 EHP': 'Current EHP',
-    '当前期望伤害': 'Current Expected Damage',
     '达标 EHP 极限': 'Target EHP ceiling',
     '达标伤害极限': 'Target damage ceiling',
     '理论极限': 'Theoretical ceiling',
@@ -999,12 +996,10 @@
     if ((m = core.match(/^当前锁定\/点数无法将溢出控制在 3% 内，已自动放宽上限限制。$/))) return 'No solution fits within +3 percentage points with the current points and locks; a relaxed result is shown.';
     if ((m = core.match(/^面板穿透 ([\d.]+)%，低于 ([\d.]+)% 的目标。$/))) return `Panel Piercing ${m[1]}%, below the ${m[2]}% target.`;
     if ((m = core.match(/^面板暴击率 ([\d.]+)%，低于 ([\d.]+)% 的目标。$/))) return `Panel Crit Rate ${m[1]}%, below the ${m[2]}% target.`;
-    if ((m = core.match(/^放开配装目标后，模型期望伤害可提升 ([\d.]+)%。$/))) return `Relaxing the build targets could raise expected damage by ${m[1]}%.`;
     if ((m = core.match(/^放开最低词条目标后，EHP 可再提升 ([\d.]+)%。$/))) return `Relaxing the minimum stat targets could raise EHP by ${m[1]}%.`;
     if ((m = core.match(/^对手穿透 ([\d.]+)% · 暴击率 ([\d.]+)% · 暴伤 ([\d.]+)%$/))) return `Enemy Piercing ${m[1]}% · Crit Rate ${m[2]}% · Crit Damage ${m[3]}%`;
     if ((m = core.match(/^最低 Debuff 抗性 ([\d.]+)%(?: · 准度 ([\d.]+)%)?(?: · 不要暴击抗性)?$/))) return `Min. Debuff Resistance ${m[1]}%${m[2] ? ` · Accuracy ${m[2]}%` : ''}${core.includes('不要暴击抗性') ? ' · No Crit Resistance' : ''}`;
     if ((m = core.match(/^最终生命 ([\d,]+) · EHP ([\d,]+)$/))) return `Final HP ${m[1]} · EHP ${m[2]}`;
-    if ((m = core.match(/^局内 ATK ([\d,]+) · 期望伤害 ([\d,]+) \/ 次$/))) return `In-Battle ATK ${m[1]} · Expected Damage ${m[2]} / hit`;
     if ((m = core.match(/^有效防御 ([\d.]+)% · 对手有效暴击率 ([\d.]+)% · 技能树防御 ([\d.]+)% · (严格不溢出|最多溢出 3%（优先最佳攻防）|允许溢出（优先满值）)(?: · 不堆暴击抗性)?$/))) return `Effective Defense ${m[1]}% · Enemy Effective Crit Rate ${m[2]}% · Skill Tree Defense ${m[3]}% · ${m[4] === '严格不溢出' ? 'Strict no overflow' : m[4].includes('3%') ? 'Max +3% overflow' : m[4].includes('3%') ? 'Up to +3 percentage points' : 'Allow overflow'}${core.includes('不堆暴击抗性') ? ' · No Crit Resistance' : ''}`;
     if ((m = core.match(/^锁定词条（(\d+)）$/))) return `Lock Stats (${m[1]})`;
     if ((m = core.match(/^已存方案（(\d+)）$/))) return `Saved Builds (${m[1]})`;
@@ -1062,7 +1057,6 @@
     ['Basic Route', 'Ruta básica'],
     ['Standard Route', 'Ruta estándar'],
     ['In-Battle ATK', 'Ataque en combate'],
-    ['Expected Damage', 'Daño esperado'],
     ['Final HP', 'Salud final'],
     ['Panel Piercing', 'Perforación del panel'],
     ['Crit Rate target', 'Objetivo de prob. de crítico'],
@@ -1074,7 +1068,6 @@
     ['retake steps', 'pasos de reajuste'],
     ['transfer steps', 'pasos de traslado'],
     ['Locked stats exceed the caps; the solver relaxed the no-overflow limit to find a build.', 'Las estadísticas bloqueadas superan los límites; el solver relajó el límite de exceso para encontrar una build.'],
-    ['Relaxing the build targets could raise expected damage by', 'Relajar los objetivos de la build podría aumentar el daño esperado un'],
     ['Relaxing the minimum stat targets could raise EHP by', 'Relajar los objetivos mínimos de estadísticas podría aumentar la EHP un'],
     ['Unfilled stats are treated as 0 changes; current', 'Las estadísticas vacías se tratan como 0 cambios; la'],
     ['Crit Rate', 'Prob. de crítico'],

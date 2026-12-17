@@ -482,6 +482,9 @@
   #resultsSheet .dmgbox > div:nth-child(2){
     order:-1;background:color-mix(in srgb,var(--n-tint) 10%,var(--n-well));
   }
+  #resultsSheet .dmgbox:has(#scoreTile[hidden]) > div:first-child{
+    background:linear-gradient(135deg,var(--n-well),color-mix(in srgb,var(--n-tint) 10%,var(--n-well)));
+  }
   #resultsSheet .dmgbox .k{margin-bottom:4px;font-size:11.5px;overflow-wrap:anywhere}
   #resultsSheet .dmgbox .v{font-size:clamp(18px,5vw,25px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
   #resultsSheet .dmgbox .v.hi{font-weight:700}

@@ -334,6 +334,8 @@ body[data-plan-mode="fixed"] #movesBox .mv .mv-slot-label{display:inline}
 
 /* Result Hero Stat Tiles (Medium-weight figures per Native DESIGN.md) */
 .dmgbox{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0;background:transparent}
+#out .dmgbox:has(#scoreTile[hidden]){grid-template-columns:1fr}
+#out .dmgbox > div[hidden]{display:none!important}
 .dmgbox > div{
   padding:16px 18px;border-radius:var(--n-r-tile);
   background:var(--n-well);
@@ -645,7 +647,7 @@ select{
 .mv:focus-within{box-shadow:inset 0 0 0 1.5px rgba(180,121,31,0.38)}
 :root[data-theme="dark"] .mv:focus-within{box-shadow:inset 0 0 0 1.5px rgba(233,180,92,0.42)}
 
-/* Warm ambient highlight on primary score tile (Expected Damage / EHP) */
+/* Warm ambient highlight on the trailing score tile (EHP, or the single ATK tile) */
 .dmgbox > div:last-child{
   background:
     radial-gradient(150px 95px at 88% 12%, rgba(242,201,122,0.24), transparent 72%),

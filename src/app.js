@@ -1412,8 +1412,7 @@ function renderRetake(selectedCost) {
     button.dataset.cost = String(candidate.cost);
     button.setAttribute('aria-pressed',String(candidate === plan));
     const cost = textElement('span', String(candidate.cost)+' '+formatUI(unit));
-    const value = textElement('b', fmt(score(candidate)));
-    button.append(cost,document.createTextNode(' · '),value);
+    button.append(cost);
     if (candidate === recommended) {
       button.classList.add('on');
       button.append(document.createTextNode(' · '),textElement('small','推荐'));
@@ -1538,7 +1537,8 @@ function render(r, c) {
   $('#fineTunePlan').classList.add('hidden');
   const defense = c.objective === 'defense';
   $('#primaryResultLabel').textContent = defense ? '最终生命 HP' : '局内攻击 ATK';
-  $('#scoreResultLabel').textContent = defense ? '有效生命值 EHP' : '期望伤害 / 次';
+  if (defense) $('#scoreResultLabel').textContent = '有效生命值 EHP';
+  $('#scoreTile').hidden = !defense;
   $('#outTitle').textContent = c.coverage === 'partial' || r.objectiveCertified === false ? '推荐分配' : retake ? '改动性价比阶梯' : defense ? '最佳防御分配' : '最优分配';
   if (retake) out.dataset.costScope = c.coverage === 'partial' ? 'entered' : 'complete';
   else delete out.dataset.costScope;
@@ -1659,7 +1659,6 @@ function render(r, c) {
   renderBars(bars);
 
   $('#dmgAtk').textContent = fmt(r.finalAtk);
-  $('#dmgDps').textContent = fmt(r.damage);
 
   const warns = [];
   if (r.overflowFallback) {
@@ -1685,12 +1684,7 @@ function render(r, c) {
       warns.push(formatUI('{1} {2}%，超出显示上限 {3}%，溢出部分无收益。', formatUI(label), fmt1(value), fmt1(cap)));
     }
   }
-  let tradeoff = '';
-  if (r.unconstrained && r.unconstrained.damage > r.damage * 1.002) {
-    const diff = (r.unconstrained.damage / r.damage - 1) * 100;
-    tradeoff = formatUI('放开配装目标后，模型期望伤害可提升 {1}%。', fmt1(diff));
-  }
-  renderResultWarnings(warns, tradeoff);
+  renderResultWarnings(warns);
   const options = [
     c.precision ? formatUI('精准（必定暴击）') : formatUI('目标暴击率 {1}%{2}', fmt1(c.crTarget), c.crStrict ? formatUI('（严格）') : ''),
     c.deadeye ? formatUI('死亡之眼（无视防御）') : formatUI('目标穿透 {1}% · 对手 DEF {2}%', fmt1(pieCapUsed), fmt1(c.enemyDef)),
@@ -1716,7 +1710,7 @@ function render(r, c) {
     ...(retake ? [planCostLabel(c,r)] : []),
     formatUI(c.tree ? (c.noCritTree ? '满技能树（无爆分支，含 -15% 特招/换人冷却）' : '满技能树（含 -15% 特招/换人冷却）') : '无技能树'),
     options.filter(Boolean).join(' · '), ...shareRows.map(row => row()),
-    formatUI('局内 ATK {1} · 期望伤害 {2} / 次', fmt(r.finalAtk), fmt(r.damage)),
+    formatUI('局内 ATK {1}', fmt(r.finalAtk)),
   ].join('\n');
 }
 
@@ -1751,7 +1745,7 @@ function renderDefense(r, c, rows, overflow = []) {
   if (c.reqAtk > 0 || (r.atkPct ?? 0) > 0) bars.push({ k: '攻击', v: r.atkPct ?? 0, raw: r.atkPct ?? 0, cap: null, color: 'var(--atk)' });
   renderBars(bars);
   $('#dmgAtk').textContent = fmt(r.finalHp);
-  $('#dmgDps').textContent = fmt(r.ehp);
+  $('#ehpValue').textContent = fmt(r.ehp);
   const warns = [];
   if (r.overflowFallback) {
     warns.push(c.allowOverflow === false ? '当前锁定词条已超过属性上限，无法在严格不溢出条件下求解，已自动放宽上限限制。' : '当前锁定/点数无法将溢出控制在 3% 内，已自动放宽上限限制。');

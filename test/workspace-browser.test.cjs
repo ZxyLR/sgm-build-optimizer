@@ -345,7 +345,11 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     // 最优配点不提供招式和嘉宾选择器，这里只验证换装后的分享/文本联动。
     await guest.selectOption(guestId, {force:true});
     await page.locator('#copyPlan').click();
-    assert.match(await page.evaluate(() => window.copiedBuild), /技能 1（爆发）/);
+    const copied = await page.evaluate(() => window.copiedBuild);
+    assert.match(copied, /技能 1（爆发）/);
+    assert.match(copied, /局内 ATK/);
+    assert.doesNotMatch(copied, /期望伤害/);
+    assert.doesNotMatch(await page.locator('#out').innerText(), /期望伤害/);
     await page.locator('#copyLink').click();
     const url = await page.evaluate(() => window.copiedBuild);
     const recipient = await workspace(t);
@@ -375,6 +379,8 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(layout.count, 6);
     assert.equal(layout.fit, true, JSON.stringify(layout));
     assert.equal(layout.document, layout.viewport);
+    await page.locator('#mobileClearPointInputs').click();
+    await page.locator('#mobileActionBanner').waitFor({state:'visible'});
     await page.locator('#mobileClearPointInputs').click();
     assert.ok(await page.locator('#mobileClearPointInputs').isDisabled());
     assert.ok(await page.locator('#movesBox .pt').evaluateAll(inputs => inputs.every(input => input.value === '')));
@@ -615,16 +621,22 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await sheet.locator('.chip-stat').count(), rows * 3);
     assert.equal(await sheet.locator('.chip-points').count(), rows * 3);
     assert.ok((await sheet.locator('.chip-value').allTextContents()).every(v => /^\d+(\.\d+)?%$/.test(v)));
-    assert.match(await sheet.locator('#dmgDps').textContent(), /\d/);
+    assert.match(await sheet.locator('#dmgAtk').textContent(), /\d/);
+    assert.ok(await sheet.locator('#scoreTile').isHidden(), 'attack results show ATK only, not expected damage');
+    assert.doesNotMatch(await sheet.locator('#out').innerText(), /期望伤害/);
     const layout = await sheet.evaluate(d => {
       const content = d.querySelector('.sheet-content');
-      const score = d.querySelector('#dmgDps').getBoundingClientRect();
+      const box = d.querySelector('#out .dmgbox').getBoundingClientRect();
+      const tile = d.querySelector('#out .dmgbox > div:not([hidden])').getBoundingClientRect();
       const attack = d.querySelector('#dmgAtk').getBoundingClientRect();
       return { scroll:content.scrollTop, horizontal:content.scrollWidth-content.clientWidth,
-        scoreFirst:score.left<attack.left, foreground:d.querySelector('#resultStats .bar .track')?.checkVisibility(),
+        single:d.querySelectorAll('#out .dmgbox > div:not([hidden])').length===1,
+        fullWidth:Math.abs(tile.width-box.width)<1.5, attackInside:attack.left>=tile.left && attack.right<=tile.right,
+        noDamage:!d.querySelector('#out').textContent.includes('期望伤害'),
+        foreground:d.querySelector('#resultStats .bar .track')?.checkVisibility(),
         chips: [...d.querySelectorAll('.chips')].every(n => n.scrollWidth<=n.clientWidth+1) };
     });
-    assert.deepEqual(layout,{scroll:0,horizontal:0,scoreFirst:true,foreground:false,chips:true});
+    assert.deepEqual(layout,{scroll:0,horizontal:0,single:true,fullWidth:true,attackInside:true,noDamage:true,foreground:false,chips:true});
     assert.ok(!(await sheet.locator('#resultConditions').evaluate(d => d.open)));
     await sheet.locator('#resultConditions summary').click();
     assert.match(await sheet.locator('#noteBox').textContent(), /溢出/);
@@ -796,6 +808,8 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.locator('#calcBtn').click();
     await page.locator('#ladder button[data-cost="1"]').waitFor();
     assert.equal(await page.locator('#ladder button[data-cost="0"]').count(),0,'a near-miss baseline must not be offered');
+    assert.equal(await page.locator('#ladder b').count(),0,'the ladder must not print expected-damage scores');
+    assert.doesNotMatch(await page.locator('#ladder').innerText(), /\d{1,3},\d{3}/);
     assert.equal(await page.evaluate(()=>lastRetake.selectedPlan.feasible),true);
     assert.equal(await page.locator('#retakeMinimum').getAttribute('data-cost'),'1');
     await page.locator('#move-m1 .hard').first().click();
@@ -827,19 +841,23 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.deepEqual(after, [before[1], before[2], before[0], before[3], before[4], before[5]]);
   });
 
-  await t.test('five left grips stay available without entering a reorder mode', async t => {
+  await t.test('fixed mobile rows use the compact slot rail; custom rows keep five move grips', async t => {
     const page = await workspace(t, 390);
+    await page.waitForFunction(() => document.body.dataset.planMode === 'fixed');
     assert.equal(await page.locator('#moveSortToggle:visible').count(),0);
-    assert.equal(await page.locator('#movesBox .mv-drag-handle:visible').count(),5);
+    assert.equal(await page.locator('#movesBox .mv-drag-handle:visible').count(),0,'fixed mode uses a compact slot label rail');
     assert.equal(await page.locator('#move-g .mv-drag-handle').count(),0,'guest has no reorder grip');
     const row = page.locator('#move-m1');
     assert.equal(await row.locator('.mv-skill-trigger:visible').count(),0,'最优配点不显示招式选择入口');
     assert.equal(await page.locator('#movesBox .mv-frame-btn:visible').count(),0,'最优配点不显示招式图标');
-    const [handle,label,points] = await Promise.all(
-      ['.mv-drag-handle','.nm','.mv-quick-points'].map(s=>row.locator(s).boundingBox()));
-    assert.ok(handle && label && points);
-    assert.ok(handle.x+handle.width<=label.x+1, 'grip has its own leftmost hit area');
-    assert.ok(label.x+label.width<=points.x+1, 'point editor does not intercept the slot label');
+    await setPlanMode(page, 'custom');
+    await page.waitForFunction(() => document.body.dataset.planMode === 'custom');
+    assert.equal(await page.locator('#movesBox .mv-drag-handle:visible').count(),5);
+    const [handle,art,points] = await Promise.all(
+      ['.mv-drag-handle','.mv-frame-btn','.mv-quick-points'].map(s=>row.locator(s).boundingBox()));
+    assert.ok(handle && art && points);
+    assert.ok(handle.x+handle.width<=art.x+1, 'grip has its own leftmost hit area');
+    assert.ok(art.x+art.width<=points.x+1, 'points editor does not intercept the enlarged move art');
   });
 
   await t.test('a running solver cannot overwrite a custom preview', async t => {
@@ -1596,11 +1614,14 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     const locales = ['ja', 'ko', 'fr', 'de', 'ru', 'pt-br'];
     const zh=await workspace(t,390);
     await zh.locator('#mobileClearPointInputs').click();
+    await zh.locator('#mobileClearPointInputs').click();
     await zh.locator('#calcBtn').click();
     await zh.locator('#planBox .chip').first().waitFor();
-    const chineseDamage=await zh.locator('#dmgDps').textContent();
+    const chineseAtk=await zh.locator('#dmgAtk').textContent();
     // Explicit clearing re-enables a free 14/19 budget.
-    assert.equal(chineseDamage,'32,931');
+    assert.match(chineseAtk,/^\d{1,3}(,\d{3})*$/);
+    assert.ok(await zh.locator('#scoreTile').isHidden());
+    assert.doesNotMatch(await zh.locator('#out').innerText(),/期望伤害/);
     const witness=p=>p.evaluate(()=>{const r=lastChart.r;return [r.feasible,!!r.overflowFallback,r.crPct,r.piercePct];});
     const chineseWitness=await witness(zh);
     assert.deepEqual(chineseWitness,[true,false,100,50]);
@@ -1620,9 +1641,11 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       assert.equal(await page.locator('.locale-select').first().locator('option[value="zh"]').textContent(), '简体中文');
       assert.equal(await page.locator('#varSel option[value="unholy"]').getAttribute('label'),pack.game.variants.unholy);
       await page.locator('#mobileClearPointInputs').click();
+      await page.locator('#mobileClearPointInputs').click();
       await page.locator('#calcBtn').click();
       await page.waitForFunction(() => document.querySelectorAll('#planBox .chip').length > 0,null,{timeout:30_000});
-      assert.equal(await page.locator('#dmgDps').textContent(),chineseDamage);
+      assert.equal(await page.locator('#dmgAtk').textContent(),chineseAtk);
+      assert.ok(await page.locator('#scoreTile').isHidden());
       assert.deepEqual(await witness(page),chineseWitness,'chosen language must not change the verified full-target witness');
       await page.evaluate(() => {
         const original = CanvasRenderingContext2D.prototype.fillText;

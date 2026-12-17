@@ -156,6 +156,7 @@ test('settings, guest elements and full-crit target', {skip:process.env.SGM_BROW
         for (const name of [result.heading,...result.moves]) assert.ok(result.copy.includes(name),id+' missing '+name);
         const content = [result.copy,result.notes,result.slot,result.bars].join('\n');
         assert.doesNotMatch(content,/\{\d+\}|Crit Rate Crit Rate|Crit Damage Crit DMG/u,id);
+        if(objective==='attack') assert.doesNotMatch(result.copy,/期望伤害|Expected Damage|Daño esperado|期待ダメージ|기대 피해량|Dano esperado|Dégâts moyens|Ожидаемый урон/u,id);
         if(id==='ja') assert.doesNotMatch(content,/配装|目标|对手|技能树|满技能|未录入|期望伤害|最终生命/u);
         else if(id!=='zh') assert.doesNotMatch(content,/\p{Script=Han}/u,id);
       }
