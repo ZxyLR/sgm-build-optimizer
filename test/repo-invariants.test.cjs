@@ -304,3 +304,22 @@ test('the card-back tribute row reuses the export-card badge', () => {
   assert.ok(i18n.includes("'致敬彩蛋': ['Tribute'"), 'the label needs translations under the trimmed key');
   assert.ok(!i18n.includes('致敬彩蛋（与导出卡一致）'), 'the old key must not linger');
 });
+
+test('every flagship 2×2 sheet exists as a 1440×1920 RGBA PNG', () => {
+  const gallery = readText('src/gallery.js');
+  const block = gallery.match(/const BANANA_GBUFFER_MAP = \{([\s\S]*?)\n  \};/);
+  assert.ok(block, 'gallery.js must define BANANA_GBUFFER_MAP');
+  const entries = [...block[1].matchAll(/(\w+):\s*\{\s*src:\s*'([^']+)'/g)].map(([, id, src]) => ({ id, src }));
+  assert.ok(entries.length >= 4, 'flagship registry lost entries');
+  for (const { id, src } of entries) {
+    const file = path.join(ROOT, src.replace(/^\.\//, ''));
+    assert.ok(fs.existsSync(file), `${id} references a missing sheet: ${src}`);
+    const png = fs.readFileSync(file);
+    assert.equal(png.subarray(1, 4).toString('ascii'), 'PNG', `${src} is not a PNG`);
+    const width = png.readUInt32BE(16);
+    const height = png.readUInt32BE(20);
+    const colorType = png[25];
+    assert.deepEqual([width, height, colorType], [1440, 1920, 6], `${src} must stay a 1440×1920 RGBA sheet`);
+    assert.ok(png.length > 400000, `${src} looks truncated: ${png.length} bytes`);
+  }
+});
