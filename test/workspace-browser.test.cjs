@@ -876,6 +876,83 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.waitForFunction(()=>document.querySelector('#exportPng').disabled && !document.querySelector('#retakeMinimum').checkVisibility());
   });
 
+  await t.test('a partial loadout defaults to the best feasible ladder tier and explains the extra steps', async t=>{
+    const page=await workspace(t,1280);
+    await page.evaluate(()=>{
+      const set=(id,vals)=>[...document.querySelectorAll('#move-'+id+' .cur')].forEach((sel,i)=>{
+        sel.value=vals[i]==null?'':String(vals[i]);
+        sel.dispatchEvent(new Event('change',{bubbles:true}));
+      });
+      set('m1',[7,9,8]); set('m2',[null,10,11]);
+    });
+    await page.locator('#calcBtn').click();
+    await page.locator('#ladder button[data-cost="5"]').waitFor({timeout:65000});
+    const state=await page.evaluate(()=>{
+      const opts=(lastRetake.result.tiers||[]).filter(p=>p?.feasible && Number.isFinite(p.ehp??p.damage));
+      const best=opts.reduce((a,b)=>(b.ehp??b.damage)>(a.ehp??a.damage)?b:a);
+      return {
+        selected:lastRetake.selectedPlan.cost, best:best.cost,
+        summary:document.querySelector('.desktop-diff-summary').innerText.replace(/\s+/g,' '),
+        hint:document.querySelector('#retakeHint').innerText,
+        minimum:document.querySelector('#retakeMinimum').innerText,
+        pressed:document.querySelector('#ladder button[aria-pressed="true"]').innerText.replace(/\s+/g,' '),
+        recommended:document.querySelector('#ladder button.on').innerText.replace(/\s+/g,' '),
+      };
+    });
+    assert.equal(state.selected,state.best,'the default selection is the strongest feasible plan');
+    assert.equal(state.selected,5);
+    assert.match(state.recommended,/5 步 · 推荐/);
+    assert.match(state.pressed,/5 步/);
+    assert.match(state.minimum,/已录入词条最少重洗 0 步/);
+    assert.match(state.hint,/当前方案比最少重洗多 5 步/);
+    assert.match(state.summary,/当前方案 5 步（最少 0 步）/);
+  });
+
+  await t.test('custom desktop is a live preview with a compact editor and exports the displayed affixes', async t=>{
+    const page=await workspace(t,1280);
+    await page.locator('#modeSeg [data-v="custom"]').click();
+    await page.waitForFunction(()=>document.body.dataset.planMode==='custom' && lastChart?.custom);
+    await page.evaluate(()=>{
+      const row=document.querySelector('#move-m1');
+      [1,11,12].forEach((stat,i)=>{
+        const sel=row.querySelectorAll('.cur')[i];
+        sel.value=String(stat);
+        sel.dispatchEvent(new Event('change',{bubbles:true}));
+      });
+      [7,5,11].forEach((points,i)=>{
+        const input=row.querySelectorAll('.pt')[i];
+        input.value=String(points);
+        input.dispatchEvent(new Event('change',{bubbles:true}));
+      });
+    });
+    await page.waitForFunction(()=>lastChart?.custom && lastChart.r.plan?.[0]?.[0]?.[0]===1 && lastChart.r.plan[0][2]?.[0]===12);
+    const live=await page.evaluate(()=>({
+      title:document.querySelector('#outTitle').innerText,
+      tag:document.querySelector('#outTag').innerText,
+      first:document.querySelector('#planBox .prow').innerText.replace(/\s+/g,' '),
+      calcVisible:!!document.querySelector('#calcBtn').checkVisibility(),
+      ladderVisible:!!document.querySelector('#ladder').checkVisibility(),
+      rowHeight:document.querySelector('#move-m1').getBoundingClientRect().height,
+      attackHeight:document.querySelector('#out .dmgbox').getBoundingClientRect().height,
+    }));
+    assert.equal(live.title,'自定义面板预览');
+    assert.equal(live.tag,'实时汇总');
+    assert.match(live.first,/穿透 7 点.*暴击抗性 5 点.*抗性 11 点/);
+    assert.equal(live.calcVisible,false,'custom mode never exposes the solver calculate button');
+    assert.equal(live.ladderVisible,false);
+    assert.ok(live.rowHeight<120,'custom move rows stay compact: '+live.rowHeight);
+    assert.ok(live.attackHeight<45,'in-combat attack is a slim one-line annotation: '+live.attackHeight);
+    await page.locator('#customExportBtn').click();
+    await page.waitForFunction(()=>typeof exportSelection!=='undefined' && exportSelection?.chart?.r?.plan,undefined,{timeout:20000});
+    const exported=await page.evaluate(()=>{
+      const livePlan=[...lastChart.r.plan, lastChart.r.guest?.arr||[]].map(row=>row.map(([stat,pts])=>STAT_NAME[stat]+pts));
+      const exportPlan=[...exportSelection.chart.r.plan, exportSelection.chart.r.guest?.arr||[]].map(row=>row.map(([stat,pts])=>STAT_NAME[stat]+pts));
+      return {livePlan, exportPlan};
+    });
+    assert.deepEqual(exported.exportPlan,exported.livePlan,'export card uses exactly the live custom affixes');
+    assert.deepEqual(exported.exportPlan[0],['穿透7','暴击抗性5','抗性11']);
+  });
+
   await t.test('a fully recorded loadout reports exact zero or one change and never offers a near miss', async t=>{
     const page=await workspace(t);
     await openDesktopAdvanced(page);

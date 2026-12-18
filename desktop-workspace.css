@@ -7,6 +7,10 @@
 .desktop-pure-sub,
 .desktop-result-placeholder{display:none}
 
+/* Custom mode is a live build calculator, so the solver submit button must
+   never appear there on any viewport. */
+.home-page[data-plan-mode="custom"] #calcBtn{display:none}
+
 @media(min-width:769px){
   .home-page:not(.mobile-screen){padding-top:14px}
   .home-page:not(.mobile-screen) > .wrap{max-width:1320px}
@@ -331,6 +335,112 @@
   }
   .home-page:not(.mobile-screen) #out #resultConditions{margin-top:3px;font-size:12px}
   .home-page:not(.mobile-screen) #out #resultConditions summary{padding-block:3px}
+
+  /* Fully custom desktop workspace: compact the character summary and turn
+     every move row into a short three-column editor so the allocation rows
+     and the live stat result stay in view together. */
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #fighterPanel{padding:9px 12px}
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #fighterPanel .panel-title-row{margin-bottom:5px}
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #fighterPanel .panel-title-row h2{font-size:14px}
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #fighterPanel .basebox{
+    display:flex;align-items:center;gap:10px;margin:0 0 5px;padding:5px 9px;border-radius:10px;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #fighterPanel .basebox .lbl{margin:0;font-size:11.5px;white-space:nowrap}
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #fighterPanel .basebox .statline{display:flex;gap:14px;flex-wrap:nowrap;align-items:baseline}
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #fighterPanel .basebox .statline .s{display:flex;align-items:baseline;gap:4px}
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #fighterPanel .basebox .statline .s .k{margin:0;font-size:10.5px}
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #fighterPanel .basebox .statline .s .v{font-size:15px;line-height:1.15}
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #fighterPanel .basebox .statline .s .v small{font-size:10px;margin-left:2px}
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #fighterPanel .preset-bar{
+    margin:0;padding:0;border:0;gap:4px;flex-wrap:nowrap;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #fighterPanel .preset-bar select{
+    flex:1 1 84px;min-width:0;min-height:30px;padding:3px 8px;font-size:12px;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #fighterPanel .preset-bar .action{
+    min-height:30px;padding:3px 8px;font-size:11.5px;margin:0;
+  }
+
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #movesPanel{padding:14px 16px}
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #movesPanel .moves-head{margin-bottom:4px}
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #modeSeg{margin:0 0 5px;padding:2px}
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #modeSeg button{min-height:32px;padding:5px 10px;font-size:12.5px}
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #customBar{margin:6px 0 3px}
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #customBar .actions{margin:0;gap:5px;flex-wrap:nowrap}
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #customBar .action{
+    min-height:32px;padding:4px 10px;font-size:12px;white-space:nowrap;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #customBar .wm-input{
+    flex:1 1 auto;min-width:0;width:auto!important;min-height:32px!important;padding:4px 10px!important;font-size:12px!important;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #customStatus{margin-top:2px;font-size:11.5px}
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #loadoutBar{margin:6px 0 4px;padding-top:6px}
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #loadoutBar .loadout-groups{margin:0;gap:4px}
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #loadoutBar button{min-height:28px;padding:2px 9px;font-size:12px}
+
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #movesBox{gap:5px;margin-top:6px}
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #movesBox .mv{
+    grid-template-columns:38px minmax(0,1fr);
+    grid-template-rows:auto auto auto;
+    gap:2px 8px;padding:6px 8px;border-radius:12px;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #movesBox .mv-frame-btn{
+    grid-area:1 / 1 / 3 / 2;width:36px;height:36px;align-self:center;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #movesBox .mv-head{
+    grid-area:1 / 2 / 2 / 3;display:flex;align-items:center;gap:5px;min-width:0;min-height:20px;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #movesBox .mv-drag-handle{
+    width:16px;height:20px;background:transparent;opacity:.55;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #movesBox .mv-drag-spacer{width:16px;height:20px}
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #movesBox .mv .nm{font-size:12px}
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #movesBox .mv-type-pill{font-size:10px;padding:1px 6px}
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #movesBox .mv .mv-pts-sum{
+    margin-left:auto;font-size:10.5px;padding:1px 6px;line-height:1.45;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #movesBox .mv-skill{grid-area:2 / 2 / 3 / 3;align-self:start}
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #movesBox .mv-skill .mv-pick{
+    min-height:28px;height:28px;padding:2px 22px 2px 7px;font-size:12px;border-radius:8px;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #movesBox .mv > .pts{
+    grid-area:3 / 1 / 4 / 3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:5px;margin:2px 0 0;padding:0;border:0;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #movesBox .slot-input{
+    grid-template-columns:minmax(0,1fr) 42px;gap:3px;align-items:center;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #movesBox .slot-input .cur{
+    min-height:28px;height:28px;padding:2px 17px 2px 6px;font-size:11.5px;border-radius:8px;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #movesBox .slot-input .pt{
+    min-height:28px;height:28px;padding:2px 3px;font-size:12.5px;border-radius:8px;
+  }
+
+  /* Custom results: one slim in-combat stat strip and compact move labels,
+     with the affix allocation itself taking the visual centre. */
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #out .dmgbox{
+    display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;
+    margin:2px 0 6px;padding:5px 10px;border-radius:10px;
+    background:var(--n-well);border:1px solid var(--n-hairline);
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #out .dmgbox > div,
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #out .dmgbox > div:last-child{
+    display:flex;flex-flow:row;align-items:baseline;gap:8px;padding:0;background:none;border:0;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #out .dmgbox .k{margin:0;font-size:11.5px;line-height:1.3}
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #out .dmgbox .v{font-size:16px;line-height:1.2;font-weight:700;letter-spacing:-.01em}
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #planBox .prow{
+    grid-template-columns:104px minmax(0,1fr);gap:8px;padding:5px 0;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #planBox .prow-frame{display:none}
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #planBox .idx{
+    display:flex;flex-direction:row;align-items:center;gap:4px;min-width:0;overflow:hidden;white-space:nowrap;font-size:12px;
+  }
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #planBox .idx-slot{flex:none}
+  .home-page:not(.mobile-screen)[data-plan-mode="custom"] #planBox .idx-move{
+    display:inline;min-width:0;font-size:10.5px;color:var(--n-ink-2);overflow:hidden;text-overflow:ellipsis;
+  }
 }
 
 @media(min-width:1100px){

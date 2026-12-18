@@ -1107,6 +1107,9 @@ function getSolverWorker() {
 function knownCostLabel(cost, metric) {
   return SGM_I18N.translateText(metric === 'slots' ? `已录入词条需改动 ${cost} 格` : `已录入词条需重洗 ${cost} 步`);
 }
+function minimumCostLabel(cost, metric) {
+  return formatUI(metric === 'slots' ? '已录入词条最少改动 {1} 格' : '已录入词条最少重洗 {1} 步', cost);
+}
 function planCostLabel(c, r) {
   if (c.coverage === 'partial') return knownCostLabel(r.cost, c.costMetric);
   return formatUI(c.costMetric === 'slots' ? '变动 {1} 处' : '重洗 {0} 步（含中转）', r.cost);
@@ -1121,7 +1124,7 @@ function renderRetakeMinimum(element, proof, coverage) {
   const entered = coverage === 'partial' || proof.costScope === 'entered';
   element.dataset.costScope = entered ? 'entered' : 'complete';
   const label = proof.costMetric === 'slots' ? '最少改动格数' : '最少重洗步数（含中转）';
-  if (entered) element.append(textElement('strong', knownCostLabel(proof.minimumCost, proof.costMetric)));
+  if (entered) element.append(textElement('strong', minimumCostLabel(proof.minimumCost, proof.costMetric)));
   else element.append(textElement('span', label), document.createTextNode(' · '),
     textElement('strong', fmt(proof.minimumCost)));
   element.dataset.cost = String(proof.minimumCost);
@@ -1244,6 +1247,7 @@ function renderFixedStop(c, state, message) {
 function run() {
   const status = $('#status');
   const btn = $('#calcBtn');
+  if (planMode === 'custom') { scheduleCustomLivePreview(); return; }
   if (btn.disabled) return;
   status.textContent = '';
   renderRetakeMinimum($('#retakeMinimum'), null);
@@ -1362,10 +1366,14 @@ function syncDesktopDiffSummary(plan, c, proof, options) {
   const minimum = Number.isSafeInteger(proof?.minimumCost) ? proof.minimumCost
     : Number.isSafeInteger(options?.[0]?.cost) ? options[0].cost
       : Number.isSafeInteger(plan?.cost) ? plan.cost : 0;
+  const planCost = Number.isSafeInteger(plan?.cost) ? plan.cost : minimum;
+  const slots = c.costMetric === 'slots';
   const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
   set('diffSummaryChanges', formatUI('{1} 处词条变化', changedChips.length));
   set('diffSummaryRows', formatUI('涉及 {1} 个招式', changedRows.size));
-  set('diffSummaryMin', formatUI(c.costMetric === 'slots' ? '最少 {1} 处' : '最少 {1} 步', minimum));
+  set('diffSummaryMin', planCost > minimum
+    ? formatUI(slots ? '当前方案 {1} 处（最少 {2} 处）' : '当前方案 {1} 步（最少 {2} 步）', planCost, minimum)
+    : formatUI(slots ? '最少 {1} 处' : '最少 {1} 步', minimum));
   const legend = document.querySelector('.diff-legend');
   if (legend) legend.hidden = changedChips.length === 0;
 }
@@ -1390,7 +1398,10 @@ function renderRetake(selectedCost) {
   const peak = options.length ? Math.max(...options.map(score)) : 0;
   const input = $('#retakeTolerance');
   const tolerance = input.validity.valid ? +input.value : c.tolerance;
-  const recommended = c.coverage === 'partial' ? options[0] : options.find(p=>score(p)>=peak*(1-tolerance/100)-1e-7) || options.at(-1);
+  // Recommend the best objective tier within tolerance in every coverage
+  // state. Partial input still uses the full feasible ladder, so defaulting to
+  // options[0] silently hid the strongest plan behind a click on the ladder.
+  const recommended = options.find(p=>score(p)>=peak*(1-tolerance/100)-1e-7) || options.at(-1);
   const plan = byCost.get(selectedCost) || recommended;
   lastRetake.selectedPlan = plan ?? null;
   const title = $('#outTitle');
@@ -1449,8 +1460,13 @@ function renderRetake(selectedCost) {
   $('#retakeResults').classList.remove('hidden');
   $('#ladder').hidden = c.coverage === 'partial' && options.length <= 1;
   const baseline = result.baseline?.feasible === true && !result.incomplete && plan.cost === 0;
+  const minimum = Number.isSafeInteger(proof?.minimumCost) ? proof.minimumCost
+    : Number.isSafeInteger(options[0]?.cost) ? options[0].cost : plan.cost;
+  const extraCost = plan.cost - minimum;
   $('#retakeHint').textContent = c.coverage === 'partial'
-    ? (proof?.minimumCost === plan.cost ? '' : knownCostLabel(plan.cost,c.costMetric))
+    ? (extraCost > 0
+      ? formatUI(c.costMetric === 'slots' ? '当前方案比最少改动多 {1} 格，换取更高属性收益。' : '当前方案比最少重洗多 {1} 步，换取更高属性收益。', extraCost)
+      : '')
     : baseline ? '当前配装已满足所有目标，无需重洗。'
       : c.costMetric === 'steps' ? '每次重洗计一步，互换所需的中转也计入。' : '';
   $('#adoptPlan').classList.toggle('hidden', baseline);
