@@ -624,23 +624,35 @@ test('holographic workbench', { skip: process.env.SGM_BROWSER_TEST !== '1' }, as
       await page.goto(origin + '/gallery.html?lang=zh');
       assert.equal(await page.locator('html').getAttribute('data-theme'), colorScheme);
       await page.locator('#gallerySearch').fill('sShine');
+      if (mobile) {
+        const toolbar = await page.evaluate(() => {
+          const rect = s => document.querySelector(s).getBoundingClientRect();
+          const top = rect('.toolbar-top'), tier = rect('#tierFilter'), btn = rect('#openStudioQuick'), search = rect('.search-box');
+          return { topW: top.width, topH: top.height, tierTop: tier.top, topBottom: top.bottom,
+            btnRight: btn.right, topRight: top.right, searchRight: search.right, btnLeft: btn.left, w: innerWidth,
+            over: document.documentElement.scrollWidth - innerWidth };
+        });
+        assert.ok(toolbar.topH <= 46, 'search and details share one compact row: ' + JSON.stringify(toolbar));
+        assert.ok(toolbar.tierTop >= toolbar.topBottom - 1 && toolbar.tierTop - toolbar.topBottom <= 12,
+          'filters start right below the search row: ' + JSON.stringify(toolbar));
+        assert.ok(toolbar.btnRight <= toolbar.topRight + 1 && toolbar.btnLeft >= toolbar.searchRight - 1,
+          'search and details fit their row without overlap: ' + JSON.stringify(toolbar));
+        assert.ok(toolbar.over <= 1, 'gallery toolbar causes no horizontal overflow');
+      }
       const tile = page.locator('.fighter-tile:only-child');
       const press = loc => mobile ? loc.tap() : loc.click();
       const click = selector => press(page.locator(selector));
       const nav = name => page.locator('#stWorkspaceViews [data-studio-view=' + name + ']');
       const checkAlpha = width === 1280 || width === 320 || width === 390;
+      assert.equal(await page.locator('#cardModeSeg').count(), 0, '图鉴不再显示卡面形态切换行');
       if (checkAlpha) {
-        for (const view of ['max', 'native', 'dual']) {
-          await click('#cardModeSeg [data-view=' + view + ']');
-          const canvases = tile.locator('canvas');
-          const expected = view === 'dual' ? 2 : 1;
-          await canvases.nth(expected - 1).waitFor();
-          assert.equal(await canvases.count(), expected);
-          assert.deepEqual(await canvases.evaluateAll(nodes => nodes.map(cv => [
-            getComputedStyle(cv.closest('.tile-canvas-wrap')).backgroundColor,
-            cv.getContext('2d').getImageData(0, 0, 1, 1).data[3],
-          ])), Array.from({ length: expected }, () => ['rgba(0, 0, 0, 0)', 0]));
-        }
+        const canvases = tile.locator('canvas');
+        await canvases.first().waitFor();
+        assert.equal(await canvases.count(), 1, '图鉴固定渲染单张满配钻卡');
+        assert.deepEqual(await canvases.evaluateAll(nodes => nodes.map(cv => [
+          getComputedStyle(cv.closest('.tile-canvas-wrap')).backgroundColor,
+          cv.getContext('2d').getImageData(0, 0, 1, 1).data[3],
+        ])), [['rgba(0, 0, 0, 0)', 0]]);
       }
       await press(tile);
       // All export actions live inside a closed disclosure at startup.

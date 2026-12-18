@@ -10,9 +10,9 @@
 <title>角色与首领图鉴 · SGM 招式配点优化器</title>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 7l7 4v6c0 5-3 7-7 8-4-1-7-3-7-8v-6z' fill='%23111113'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./tokens.css?v=20261218-v180">
-<link rel="stylesheet" href="./styles.css?v=20261218-v180">
-<link rel="stylesheet" href="./navigation.css?v=20261218-v180">
+<link rel="stylesheet" href="./tokens.css?v=20261218-v181">
+<link rel="stylesheet" href="./styles.css?v=20261218-v181">
+<link rel="stylesheet" href="./navigation.css?v=20261218-v181">
 <style>
   @font-face {
     font-family: 'Washington';
@@ -36,7 +36,7 @@
     border: 1px solid var(--n-hero-stroke); background: var(--n-glass); box-shadow: var(--n-shadow);
   }
   .toolbar-top {
-    display: grid; grid-template-columns: minmax(0,1fr) auto auto;
+    display: grid; grid-template-columns: minmax(0,1fr) auto;
     align-items: center; gap: 10px;
   }
   .search-box { position: relative; min-width: 0; }
@@ -57,19 +57,10 @@
     font: 700 14px/1.25 var(--n-font); border: 1px solid var(--n-primary-edge);
     background: linear-gradient(var(--n-primary-top),var(--n-primary-bottom)); color: var(--n-primary-ink);
   }
-  .mode-seg {
-    display: inline-flex; padding: 3px; gap: 3px;
-    border-radius: var(--n-r-full); border: 1px solid var(--n-rim);
-    background: var(--n-well);
-  }
-  .mode-seg button, .chip-row .chip {
+  .chip-row .chip {
     min-height: 36px; border-radius: var(--n-r-full); cursor: pointer;
     font: 600 13px/1.25 var(--n-font); color: var(--n-ink-2);
     transition: background-color var(--n-dur-fast), color var(--n-dur-fast);
-  }
-  .mode-seg button { border: 0; background: transparent; padding: 6px 12px; }
-  .mode-seg button.active {
-    background: var(--n-seg-active); color: var(--n-ink); box-shadow: var(--n-seg-shadow);
   }
   .filter-strip { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
   .chip-row { min-width: 0; display: flex; align-items: center; gap: 5px; max-width: 100%; }
@@ -197,12 +188,7 @@
     .gallery-toolbar { padding: var(--sheet-inset); gap: 6px; }
     .toolbar-top { grid-template-columns: minmax(0,1fr) auto; gap: 6px; }
     #openStudioQuick { padding-inline: 10px; font-size: 13px; }
-    .mode-seg {
-      grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3,minmax(0,1fr));
-      border-radius: var(--n-r-tile);
-    }
-    .mode-seg button, .chip-row .chip { min-height: var(--n-touch-target); min-width: var(--n-touch-target); }
-    .mode-seg button { padding-inline: 3px; border-radius: var(--n-r-ribbon); }
+    .chip-row .chip { min-height: var(--n-touch-target); min-width: var(--n-touch-target); }
     .filter-strip { display: grid; grid-template-columns: minmax(0,1fr); gap: 6px; }
     .chip-row { gap: 4px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
     .filter-strip .chip { flex: 1 0 auto; padding-inline: 5px; }
@@ -239,10 +225,6 @@
     display: flex; align-items: center; justify-content: center;
   }
   .tile-canvas-wrap canvas { width: 100%; height: 100%; display: block; object-fit: contain; }
-  .tile-canvas-wrap .dual-split {
-    position: absolute; inset: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px;
-  }
-  .tile-canvas-wrap .dual-split canvas { width: 100%; height: 100%; object-fit: contain; }
   .tile-info { display: flex; flex-direction: column; gap: 2px; }
   /* ATK and HP sit beside the name so a tile reads out its combat numbers
      without opening the studio. */
@@ -279,7 +261,7 @@
   /* Long official names and translated controls keep their own space. */
   .tile-info { flex: 1; }
   .tile-tag { margin-top: auto; }
-  .tile-tag, .tile-sub, .mode-seg button, #galleryReset { overflow-wrap: anywhere; }
+  .tile-tag, .tile-sub, #galleryReset { overflow-wrap: anywhere; }
   @media (max-width: 520px) {
     .tile-head { flex-direction: column; gap: 4px; align-items: stretch; }
     .tile-name { font-size: 14px; }
@@ -521,9 +503,9 @@
     .raid-pane .raid-footer { margin-top: 10px; padding-block: 8px; font-size: 11px; }
   }
 </style>
-<link rel="stylesheet" href="./page-headings.css?v=20261218-v180">
-<link rel="stylesheet" href="./holographic-studio.css?v=20261218-v180">
-<link rel="stylesheet" href="./studio-mobile.css?v=20261218-v180">
+<link rel="stylesheet" href="./page-headings.css?v=20261218-v181">
+<link rel="stylesheet" href="./holographic-studio.css?v=20261218-v181">
+<link rel="stylesheet" href="./studio-mobile.css?v=20261218-v181">
 </head>
 <body class="gallery-page notranslate" translate="no">
 <div class="wrap" id="top">
@@ -559,7 +541,7 @@
   </div>
 
   <section class="codex-pane active" id="codexPaneFighters" role="tabpanel" aria-labelledby="codexTabFighters">
-  <section class="gallery-toolbar" aria-label="图鉴筛选与视图切换">
+  <section class="gallery-toolbar" aria-label="图鉴筛选">
     <div class="toolbar-top">
       <div class="search-box">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"></circle><path d="m15 15 6 6"></path></svg>
@@ -567,11 +549,6 @@
           aria-keyshortcuts="/ Control+k Meta+k" aria-controls="cardGrid" placeholder="角色、变体或 ID" autocomplete="off">
       </div>
       <button type="button" class="action" id="openStudioQuick" aria-haspopup="dialog" disabled>查看详情</button>
-      <div class="mode-seg" id="cardModeSeg" role="group" aria-label="卡面形态">
-        <button type="button" class="active" data-view="max" aria-label="满配钻卡（Lv.60）">满配钻卡</button>
-        <button type="button" data-view="native">原生卡面</button>
-        <button type="button" data-view="dual">双卡对比</button>
-      </div>
     </div>
     <div class="filter-strip">
       <div class="chip-row" id="tierFilter" role="group" aria-label="原生品级">
@@ -966,26 +943,26 @@
 
 <div class="icon-tooltip" id="iconTooltip" role="tooltip" hidden></div>
 
-<script src="./data/variants.js?v=20261218-v180"></script>
-<script src="./src/locales.js?v=20261218-v180"></script>
+<script src="./data/variants.js?v=20261218-v181"></script>
+<script src="./src/locales.js?v=20261218-v181"></script>
 <script>
   // Keep ?lang=… in every navigation before the shared nav reads document.lang.
   document.documentElement.lang = SGM_LOCALES.langTag(SGM_LOCALES.initial());
 </script>
-<script src="./src/site-nav.js?v=20261218-v180"></script>
-<script src="./src/native-card.js?v=20261218-v180"></script>
-<script src="./src/relight-card.js?v=20261218-v180"></script>
-<script src="./src/default-loadout.js?v=20261218-v180"></script>
-<script src="./src/card-back-film.js?v=20261218-v180"></script>
-<script src="./src/card-back-frame.js?v=20261218-v180"></script>
-<script src="./src/card-edition.js?v=20261218-v180"></script>
-<script src="./src/card-design.js?v=20261218-v180"></script>
-<script src="./src/card-back.js?v=20261218-v180"></script>
-<script src="./src/studio-workspace.js?v=20261218-v180"></script>
-<script src="./src/abilities.js?v=20261218-v180"></script>
-<script src="./src/raid-codex.js?v=20261218-v180"></script>
-<script src="./src/gallery-i18n.js?v=20261218-v180"></script>
-<script src="./src/layer-i18n.js?v=20261218-v180"></script>
-<script src="./src/gallery.js?v=20261218-v180"></script>
+<script src="./src/site-nav.js?v=20261218-v181"></script>
+<script src="./src/native-card.js?v=20261218-v181"></script>
+<script src="./src/relight-card.js?v=20261218-v181"></script>
+<script src="./src/default-loadout.js?v=20261218-v181"></script>
+<script src="./src/card-back-film.js?v=20261218-v181"></script>
+<script src="./src/card-back-frame.js?v=20261218-v181"></script>
+<script src="./src/card-edition.js?v=20261218-v181"></script>
+<script src="./src/card-design.js?v=20261218-v181"></script>
+<script src="./src/card-back.js?v=20261218-v181"></script>
+<script src="./src/studio-workspace.js?v=20261218-v181"></script>
+<script src="./src/abilities.js?v=20261218-v181"></script>
+<script src="./src/raid-codex.js?v=20261218-v181"></script>
+<script src="./src/gallery-i18n.js?v=20261218-v181"></script>
+<script src="./src/layer-i18n.js?v=20261218-v181"></script>
+<script src="./src/gallery.js?v=20261218-v181"></script>
 </body>
 </html>

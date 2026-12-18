@@ -126,7 +126,7 @@
   const empty = document.getElementById('galleryEmpty');
   const toggleCharacters = document.getElementById('toggleCharacters');
   let searchTimer;
-  const filter = { query: search.value, ch: 'all', tier: 'all', elem: 'all', view: 'max' };
+  const filter = { query: search.value, ch: 'all', tier: 'all', elem: 'all' };
   // Sorting is always on: 战力 high-to-low by default, and every key keeps its
   // own direction so switching back and forth never loses the last choice.
   const sortState = { key: 'fs', desc: { fs: true, atk: true, hp: true } };
@@ -297,19 +297,16 @@
     return Boolean(filter.query.trim()) || filter.ch !== 'all' || filter.tier !== 'all' || filter.elem !== 'all';
   }
 
-  // FS-descending is the default gallery order. Cache per view so filtering
-  // and tile painting never recompute the same fighter twice.
+  // FS-descending is the default gallery order. Cache per fighter so filtering
+  // and tile painting never recompute the same recorded max-level stats twice.
   const statsCache = new Map();
   function statsFor(v) {
-    const view = filter.view === 'native' ? 'native' : 'max';
-    let byView = statsCache.get(view);
-    if (!byView) statsCache.set(view, byView = new Map());
-    if (!byView.has(v.id)) {
-      byView.set(v.id, view === 'native'
-        ? api.computeFighterStats(v, { targetTier: v.tier, fullTree: false, marqueeLevel: 0, prestigeLevel: 0 })
-        : api.computeFighterStats(v, { targetTier: 3, level: 60, fullTree: true, marqueeLevel: 11, prestigeLevel: 100 }));
+    let stats = statsCache.get(v.id);
+    if (!stats) {
+      stats = api.computeFighterStats(v, { targetTier: 3, level: 60, fullTree: true, marqueeLevel: 11, prestigeLevel: 100 });
+      statsCache.set(v.id, stats);
     }
-    return byView.get(v.id);
+    return stats;
   }
 
   function filteredVariants() {
@@ -342,42 +339,16 @@
   }
 
   async function paintTile(tile, variant) {
-    if (tile.dataset.painted === filter.view) return;
-    tile.dataset.painted = filter.view;
+    if (tile.dataset.painted === 'max') return;
+    tile.dataset.painted = 'max';
     const wrap = tile.querySelector('.tile-canvas-wrap');
     if (!wrap) return;
-
-    if (filter.view === 'dual') {
-      const [natRes, maxRes] = await Promise.all([
-        api.renderModularNativeCard({
-          variant, targetTier: variant.tier, fullTree: false, marqueeLevel: 0, prestigeLevel: 0, lang: LANG, scale: 0.75,
-        }),
-        api.renderModularNativeCard({
-          variant, targetTier: 3, level: 60, fullTree: true, marqueeLevel: 11, prestigeLevel: 100, lang: LANG, scale: 0.75,
-        }),
-      ]);
-      if (tile.dataset.painted !== 'dual') return;
-      wrap.innerHTML = '';
-      const split = document.createElement('div');
-      split.className = 'dual-split';
-      split.append(natRes.canvas, maxRes.canvas);
-      wrap.appendChild(split);
-    } else {
-      const isMax = filter.view === 'max';
-      const res = await api.renderModularNativeCard({
-        variant,
-        targetTier: isMax ? 3 : variant.tier,
-        level: isMax ? 60 : api.TIER_MAX_LEVEL[variant.tier],
-        fullTree: isMax,
-        marqueeLevel: isMax ? 11 : 0,
-        prestigeLevel: isMax ? 100 : 0,
-        lang: LANG,
-        scale: 1,
-      });
-      if (tile.dataset.painted !== filter.view) return;
-      wrap.innerHTML = '';
-      wrap.appendChild(res.canvas);
-    }
+    const res = await api.renderModularNativeCard({
+      variant, targetTier: 3, level: 60, fullTree: true, marqueeLevel: 11, prestigeLevel: 100, lang: LANG, scale: 1,
+    });
+    if (tile.dataset.painted !== 'max') return;
+    wrap.innerHTML = '';
+    wrap.appendChild(res.canvas);
   }
 
   // Canvas composites are heavy; keep at most three in flight so scrolling
@@ -566,7 +537,7 @@
   });
 
   const choices = [
-    ['cardModeSeg', 'view'], ['tierFilter', 'tier'], ['elemFilter', 'elem'], ['charFilter', 'ch'],
+    ['tierFilter', 'tier'], ['elemFilter', 'elem'], ['charFilter', 'ch'],
   ];
   function syncChoices() {
     for (const [id, field] of choices) {
@@ -1442,16 +1413,15 @@
     gifButton.textContent = gifLabel();
     for (const id of ['stFS', 'stATK', 'stHP']) document.getElementById(id).textContent = '—';
     layerGrid.replaceChildren();
-    const isNativeView = filter.view === 'native';
-    studio.targetTier = isNativeView ? variant.tier : 3;
+    studio.targetTier = 3;
     studio.targetElement = '';
     studio.level = api.TIER_MAX_LEVEL[studio.targetTier];
     originalLook = {tier:studio.targetTier,level:studio.level,element:'',edge:'gemini'};
     savedDesign = design;
     applySavedDesignLook(design);
-    studio.fullTree = !isNativeView;
-    studio.marqueeLevel = isNativeView ? 0 : 11;
-    studio.prestigeLevel = isNativeView ? 0 : 100;
+    studio.fullTree = true;
+    studio.marqueeLevel = 11;
+    studio.prestigeLevel = 100;
     studio.visibleLayers = { bg: true, topFrame: true, portrait: true, bottomFrame: true, badges: true, text: true };
     studio.visibleParts = {};
 
@@ -1462,8 +1432,8 @@
     // not an arbitrary incoming query, old config hash or other URL state.
     updateStudioLinks(variant);
     abilities.open(variant, LANG);
-    setStudioPressed(document.getElementById('stPresetMax'), !isNativeView);
-    setStudioPressed(document.getElementById('stPresetNative'), isNativeView);
+    setStudioPressed(document.getElementById('stPresetMax'), true);
+    setStudioPressed(document.getElementById('stPresetNative'), false);
 
     syncStudioUI();
     if (!dialog.open) dialog.showModal();
