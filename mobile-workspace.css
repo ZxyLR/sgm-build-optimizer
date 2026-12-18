@@ -955,12 +955,17 @@
     position:static;transform:none;width:12px;height:12px;accent-color:var(--n-tint);
   }
 
-  /* Custom mode: compact single-row layout; move artwork is enlarged to 68px */
+  /* Custom mode: 68px artwork with a compact, tightly attached name beneath it.
+     The freed name column widens the 3-slot points control without squeezing
+     either the icon or the move name. */
   .home-page[data-plan-mode="custom"] #movesBox .mv{
     --grip:20px;
-    grid-template:"grip art name points" auto / 20px 68px minmax(0,1fr) minmax(168px,1.32fr);
-    column-gap:5px;row-gap:0;align-items:center;
-    padding:4px 5px 4px 2px;min-height:76px;
+    grid-template:
+      "grip art points" 68px
+      "grip name points" auto /
+      20px 68px minmax(0,1fr);
+    column-gap:5px;row-gap:1px;align-items:center;
+    padding:3px 5px 3px 2px;min-height:88px;
   }
   .home-page[data-plan-mode="custom"] #movesBox .mv .mv-drag-handle{min-height:38px}
   .home-page[data-plan-mode="custom"] #movesBox .mv .mv-drag-handle svg{width:10px;height:14px}
@@ -974,11 +979,16 @@
   .home-page[data-plan-mode="custom"] #movesBox .mv.guest #guestOn{
     position:static;transform:none;width:15px;height:15px;accent-color:var(--n-tint);
   }
-  .home-page[data-plan-mode="custom"] #movesBox .mv > .mv-skill{align-self:center}
-  .home-page[data-plan-mode="custom"] #movesBox .mv-skill .mv-skill-trigger{
-    min-height:32px;padding:2px 0;font-size:12.5px;font-weight:700;line-height:1.2;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;display:block;
+  .home-page[data-plan-mode="custom"] #movesBox .mv > .mv-skill{
+    align-self:start;justify-self:center;width:68px;
   }
+  .home-page[data-plan-mode="custom"] #movesBox .mv-skill .mv-skill-trigger{
+    display:-webkit-box;width:100%;max-width:100%;min-height:0;margin:0;padding:0;
+    font-size:11px;font-weight:650;line-height:1.22;text-align:center;letter-spacing:-.01em;
+    -webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;
+    white-space:normal;text-overflow:ellipsis;
+  }
+  .home-page[data-plan-mode="custom"] #movesBox .mv-quick-points{align-self:center}
 
   /* Unified 3-slot segmented white bar inside .mv-quick-points */
   #movesBox .mv-quick-points{
@@ -1062,7 +1072,7 @@
 
 @media (max-width:340px){
   .home-page[data-plan-mode="custom"] #movesBox .mv{
-    grid-template-columns:20px 68px minmax(0,1fr) minmax(148px,1.32fr);
+    grid-template-columns:20px 68px minmax(0,1fr);
     column-gap:4px;
   }
 }

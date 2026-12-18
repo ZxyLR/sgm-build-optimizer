@@ -314,6 +314,20 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     await page.waitForTimeout(50);
     assert.equal(await page.locator('#mobileColHead').isVisible(),false,'自定义模式隐藏槽位列头');
     assert.deepEqual(await page.locator('#move-m1 .mv-frame-btn').evaluate(el=>{const r=el.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)];}),[68,68],'自定义招式图标放大一倍');
+    const nameLayout=await page.locator('#move-m1').evaluate(row=>{
+      const art=row.querySelector('.mv-frame-btn').getBoundingClientRect(),trig=row.querySelector('.mv-skill-trigger'),r=trig.getBoundingClientRect(),pts=row.querySelector('.mv-quick-points').getBoundingClientRect();
+      return {art:{left:art.left,right:art.right,bottom:art.bottom},trig:{left:r.left,right:r.right,top:r.top,w:r.width,h:r.height},
+        font:parseFloat(getComputedStyle(trig).fontSize),clipped:trig.scrollWidth>trig.clientWidth+1||trig.scrollHeight>trig.clientHeight+1,
+        ptsLeft:pts.left,rowW:row.getBoundingClientRect().width,rowSW:row.scrollWidth};
+    });
+    assert.ok(nameLayout.trig.left>=nameLayout.art.left-1&&nameLayout.trig.right<=nameLayout.art.right+1,
+      '自定义招式名位于技能图标正下方: '+JSON.stringify(nameLayout));
+    assert.ok(nameLayout.trig.top>=nameLayout.art.bottom-1&&nameLayout.trig.top-nameLayout.art.bottom<=2,
+      '招式名紧挨技能图标: '+JSON.stringify(nameLayout));
+    assert.ok(nameLayout.font>=10&&nameLayout.font<=11.5,'招式名字号缩小: '+JSON.stringify(nameLayout));
+    assert.equal(nameLayout.clipped,false,'常用四字招式名在图标下方完整显示: '+JSON.stringify(nameLayout));
+    assert.ok(nameLayout.ptsLeft>=nameLayout.trig.right+3&&nameLayout.rowSW<=nameLayout.rowW+1,
+      '图标下的招式名与点数控件不重叠、不撑宽行: '+JSON.stringify(nameLayout));
     await page.locator('#mobileResetDefault').tap();
     await page.locator('#mabSaveBtn').tap();
     await page.locator('#mobileSaveNameDialog[open]').waitFor();
@@ -746,6 +760,28 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
       await r.locator('.mv-skill-trigger').tap();
       await skillDialog(page).waitFor();
       await skillDialog(page).locator('.ms-cancel').tap();
+    }
+  });
+
+  await t.test('320px and 390px custom rows keep names attached under the 68px icon without losing points controls',async t=>{
+    for(const width of [320,390]){
+      const page=await workspace(t,width,width===320?740:844,'zh');
+      await setPlanMode(page,'custom');
+      const layout=await page.locator('#move-m1').evaluate(row=>{
+        const rr=row.getBoundingClientRect(),art=row.querySelector('.mv-frame-btn').getBoundingClientRect();
+        const trig=row.querySelector('.mv-skill-trigger'),tr=trig.getBoundingClientRect();
+        const pts=row.querySelector('.mv-quick-points').getBoundingClientRect(),pillEl=row.querySelector('.mv-pill-grid'),grid=pillEl.getBoundingClientRect();
+        return {rowW:rr.width,rowScroll:row.scrollWidth,art:[art.width,art.height],artLeft:art.left,artRight:art.right,artBottom:art.bottom,
+          trigLeft:tr.left,trigRight:tr.right,trigTop:tr.top,trigW:tr.width,font:parseFloat(getComputedStyle(trig).fontSize),
+          ptsW:pts.width,ptsLeft:pts.left,gridW:grid.width,gridVisible:pillEl.getClientRects().length>0&&getComputedStyle(pillEl).display!=='none',
+          clip:trig.scrollWidth>trig.clientWidth+1||trig.scrollHeight>trig.clientHeight+1,docOver:document.documentElement.scrollWidth-innerWidth};
+      });
+      assert.ok(layout.art[0]===68&&layout.art[1]===68,width+'px keeps 68px custom icons');
+      assert.ok(layout.trigLeft>=layout.artLeft-1&&layout.trigRight<=layout.artRight+1,width+'px name sits directly below the icon');
+      assert.ok(layout.trigTop>=layout.artBottom-1&&layout.trigTop-layout.artBottom<=2,width+'px name hugs the icon');
+      assert.ok(layout.font<=11.5&&!layout.clip,width+'px name is small yet untruncated');
+      assert.ok(layout.gridVisible&&layout.gridW>=130&&layout.ptsLeft>=layout.trigRight+3,width+'px keeps the three-slot points control alongside');
+      assert.ok(layout.rowScroll<=layout.rowW+1&&layout.docOver<=1,width+'px has no horizontal overflow');
     }
   });
 
