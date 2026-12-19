@@ -767,7 +767,7 @@ test('retake tolerance reranks results locally; custom-mode target edits stay li
 test('best defense passes explicit 50/100 goals and the existing crit-resistance opt-out', () => {
   const body = extractFunction(appSrc, 'collect').body;
   assert.match(body, /defTarget:\s*objective === 'defense' \? 50 : 0/);
-  assert.match(body, /critResTarget:\s*objective === 'defense' && !noCritRes \? 100 : 0/);
+  assert.match(body, /critResTarget:\s*objective === 'defense' && !noCritRes \? (?:100|critResVal) : 0/);
 });
 
 test('reorderMoveSlot moves equipped skill, points, current stats, and locks together', () => {

@@ -136,33 +136,35 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     });
   }
 
-  await t.test('custom targets survive covered effects and shortcut editing',async t=>{
+  await t.test('inline custom targets survive covered effects and shortcut editing',async t=>{
     const page=await workspace(t,390,844,'zh');
-    const chip=id=>page.locator('#mobileCondChips [data-cond="'+id+'"]');
-    const done=()=>page.locator('#settingsSheet .sheet-head button').tap();
-    await page.locator('#openSettings').tap();
-    await page.locator('#crSeg [data-v=custom]').tap();
-    await page.locator('#crCust').fill('75');
-    await page.locator('#pieSeg [data-v=custom]').tap();
-    await page.locator('#pieCust').fill('36');
+    await page.locator('#inlineCrTarget').fill('75');
+    await page.locator('#inlineCrTarget').blur();
+    await page.locator('#inlinePieTarget').fill('36');
+    await page.locator('#inlinePieTarget').blur();
     await page.locator('#reqAccuracy').fill('25');
     await page.locator('#reqCooldown').fill('10');
-    await done();
-    assert.match(await page.locator('#mobileCondMore').innerText(),/2/);
-    for(const [target,effect,value] of [['cr','precision','75'],['pie','deadeye','36']]){
-      await chip(effect).tap();
-      assert.equal(await chip(target).isDisabled(),true);
-      assert.match(await chip(target).innerText(),/覆盖/);
-      await chip(effect).tap();
-      assert.match(await chip(target).innerText(),new RegExp(value));
-      await chip(target).tap();
-      await page.locator('#settingsSheet[open]').waitFor();
-      assert.equal(await page.locator('#'+target+'Cust').inputValue(),value);
-      await done();
+    assert.deepEqual(await page.evaluate(()=>[collect().crTarget,collect().pierceTarget,collect().reqAccuracy,collect().reqCooldown]),[75,36,25,10]);
+    for(const [input,wrap,effect,value] of [['#inlineCrTarget','#inlineCrWrap','#precision','75'],['#inlinePieTarget','#inlinePieWrap','#deadeye','36']]){
+      await page.locator(effect).check();
+      assert.equal(await page.locator(input).isDisabled(),true,'covered target is disabled');
+      assert.equal(await page.locator(wrap).getAttribute('data-overridden'),'true');
+      await page.locator(effect).uncheck();
+      assert.equal(await page.locator(input).isDisabled(),false);
+      assert.equal(await page.locator(input).inputValue(),value);
     }
+    await setPlanMode(page,'custom');
+    await page.locator('#openSettings').tap();
+    await page.locator('#settingsSheet[open]').waitFor();
+    assert.equal(await page.locator('#crSeg button.on').getAttribute('data-v'),'custom');
+    assert.equal(await page.locator('#crCust').inputValue(),'75');
+    assert.equal(await page.locator('#pieSeg button.on').getAttribute('data-v'),'custom');
+    assert.equal(await page.locator('#pieCust').inputValue(),'36');
+    await page.locator('#settingsSheet .sheet-head button').tap();
+    await setPlanMode(page,'fixed');
     assert.deepEqual(await page.evaluate(()=>[collect().crTarget,collect().pierceTarget]),[75,36]);
     await page.locator('#objectiveSeg [data-v=defense]').tap();
-    assert.doesNotMatch(await page.locator('#mobileCondMore').innerText(),/2/);
+    assert.equal(await page.locator('#attackFields').evaluate(el=>el.classList.contains('hidden')),true);
   });
 
   await t.test('mobile results can filter to changed lines without changing the plan',async t=>{
@@ -273,10 +275,11 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
       page.on('dialog',async d=>{prompts.push(d.message());await d.dismiss();});
       assert.equal(await page.locator('#planSource:visible,#buildSource:visible').count(),0);
       if(width===320){
-        await page.locator('#openSettings').tap();
-        for(const id of ['crSeg','pieSeg']) await page.locator('#'+id+' [data-v=none]').tap();
+        await page.locator('#inlineCrTarget').fill('0');
+        await page.locator('#inlineCrTarget').blur();
+        await page.locator('#inlinePieTarget').fill('0');
+        await page.locator('#inlinePieTarget').blur();
         await page.locator('#reqAccuracy').fill('1');
-        await page.locator('#settingsSheet[open] .sheet-head button').tap();
       } // 390px keeps the default full crit and pierce goals.
       await clearAllPoints(page);
       await open(page);
@@ -317,7 +320,7 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     });
   }
 
-  await t.test('mobile workspace exposes 3-pill summaries, quick fill, confirmed reset and condition chips',async t=>{
+  await t.test('mobile workspace exposes 3-pill summaries, quick fill, confirmed reset and inline conditions',async t=>{
     const page=await workspace(t,390,844,'zh');
     assert.equal(await page.locator('#movesBox > .mv:not(.guest) .mv-label:visible').count(),0,'最优配点不显示招式名');
     assert.equal(await page.locator('#movesBox .mv-pill:visible').count(),18);
@@ -352,21 +355,22 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     await page.locator('#mobileResetDefault').tap();
     assert.deepEqual((await read(page))[0].points,['5','5','4']);
     assert.equal(await page.locator('#mobileActionBanner').isVisible(),false);
-    await page.locator('#mobileCondChips [data-cond="tree"]').tap();
-    assert.equal(await page.locator('#noCrit').isChecked(),true);
+    await page.locator('#noCrit').check();
     assert.equal(await page.locator('#crSeg button.on').getAttribute('data-v'),'none');
-    await page.locator('#mobileCondChips [data-cond="tree"]').tap();
-    assert.equal(await page.locator('#tree').isChecked(),false);
-    await page.locator('#mobileCondChips [data-cond="tree"]').tap();
+    await page.locator('#noCrit').uncheck();
+    assert.equal(await page.locator('#crSeg button.on').getAttribute('data-v'),'full','unchecking no-crit restores full crit');
+    await page.locator('#tree').uncheck();
+    await page.locator('#tree').check();
     assert.equal(await page.locator('#tree').isChecked(),true);
-    assert.equal(await page.locator('#crSeg button.on').getAttribute('data-v'),'full','cycling back to full tree restores full crit');
-    await page.locator('#mobileCondChips [data-cond="precision"]').tap();
+    await page.locator('#precision').check();
     assert.equal(await page.locator('#precision').isChecked(),true);
     await page.locator('#objectiveSeg [data-v="defense"]').tap();
     await page.waitForTimeout(20);
-    assert.match(await page.locator('#mobileCondChips').innerText(),/抗性 ≥50%/);
-    await page.locator('#mobileCondChips [data-cond="res"]').tap();
-    assert.equal(await page.locator('#resTarget').inputValue(),'0');
+    assert.equal(await page.locator('#resTarget').inputValue(),'50');
+    await page.locator('#resTarget').fill('40');
+    assert.equal(await page.evaluate(()=>collect().resTarget),40);
+    await page.locator('#resTarget').fill('0');
+    assert.equal(await page.evaluate(()=>collect().resTarget),0);
     await page.locator('#objectiveSeg [data-v="attack"]').tap();
     await page.waitForTimeout(20);
     await page.locator('#modeSeg [data-v="custom"]').tap();

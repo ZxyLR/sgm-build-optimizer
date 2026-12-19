@@ -1200,3 +1200,195 @@
     column-gap:4px;
   }
 }
+
+/* === Optimal-mode mobile hierarchy, inline #conditionPanel & small-screen polish === */
+@media(max-width:768px), (max-width:950px) and (max-height:540px) and (pointer:coarse){
+  /* 1. Declutter top bar & enlarge ? touch target */
+  body.home-page.mobile-screen #homeTools .repo-link{display:none}
+  .home-page .compact-head .help-btn{
+    position:relative;width:28px;height:28px;font-size:13px;
+  }
+  .home-page .compact-head .help-btn::after{
+    content:"";position:absolute;inset:-6px;
+  }
+  .intro-repo-link{
+    display:inline-block;margin-inline-start:8px;color:var(--n-tint);
+    font-weight:650;text-decoration:none;
+  }
+
+  /* 2. Visual hierarchy between Objective (primary pill) and Plan Mode (secondary tab) */
+  #movesPanel .seg button{min-height:34px;font-size:12.5px}
+  #movesPanel #modeSeg{
+    background:transparent;border:0;border-bottom:1px solid var(--n-hairline);
+    border-radius:0;padding:0;gap:2px;box-shadow:none;
+  }
+  #movesPanel #modeSeg button{
+    border-radius:8px 8px 0 0;background:transparent;box-shadow:none;
+    color:var(--n-ink-2);position:relative;
+  }
+  #movesPanel #modeSeg button.on{
+    background:color-mix(in srgb,var(--n-tint) 8%,transparent);
+    color:var(--n-tint);font-weight:750;
+  }
+  #movesPanel #modeSeg button.on::after{
+    content:"";position:absolute;inset-inline:12px;bottom:-1px;height:2px;
+    border-radius:2px;background:var(--n-tint);
+  }
+
+  /* 3. Better touch targets for 均分 / 清空 in optimal mode */
+  .home-page:not([data-plan-mode="custom"]) #movesPanel .mobile-controls-row .points-heading-btns{gap:6px}
+  .home-page:not([data-plan-mode="custom"]) #movesPanel :is(#mobileResetDefault,#mobileClearPointInputs){
+    min-height:34px;padding:0 11px;font-size:12.5px;
+  }
+
+  /* 4. Slot clarity: readable +词条 hint, 14/14 cap, clearer guest toggle */
+  .mv-pill-hint{font-size:10.5px;font-weight:600;color:var(--n-ink-2);opacity:.78;line-height:1.05}
+  .mv-pill[data-filled="false"] .mv-pill-hint{
+    color:color-mix(in srgb,var(--n-tint) 76%,var(--n-ink-2));opacity:.9;
+  }
+  .mv-pill + .mv-pill::before{background:color-mix(in srgb,var(--n-ink-2) 22%,transparent)}
+  #movesPanel .mobile-col-head{grid-template-columns:46px minmax(0,1fr) 36px}
+  .mv-row-total{
+    width:36px;display:inline-flex;align-items:baseline;justify-content:center;gap:0;
+    white-space:nowrap;
+  }
+  .mv-row-total strong{font-size:12px;font-weight:750}
+  .mv-row-total .mv-total-cap{font-size:9.5px;font-weight:550;color:var(--n-ink-2);opacity:.62}
+  .home-page:not([data-plan-mode="custom"]) #movesBox .mv.guest #guestOn{
+    width:15px;height:15px;
+  }
+  .home-page:not([data-plan-mode="custom"]) #movesBox .mv.guest:has(#guestOn:not(:checked)){
+    border-style:dashed;
+    background:color-mix(in srgb,var(--n-well) 45%,transparent);
+  }
+
+  /* 5. Optimal mode ONLY: unified compact numeric pills + toggle rows in remaining space */
+  .home-page:not([data-plan-mode="custom"]) #mobileCondCard{display:none}
+  .home-page:not([data-plan-mode="custom"]) #movesPanel{
+    height:auto;align-self:start;max-height:100%;padding:8px 9px 8px;row-gap:5px;
+  }
+  .home-page:not([data-plan-mode="custom"]) #movesBox{gap:3px}
+  .home-page:not([data-plan-mode="custom"]) #movesBox .mv{min-height:42px;padding:3px 6px}
+  .home-page:not([data-plan-mode="custom"]) #movesBox .mv-quick-points,
+  .home-page:not([data-plan-mode="custom"]) #movesBox .mv-pill{min-height:38px}
+  .home-page[data-plan-mode="custom"] #mobileInlineConditions{display:none}
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions{
+    display:block;min-width:0;margin-top:2px;
+  }
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .mobile-optimal-only{
+    display:flex;
+  }
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions #conditionPanel{
+    display:grid;grid-template-columns:1.34fr .9fr .86fr;column-gap:5px;row-gap:5px;
+    margin:0;padding:8px 0 0;border:0;border-top:1px solid var(--n-hairline);
+    border-radius:0;background:transparent;box-shadow:none;
+  }
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions #conditionPanel > h2,
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions #conditionPanel :is(.note,.setting-detail,.desktop-cmd-actions,.settings-group-title,.target-head .lbl,.segwrap,.override-note,#noCritResChk){
+    display:none;
+  }
+
+  /* Attack fields: 3-col grid of all 8 numeric inputs on top, then 2-col 精准 / 死亡之眼 row */
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions #attackFields{
+    grid-column:1 / -1;order:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;min-width:0;
+  }
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions #attackFields.hidden,
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions #defenseFields.hidden{
+    display:none;
+  }
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions #attackFields .extra-requirements{
+    grid-column:1 / -1;order:1;margin:0;padding:0;border:0;
+  }
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions #attackFields .target-group,
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions #attackFields .target-head{
+    display:contents;
+  }
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .inline-effect-chk{
+    order:2;margin:0;min-height:29px;padding:0 8px;gap:5px;
+    border-radius:8px;border:1px solid var(--n-hairline);background:var(--n-seg-active);
+    font-size:11px;font-weight:650;white-space:nowrap;align-items:center;justify-content:center;
+  }
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .inline-effect-chk input{
+    width:13px;height:13px;margin:0;flex:none;
+  }
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .inline-effect-chk:has(input:checked){
+    border-color:color-mix(in srgb,var(--n-tint) 60%,var(--n-hairline));
+    background:color-mix(in srgb,var(--n-tint) 16%,var(--n-seg-active));
+    color:var(--n-tint);
+  }
+
+  /* Defense fields: clean 3x2 grid of all 6 numeric inputs (暴击抗性 100%, 抗性 50%, 准度, 穿透, 充条率, 攻击) */
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions #defenseFields{
+    grid-column:1 / -1;order:1;display:block;min-width:0;
+  }
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions #defenseFields .extra-requirements{
+    margin:0;padding:0;border:0;
+  }
+
+  /* Unified 3-col horizontal pill numeric inputs */
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5{
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;
+  }
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 > div{
+    min-width:0;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:3px;
+    height:31px;padding:0 4px 0 7px;border-radius:8px;overflow:hidden;
+    border:1px solid var(--n-hairline);background:var(--n-seg-active);
+  }
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 > div[data-overridden="true"]{
+    opacity:.48;border-style:dashed;
+  }
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 label.f{
+    flex:1 1 auto;min-width:0;margin:0;font-size:10.5px;font-weight:650;color:var(--n-ink-2);
+    line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 input[type="number"]{
+    flex:none;width:36px;min-width:36px;min-height:23px;height:23px;padding:0 2px;
+    border:0;border-radius:6px;background:var(--n-well);
+    text-align:center;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;
+    appearance:textfield;-moz-appearance:textfield;
+  }
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 input[type="number"]::-webkit-outer-spin-button,
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 input[type="number"]::-webkit-inner-spin-button{
+    -webkit-appearance:none;margin:0;
+  }
+
+  /* Single compact 3-column switch row: 溢出 ≤3% | 满技能树 | 无爆分支 */
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions #treeSettings{
+    display:contents;
+  }
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions :is(.allow-overflow,#treeChk,#noCritChk){
+    order:2;margin:0;min-height:29px;padding:0 6px;gap:4px;border-radius:8px;
+    border:1px solid var(--n-hairline);background:var(--n-seg-active);
+    font-size:11px;font-weight:650;align-items:center;justify-content:center;
+    white-space:nowrap;overflow:hidden;
+  }
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions :is(.allow-overflow,#treeChk,#noCritChk) input{
+    width:13px;height:13px;margin:0 !important;flex:none;
+  }
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions :is(.allow-overflow,#treeChk,#noCritChk):has(input:checked){
+    border-color:color-mix(in srgb,var(--n-tint) 55%,var(--n-hairline));
+    background:color-mix(in srgb,var(--n-tint) 14%,var(--n-seg-active));
+    color:var(--n-tint);
+  }
+}
+
+@media (max-width:375px){
+  .home-page:not([data-plan-mode="custom"]) #movesPanel .mobile-controls-row .points-heading-btns{gap:5px}
+  .home-page:not([data-plan-mode="custom"]) #movesPanel :is(#mobileResetDefault,#mobileClearPointInputs){
+    padding:0 8px;font-size:12px;
+  }
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 > div{
+    padding:0 2px 0 5px;
+  }
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 input[type="number"]{
+    width:34px;min-width:34px;
+  }
+}
+
+@media (max-width:340px){
+  .home-page:not([data-plan-mode="custom"]) #movesPanel{padding-inline:6px}
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 > div{padding:0 2px}
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 label.f{font-size:9.5px}
+}
+
+.mobile-optimal-only{display:none}

@@ -42,6 +42,8 @@ test('settings, guest elements and full-crit target', {skip:process.env.SGM_BROW
   await t.test('320px dark settings keep one scrolling page intact without horizontal overflow',async t=>{
     const p=await workspace(t,320,'de','dark');
     await p.locator('#openSettings').tap();
+    await p.locator('#modeSeg button[data-v="custom"]').tap();
+    await p.waitForFunction(()=>document.body.dataset.planMode==='custom');
     assert.ok(await p.locator('#treeChk').isVisible(),'skill tree lives on the single settings page');
     assert.ok(await p.locator('#noCritDelta').isVisible());
     assert.match(await p.locator('#noCritDelta').innerText(),/16/);

@@ -775,11 +775,12 @@ function syncMobilePillRow(el, inputs) {
   });
   const totalEl = quick.querySelector('.mv-row-total');
   if (totalEl) {
-    const over = isGuest && sum > 19;
+    const maxCap = isGuest ? 19 : 14;
+    const over = sum > maxCap;
     totalEl.dataset.over = String(over);
     const html = auto
       ? `<span class="mv-total-auto">${SGM_I18N.translateText('自动')}</span>`
-      : `<strong>${hasAnyPt ? sum : '—'}</strong>`;
+      : (hasAnyPt ? `<strong>${sum}</strong><span class="mv-total-cap">/${maxCap}</span>` : '<strong>—</strong>');
     if (totalEl._sgmPillHtml !== html) {
       totalEl._sgmPillHtml = html;
       totalEl.innerHTML = html;
@@ -864,11 +865,13 @@ function selectPlanMode(mode) {
   if (actual !== 'fixed') document.body.classList.remove('desktop-setup-open');
   syncUnifiedState();
   syncDesktopToggles();
+  syncInlineTargetInputs();
   document.querySelectorAll('#modeSeg button').forEach(button => {
     const on = button.dataset.v === topMode;
     button.classList.toggle('on', on);
     button.setAttribute('aria-pressed', String(on));
   });
+  syncMobileWorkspaceLayout?.();
 }
 
 function syncDesktopToggles() {
@@ -909,6 +912,7 @@ function strictCritTarget(value) {
 }
 function syncAttackEffects() {
   syncManualCritStrict();
+  syncInlineTargetInputs();
   $('#critTargetControls').hidden = $('#precision').checked;
   $('#pierceTargetControls').hidden = $('#deadeye').checked;
 }
@@ -927,6 +931,7 @@ function applyCrMode(value, { auto = false } = {}) {
   $('#crCustWrap').classList.toggle('hidden', value !== 'custom');
   $('#crHint').textContent = value === 'full' ? '满 100%' : value === 'none' ? '不要（0%）' : '自定义';
   syncManualCritStrict();
+  syncInlineTargetInputs();
   if (!auto) noCritAutoCr = false;
 }
 function syncNoCritDefaults(changed = false) {
@@ -953,15 +958,109 @@ function selectObjective(value) {
 }
 
 bindSeg('#modeSeg', selectPlanMode);
+function syncInlineTargetInputs() {
+  const crIn = $('#inlineCrTarget');
+  const crWrap = $('#inlineCrWrap');
+  if (crIn) {
+    const crVal = crMode === 'full' ? 100 : crMode === 'none' ? 0 : Math.min(200, Math.max(0, +$('#crCust').value || 0));
+    if (document.activeElement !== crIn) crIn.value = String(crVal);
+    const prec = Boolean($('#precision')?.checked);
+    crIn.disabled = prec;
+    if (crWrap) crWrap.dataset.overridden = String(prec);
+  }
+  const pieIn = $('#inlinePieTarget');
+  const pieWrap = $('#inlinePieWrap');
+  if (pieIn) {
+    const pieVal = pieMode === 'full' ? 50 : pieMode === 'none' ? 0 : Math.min(50, Math.max(0, +$('#pieCust').value || 0));
+    if (document.activeElement !== pieIn) pieIn.value = String(pieVal);
+    const dead = Boolean($('#deadeye')?.checked);
+    pieIn.disabled = dead;
+    if (pieWrap) pieWrap.dataset.overridden = String(dead);
+  }
+  const crResIn = $('#critResTarget');
+  const noCritRes = $('#noCritRes');
+  if (crResIn && document.activeElement !== crResIn) {
+    if (noCritRes?.checked) {
+      if ((+crResIn.value || 0) !== 0) crResIn.value = '0';
+    } else if ((+crResIn.value || 0) <= 0) {
+      crResIn.value = '100';
+    }
+  }
+}
+
 selectPlanMode('fixed');
 bindSeg('#objectiveSeg', selectObjective);
 bindSeg('#crSeg', v => applyCrMode(v));
 $('#crCust').addEventListener('input', syncManualCritStrict);
 $('#crCust').addEventListener('change', syncManualCritStrict);
+const setSegValue = (sel, v) => {
+  const el = $(sel);
+  if (!el) return;
+  [...el.children].forEach(x => {
+    const on = x.dataset.v === v;
+    x.classList.toggle('on', on);
+    x.setAttribute('aria-pressed', String(on));
+  });
+};
+const handleInlineCr = () => {
+  const input = $('#inlineCrTarget');
+  const raw = Math.min(200, Math.max(0, +input.value || 0));
+  const mode = raw === 100 ? 'full' : raw <= 0 ? 'none' : 'custom';
+  crMode = mode;
+  noCritAutoCr = false;
+  if (mode === 'custom') $('#crCust').value = String(raw);
+  setSegValue('#crSeg', mode);
+  $('#crCustWrap').classList.toggle('hidden', mode !== 'custom');
+  $('#crHint').textContent = mode === 'full' ? '满 100%' : mode === 'none' ? '不要（0%）' : '自定义';
+  syncManualCritStrict();
+  planMode === 'custom' ? scheduleCustomLivePreview() : invalidateResult();
+};
+$('#inlineCrTarget')?.addEventListener('input', handleInlineCr);
+$('#inlineCrTarget')?.addEventListener('change', () => {
+  handleInlineCr();
+  const input = $('#inlineCrTarget');
+  if (input) input.value = String(crMode === 'full' ? 100 : crMode === 'none' ? 0 : +$('#crCust').value);
+});
+const handleInlinePie = () => {
+  const input = $('#inlinePieTarget');
+  const raw = Math.min(50, Math.max(0, +input.value || 0));
+  const mode = raw === 50 ? 'full' : raw <= 0 ? 'none' : 'custom';
+  pieMode = mode;
+  if (mode === 'custom') $('#pieCust').value = String(raw);
+  setSegValue('#pieSeg', mode);
+  $('#pieCustWrap').classList.toggle('hidden', mode !== 'custom');
+  $('#pieHint').textContent = mode === 'full' ? '满 50%' : mode === 'none' ? '不要（0%）' : '自定义';
+  syncInlineTargetInputs();
+  planMode === 'custom' ? scheduleCustomLivePreview() : invalidateResult();
+};
+$('#inlinePieTarget')?.addEventListener('input', handleInlinePie);
+$('#inlinePieTarget')?.addEventListener('change', () => {
+  handleInlinePie();
+  const input = $('#inlinePieTarget');
+  if (input) input.value = String(pieMode === 'full' ? 50 : pieMode === 'none' ? 0 : +$('#pieCust').value);
+});
+const handleCritRes = () => {
+  const raw = Math.min(100, Math.max(0, +$('#critResTarget').value || 0));
+  if ($('#noCritRes')) $('#noCritRes').checked = raw <= 0;
+  planMode === 'custom' ? scheduleCustomLivePreview() : invalidateResult();
+};
+$('#critResTarget')?.addEventListener('input', handleCritRes);
+$('#critResTarget')?.addEventListener('change', () => {
+  handleCritRes();
+  const input = $('#critResTarget');
+  if (input) input.value = String(Math.min(100, Math.max(0, +input.value || 0)));
+});
+$('#noCritRes')?.addEventListener('change', () => {
+  const crResIn = $('#critResTarget');
+  if (!crResIn) return;
+  if ($('#noCritRes').checked) crResIn.value = '0';
+  else if ((+crResIn.value || 0) <= 0) crResIn.value = '100';
+});
 bindSeg('#pieSeg', v => {
   pieMode = v;
   $('#pieCustWrap').classList.toggle('hidden', v !== 'custom');
   $('#pieHint').textContent = v === 'full' ? '满 50%' : v === 'none' ? '不要（0%）' : '自定义';
+  syncInlineTargetInputs();
 });
 
 /* --- 计算 --- */
@@ -1017,7 +1116,8 @@ function collect() {
   const maximumTotal = moves.reduce((sum, move) => sum + 12 + 3 * move.pts.reduce((a, b) => a + b, 0), 0);
   if (!Number.isSafeInteger(maximumTotal)) throw new Error('招式总点数超出了可精确计算的数值范围。');
   const defense = objective === 'defense';
-  const noCritRes = $('#noCritRes').checked;
+  const critResVal = $('#critResTarget') ? Math.min(100, Math.max(0, +$('#critResTarget').value || 0)) : 100;
+  const noCritRes = $('#noCritRes').checked || critResVal <= 0;
   const reqCooldown = Math.max(0, +$('#reqCooldown').value || 0);
   const reqAccuracy = Math.max(0, +$('#reqAccuracy').value || 0);
   const reqMeter = Math.max(0, +$('#reqMeter').value || 0);
@@ -1033,7 +1133,7 @@ function collect() {
     objective, tree, noCritTree, baseAtk, baseHp: Math.ceil(curVariant.hp * (tree ? 1.5 : 1) * 12.8),
     enemyDef, crTarget, pierceTarget, precision, deadeye, deathMark: false, moves, variant: curVariant.cn,
     enemyPierce: 50, enemyCR: 100, enemyCD: 110,
-    defTarget: objective === 'defense' ? 50 : 0, critResTarget: objective === 'defense' && !noCritRes ? 100 : 0,
+    defTarget: objective === 'defense' ? 50 : 0, critResTarget: objective === 'defense' && !noCritRes ? critResVal : 0,
     resTarget, useAccuracy: accTarget > 0, accTarget,
     reqPierce: defReqPierce, reqAtk: defReqAtk,
     reqMeter: defense ? defReqMeter : reqMeter,
@@ -1859,7 +1959,7 @@ function renderDefense(r, c, rows, overflow = []) {
   ].join('\n');
 }
 
-const DEFENSE_FIELDS = ['resTarget', 'accTarget', 'defReqPierce', 'defReqMeter', 'defReqAtk', 'noCritRes'];
+const DEFENSE_FIELDS = ['critResTarget', 'resTarget', 'accTarget', 'defReqPierce', 'defReqMeter', 'defReqAtk', 'noCritRes'];
 const ATTACK_EFFECT_FIELDS = ['precision', 'deadeye'];
 const ATTACK_REQUIREMENT_FIELDS = ['reqCooldown', 'reqAccuracy', 'reqMeter', 'reqTagCooldown', 'reqHp'];
 const SHARE_FIELDS = [
@@ -2748,9 +2848,12 @@ function placeCharacterPicker() {
   }
 }
 
+var syncMobileWorkspaceLayout = null;
+
 function setupMobileWorkspace() {
   // Keep one set of form controls as the viewport switches between columns and sheets.
   const shortPortrait = matchMedia('(max-width:768px) and (max-height:650px) and (orientation:portrait)');
+  const inlineCondSlot = $('#mobileInlineConditions');
   const mounts = [
     ['#objectiveSeg', '#mobileObjective'],
     ['#fighterPresets', '#presetsSheetContent'],
@@ -2770,6 +2873,7 @@ function setupMobileWorkspace() {
   });
   let lastMobile = null;
   let lastShort = null;
+  let lastPlanMode = null;
   // The browser chrome (and the soft keyboard) can change the visual viewport
   // without firing a media query. Publish the real height once per change.
   const syncMobileViewport = () => {
@@ -2788,24 +2892,40 @@ function setupMobileWorkspace() {
   const adapt = () => {
     const mobile = mobileLayout.matches;
     const short = mobile && shortPortrait.matches;
-    if (mobile === lastMobile && short === lastShort) return;
+    const mode = planMode === 'custom' ? 'custom' : 'optimal';
+    if (mobile === lastMobile && short === lastShort && mode === lastPlanMode) return;
     // 避免软键盘弹出引起高度瞬间变化时强行关闭正在输入的弹窗
     const activeTag = document.activeElement?.tagName;
-    if (lastMobile !== null && (activeTag === 'INPUT' || activeTag === 'SELECT' || activeTag === 'TEXTAREA')
+    if (lastMobile !== null && mode === lastPlanMode
+        && (activeTag === 'INPUT' || activeTag === 'SELECT' || activeTag === 'TEXTAREA')
         && document.querySelector('.optimizer-sheet[open]')) return;
     lastMobile = mobile;
     lastShort = short;
+    lastPlanMode = mode;
     if (!mobile) document.querySelectorAll('.optimizer-sheet[open]').forEach(sheet => sheet.close());
     document.body.classList.toggle('mobile-screen', mobile);
     for (const { node, anchor, slot, shortOnly } of mounts) {
-      if (mobile && (!shortOnly || short)) slot.append(node);
-      else anchor.after(node);
+      if (node.id === 'conditionPanel') {
+        if (!mobile) anchor.after(node);
+        else if (mode !== 'custom' && inlineCondSlot) inlineCondSlot.append(node);
+        else {
+          const moveOpts = $('#moveOptions');
+          if (moveOpts && moveOpts.parentElement === slot) moveOpts.before(node);
+          else slot.prepend(node);
+        }
+      } else if (mobile && (!shortOnly || short)) {
+        slot.append(node);
+      } else {
+        anchor.after(node);
+      }
     }
+    syncInlineTargetInputs();
     placeCharacterPicker();
     updateVariantLabels();
     syncUnifiedState();
     syncMobileViewport();
   };
+  syncMobileWorkspaceLayout = adapt;
   mobileLayout.addEventListener('change', adapt);
   shortPortrait.addEventListener('change', adapt);
   for (const event of ['resize', 'orientationchange']) window.addEventListener(event, syncMobileViewport);
@@ -3826,7 +3946,7 @@ function buildCustomChart() {
     objective, tree, noCritTree, baseAtk, baseHp, mode: 'custom', variant: curVariant.cn,
     moves: movesMeta, enemyDef, crTarget, pierceTarget, precision, deadeye, deathMark,
     enemyPierce, enemyCR, enemyCD, defTarget: defense ? 50 : 0,
-    critResTarget: defense && !$('#noCritRes').checked ? 100 : 0,
+    critResTarget: defense && !$('#noCritRes').checked ? ($('#critResTarget') ? Math.min(100, Math.max(0, +$('#critResTarget').value || 0)) : 100) : 0,
     resTarget, useAccuracy: accTarget > 0, accTarget,
     reqPierce: defReqPierce, reqAtk: defReqAtk,
     reqMeter: defense ? defReqMeter : reqMeter,
@@ -4645,7 +4765,7 @@ function updateCustomLivePreview() {
 
 $('#movesBox')?.addEventListener('input', scheduleCustomLivePreview);
 $('#movesBox')?.addEventListener('change', scheduleCustomLivePreview);
-for (const sel of ['#tree', '#noCrit', '#precision', '#deadeye', '#resTarget', '#accTarget', '#defReqPierce', '#defReqMeter', '#defReqAtk', '#noCritRes', '#reqCooldown', '#reqTagCooldown', '#reqAccuracy', '#reqMeter', '#reqHp', '#allowOverflow', '#crCust', '#pieCust', '#crStrict']) {
+for (const sel of ['#tree', '#noCrit', '#precision', '#deadeye', '#critResTarget', '#resTarget', '#accTarget', '#defReqPierce', '#defReqMeter', '#defReqAtk', '#noCritRes', '#reqCooldown', '#reqTagCooldown', '#reqAccuracy', '#reqMeter', '#reqHp', '#allowOverflow', '#crCust', '#pieCust', '#crStrict']) {
   $(sel)?.addEventListener('input', scheduleCustomLivePreview);
   $(sel)?.addEventListener('change', scheduleCustomLivePreview);
 }

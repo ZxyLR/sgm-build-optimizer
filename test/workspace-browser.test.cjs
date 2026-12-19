@@ -1106,17 +1106,52 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await page.locator('#copyPlan').isEnabled(), true);
   });
 
-  await t.test('mobile skill tree switches live in settings', async t => {
+  await t.test('mobile skill tree switches stay inline in optimal mode and move to settings in custom mode', async t => {
     const page = await workspace(t, 390);
-    await page.locator('#openSettings').click();
-    await page.waitForFunction(() => document.querySelector('#settingsSheet')?.open);
-    assert.equal(await page.locator('#settingsSheet #treeSettings').count(), 1);
+    assert.equal(await page.locator('#mobileInlineConditions #treeSettings').count(), 1);
     assert.equal(await page.locator('#treeChk').isVisible(), true);
     assert.equal(await page.locator('#noCritChk').isVisible(), true);
     await page.locator('#noCrit').check();
     assert.match(await page.locator('#noCritDelta').innerText(), /相较满技能树.*16.*15/);
     assert.equal(await page.locator('#tree').isChecked(), true);
     assert.equal(await page.locator('#noCrit').isChecked(), true);
+    await setPlanMode(page, 'custom');
+    await page.locator('#openSettings').click();
+    await page.waitForFunction(() => document.querySelector('#settingsSheet')?.open);
+    assert.equal(await page.locator('#settingsSheet #treeSettings').count(), 1);
+    assert.equal(await page.locator('#treeChk').isVisible(), true);
+    assert.equal(await page.locator('#noCritChk').isVisible(), true);
+  });
+
+  await t.test('mobile optimal conditions stay inline and keep target values across mode sync', async t => {
+    const page = await workspace(t, 390);
+    assert.equal(await page.locator('#mobileInlineConditions #conditionPanel').count(), 1);
+    assert.equal(await page.locator('#inlineCrTarget').isVisible(), true);
+    assert.equal(await page.locator('#inlinePieTarget').isVisible(), true);
+    assert.equal(await page.locator('#inlineCrTarget').inputValue(), '100');
+    assert.equal(await page.locator('#inlinePieTarget').inputValue(), '50');
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 568 });
+      await page.waitForFunction(w => document.querySelector('#movesPanel')?.getBoundingClientRect().width < w, width);
+      const clipped = await page.evaluate(() => ['#inlineCrTarget', '#inlinePieTarget'].map(selector => {
+        const el = document.querySelector(selector);
+        return { selector, scrollWidth: el.scrollWidth, clientWidth: el.clientWidth };
+      }).filter(item => item.scrollWidth > item.clientWidth));
+      assert.deepEqual(clipped, [], 'inline target values clip at ' + width + 'px');
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('#inlineCrTarget').fill('80');
+    await page.locator('#inlineCrTarget').blur();
+    await page.locator('#inlinePieTarget').fill('30');
+    await page.locator('#inlinePieTarget').blur();
+    assert.equal(await page.locator('#crSeg button.on').getAttribute('data-v'), 'custom');
+    assert.equal(await page.locator('#pieSeg button.on').getAttribute('data-v'), 'custom');
+    await setPlanMode(page, 'custom');
+    assert.equal(await page.locator('#settingsSheet #conditionPanel').count(), 1);
+    await setPlanMode(page, 'fixed');
+    assert.equal(await page.locator('#mobileInlineConditions #conditionPanel').count(), 1);
+    assert.equal(await page.locator('#inlineCrTarget').inputValue(), '80');
+    assert.equal(await page.locator('#inlinePieTarget').inputValue(), '30');
   });
 
   await t.test('mobile fighter sheet uses the visual picker and hides base stats', async t => {

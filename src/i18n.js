@@ -405,8 +405,8 @@
     '面板防御先封顶 50%，再按对手穿透的百分比削减：50% 防御遇到 50% 穿透只剩 25%，不是 1:1 抵消。暴击抗性从对手暴击率中扣除，两项最低为 0%。': 'Panel Defense is capped at 50%, then reduced by the enemy\'s Piercing percentage: 50% Defense against 50% Piercing becomes 25%, not a 1:1 trade. Crit Resistance is subtracted from the enemy\'s Crit Rate; both bottom out at 0%.',
     '默认对手': 'Default Opponent',
     '按 50% 穿透、100% 暴击率、110% 暴伤的高压进攻方估算；穿透按比例打折防御，防御仍有收益但被腰斩。': 'Assumes a high-pressure attacker with 50% Piercing, 100% Crit Rate, and 110% Crit Damage. Piercing scales Defense down proportionally, so Defense still helps but is cut in half.',
-    '满技能树给基础生命 ×1.5、15% 防御。未点技能树时使用原基础生命和 0% 防御。暴击抗性、Debuff 抗性和准度的基础值均为 0%。': 'The full skill tree gives ×1.5 base HP and 15% Defense. Without it, base HP and 0% Defense are used. Crit Resistance, Debuff Resistance, and Accuracy all start at 0%.',
-    '普通招式生命%和暴击抗性初始 6%，防御、Debuff 抗性与准度初始 3%，每点 +3%。支援嘉宾初始 2%，每点 +2%。': 'Regular moves start with 6% HP% and Crit Resistance; Defense, Debuff Resistance, and Accuracy start at 3% and gain +3% per point. Guest stats start at 2% and gain +2% per point.',
+    '满技能树给基础生命 ×1.5、15% 防御。未点技能树时使用原基础生命和 0% 防御。暴击抗性、抗性和准度的基础值均为 0%。': 'The full skill tree gives ×1.5 base HP and 15% Defense. Without it, base HP and 0% Defense are used. Crit Resistance, Resistance, and Accuracy all start at 0%.',
+    '普通招式生命%和暴击抗性初始 6%，防御、抗性与准度初始 3%，每点 +3%。支援嘉宾初始 2%，每点 +2%。': 'Regular moves start with 6% HP% and Crit Resistance; Defense, Resistance, and Accuracy start at 3% and gain +3% per point. Guest stats start at 2% and gain +2% per point.',
     '目标参数': 'Targets',
     "允许小幅溢出（≤ 3%）": "Allow small overflow (≤ 3%)",
     "优先在目标上限 +3 个百分点内优化；取消则按不溢出优化。": "Optimize within 3 percentage points above the cap first. Uncheck to prefer no overflow.",
@@ -449,7 +449,9 @@
     '对手穿透 %': 'Enemy Piercing %',
     '对手暴击率 %': 'Enemy Crit Rate %',
     '对手暴伤 %': 'Enemy Crit Damage %',
-    '最低 Debuff 抗性 %': 'Min. Debuff Resistance %',
+    '暴击率 %': 'Crit Rate %',
+    '暴击抗性 %': 'Crit Resistance %',
+    '抗性 %': 'Resistance %',
     '加入准度目标': 'Add Accuracy Target',
     '攻 +50% · 暴击 20% · 暴伤 35% · 特招/换人冷却 -15%': 'ATK +50% · CR 20% · CD 35% · Sp./Tag Cooldown -15%',
     '攻 +34% · 暴击 5% · 暴伤 20% · 特招/换人冷却 -15%': 'ATK +34% · CR 5% · CD 20% · Sp./Tag Cooldown -15%',
@@ -460,7 +462,7 @@
     '不要暴击抗性': 'No Crit Resistance',
     '勾选后不分配暴击抗性词条，但对手暴击仍会照常计算。': 'When checked, no Crit Resistance rolls are allocated; enemy crits still apply.',
     '最低准度 %': 'Min. Accuracy %',
-    '最低目标填 0 时由求解器按 EHP 分配。Debuff 抗性和准度用于达标筛选。': 'A minimum of 0 lets the solver allocate by EHP. Debuff Resistance and Accuracy are used for target filtering.',
+    '最低目标填 0 时由求解器按 EHP 分配。抗性和准度用于达标筛选。': 'A minimum of 0 lets the solver allocate by EHP. Resistance and Accuracy are used for target filtering.',
     '计算最优分配': 'Calculate Best Build',
     '复制配置链接': 'Copy Config Link',
     '取消计算': 'Cancel',
@@ -1050,7 +1052,7 @@
     if ((m = core.match(/^面板暴击率 ([\d.]+)%，低于 ([\d.]+)% 的目标。$/))) return `Panel Crit Rate ${m[1]}%, below the ${m[2]}% target.`;
     if ((m = core.match(/^放开最低词条目标后，EHP 可再提升 ([\d.]+)%。$/))) return `Relaxing the minimum stat targets could raise EHP by ${m[1]}%.`;
     if ((m = core.match(/^对手穿透 ([\d.]+)% · 暴击率 ([\d.]+)% · 暴伤 ([\d.]+)%$/))) return `Enemy Piercing ${m[1]}% · Crit Rate ${m[2]}% · Crit Damage ${m[3]}%`;
-    if ((m = core.match(/^最低 Debuff 抗性 ([\d.]+)%(?: · 准度 ([\d.]+)%)?(?: · 不要暴击抗性)?$/))) return `Min. Debuff Resistance ${m[1]}%${m[2] ? ` · Accuracy ${m[2]}%` : ''}${core.includes('不要暴击抗性') ? ' · No Crit Resistance' : ''}`;
+    if ((m = core.match(/^抗性 ([\d.]+)%(?: · 准度 ([\d.]+)%)?(?: · 不要暴击抗性)?$/))) return `Resistance ${m[1]}%${m[2] ? ` · Accuracy ${m[2]}%` : ''}${core.includes('不要暴击抗性') ? ' · No Crit Resistance' : ''}`;
     if ((m = core.match(/^最终生命 ([\d,]+) · EHP ([\d,]+)$/))) return `Final HP ${m[1]} · EHP ${m[2]}`;
     if ((m = core.match(/^有效防御 ([\d.]+)% · 对手有效暴击率 ([\d.]+)% · 技能树防御 ([\d.]+)% · (严格不溢出|最多溢出 3%（优先最佳攻防）|允许溢出（优先满值）)(?: · 不堆暴击抗性)?$/))) return `Effective Defense ${m[1]}% · Enemy Effective Crit Rate ${m[2]}% · Skill Tree Defense ${m[3]}% · ${m[4] === '严格不溢出' ? 'Strict no overflow' : m[4].includes('3%') ? 'Max +3% overflow' : m[4].includes('3%') ? 'Up to +3 percentage points' : 'Allow overflow'}${core.includes('不堆暴击抗性') ? ' · No Crit Resistance' : ''}`;
     if ((m = core.match(/^锁定词条（(\d+)）$/))) return `Lock Stats (${m[1]})`;
