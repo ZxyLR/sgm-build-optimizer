@@ -13,6 +13,9 @@
     ru: ['Способности','Уникальная','Персонаж','Коронная','Престиж','Закрыто · Просмотр ур. 1','Загрузить способности заново'],
     'pt-br': ['Habilidades','Especial','Personagem','Destaque','Prestígio','Bloqueada · Prévia Nv. 1','Recarregar habilidades'],
   };
+  // These signatures are fully replaced by the 9.1 ability update. Old client
+  // strings stay in the pinned audit tables but are never rendered.
+  const UPDATED_SIGNATURES = new Set(['pAssist','jBreaker','nDepart','sImage','dCatch']);
 
   function prestige(id, p, level) {
     const rate = p.chargeRate;
@@ -125,6 +128,12 @@
           content.append(article);
           if (type === 'CA') {
             body.append(paragraph(c.ca[1]));
+            if (ch === 'bb' && update91) {
+              const panel = node('div', '', 'ability-update');
+              panel.dataset.abilityUpdate = update91.version;
+              panel.append(updateHeading(), summaryParagraph(update91.bigBand));
+              body.append(panel);
+            }
             return;
           }
           const slider = sliders[type];
@@ -156,7 +165,22 @@
             slider.dispatchEvent(new Event('input',{bubbles:true}));
           });
         }
-        section('SA',sa,signature[0],level=>tables.sa[id].flatMap((tiers,i)=>{
+        const update91 = window.SGM_ABILITIES_UPDATE_91?.view(lang);
+        function updateHeading() {
+          const meta = node('div', '', 'ability-update-meta');
+          const source = node('a', update91.labels[2]);
+          source.href = update91.source;
+          source.target = '_blank';
+          source.rel = 'noopener noreferrer';
+          meta.append(node('b', update91.labels[0]), node('small', update91.labels[1]), source);
+          return meta;
+        }
+        function summaryParagraph(text) {
+          const p = update91.language === lang ? paragraph(text) : node('p', text);
+          p.lang = update91.language;
+          return p;
+        }
+        const legacySignature = level=>tables.sa[id].flatMap((tiers,i)=>{
           const values = tiers[level-1];
           const local = paragraph(fill(signature[i+1], values));
           // A handful of client translations omit a value or differ from
@@ -169,7 +193,18 @@
           details.open = lang === 'ja' && id === 'twist' && i === 1;
           details.append(node('summary','English'), node('p',fill(reference, values)));
           return [local,details];
-        }));
+        });
+        section('SA',sa,signature[0],level=>{
+          if (UPDATED_SIGNATURES.has(id)) {
+            const updated = update91?.signature(id, level);
+            if (!updated) throw Error('Ability update 9.1 unavailable for ' + id);
+            const panel = node('div', '', 'ability-update');
+            panel.dataset.abilityUpdate = update91.version;
+            panel.append(updateHeading(), ...updated.map(([template, values])=>summaryParagraph(fill(template, values))));
+            return [panel];
+          }
+          return legacySignature(level);
+        });
         section('MA',ma,c.ma[0],level=>tables.ma[ch].map((tiers,i)=>{
           const [name,desc] = c.ma[i+1];
           const p = paragraph(fill(desc,tiers[level-1]));

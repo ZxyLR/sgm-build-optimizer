@@ -8,7 +8,7 @@ const result = spawnSync(process.execPath, ['--test', '--test-concurrency=1', pa
   path.join('test', 'export-frame.browser.test.cjs'), path.join('test', 'mobile-fighter-picker.browser.test.cjs'),
   path.join('test', 'mobile-points.browser.test.cjs'), path.join('test', 'v93-settings.browser.test.cjs'),
   path.join('test', 'mobile-dismiss.browser.test.cjs'), path.join('test', 'holo-studio.browser.test.cjs'), path.join('test', 'relight-pipelines.browser.test.cjs'),
-  path.join('test', 'mobile-loadout-wheel.browser.test.cjs')], {
+  path.join('test', 'mobile-loadout-wheel.browser.test.cjs'), path.join('test', 'abilities-update-91.browser.test.cjs')], {
   cwd: ROOT,
   env: { ...process.env, SGM_BROWSER_TEST: '1' },
   stdio: 'inherit',
