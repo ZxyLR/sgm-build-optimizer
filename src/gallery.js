@@ -1393,8 +1393,11 @@
   }
 
   function updateStudioLinks(variant) {
-    document.getElementById('stBtnOptimize').href = variantHref('index.html', variant);
-    document.getElementById('stBackGoOptimize').href = variantHref('index.html', variant);
+    // Arriving from the character codex opens the custom planner directly.
+    const optimize = new URL(variantHref('index.html', variant));
+    optimize.searchParams.set('mode', 'custom');
+    document.getElementById('stBtnOptimize').href = optimize.href;
+    document.getElementById('stBackGoOptimize').href = optimize.href;
   }
 
   async function openStudio(variant) {

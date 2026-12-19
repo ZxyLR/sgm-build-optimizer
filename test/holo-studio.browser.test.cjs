@@ -474,7 +474,7 @@ test('gallery abilities load on demand, retry and follow the selected fighter an
   });
   assert.equal(await ability('PA').locator('select').inputValue(), '100');
   assert.match(await ability('PA').innerText(), /15 秒/);
-  assert.equal(await page.locator('#stBtnOptimize').getAttribute('href'),origin+'/index.html?variant=unholy&lang=zh');
+  assert.equal(await page.locator('#stBtnOptimize').getAttribute('href'),origin+'/index.html?variant=unholy&lang=zh&mode=custom');
   await page.locator('#studioClose').tap();
   await search.fill('sShine');
   await page.locator('.fighter-tile:only-child').filter({hasText:'Star Shine'}).tap();

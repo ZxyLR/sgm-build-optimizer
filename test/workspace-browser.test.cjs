@@ -345,6 +345,22 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.waitForFunction(id => document.querySelector('#varSel').value === id, original);
   });
 
+  await t.test('gallery optimize links open the chosen variant directly in the custom planner', async t => {
+    const page = await workspace(t, 390);
+    const base = 'http://127.0.0.1:' + server.address().port;
+    await page.goto(base + '/gallery.html?variant=loveCraft&lang=zh');
+    await page.locator('#stBtnOptimize').waitFor();
+    const href = await page.locator('#stBtnOptimize').getAttribute('href');
+    assert.equal(href, base + '/index.html?variant=loveCraft&lang=zh&mode=custom');
+    assert.equal(await page.locator('#stBackGoOptimize').getAttribute('href'), href);
+    await page.locator('#stBtnOptimize').click();
+    await page.waitForFunction(() => location.pathname.endsWith('/index.html') && document.body.dataset.planMode === 'custom' && curVariant?.id === 'loveCraft');
+    assert.equal(await page.locator('#modeSeg [data-v="custom"]').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('#movesBox').evaluate(el => el.classList.contains('custom-mode')), true);
+    assert.equal(await page.locator('#customBar').evaluate(el => !el.classList.contains('hidden')), true);
+    await page.waitForFunction(() => !document.querySelector('#out').classList.contains('stale'));
+  });
+
   await t.test('share links, saved builds and copied results use the equipped moves', async t => {
     const page = await workspace(t, 1280, () => {
       Object.defineProperty(navigator.clipboard, 'writeText', {
@@ -777,8 +793,10 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.locator('#modeSeg [data-v=fixed]').click();
     assert.deepEqual(await points(),blank,'switching modes must not refill cleared values');
     await page.setViewportSize({width:390,height:820});
+    await page.waitForFunction(() => document.body.classList.contains('mobile-screen'));
     assert.equal(await clear.isVisible(),false);
     await page.setViewportSize({width:1280,height:860});
+    await page.waitForFunction(() => !document.body.classList.contains('mobile-screen'));
     assert.deepEqual(await points(),blank,'resize is not a fresh entry');
     // A copied build explicitly preserves both cleared entries and typed zero.
     await page.locator('#move-m1 .pt').first().fill('0');

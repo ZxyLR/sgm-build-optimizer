@@ -3640,6 +3640,7 @@ const lastVariantId = (() => {
   try { return sessionStorage.getItem('sgm_last_variant'); } catch { return null; }
 })();
 const requestedVariant = mpVariantsById.get(new URLSearchParams(location.search).get('variant'));
+const requestedCustomPlan = new URLSearchParams(location.search).get('mode') === 'custom';
 const initialVariant = requestedVariant || mpVariantsById.get(lastVariantId) || mpVariantsById.get('unholy') || VARIANTS[0];
 buildChars();
 $('#charSel').value = initialVariant.ch;
@@ -4282,7 +4283,7 @@ function applyHash() {
   return restored;
 }
 window.addEventListener('hashchange', applyHash);
-const navDraft = !requestedVariant && readNavDraft(NAV_DRAFT_KEY);
+const navDraft = !requestedVariant && !requestedCustomPlan && readNavDraft(NAV_DRAFT_KEY);
 const sharedConfig = new URLSearchParams(location.hash.slice(1)).get('cfg');
 if (!sharedConfig || !applyHash()) {
   if (navDraft && restoreConfig(navDraft.raw)) {
@@ -4293,6 +4294,10 @@ if (!sharedConfig || !applyHash()) {
       row.querySelectorAll('.pt').forEach((input, j) => { input.value = MOVE_DEFS[i].d[j]; });
       syncMoveRowState(row);
     });
+  }
+  if (requestedCustomPlan) {
+    if (planMode !== 'custom') selectPlanMode('custom');
+    scheduleCustomLivePreview();
   }
   if (!sharedConfig && /(?:^|#|-)auto(?:-|$)/.test(location.hash)) applyHash();
 }
