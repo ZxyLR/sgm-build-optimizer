@@ -991,7 +991,18 @@
     "高亮 = 本次改动": "Destaque = alterado",
     "{1} 个招式 · {2} 点": "{1} golpes · {2} pts",
     "纯配点模式 · 角色与招式默认收起": "Alocador puro · lutador e golpes ocultos por padrão",
-    "点击「计算配点」，推荐词条与本次改动会显示在这里。": "Clique em “Calcular pontos” para ver aqui os atributos recomendados e as mudanças."
+    "点击「计算配点」，推荐词条与本次改动会显示在这里。": "Clique em “Calcular pontos” para ver aqui os atributos recomendados e as mudanças.",
+    "选择角色与变种": "Escolher lutador e variante",
+    "选择搭配": "Escolher conjunto",
+    "当前变种": "Variante atual",
+    "该角色保存的搭配": "Conjuntos salvos para este lutador",
+    "上下滑动选择 · 点击 ✏️ 修改对应搭配名称": "Role para escolher · Toque em ✏️ para renomear esse conjunto",
+    "＋ 新建搭配": "+ Novo conjunto",
+    "删除当前搭配": "Excluir conjunto atual",
+    "修改搭配名称": "Renomear conjunto",
+    "保存名称": "Salvar nome",
+    "输入搭配名称…": "Nome do conjunto…",
+    "名称不能为空。": "O nome não pode ficar vazio."
   },
   "game": {
     "source": "Dados de localização do jogo (Krazete/sgm: pt-br.json, variants.json, sms.json e bbs.json)",

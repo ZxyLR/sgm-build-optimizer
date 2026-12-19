@@ -979,7 +979,18 @@
     "高亮 = 本次改动": "Hervorgehoben = geändert",
     "{1} 个招式 · {2} 点": "{1} Moves · {2} Pkt.",
     "纯配点模式 · 角色与招式默认收起": "Reiner Punkteplaner · Figur & Moves standardmäßig ausgeblendet",
-    "点击「计算配点」，推荐词条与本次改动会显示在这里。": "Klicke auf „Punkte berechnen“, um hier empfohlene Werte und Änderungen zu sehen."
+    "点击「计算配点」，推荐词条与本次改动会显示在这里。": "Klicke auf „Punkte berechnen“, um hier empfohlene Werte und Änderungen zu sehen.",
+    "选择角色与变种": "Kämpfer und Variante wählen",
+    "选择搭配": "Set wählen",
+    "当前变种": "Aktuelle Variante",
+    "该角色保存的搭配": "Für diesen Kämpfer gespeicherte Sets",
+    "上下滑动选择 · 点击 ✏️ 修改对应搭配名称": "Wischen zum Auswählen · Tippe auf ✏️, um dieses Set umzubenennen",
+    "＋ 新建搭配": "+ Neues Set",
+    "删除当前搭配": "Aktuelles Set löschen",
+    "修改搭配名称": "Setnamen ändern",
+    "保存名称": "Namen speichern",
+    "输入搭配名称…": "Setname eingeben…",
+    "名称不能为空。": "Der Name darf nicht leer sein."
   },
   "game": {
     "source": "Krazete/sgm · deutsche Spieltexte (de.json, variants.json, sms.json, bbs.json)",

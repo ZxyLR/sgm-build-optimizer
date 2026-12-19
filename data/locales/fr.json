@@ -1025,7 +1025,18 @@
     "高亮 = 本次改动": "Surligné = modifié",
     "{1} 个招式 · {2} 点": "{1} coups · {2} pts",
     "纯配点模式 · 角色与招式默认收起": "Répartiteur pur · combattant et coups masqués par défaut",
-    "点击「计算配点」，推荐词条与本次改动会显示在这里。": "Cliquez sur « Calculer les points » pour afficher ici les statistiques recommandées et les changements."
+    "点击「计算配点」，推荐词条与本次改动会显示在这里。": "Cliquez sur « Calculer les points » pour afficher ici les statistiques recommandées et les changements.",
+    "选择角色与变种": "Choisir un combattant et une variante",
+    "选择搭配": "Choisir une configuration",
+    "当前变种": "Variante actuelle",
+    "该角色保存的搭配": "Configurations enregistrées pour ce combattant",
+    "上下滑动选择 · 点击 ✏️ 修改对应搭配名称": "Faites défiler pour choisir · Touchez ✏️ pour renommer cette configuration",
+    "＋ 新建搭配": "+ Nouvelle configuration",
+    "删除当前搭配": "Supprimer la configuration actuelle",
+    "修改搭配名称": "Renommer la configuration",
+    "保存名称": "Enregistrer le nom",
+    "输入搭配名称…": "Nom de la configuration…",
+    "名称不能为空。": "Le nom ne peut pas être vide."
   },
   "modifiers": {
     "armor": {

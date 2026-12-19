@@ -207,6 +207,7 @@ select:focus-visible,input:focus-visible{outline:2px solid var(--n-tint);outline
 .mv .mv-slot-label{display:none}
 body[data-plan-mode="fixed"] #sharedCharacter,
 body[data-plan-mode="fixed"] #loadoutBar,
+body[data-plan-mode="fixed"] #openLoadouts,
 body[data-plan-mode="fixed"] #movesBox .mv-skill,
 body[data-plan-mode="fixed"] #movesBox .mv-type-pill,
 body[data-plan-mode="fixed"] #movesBox .mv-frame-btn,

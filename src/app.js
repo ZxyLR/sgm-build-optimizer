@@ -106,12 +106,8 @@ function onVariantChange() {
   const changed = curVariant?.id !== id;
   if (changed && planMode === 'custom') saveCustomAutoForVariant();
   curVariant = VARIANTS.find(v => v.id === id);
-  $('#mobileVariantName').textContent = SGM_I18N.variantName(curVariant);
-  $('#mobileFighterName').textContent = curVariant ? SGM_I18N.charName(curVariant.ch) : '';
-  const profileTrigger = $('#openFighter');
-  if (profileTrigger && curVariant) {
-    profileTrigger.setAttribute('aria-label', `${SGM_I18N.variantName(curVariant)} · ${SGM_I18N.charName(curVariant.ch)}`);
-  }
+  updateMobileFighterTrigger();
+  updateMobileLoadoutTrigger();
   renderMobilePicker();
   try { sessionStorage.setItem('sgm_last_variant', id); } catch {}
   updateVariantCrossLinks();
@@ -2805,6 +2801,7 @@ function setupMobileWorkspace() {
       if (!sheet.open) {
         if (sheet.id === 'resultsSheet') $('#resultsSheetContent').scrollTop = 0;
         if (sheet === mpSheet) beginMobilePicker();
+        else if (sheet.id === 'loadoutSheet') beginLoadoutPicker();
         else sheet.showModal();
       }
     });
@@ -3130,10 +3127,291 @@ function loadoutName(item, index) {
   return /^搭配 \d+$/.test(name) ? SGM_I18N.translateText(name) : name;
 }
 
+const LOADOUT_WHEEL_ROW = 48;
+let loadoutRenameIndex = -1;
+let loadoutWheelScrollRaf = 0;
+
+function updateMobileFighterTrigger() {
+  if (!curVariant) return;
+  const display = SGM_I18N.variantName(curVariant);
+  const nameEl = $('#mobileVariantName');
+  if (nameEl) nameEl.textContent = display;
+  const totem = $('#mobileFighterTotem');
+  if (totem) {
+    const file = MP_PORTRAIT_FALLBACK[curVariant.ch];
+    if (file) {
+      const src = `data/art/official/${file}_MasteryIcon.png`;
+      if (totem.getAttribute('src') !== src) totem.src = src;
+    }
+    totem.hidden = !file;
+  }
+  const trigger = $('#openFighter');
+  if (trigger) {
+    const label = `${SGM_I18N.t('选择角色与变种', 'Choose fighter and variant')} · ${display}`;
+    trigger.setAttribute('aria-label', label);
+    trigger.title = label;
+  }
+}
+
+function updateMobileLoadoutTrigger(state = null, index = null) {
+  const label = $('#mobileLoadoutName');
+  const button = $('#openLoadouts');
+  if (!label && !button) return;
+  let display = SGM_I18N.translateText('搭配 1');
+  if (curVariant) {
+    const source = state || loadoutStore[curVariant.ch];
+    if (Array.isArray(source?.groups) && source.groups.length) {
+      const active = Math.max(0, Math.min(index ?? source.active ?? 0, source.groups.length - 1));
+      display = loadoutName(source.groups[active], active);
+    }
+  }
+  if (label) label.textContent = display;
+  if (button) {
+    const text = `${SGM_I18N.t('选择搭配', 'Choose loadout')} · ${display}`;
+    button.setAttribute('aria-label', text);
+    button.title = text;
+  }
+}
+
+function currentLoadoutState() {
+  if (!curVariant) return null;
+  const state = ensureLoadout(curVariant);
+  state.active = Math.max(0, Math.min(state.active ?? 0, state.groups.length - 1));
+  return state;
+}
+
+function addLoadoutGroup(state = currentLoadoutState()) {
+  if (!state) return -1;
+  state.groups.push({ name: `搭配 ${state.groups.length + 1}`, slots: Array(5).fill(null), guest: null });
+  state.active = state.groups.length - 1;
+  saveLoadouts();
+  return state.active;
+}
+
+function selectLoadoutGroup(index) {
+  const state = currentLoadoutState();
+  if (!state) return;
+  state.active = Math.max(0, Math.min(Number(index) || 0, state.groups.length - 1));
+  saveLoadouts();
+  renderMoveLoadouts();
+  syncPlanMoveLabels();
+}
+
+function deleteLoadoutGroup(index) {
+  const state = currentLoadoutState();
+  if (!state || state.groups.length <= 1) return false;
+  const target = Math.max(0, Math.min(index, state.groups.length - 1));
+  if (!confirm(formatUI('删除「{1}」？', loadoutName(state.groups[target], target)))) return false;
+  state.groups.splice(target, 1);
+  state.active = Math.max(0, Math.min(target <= state.active ? state.active - 1 : state.active, state.groups.length - 1));
+  saveLoadouts();
+  renderMoveLoadouts();
+  syncPlanMoveLabels();
+  return true;
+}
+
+function updateLoadoutWheelSelection(state, index) {
+  const wheel = $('#loadoutWheel');
+  const host = $('#loadoutWheelItems');
+  if (!host) return;
+  host.querySelectorAll('.loadout-wheel-item').forEach((item, i) => {
+    const on = i === index;
+    item.classList.toggle('is-selected', on);
+    item.setAttribute('aria-selected', String(on));
+  });
+  if (wheel) wheel.setAttribute('aria-activedescendant', `loadoutWheelOpt${index}`);
+  const del = $('#deleteLoadoutFromSheet');
+  if (del) del.hidden = !state || state.groups.length <= 1;
+}
+
+function measureLoadoutWheelRow(wheel) {
+  return wheel?.querySelector('.loadout-wheel-item')?.offsetHeight || LOADOUT_WHEEL_ROW;
+}
+
+function renderLoadoutWheel() {
+  const wheel = $('#loadoutWheel');
+  const host = $('#loadoutWheelItems');
+  if (!wheel || !host || !curVariant) return;
+  const state = currentLoadoutState();
+  if (!state) return;
+  const variantLabel = $('#loadoutWheelVariant');
+  if (variantLabel) variantLabel.textContent = SGM_I18N.variantName(curVariant);
+  host.replaceChildren();
+  state.groups.forEach((group, i) => {
+    const item = document.createElement('div');
+    item.className = 'loadout-wheel-item' + (i === state.active ? ' is-selected' : '');
+    item.id = `loadoutWheelOpt${i}`;
+    item.setAttribute('role', 'option');
+    item.setAttribute('aria-selected', String(i === state.active));
+    item.dataset.index = String(i);
+    const label = loadoutName(group, i);
+    const nameBtn = document.createElement('button');
+    nameBtn.type = 'button';
+    nameBtn.className = 'loadout-wheel-name';
+    nameBtn.textContent = label;
+    nameBtn.dataset.i18nSkip = '';
+    nameBtn.setAttribute('aria-label', `${SGM_I18N.t('选择搭配', 'Choose loadout')} · ${label}`);
+    nameBtn.addEventListener('click', () => chooseLoadoutFromWheel(i));
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'loadout-wheel-edit';
+    edit.dataset.i18nSkip = '';
+    edit.setAttribute('aria-label', `${SGM_I18N.t('修改搭配名称', 'Rename loadout')} · ${label}`);
+    edit.title = SGM_I18N.t('修改搭配名称', 'Rename loadout');
+    const glyph = document.createElement('span');
+    glyph.setAttribute('aria-hidden', 'true');
+    glyph.textContent = '✏️';
+    edit.append(glyph);
+    edit.addEventListener('click', event => {
+      event.stopPropagation();
+      openLoadoutRename(i);
+    });
+    item.append(nameBtn, edit);
+    item.addEventListener('click', event => {
+      if (event.target === item) chooseLoadoutFromWheel(i);
+    });
+    host.append(item);
+  });
+  updateLoadoutWheelSelection(state, state.active);
+  const snap = () => { wheel.scrollTop = state.active * measureLoadoutWheelRow(wheel); };
+  snap();
+  requestAnimationFrame(snap);
+}
+
+function chooseLoadoutFromWheel(index) {
+  if (!curVariant) return;
+  const state = currentLoadoutState();
+  if (!state) return;
+  const next = Math.max(0, Math.min(index, state.groups.length - 1));
+  state.active = next;
+  saveLoadouts();
+  updateLoadoutWheelSelection(state, next);
+  const wheel = $('#loadoutWheel');
+  if (wheel) wheel.scrollTop = next * measureLoadoutWheelRow(wheel);
+  renderMoveLoadouts();
+  syncPlanMoveLabels();
+}
+
+function syncLoadoutWheelFromScroll() {
+  const sheet = $('#loadoutSheet');
+  const wheel = $('#loadoutWheel');
+  const host = $('#loadoutWheelItems');
+  if (!sheet?.open || !wheel || !host || !curVariant) return;
+  const items = host.children;
+  if (!items.length) return;
+  const rowH = measureLoadoutWheelRow(wheel);
+  const index = Math.max(0, Math.min(items.length - 1, Math.round(wheel.scrollTop / rowH)));
+  const state = currentLoadoutState();
+  if (!state || state.active === index) return;
+  state.active = index;
+  saveLoadouts();
+  updateLoadoutWheelSelection(state, index);
+  renderMoveLoadouts();
+  syncPlanMoveLabels();
+}
+
+function beginLoadoutPicker() {
+  const sheet = $('#loadoutSheet');
+  if (!sheet || !curVariant || guideStatus === 'idle' || guideStatus === 'loading') return;
+  sheet.showModal();
+  renderLoadoutWheel();
+  requestAnimationFrame(() => $('#loadoutWheel')?.focus({ preventScroll: true }));
+}
+
+function openLoadoutRename(index) {
+  if (!curVariant) return;
+  const state = currentLoadoutState();
+  const group = state?.groups[index];
+  if (!group) return;
+  loadoutRenameIndex = index;
+  const dialog = $('#loadoutNameDialog');
+  const input = $('#lndNameInput');
+  const error = $('#lndErr');
+  if (!dialog || !input) return;
+  input.value = loadoutName(group, index);
+  if (error) { error.hidden = true; error.textContent = ''; }
+  dialog.showModal();
+  requestAnimationFrame(() => { input.focus(); input.select(); });
+}
+
+function updateLoadoutWheelAfterGroupsChange() {
+  if ($('#loadoutSheet')?.open) renderLoadoutWheel();
+}
+
+function deleteCurrentLoadoutFromWheel() {
+  if (deleteLoadoutGroup(currentLoadoutState()?.active)) updateLoadoutWheelAfterGroupsChange();
+}
+
+$('#loadoutWheel')?.addEventListener('scroll', () => {
+  if (!$('#loadoutSheet')?.open) return;
+  cancelAnimationFrame(loadoutWheelScrollRaf);
+  loadoutWheelScrollRaf = requestAnimationFrame(syncLoadoutWheelFromScroll);
+}, { passive: true });
+$('#loadoutWheel')?.addEventListener('keydown', event => {
+  if (!curVariant || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+  const state = currentLoadoutState();
+  if (!state) return;
+  const next = event.key === 'Home' ? 0
+    : event.key === 'End' ? state.groups.length - 1
+      : Math.max(0, Math.min(state.groups.length - 1, state.active + (event.key === 'ArrowDown' ? 1 : -1)));
+  if (next === state.active) return;
+  event.preventDefault();
+  chooseLoadoutFromWheel(next);
+});
+$('#newLoadoutFromSheet')?.addEventListener('click', () => {
+  const state = currentLoadoutState();
+  if (!state) return;
+  addLoadoutGroup(state);
+  renderMoveLoadouts();
+  syncPlanMoveLabels();
+  updateLoadoutWheelAfterGroupsChange();
+});
+$('#deleteLoadoutFromSheet')?.addEventListener('click', deleteCurrentLoadoutFromWheel);
+$('#lndCancel')?.addEventListener('click', () => $('#loadoutNameDialog')?.close());
+$('#loadoutNameForm')?.addEventListener('submit', event => {
+  event.preventDefault();
+  const input = $('#lndNameInput');
+  const error = $('#lndErr');
+  const name = input?.value.trim() || '';
+  if (!name) {
+    if (error) {
+      error.textContent = SGM_I18N.t('名称不能为空。', 'Name cannot be empty.');
+      error.hidden = false;
+    }
+    input?.focus();
+    return;
+  }
+  const state = currentLoadoutState();
+  const group = state?.groups[loadoutRenameIndex];
+  if (!state || !group) {
+    $('#loadoutNameDialog')?.close();
+    return;
+  }
+  group.name = name;
+  saveLoadouts();
+  renderMoveLoadouts();
+  syncPlanMoveLabels();
+  $('#loadoutNameDialog')?.close();
+  updateLoadoutWheelAfterGroupsChange();
+});
+$('#loadoutNameDialog')?.addEventListener('close', () => {
+  if ($('#loadoutSheet')?.open) $('#loadoutWheel')?.focus({ preventScroll: true });
+});
+$('#loadoutSheet')?.addEventListener('close', () => {
+  const sheet = $('#loadoutSheet');
+  if (sheet?.open) return;
+  if (mobileLayout.matches && document.body.dataset.page !== 'guide'
+      && !document.querySelector('dialog[open]') && (document.activeElement === document.body
+        || sheet?.contains(document.activeElement))) {
+    $('#openLoadouts')?.focus({ preventScroll: true });
+  }
+});
+
 function renderMoveLoadouts() {
   const barWrap = $('#loadoutBar');
   if (!curVariant || !barWrap) return;
   if (guideStatus === 'idle' || guideStatus === 'loading') {
+    updateMobileLoadoutTrigger();
     barWrap.replaceChildren(textElement('span', '正在加载招式列表…', 'note'));
     MOVE_DEFS.forEach(m => {
       const row = $('#move-' + m.k);
@@ -3153,9 +3431,9 @@ function renderMoveLoadouts() {
   }
   if (!$('#move-m1')) return;
 
-  const state = ensureLoadout(curVariant);
-  state.active = Math.max(0, Math.min(state.active ?? 0, state.groups.length - 1));
+  const state = currentLoadoutState();
   const group = state.groups[state.active];
+  updateMobileLoadoutTrigger(state, state.active);
 
   const bar = document.createElement('div');
   bar.className = 'loadout-groups';
@@ -3166,19 +3444,14 @@ function renderMoveLoadouts() {
     chip.setAttribute('aria-pressed', String(i === state.active));
     chip.addEventListener('click', () => {
       if (state.active === i) return;
-      state.active = i;
-      saveLoadouts();
-      renderMoveLoadouts();
-      syncPlanMoveLabels();
+      selectLoadoutGroup(i);
     });
     bar.append(chip);
   });
   const add = textElement('button', '＋ 新搭配', 'grp-add');
   add.type = 'button';
   add.addEventListener('click', () => {
-    state.groups.push({ name: `搭配 ${state.groups.length + 1}`, slots: Array(5).fill(null), guest: null });
-    state.active = state.groups.length - 1;
-    saveLoadouts();
+    addLoadoutGroup(state);
     renderMoveLoadouts();
     syncPlanMoveLabels();
   });
@@ -3199,12 +3472,7 @@ function renderMoveLoadouts() {
     del.type = 'button';
     del.style.marginLeft = '0';
     del.addEventListener('click', () => {
-      if (!confirm(formatUI('删除「{1}」？', loadoutName(group, state.active)))) return;
-      state.groups.splice(state.active, 1);
-      state.active = Math.max(0, state.active - 1);
-      saveLoadouts();
-      renderMoveLoadouts();
-      syncPlanMoveLabels();
+      deleteLoadoutGroup(state.active);
     });
     bar.append(del);
   }
@@ -4778,17 +5046,13 @@ refreshPresetDropdown();
 
 /* --- 就地切换语言（不刷新页面） --- */
 window.addEventListener('sgm:langchange', () => {
-  if (curVariant) {
-    $('#mobileVariantName').textContent = SGM_I18N.variantName(curVariant);
-    $('#mobileFighterName').textContent = SGM_I18N.charName(curVariant.ch);
-    $('#openFighter')?.setAttribute('aria-label',
-      `${SGM_I18N.variantName(curVariant)} · ${SGM_I18N.charName(curVariant.ch)}`);
-  }
+  if (curVariant) updateMobileFighterTrigger();
   applyTheme();
   updateBase();
   updateVariantLabels();
   updateVariantCrossLinks();
   renderMoveLoadouts();
+  if ($('#loadoutSheet')?.open) renderLoadoutWheel();
   syncPlanMoveLabels();
   refreshPresetDropdown(savedBuilds[curVariant?.id]?.[$('#presetSel').value]?.name);
   for (const message of document.querySelectorAll('[data-build-message]')) {

@@ -1,0 +1,210 @@
+// SGM_BROWSER_TEST=1 CHROMIUM_BIN=/path/to/chromium node --test test/mobile-loadout-wheel.browser.test.cjs
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const fs = require('node:fs/promises');
+const http = require('node:http');
+const ROOT = process.env.SGM_TEST_ROOT || path.resolve(__dirname, '..');
+const { chromium } = process.env.SGM_BROWSER_TEST === '1' ? require('playwright') : {};
+const mime = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp'};
+
+test('mobile loadout wheel and fighter totem trigger', {skip: process.env.SGM_BROWSER_TEST !== '1'}, async t => {
+  const server = http.createServer(async (req,res) => {
+    try {
+      const file = path.resolve(ROOT,'.' + decodeURIComponent(new URL(req.url,'http://localhost').pathname));
+      if (!file.startsWith(ROOT + path.sep)) { res.writeHead(403).end(); return; }
+      const body = await fs.readFile(file);
+      res.writeHead(200,{'Content-Type':mime[path.extname(file)] || 'application/octet-stream'}).end(body);
+    } catch { res.writeHead(404).end(); }
+  });
+  await new Promise((resolve,reject) => server.once('error',reject).listen(0,'127.0.0.1',resolve));
+  t.after(() => server.close());
+  const browser = await chromium.launch({executablePath: process.env.CHROMIUM_BIN || undefined});
+  t.after(() => browser.close());
+
+  async function workspace(t, width, height) {
+    const context = await browser.newContext({viewport:{width,height},hasTouch:width<769,serviceWorkers:'block',reducedMotion:'reduce'});
+    t.after(() => context.close());
+    await context.addInitScript(() => localStorage.setItem('sgm_intro_seen_v1','1'));
+    const page = await context.newPage();
+    page.setDefaultTimeout(5000);
+    await page.goto('http://127.0.0.1:'+server.address().port+'/index.html?lang=zh',{waitUntil:'domcontentloaded'});
+    await page.waitForFunction(() => guideStatus === 'loaded' && window.SGM_I18N?.lang === 'zh');
+    return page;
+  }
+  async function setPlanMode(page, mode) {
+    await page.evaluate(mode => {
+      const button = document.querySelector('#modeSeg button[data-v="' + mode + '"]');
+      if (button && !button.classList.contains('on')) button.click();
+    }, mode);
+    await page.waitForFunction(mode => document.body.dataset.planMode === mode, mode);
+  }
+  const wheelNames = page => page.locator('#loadoutWheelItems .loadout-wheel-name').allTextContents();
+  async function expectSelected(page, name) {
+    await page.waitForFunction(name => document.querySelector('.loadout-wheel-item.is-selected .loadout-wheel-name')?.textContent === name, name);
+  }
+
+  await t.test('390px custom header combines totem trigger, loadout button and actions without role text', async t => {
+    const page = await workspace(t, 390, 844);
+    await setPlanMode(page, 'custom');
+    const trigger = await page.evaluate(() => {
+      const box = selector => {
+        const el = document.querySelector(selector);
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom};
+      };
+      const totem = document.querySelector('#mobileFighterTotem');
+      return {
+        fighter: box('#openFighter'), loadout: box('#openLoadouts'), actions: box('#movesPanel .points-heading-btns'),
+        headingH2: document.querySelectorAll('#movesPanel .points-heading h2').length,
+        variant: document.querySelector('#mobileVariantName').textContent,
+        fighterText: document.querySelector('#openFighter').innerText,
+        charName: SGM_I18N.charName(curVariant.ch),
+        variantName: SGM_I18N.variantName(curVariant),
+        loadoutText: document.querySelector('#openLoadouts').innerText,
+        loadoutAria: document.querySelector('#openLoadouts').getAttribute('aria-label'),
+        fighterAria: document.querySelector('#openFighter').getAttribute('aria-label'),
+        totemSrc: totem.getAttribute('src'), totemReady: totem.complete && totem.naturalWidth > 0,
+        loadoutBarDisplay: getComputedStyle(document.querySelector('#loadoutBar')).display,
+        overflow: document.documentElement.scrollWidth - innerWidth,
+      };
+    });
+    assert.equal(trigger.headingH2, 0, '点数与词条标题已从手机配点页移除');
+    assert.equal(trigger.variant, trigger.variantName);
+    assert.equal(trigger.fighterText, trigger.variantName, '红色区域只显示变种名');
+    assert.ok(!trigger.fighterText.includes(trigger.charName), '具体角色名不再出现在顶部');
+    assert.ok(!trigger.fighterAria.includes(trigger.charName), 'aria-label 也不泄露角色名');
+    assert.match(trigger.totemSrc, /data\/art\/official\/[A-Za-z]+_MasteryIcon\.png$/);
+    assert.equal(trigger.totemReady, true, '官方角色图腾必须真实加载');
+    assert.match(trigger.loadoutText, /^👕\s*搭配 1$/);
+    assert.match(trigger.loadoutAria, /选择搭配.*搭配 1/);
+    assert.equal(trigger.loadoutBarDisplay, 'none', '旧平铺搭配条在标准手机主界面隐藏');
+    assert.ok(Math.abs(trigger.fighter.y - trigger.loadout.y) <= 1 && Math.abs(trigger.loadout.y - trigger.actions.y) <= 8,
+      '变种按钮、搭配按钮与操作按钮处于同一行');
+    assert.ok(trigger.fighter.right <= trigger.loadout.x + 0.5 && trigger.loadout.right <= trigger.actions.x + 0.5,
+      '顶部三个控件不互相重叠');
+    assert.ok(trigger.overflow <= 1, '顶部布局不产生横向滚动');
+  });
+
+  await t.test('wheel selects, creates, renames, scrolls, isolates by fighter and deletes', async t => {
+    const page = await workspace(t, 390, 844);
+    await setPlanMode(page, 'custom');
+    const initialId = await page.evaluate(() => curVariant.id);
+    await page.locator('#openLoadouts').click();
+    await page.locator('#loadoutSheet[open]').waitFor();
+    assert.deepEqual(await wheelNames(page), ['搭配 1']);
+    await expectSelected(page, '搭配 1');
+    assert.equal(await page.locator('#deleteLoadoutFromSheet').isVisible(), false);
+
+    await page.locator('#newLoadoutFromSheet').click();
+    await page.waitForFunction(() => document.querySelectorAll('#loadoutWheelItems .loadout-wheel-item').length === 2);
+    assert.deepEqual(await wheelNames(page), ['搭配 1', '搭配 2']);
+    await expectSelected(page, '搭配 2');
+    assert.equal(await page.locator('#mobileLoadoutName').textContent(), '搭配 2');
+    assert.equal(await page.locator('#deleteLoadoutFromSheet').isVisible(), true);
+
+    await page.locator('.loadout-wheel-item.is-selected .loadout-wheel-edit').click();
+    await page.locator('#loadoutNameDialog[open]').waitFor();
+    await page.locator('#lndNameInput').fill('   ');
+    await page.locator('#lndConfirm').click();
+    await page.locator('#lndErr:not([hidden])').waitFor();
+    assert.equal(await page.locator('#loadoutNameDialog').getAttribute('open') !== null, true, '空名称不能提交改名');
+    await page.locator('#lndNameInput').fill('主力输出');
+    await page.locator('#lndConfirm').click();
+    await page.locator('#loadoutNameDialog').waitFor({state:'hidden'});
+    await page.waitForFunction(() => document.querySelector('#mobileLoadoutName').textContent === '主力输出');
+    assert.deepEqual(await wheelNames(page), ['搭配 1', '主力输出']);
+
+    // Real scroll position changes must switch the active loadout like the old chip row.
+    await page.locator('#loadoutWheel').evaluate(el => { el.scrollTop = 0; });
+    await page.waitForFunction(() => document.querySelector('#mobileLoadoutName').textContent === '搭配 1');
+    await expectSelected(page, '搭配 1');
+    await page.locator('#loadoutWheel').evaluate(el => { el.scrollTop = 48; });
+    await page.waitForFunction(() => document.querySelector('#mobileLoadoutName').textContent === '主力输出');
+    await expectSelected(page, '主力输出');
+    assert.equal(await page.locator('#loadoutBar button[aria-pressed="true"]').textContent(), '主力输出');
+
+    await page.keyboard.press('Escape');
+    await page.locator('#loadoutSheet').waitFor({state:'hidden'});
+    await page.waitForFunction(() => document.activeElement?.id === 'openLoadouts');
+
+    // Switching fighter swaps the wheel contents; switching back restores the renamed group.
+    await page.locator('#openFighter').click();
+    await page.locator('#fighterSheet[open] #mpVariantGrid .mp-card').first().waitFor();
+    await page.locator('#mpCharStrip [data-ch="el"]').click();
+    await page.locator('#mpVariantGrid .mp-card').first().click();
+    await page.locator('#fighterSheet button[type=submit]').click();
+    await page.locator('#fighterSheet').waitFor({state:'hidden'});
+    await page.waitForFunction(() => document.querySelector('#mobileFighterTotem').getAttribute('src').includes('Eliza_MasteryIcon.png'));
+    assert.equal(await page.locator('#mobileLoadoutName').textContent(), '搭配 1');
+    await page.locator('#openLoadouts').click();
+    await page.locator('#loadoutSheet[open]').waitFor();
+    assert.deepEqual(await wheelNames(page), ['搭配 1']);
+    await expectSelected(page, '搭配 1');
+    await page.keyboard.press('Escape');
+    await page.locator('#loadoutSheet').waitFor({state:'hidden'});
+
+    await page.locator('#openFighter').click();
+    await page.locator('#fighterSheet[open] #mpVariantGrid .mp-card').first().waitFor();
+    await page.locator('#mpCharStrip [data-ch="bd"]').click();
+    await page.locator('#mpVariantGrid [data-id="' + initialId + '"]').click();
+    await page.locator('#fighterSheet button[type=submit]').click();
+    await page.locator('#fighterSheet').waitFor({state:'hidden'});
+    await page.waitForFunction(() => document.querySelector('#mobileLoadoutName').textContent === '主力输出');
+    await page.locator('#openLoadouts').click();
+    await page.locator('#loadoutSheet[open]').waitFor();
+    assert.deepEqual(await wheelNames(page), ['搭配 1', '主力输出']);
+    await expectSelected(page, '主力输出');
+
+    page.once('dialog', async dialog => {
+      assert.match(dialog.message(), /删除「主力输出」/);
+      await dialog.accept();
+    });
+    await page.locator('#deleteLoadoutFromSheet').click();
+    await page.waitForFunction(() => document.querySelectorAll('#loadoutWheelItems .loadout-wheel-item').length === 1);
+    assert.deepEqual(await wheelNames(page), ['搭配 1']);
+    await expectSelected(page, '搭配 1');
+    assert.equal(await page.locator('#mobileLoadoutName').textContent(), '搭配 1');
+    assert.equal(await page.locator('#deleteLoadoutFromSheet').isVisible(), false);
+
+    await page.keyboard.press('Escape');
+    await page.locator('#loadoutSheet').waitFor({state:'hidden'});
+    await setPlanMode(page, 'fixed');
+    assert.equal(await page.locator('#openFighter').isVisible(), false);
+    assert.equal(await page.locator('#openLoadouts').isVisible(), false);
+    assert.equal(await page.locator('#movesPanel .points-heading').isVisible(), true);
+  });
+
+  await t.test('320×568 short portrait keeps both triggers on row 2 and fits the wheel sheet', async t => {
+    const page = await workspace(t, 320, 568);
+    await setPlanMode(page, 'custom');
+    const boxes = await page.evaluate(() => {
+      const rect = selector => {
+        const el = document.querySelector(selector);
+        const r = el.getBoundingClientRect();
+        return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom};
+      };
+      return {fighter:rect('#openFighter'),loadout:rect('#openLoadouts'),reset:rect('#mobileResetDefault'),
+        overflow:document.documentElement.scrollWidth - innerWidth};
+    });
+    assert.ok(boxes.fighter.right <= boxes.loadout.x + 0.5 && boxes.loadout.right <= 320.5);
+    assert.ok(Math.abs(boxes.fighter.y - boxes.loadout.y) <= 1, '短屏下变种与搭配按钮同一行');
+    assert.ok(boxes.fighter.y > boxes.reset.y, '短屏下角色行位于目标/操作行下方');
+    assert.ok(boxes.overflow <= 1);
+    await page.locator('#openLoadouts').click();
+    await page.locator('#loadoutSheet[open]').waitFor();
+    await page.locator('#newLoadoutFromSheet').click();
+    await page.waitForFunction(() => document.querySelectorAll('#loadoutWheelItems .loadout-wheel-item').length === 2);
+    assert.equal(await page.locator('#deleteLoadoutFromSheet').isVisible(), true);
+    const fit = await page.evaluate(() => {
+      const sheet = document.querySelector('#loadoutSheet').getBoundingClientRect();
+      const content = document.querySelector('.loadout-sheet-content');
+      const actions = document.querySelector('.loadout-sheet-actions').getBoundingClientRect();
+      return {top:sheet.top,bottom:sheet.bottom,actionsBottom:actions.bottom,overflowY:content.scrollHeight - content.clientHeight,
+        overflowX:document.documentElement.scrollWidth - innerWidth};
+    });
+    assert.ok(fit.top >= 0 && fit.bottom <= 569 && fit.actionsBottom <= fit.bottom + 1, JSON.stringify(fit));
+    assert.ok(fit.overflowY <= 1 && fit.overflowX <= 1, JSON.stringify(fit));
+  });
+});
