@@ -1,56 +1,8 @@
-/* Attributed patch-note summaries, separate from client strings. */
+/* SGM 9.1 patch-note summaries, separate from client strings. */
 ((root) => {
   'use strict';
   const data = {
     "version": "9.1",
-    "source": "https://hub.skullgirlsmobile.com/news/updates/game-update-91-patch-notes",
-    "labels": {
-      "zh": [
-        "9.1 公告对照",
-        "公告整理，非 9.1 客户端原文",
-        "官方公告"
-      ],
-      "en": [
-        "9.1 balance update",
-        "Patch-note summary, not client text",
-        "Official patch notes"
-      ],
-      "es": [
-        "Cambios de la versión 9.1",
-        "Resumen en inglés; no es texto del juego",
-        "Notas oficiales"
-      ],
-      "ja": [
-        "9.1 バランス変更",
-        "英語の要約です。ゲーム内テキストではありません",
-        "公式パッチノート"
-      ],
-      "ko": [
-        "9.1 밸런스 변경",
-        "영문 요약이며 게임 원문이 아닙니다",
-        "공식 패치 노트"
-      ],
-      "fr": [
-        "Équilibrage 9.1",
-        "Résumé en anglais, distinct du texte du jeu",
-        "Notes officielles"
-      ],
-      "de": [
-        "Balanceänderungen in 9.1",
-        "Englische Zusammenfassung, kein Spieltext",
-        "Offizielle Patchnotes"
-      ],
-      "ru": [
-        "Изменения баланса 9.1",
-        "Краткое описание на английском, не текст игры",
-        "Официальные примечания"
-      ],
-      "pt-br": [
-        "Balanceamento da versão 9.1",
-        "Resumo em inglês, não é o texto do jogo",
-        "Notas oficiais"
-      ]
-    },
     "levels": {
       "pAssist": [
         [
@@ -231,8 +183,6 @@
     const language = lang === 'zh' ? 'zh' : 'en';
     return {
       version: data.version,
-      source: data.source,
-      labels: Object.hasOwn(data.labels, lang) ? data.labels[lang] : data.labels.en,
       language,
       bigBand: data.bigBand[language],
       signature(id, level) {

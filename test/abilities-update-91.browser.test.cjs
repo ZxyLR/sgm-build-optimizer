@@ -18,7 +18,7 @@ test('9.1 notice separates 5 signatures and all 3 levels from client data', () =
   for (const lang of locales) {
     const notice = view(lang);
     assert.equal(notice.language, lang === 'zh' ? 'zh' : 'en');
-    assert.equal(notice.labels.length, 3);
+    assert.deepEqual(Object.keys(notice).sort(), ['bigBand','language','signature','version']);
     for (const [id, rows] of Object.entries(expected)) {
       for (const level of [1,2,3]) {
         const lines = notice.signature(id, level);
@@ -31,7 +31,7 @@ test('9.1 notice separates 5 signatures and all 3 levels from client data', () =
     for (const id of ['unholy','constructor','__proto__']) assert.equal(notice.signature(id,1),null);
   }
 });
-test('Gallery and status codex show attributed 9.1 notes and never render replaced client text', {
+test('Gallery and status codex show 9.1 notes and never render replaced client text', {
   skip: process.env.SGM_BROWSER_TEST !== '1',
 }, async t => {
   const {chromium} = require('playwright');
@@ -78,8 +78,10 @@ test('Gallery and status codex show attributed 9.1 notes and never render replac
       const data = info.signature(id,level);
       assert.deepEqual(await panel.locator('p').allTextContents(),data.map(([text,values])=>fill(text,values)));
       assert.deepEqual(await panel.locator('p').evaluateAll(ps=>ps.map(p=>p.lang)),[info.language,info.language]);
-      assert.equal(await panel.locator('a').first().getAttribute('href'),info.source);
+      assert.equal(await panel.locator('a[href*="game-update-91"]').count(),0);
+      assert.equal(await ability.locator('.ability-update-meta').count(),0);
       assert.equal(await panel.locator('p').count(),2);
+      if (lang === 'zh') assert.doesNotMatch(await ability.innerText(), /9\.1 公告对照|公告整理|官方公告/);
       const rendered = await ability.innerText();
       for (const old of oldTexts(id,lang,level)) {
         assert.ok(!rendered.includes(old),`${lang}/${id} Lv.${level} still renders old client text`);
@@ -95,7 +97,11 @@ test('Gallery and status codex show attributed 9.1 notes and never render replac
   const band = page.locator('[data-ability="CA"] [data-ability-update="9.1"]');
   assert.match(await band.textContent(),/死亡之眼.*疾冲.*霸体/);
   await page.goto(origin + '/modifiers.html?lang=zh#fx-deadeye');
-  await page.locator('#fx-deadeye [data-ability-update="9.1"]').waitFor();
+  const dead = page.locator('#fx-deadeye [data-ability-update="9.1"]');
+  await dead.waitFor();
+  assert.match(await dead.innerText(),/死亡之眼能压制大乐团疾冲时自带的霸体/);
+  assert.equal(await dead.locator('a').count(),0);
+  assert.doesNotMatch(await dead.innerText(), /公告对照|公告整理|官方公告/);
   assert.equal(await page.locator('#fx-armor [data-ability-update]').count(),0);
   missing = true;
   await page.goto(origin + '/gallery.html?lang=zh&variant=nDepart');

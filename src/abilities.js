@@ -131,7 +131,7 @@
             if (ch === 'bb' && update91) {
               const panel = node('div', '', 'ability-update');
               panel.dataset.abilityUpdate = update91.version;
-              panel.append(updateHeading(), summaryParagraph(update91.bigBand));
+              panel.append(summaryParagraph(update91.bigBand));
               body.append(panel);
             }
             return;
@@ -166,15 +166,6 @@
           });
         }
         const update91 = window.SGM_ABILITIES_UPDATE_91?.view(lang);
-        function updateHeading() {
-          const meta = node('div', '', 'ability-update-meta');
-          const source = node('a', update91.labels[2]);
-          source.href = update91.source;
-          source.target = '_blank';
-          source.rel = 'noopener noreferrer';
-          meta.append(node('b', update91.labels[0]), node('small', update91.labels[1]), source);
-          return meta;
-        }
         function summaryParagraph(text) {
           const p = update91.language === lang ? paragraph(text) : node('p', text);
           p.lang = update91.language;
@@ -200,7 +191,7 @@
             if (!updated) throw Error('Ability update 9.1 unavailable for ' + id);
             const panel = node('div', '', 'ability-update');
             panel.dataset.abilityUpdate = update91.version;
-            panel.append(updateHeading(), ...updated.map(([template, values])=>summaryParagraph(fill(template, values))));
+            panel.append(...updated.map(([template, values])=>summaryParagraph(fill(template, values))));
             return [panel];
           }
           return legacySignature(level);
