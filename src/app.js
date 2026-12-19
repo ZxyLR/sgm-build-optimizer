@@ -107,7 +107,6 @@ function onVariantChange() {
   if (changed && planMode === 'custom') saveCustomAutoForVariant();
   curVariant = VARIANTS.find(v => v.id === id);
   updateMobileFighterTrigger();
-  updateMobileLoadoutTrigger();
   renderMobilePicker();
   try { sessionStorage.setItem('sgm_last_variant', id); } catch {}
   updateVariantCrossLinks();
@@ -744,6 +743,8 @@ function syncMobilePillRow(el, inputs) {
     const rawPt = inputs[i]?.value ?? '';
     const n = rawPt === '' ? null : Number(rawPt);
     if (n !== null && Number.isFinite(n)) { sum += n; hasAnyPt = true; }
+    const variable = n === null && !el.parentElement?.classList.contains('custom-mode');
+    pill.dataset.variable = String(variable);
     const statVal = curs[i]?.value ?? '';
     const locked = locks[i]?.getAttribute('aria-pressed') === 'true';
     if (statVal !== '') {
@@ -752,7 +753,7 @@ function syncMobilePillRow(el, inputs) {
       const color = STAT_COLOR[s] || 'var(--ink3)';
       const pct = n !== null && Number.isFinite(n)
         ? (s === 8 ? `${n} pt` : linePercent(s, n, isGuest) + '%')
-        : '—';
+        : variable ? SGM_I18N.translateText('自动') : '—';
       pill.dataset.filled = 'true';
       pill.dataset.locked = String(locked);
       const html = `<span class="mv-pill-top"><i class="mv-pill-dot" style="background:${color}"></i><span class="mv-pill-name">${shortName}</span>${locked ? '<span class="mv-pill-lock" aria-hidden="true">🔒</span>' : ''}</span><strong class="mv-pill-val">${pct}</strong>`;
@@ -763,7 +764,7 @@ function syncMobilePillRow(el, inputs) {
     } else {
       pill.dataset.filled = 'false';
       pill.dataset.locked = 'false';
-      const ptLbl = auto ? SGM_I18N.translateText('自动') : (rawPt !== '' ? rawPt : '—');
+      const ptLbl = variable ? SGM_I18N.translateText('自动') : (rawPt !== '' ? rawPt : '—');
       const hintLbl = isZh ? '+词条' : '+stat';
       const html = `<strong class="mv-pill-val">${ptLbl}</strong><span class="mv-pill-hint">${hintLbl}</span>`;
       if (pill._sgmPillHtml !== html) {
@@ -801,7 +802,7 @@ function enteredCoverage() {
   return { kind, names, points, total };
 }
 function syncUnifiedState() {
-  const {kind, names} = enteredCoverage();
+  const {kind, names, points, total} = enteredCoverage();
   document.body.dataset.inputCoverage = kind;
   const custom = planMode === 'custom';
   const hasPoints = [...document.querySelectorAll('#movesBox .pt')].some(input => input.value !== '');
@@ -819,7 +820,11 @@ function syncUnifiedState() {
   const btn = $('#calcBtn');
   if (btn && !btn.disabled && !custom) {
     const label = kind === 'empty' ? '计算配点' : kind === 'full' && $('#costMetric')?.value !== 'slots' ? '计算最少重洗' : '计算方案';
-    const text = $('#out').classList.contains('stale') ? workflowLabel('recalc') : SGM_I18N.translateText(label);
+    let text = $('#out').classList.contains('stale') ? workflowLabel('recalc') : SGM_I18N.translateText(label);
+    if (document.body.classList.contains('mobile-screen')) {
+      if (!names) text = SGM_I18N.translateText(points === total ? '按现有点数配词条' : points ? '补齐空位并配词条' : '自动配点');
+      else text = kind === 'full' ? SGM_I18N.translateText(label) : formatUI('优化已录词条 {1}/{2}', names, total);
+    }
     if (btn.textContent !== text) btn.textContent = text;
   }
   $('#retakeOptions')?.classList.toggle('hidden', custom || !names);
@@ -1356,8 +1361,18 @@ function run() {
   }
 }
 
-function syncDesktopDiffSummary(plan, c, proof, options) {
+function showPlanChanges(onlyChanges) {
+  const toggle = $('#togglePlanRows');
+  $('#planBox').classList.toggle('changes-only', onlyChanges);
+  toggle.setAttribute('aria-expanded', String(!onlyChanges));
+  toggle.textContent = formatUI(onlyChanges ? '查看完整配装' : '只看改动');
+}
+$('#togglePlanRows').addEventListener('click', () => showPlanChanges($('#togglePlanRows').getAttribute('aria-expanded') === 'true'));
+
+function syncDiffSummary(plan, c, proof, options) {
   const changedChips = [...document.querySelectorAll('#planBox .chip.diff-changed')];
+  $('#togglePlanRows').hidden = !changedChips.length;
+  showPlanChanges(changedChips.length > 0);
   const changedRows = new Set(changedChips.map(chip => chip.closest('.prow')).filter(Boolean));
   const minimum = Number.isSafeInteger(proof?.minimumCost) ? proof.minimumCost
     : Number.isSafeInteger(options?.[0]?.cost) ? options[0].cost
@@ -1436,7 +1451,7 @@ function renderRetake(selectedCost) {
     return;
   }
   render((result.overflowFallback || (!result.tiers?.length && proof?.overflowFallback)) ? {...plan, overflowFallback:true} : plan, c);
-  syncDesktopDiffSummary(plan, c, proof, options);
+  syncDiffSummary(plan, c, proof, options);
   const unit = c.costMetric === 'slots' ? '处' : '步';
   // No infeasible baseline or disabled near-miss options in this list.
   $('#ladder').replaceChildren(...options.map(candidate => {
@@ -1590,6 +1605,9 @@ function render(r, c) {
     : r.feasible && metFullCritOnly ? '已达满暴' : r.feasible ? '已满足配装目标' : '配装目标未同时达成';
   const planBox = $('#planBox');
   planBox.innerHTML = '';
+  $('#togglePlanRows').hidden = true;
+  planBox.classList.remove('changes-only');
+  if (!retake) $('#adoptPlan').classList.add('hidden');
   const rows = r.plan.map((arr, i) => ({ ...c.moves[i], slotIndex: i, arr }));
   if (r.guest) rows.push({ ...c.moves.find(m => m.guest), slotIndex: -1, arr: r.guest.arr });
   const allocationMeta = $('#allocationMeta');
@@ -1765,9 +1783,14 @@ function render(r, c) {
 
 function overflowWarning(items) {
   if (!items.length) return '';
-  const detail = items.map(item => item.pct == null
+  const groups = new Map();
+  for (const item of items) {
+    const label = item.pct == null
     ? formatUI('{1} {2}', formatUI(STAT_NAME[item.stat]), item.pts)
-    : formatUI('{1} {2} +{3}%', formatUI(STAT_NAME[item.stat]), item.pts, item.pct)).join('; ');
+    : formatUI('{1} {2} +{3}%', formatUI(STAT_NAME[item.stat]), item.pts, item.pct);
+    groups.set(label, (groups.get(label) || 0) + 1);
+  }
+  const detail = [...groups].map(([label, count]) => count > 1 ? `${label} × ${count}` : label).join('; ');
   return formatUI('当前方案存在点数溢出：{1}（对当前目标无收益）。', detail);
 }
 
@@ -2731,6 +2754,7 @@ function setupMobileWorkspace() {
   const mounts = [
     ['#objectiveSeg', '#mobileObjective'],
     ['#fighterPresets', '#presetsSheetContent'],
+    ['#presetSave', '#planActions'],
     ['#copyLink', '#presetsSheetContent'],
     ['#modeSeg', '#settingsSheetContent', true],
     ['#conditionPanel', '#settingsSheetContent'],
@@ -2738,7 +2762,6 @@ function setupMobileWorkspace() {
     ['#formulaNotes', '#settingsSheetContent'],
     ['#out', '#resultsSheetContent'],
     ['#resultActions', '#resultsSheetActions'],
-    ['#loadoutBar', '#presetsSheetContent', true],
   ].map(([selector, destination, shortOnly]) => {
     const node = $(selector);
     const anchor = document.createComment(node.id);
@@ -2780,6 +2803,7 @@ function setupMobileWorkspace() {
     }
     placeCharacterPicker();
     updateVariantLabels();
+    syncUnifiedState();
     syncMobileViewport();
   };
   mobileLayout.addEventListener('change', adapt);
@@ -2801,7 +2825,10 @@ function setupMobileWorkspace() {
       if (!sheet.open) {
         if (sheet.id === 'resultsSheet') $('#resultsSheetContent').scrollTop = 0;
         if (sheet === mpSheet) beginMobilePicker();
-        else if (sheet.id === 'loadoutSheet') beginLoadoutPicker();
+        else if (sheet.id === 'presetsSheet') {
+          sheet.showModal();
+          renderLoadoutWheel();
+        }
         else sheet.showModal();
       }
     });
@@ -3128,8 +3155,7 @@ function loadoutName(item, index) {
 }
 
 const LOADOUT_WHEEL_ROW = 48;
-let loadoutRenameIndex = -1;
-let loadoutWheelScrollRaf = 0;
+let mobilePlans = [], previewIndex = 0, renameEntry = null;
 
 function updateMobileFighterTrigger() {
   if (!curVariant) return;
@@ -3150,26 +3176,6 @@ function updateMobileFighterTrigger() {
     const label = `${SGM_I18N.t('选择角色与变种', 'Choose fighter and variant')} · ${display}`;
     trigger.setAttribute('aria-label', label);
     trigger.title = label;
-  }
-}
-
-function updateMobileLoadoutTrigger(state = null, index = null) {
-  const label = $('#mobileLoadoutName');
-  const button = $('#openLoadouts');
-  if (!label && !button) return;
-  let display = SGM_I18N.translateText('搭配 1');
-  if (curVariant) {
-    const source = state || loadoutStore[curVariant.ch];
-    if (Array.isArray(source?.groups) && source.groups.length) {
-      const active = Math.max(0, Math.min(index ?? source.active ?? 0, source.groups.length - 1));
-      display = loadoutName(source.groups[active], active);
-    }
-  }
-  if (label) label.textContent = display;
-  if (button) {
-    const text = `${SGM_I18N.t('选择搭配', 'Choose loadout')} · ${display}`;
-    button.setAttribute('aria-label', text);
-    button.title = text;
   }
 }
 
@@ -3201,217 +3207,176 @@ function deleteLoadoutGroup(index) {
   const state = currentLoadoutState();
   if (!state || state.groups.length <= 1) return false;
   const target = Math.max(0, Math.min(index, state.groups.length - 1));
-  if (!confirm(formatUI('删除「{1}」？', loadoutName(state.groups[target], target)))) return false;
-  state.groups.splice(target, 1);
-  state.active = Math.max(0, Math.min(target <= state.active ? state.active - 1 : state.active, state.groups.length - 1));
-  saveLoadouts();
+  const label = $('#presetsSheet').open ? mobilePlans[previewIndex].name : loadoutName(state.groups[target], target);
+  if (!confirm(formatUI('删除「{1}」？', label))) return false;
+  const previous = state.active;
+  const [removed] = state.groups.splice(target, 1);
+  state.active = Math.max(0, Math.min(target <= previous ? previous - 1 : previous, state.groups.length - 1));
+  if (!saveLoadouts()) {
+    state.groups.splice(target, 0, removed);
+    state.active = previous;
+    $('#presetStatus').textContent = formatUI('删除失败，浏览器无法写入方案。');
+    return false;
+  }
   renderMoveLoadouts();
   syncPlanMoveLabels();
   return true;
 }
 
-function updateLoadoutWheelSelection(state, index) {
+// One picker, two existing scopes. A skill-only entry belongs to a fighter,
+// a complete snapshot to a variant. Scrolling must never apply either one.
+function previewMobilePlan(index, snap = true) {
   const wheel = $('#loadoutWheel');
-  const host = $('#loadoutWheelItems');
-  if (!host) return;
-  host.querySelectorAll('.loadout-wheel-item').forEach((item, i) => {
-    const on = i === index;
-    item.classList.toggle('is-selected', on);
-    item.setAttribute('aria-selected', String(on));
-  });
-  if (wheel) wheel.setAttribute('aria-activedescendant', `loadoutWheelOpt${index}`);
-  const del = $('#deleteLoadoutFromSheet');
-  if (del) del.hidden = !state || state.groups.length <= 1;
+  const entry = mobilePlans[index];
+  if (!entry) return;
+  previewIndex = index;
+  const option = $('#loadoutWheelOpt' + index);
+  for (const item of $('#loadoutWheelItems').children) {
+    item.classList.toggle('is-selected', item === option);
+    item.setAttribute('aria-selected', String(item === option));
+  }
+  wheel.setAttribute('aria-activedescendant', option.id);
+  if (snap) wheel.scrollTop = index * (option.offsetHeight || LOADOUT_WHEEL_ROW);
+  $('#planScope').textContent = formatUI(entry.full ? '招式、点数、词条和目标一起载入' : '只更换招式，保留点数、词条和目标');
+  const state = loadoutStore[curVariant.ch];
+  $('#presetDel').disabled = !entry.full && state.groups.length <= 1;
+  const current = !entry.full && state.active === entry.index;
+  $('#applyMobilePlan').disabled = current;
+  $('#applyMobilePlan').textContent = formatUI(entry.full ? '载入方案' : current ? '当前招式' : '载入招式');
 }
 
-function measureLoadoutWheelRow(wheel) {
-  return wheel?.querySelector('.loadout-wheel-item')?.offsetHeight || LOADOUT_WHEEL_ROW;
-}
-
-function renderLoadoutWheel() {
-  const wheel = $('#loadoutWheel');
+function renderLoadoutWheel(prefer = null) {
+  const sheet = $('#presetsSheet');
+  if (!sheet.open || !curVariant) return;
+  const state = guideStatus === 'loaded' ? currentLoadoutState() : null;
+  const builds = savedBuilds[curVariant.id] || [];
+  const selected = prefer || builds[$('#presetSel').value] || state?.groups[state.active];
+  mobilePlans = [
+    ...builds.map((record, index) => ({record, index, full:true, name:record.name})),
+    ...(state?.groups || []).map((record, index) => {
+      const number = /^搭配 (\d+)$/.exec(record.name)?.[1];
+      return {record, index, full:false, name:number ? formatUI('招式组 {1}', number) : loadoutName(record, index)};
+    }),
+  ];
+  $('#loadoutWheelVariant').textContent = SGM_I18N.variantName(curVariant);
+  sheet.classList.toggle('single-plan', mobilePlans.length <= 1);
+  $('#newLoadoutFromSheet').hidden = !state || planMode !== 'custom';
+  $('#applyMobilePlan').disabled = !mobilePlans.length;
+  $('#applyMobilePlan').hidden = mobilePlans.length < 2 && !builds.length;
+  $('#planScope').textContent = '';
   const host = $('#loadoutWheelItems');
-  if (!wheel || !host || !curVariant) return;
-  const state = currentLoadoutState();
-  if (!state) return;
-  const variantLabel = $('#loadoutWheelVariant');
-  if (variantLabel) variantLabel.textContent = SGM_I18N.variantName(curVariant);
   host.replaceChildren();
-  state.groups.forEach((group, i) => {
+  mobilePlans.forEach((entry, i) => {
     const item = document.createElement('div');
-    item.className = 'loadout-wheel-item' + (i === state.active ? ' is-selected' : '');
-    item.id = `loadoutWheelOpt${i}`;
+    item.className = 'loadout-wheel-item';
+    item.id = 'loadoutWheelOpt' + i;
     item.setAttribute('role', 'option');
-    item.setAttribute('aria-selected', String(i === state.active));
-    item.dataset.index = String(i);
-    const label = loadoutName(group, i);
-    const nameBtn = document.createElement('button');
-    nameBtn.type = 'button';
-    nameBtn.className = 'loadout-wheel-name';
-    nameBtn.textContent = label;
-    nameBtn.dataset.i18nSkip = '';
-    nameBtn.setAttribute('aria-label', `${SGM_I18N.t('选择搭配', 'Choose loadout')} · ${label}`);
-    nameBtn.addEventListener('click', () => chooseLoadoutFromWheel(i));
-    const edit = document.createElement('button');
+    const kind = formatUI(entry.full ? '完整方案' : '仅招式');
+    const name = textElement('span', entry.name, 'loadout-wheel-name');
+    const edit = textElement('button', '✎', 'loadout-wheel-edit');
     edit.type = 'button';
-    edit.className = 'loadout-wheel-edit';
-    edit.dataset.i18nSkip = '';
-    edit.setAttribute('aria-label', `${SGM_I18N.t('修改搭配名称', 'Rename loadout')} · ${label}`);
-    edit.title = SGM_I18N.t('修改搭配名称', 'Rename loadout');
-    const glyph = document.createElement('span');
-    glyph.setAttribute('aria-hidden', 'true');
-    glyph.textContent = '✏️';
-    edit.append(glyph);
-    edit.addEventListener('click', event => {
-      event.stopPropagation();
-      openLoadoutRename(i);
-    });
-    item.append(nameBtn, edit);
-    item.addEventListener('click', event => {
-      if (event.target === item) chooseLoadoutFromWheel(i);
+    edit.setAttribute('aria-label', formatUI('重命名方案') + ' · ' + entry.name);
+    item.append(textElement('small', kind), name, edit);
+    item.addEventListener('click', e => {
+      previewMobilePlan(i);
+      if (edit.contains(e.target)) openLoadoutRename(entry);
     });
     host.append(item);
   });
-  updateLoadoutWheelSelection(state, state.active);
-  const snap = () => { wheel.scrollTop = state.active * measureLoadoutWheelRow(wheel); };
-  snap();
-  requestAnimationFrame(snap);
+  previewMobilePlan(Math.max(0, mobilePlans.findIndex(entry => entry.record === selected)));
 }
 
-function chooseLoadoutFromWheel(index) {
-  if (!curVariant) return;
-  const state = currentLoadoutState();
-  if (!state) return;
-  const next = Math.max(0, Math.min(index, state.groups.length - 1));
-  state.active = next;
-  saveLoadouts();
-  updateLoadoutWheelSelection(state, next);
-  const wheel = $('#loadoutWheel');
-  if (wheel) wheel.scrollTop = next * measureLoadoutWheelRow(wheel);
-  renderMoveLoadouts();
-  syncPlanMoveLabels();
-}
-
-function syncLoadoutWheelFromScroll() {
-  const sheet = $('#loadoutSheet');
-  const wheel = $('#loadoutWheel');
-  const host = $('#loadoutWheelItems');
-  if (!sheet?.open || !wheel || !host || !curVariant) return;
-  const items = host.children;
-  if (!items.length) return;
-  const rowH = measureLoadoutWheelRow(wheel);
-  const index = Math.max(0, Math.min(items.length - 1, Math.round(wheel.scrollTop / rowH)));
-  const state = currentLoadoutState();
-  if (!state || state.active === index) return;
-  state.active = index;
-  saveLoadouts();
-  updateLoadoutWheelSelection(state, index);
-  renderMoveLoadouts();
-  syncPlanMoveLabels();
-}
-
-function beginLoadoutPicker() {
-  const sheet = $('#loadoutSheet');
-  if (!sheet || !curVariant || guideStatus === 'idle' || guideStatus === 'loading') return;
-  sheet.showModal();
-  renderLoadoutWheel();
-  requestAnimationFrame(() => $('#loadoutWheel')?.focus({ preventScroll: true }));
-}
-
-function openLoadoutRename(index) {
-  if (!curVariant) return;
-  const state = currentLoadoutState();
-  const group = state?.groups[index];
-  if (!group) return;
-  loadoutRenameIndex = index;
-  const dialog = $('#loadoutNameDialog');
-  const input = $('#lndNameInput');
-  const error = $('#lndErr');
-  if (!dialog || !input) return;
-  input.value = loadoutName(group, index);
-  if (error) { error.hidden = true; error.textContent = ''; }
-  dialog.showModal();
-  requestAnimationFrame(() => { input.focus(); input.select(); });
-}
-
-function updateLoadoutWheelAfterGroupsChange() {
-  if ($('#loadoutSheet')?.open) renderLoadoutWheel();
-}
-
-function deleteCurrentLoadoutFromWheel() {
-  if (deleteLoadoutGroup(currentLoadoutState()?.active)) updateLoadoutWheelAfterGroupsChange();
-}
-
-$('#loadoutWheel')?.addEventListener('scroll', () => {
-  if (!$('#loadoutSheet')?.open) return;
-  cancelAnimationFrame(loadoutWheelScrollRaf);
-  loadoutWheelScrollRaf = requestAnimationFrame(syncLoadoutWheelFromScroll);
-}, { passive: true });
-$('#loadoutWheel')?.addEventListener('keydown', event => {
-  if (!curVariant || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
-  const state = currentLoadoutState();
-  if (!state) return;
-  const next = event.key === 'Home' ? 0
-    : event.key === 'End' ? state.groups.length - 1
-      : Math.max(0, Math.min(state.groups.length - 1, state.active + (event.key === 'ArrowDown' ? 1 : -1)));
-  if (next === state.active) return;
+$('#loadoutWheel').addEventListener('scroll', event => {
+  if (!$('#presetsSheet').open) return;
+  const height = $('#loadoutWheelItems').firstElementChild?.offsetHeight || LOADOUT_WHEEL_ROW;
+  const next = Math.round(event.currentTarget.scrollTop / height);
+  if (next !== previewIndex) previewMobilePlan(next, false);
+}, {passive:true});
+$('#loadoutWheel').addEventListener('keydown', event => {
+  if (event.target !== event.currentTarget) return;
+  const next = {Home:0, End:mobilePlans.length-1, ArrowDown:previewIndex+1, ArrowUp:previewIndex-1}[event.key];
+  if (event.key === 'Enter') $('#applyMobilePlan').click();
+  else if (Number.isInteger(next)) previewMobilePlan(next);
+  else return;
   event.preventDefault();
-  chooseLoadoutFromWheel(next);
 });
-$('#newLoadoutFromSheet')?.addEventListener('click', () => {
+$('#applyMobilePlan').addEventListener('click', () => {
+  const entry = mobilePlans[previewIndex];
+  if (!entry) return;
+  $('#presetStatus').replaceChildren();
+  if (entry.full) {
+    $('#presetSel').value = String(entry.index);
+    $('#presetSel').dispatchEvent(new Event('change'));
+  } else {
+    selectLoadoutGroup(entry.index);
+    refreshPresetDropdown();
+  }
+  $('#presetsSheet').close();
+});
+$('#presetsSheet').addEventListener('close', () => {
+  // The desktop select owns this shared delete button outside the sheet.
+  $('#presetDel').disabled = $('#presetSel').value === '';
+  $('#presetStatus').replaceChildren();
+});
+$('#newLoadoutFromSheet').addEventListener('click', () => {
   const state = currentLoadoutState();
   if (!state) return;
+  $('#presetStatus').replaceChildren();
   addLoadoutGroup(state);
   renderMoveLoadouts();
   syncPlanMoveLabels();
-  updateLoadoutWheelAfterGroupsChange();
+  refreshPresetDropdown();
 });
-$('#deleteLoadoutFromSheet')?.addEventListener('click', deleteCurrentLoadoutFromWheel);
-$('#lndCancel')?.addEventListener('click', () => $('#loadoutNameDialog')?.close());
-$('#loadoutNameForm')?.addEventListener('submit', event => {
-  event.preventDefault();
+function openLoadoutRename(entry) {
+  renameEntry = entry;
   const input = $('#lndNameInput');
+  input.value = entry.name;
+  $('#lndErr').hidden = true;
+  $('#loadoutNameDialog').showModal();
+  input.focus();
+  input.select();
+}
+$('#lndCancel').addEventListener('click', () => $('#loadoutNameDialog').close());
+$('#loadoutNameForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const name = $('#lndNameInput').value.trim();
   const error = $('#lndErr');
-  const name = input?.value.trim() || '';
-  if (!name) {
-    if (error) {
-      error.textContent = SGM_I18N.t('名称不能为空。', 'Name cannot be empty.');
-      error.hidden = false;
+  const entry = renameEntry;
+  if (!entry || !name) {
+    error.textContent = formatUI('名称不能为空。');
+    error.hidden = false;
+    return;
+  }
+  if (name !== entry.name) {
+    if (entry.full) {
+      if (!await editSavedBuild(entry.record, name, error)) {
+        error.hidden = false;
+        return;
+      }
+    } else {
+      const old = entry.record.name;
+      entry.record.name = name;
+      if (!saveLoadouts()) {
+        entry.record.name = old;
+        error.textContent = formatUI('保存失败，浏览器无法写入方案。');
+        error.hidden = false;
+        return;
+      }
+      renderMoveLoadouts();
+      renderLoadoutWheel(entry.record);
     }
-    input?.focus();
-    return;
   }
-  const state = currentLoadoutState();
-  const group = state?.groups[loadoutRenameIndex];
-  if (!state || !group) {
-    $('#loadoutNameDialog')?.close();
-    return;
-  }
-  group.name = name;
-  saveLoadouts();
-  renderMoveLoadouts();
-  syncPlanMoveLabels();
-  $('#loadoutNameDialog')?.close();
-  updateLoadoutWheelAfterGroupsChange();
+  $('#loadoutNameDialog').close();
 });
-$('#loadoutNameDialog')?.addEventListener('close', () => {
-  if ($('#loadoutSheet')?.open) $('#loadoutWheel')?.focus({ preventScroll: true });
-});
-$('#loadoutSheet')?.addEventListener('close', () => {
-  const sheet = $('#loadoutSheet');
-  if (sheet?.open) return;
-  if (mobileLayout.matches && document.body.dataset.page !== 'guide'
-      && !document.querySelector('dialog[open]') && (document.activeElement === document.body
-        || sheet?.contains(document.activeElement))) {
-    $('#openLoadouts')?.focus({ preventScroll: true });
-  }
+$('#loadoutNameDialog').addEventListener('close', () => {
+  renameEntry = null;
+  if ($('#presetsSheet').open) $('#loadoutWheel').focus({preventScroll:true});
 });
 
 function renderMoveLoadouts() {
   const barWrap = $('#loadoutBar');
   if (!curVariant || !barWrap) return;
   if (guideStatus === 'idle' || guideStatus === 'loading') {
-    updateMobileLoadoutTrigger();
     barWrap.replaceChildren(textElement('span', '正在加载招式列表…', 'note'));
     MOVE_DEFS.forEach(m => {
       const row = $('#move-' + m.k);
@@ -3433,7 +3398,7 @@ function renderMoveLoadouts() {
 
   const state = currentLoadoutState();
   const group = state.groups[state.active];
-  updateMobileLoadoutTrigger(state, state.active);
+  renderLoadoutWheel(group);
 
   const bar = document.createElement('div');
   bar.className = 'loadout-groups';
@@ -4471,8 +4436,8 @@ function syncMobileCondCard() {
     const pieOn = pieMode === 'full';
     const precOn = Boolean($('#precision')?.checked);
     const deadOn = Boolean($('#deadeye')?.checked);
-    chips.push({ id: 'cr', label: crOn ? '满爆 100%' : (crMode === 'none' ? '不堆暴击' : `暴击 ${$('#crCust')?.value || 0}%`), on: crOn || crMode === 'custom' });
-    chips.push({ id: 'pie', label: pieOn ? '满穿 50%' : (pieMode === 'none' ? '不堆穿透' : `穿透 ${$('#pieCust')?.value || 0}%`), on: pieOn || pieMode === 'custom' });
+    chips.push({id:'cr', label:precOn ? '精准覆盖' : crOn ? '满爆 100%' : crMode === 'none' ? '不堆暴击' : `暴击 ${$('#crCust').value || 0}%`, on:!precOn && crMode !== 'none', covered:precOn});
+    chips.push({id:'pie', label:deadOn ? '死眼覆盖' : pieOn ? '满穿 50%' : pieMode === 'none' ? '不堆穿透' : `穿透 ${$('#pieCust').value || 0}%`, on:!deadOn && pieMode !== 'none', covered:deadOn});
     chips.push({ id: 'precision', label: '精准', on: precOn });
     chips.push({ id: 'deadeye', label: '死眼', on: deadOn });
     chips.push({ id: 'tree', label: !treeOn ? '无技能树' : (noCritOn ? '无爆分支' : '满技能树'), on: treeOn && !noCritOn });
@@ -4487,8 +4452,11 @@ function syncMobileCondCard() {
     chips.push({ id: 'overflow', label: '允许溢出 ≤3%', on: allowOv });
     host.dataset.cols = '2';
   }
+  const extra = $(isDef ? '#defenseFields' : '#attackFields').querySelectorAll('.extra-requirements input[type=number]:not(#resTarget)');
+  const count = [...extra].filter(field => field.valueAsNumber > 0).length;
+  $('#mobileCondMore').textContent = SGM_I18N.translateText('更多设置') + (count ? ' · ' + count : '') + ' ›';
   host.innerHTML = chips.map(c =>
-    `<button type="button" class="mcc-chip${c.on ? ' on' : ''}" data-cond="${c.id}" aria-pressed="${c.on}">${SGM_I18N.translateText(c.label)}</button>`
+    `<button type="button" class="mcc-chip${c.on ? ' on' : ''}" data-cond="${c.id}" ${c.covered ? 'disabled' : ''} aria-pressed="${c.on}">${SGM_I18N.translateText(c.label)}</button>`
   ).join('');
 }
 $('#mobileCondMore')?.addEventListener('click', () => $('#openSettings')?.click());
@@ -4496,6 +4464,16 @@ $('#mobileCondChips')?.addEventListener('click', e => {
   const btn = e.target.closest?.('.mcc-chip');
   if (!btn) return;
   const id = btn.dataset.cond;
+  const editCustom = id === 'cr' && crMode === 'custom' || id === 'pie' && pieMode === 'custom'
+    || id === 'res' && ![0,50].includes($('#resTarget').valueAsNumber);
+  if (editCustom) {
+    $('#openSettings').click();
+    const field = id === 'res' ? $('#resTarget') : $('#' + id + 'Cust');
+    field.scrollIntoView({block:'center'});
+    field.focus({preventScroll:true});
+    field.select();
+    return;
+  }
   if (id === 'cr') {
     const next = crMode === 'full' ? 'none' : 'full';
     $(`#crSeg button[data-v="${next}"]`)?.click();
@@ -4811,6 +4789,7 @@ function refreshPresetDropdown(selectedName) {
   const selected = list.findIndex(item => item.name === selectedName);
   sel.value = selected < 0 ? '' : String(selected);
   $('#presetDel').disabled = selected < 0;
+  renderLoadoutWheel();
 }
 
 window.addEventListener('storage', event => {
@@ -4875,33 +4854,48 @@ async function saveBuildWithName(name, fromResult, status) {
 $('#presetSave')?.addEventListener('click', () => saveBuild(false, $('#presetStatus')));
 $('#saveResult').addEventListener('click', () => saveBuild(true, $('#planStatus')));
 
-$('#presetDel')?.addEventListener('click', async () => {
-  const variantId = curVariant?.id;
-  const idx = $('#presetSel').value;
-  const selected = savedBuilds[variantId]?.[idx];
-  if (!selected || !confirm(formatUI('删除「{1}」？', selected.name))) return;
-  const status = $('#presetStatus');
+$('#presetDel')?.addEventListener('click', () => {
+  const entry = $('#presetsSheet').open ? mobilePlans[previewIndex] : null;
+  if (entry && !entry.full) {
+    if (deleteLoadoutGroup(entry.index)) {
+      refreshPresetDropdown();
+      showNamedStatus($('#presetStatus'), '已删除方案「{1}」。', entry.name);
+    }
+    return;
+  }
+  const selected = entry?.record || savedBuilds[curVariant?.id]?.[$('#presetSel').value];
+  if (selected && confirm(formatUI('删除「{1}」？', selected.name))) editSavedBuild(selected, null, $('#presetStatus'));
+});
+
+async function editSavedBuild(selected, name, status) {
+  const variantId = curVariant.id;
   try {
-    const deleted = await withBuildLibraryLock(() => {
+    const issue = await withBuildLibraryLock(() => {
       const current = readStoredJson(SAVED_BUILDS_KEY);
       const list = current[variantId] || [];
-      if (!list.some(item => item.name === selected.name && item.savedAt === selected.savedAt)) {
+      const index = list.findIndex(item => item.name === selected.name && item.savedAt === selected.savedAt);
+      if (index < 0) {
         savedBuilds = current;
-        return false;
+        return '方案已更新，请重新选择。';
       }
-      const remaining = list.filter(item => item.name !== selected.name);
-      if (remaining.length) current[variantId] = remaining;
-      else delete current[variantId];
+      if (name) {
+        if (list.some(item => item.name === name)) return '方案名称已存在';
+        list[index] = {...list[index], name, savedAt:Date.now()};
+      } else {
+        list.splice(index, 1);
+        if (!list.length) delete current[variantId];
+      }
       if (!persistSavedBuilds(current)) throw new Error('Storage unavailable');
-      return true;
     });
-    if (curVariant?.id === variantId) refreshPresetDropdown();
-    if (deleted) showNamedStatus(status, '已删除方案「{1}」。', selected.name);
-    else status.textContent = formatUI('方案已更新，请重新选择。');
+    if (curVariant?.id === variantId) refreshPresetDropdown(issue ? undefined : name);
+    if (issue) status.textContent = formatUI(issue);
+    else if (!name) showNamedStatus(status, '已删除方案「{1}」。', selected.name);
+    return !issue;
   } catch {
-    status.textContent = SGM_I18N.t('删除失败，浏览器无法写入方案。', 'Could not delete the build from browser storage.');
+    status.textContent = formatUI(name ? '保存失败，浏览器无法写入方案。' : '删除失败，浏览器无法写入方案。');
+    return false;
   }
-});
+}
 
 $('#presetExport')?.addEventListener('click', () => {
   const payload = { version: 1, exportedAt: new Date().toISOString(), savedBuilds, customAutoStore, loadoutStore };
@@ -5052,7 +5046,6 @@ window.addEventListener('sgm:langchange', () => {
   updateVariantLabels();
   updateVariantCrossLinks();
   renderMoveLoadouts();
-  if ($('#loadoutSheet')?.open) renderLoadoutWheel();
   syncPlanMoveLabels();
   refreshPresetDropdown(savedBuilds[curVariant?.id]?.[$('#presetSel').value]?.name);
   for (const message of document.querySelectorAll('[data-build-message]')) {
@@ -5114,7 +5107,7 @@ for (const id of ['planStatus', 'presetStatus']) {
   if (el && typeof MutationObserver !== 'undefined') {
     new MutationObserver(() => {
       const txt = el.textContent?.trim();
-      if (txt) showToast(txt);
+      if (txt && !(id === 'presetStatus' && $('#presetsSheet').open)) showToast(txt);
     }).observe(el, { childList: true, characterData: true, subtree: true });
   }
 }
@@ -5212,9 +5205,10 @@ function openMobileSkillPicker(row, trigger) {
 
 // Validate the entire draft before touching the canonical build. Only touched
 // fields are applied; Existing Stats blanks stay blank and duplicate IDs fail.
+$('#conditionPanel')?.addEventListener('input', syncMobileCondCard);
 $('#conditionPanel')?.addEventListener('change', syncMobileCondCard);
-$('#conditionPanel')?.addEventListener('click', e => { if (e.target.closest?.('.seg button')) setTimeout(syncMobileCondCard, 0); });
-$('#objectiveSeg')?.addEventListener('click', () => setTimeout(syncMobileCondCard, 0));
+$('#conditionPanel')?.addEventListener('click', e => { if (e.target.closest?.('.seg button')) syncMobileCondCard(); });
+$('#objectiveSeg')?.addEventListener('click', syncMobileCondCard);
 window.addEventListener('sgm:langchange', () => {
   $('#movesBox')?.querySelectorAll('.mv').forEach(syncMoveRowState);
   syncMobileCondCard();

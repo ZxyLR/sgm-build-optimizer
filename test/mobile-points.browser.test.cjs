@@ -130,9 +130,68 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
       assert.ok(fits.left>=-1&&fits.right<=fits.w+1&&fits.top>=-1&&fits.bottom<=fits.h+1&&fits.sw<=fits.cw+1,
         'sheet fits the phone viewport at '+width+': '+JSON.stringify(fits));
       assert.ok(await sheet(page).locator('#qpDone').isVisible());
+      assert.ok(await sheet(page).locator('.qp-quick-chips').evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'quick values fit without horizontal scrolling');
+      assert.ok(await sheet(page).locator('.qp-summary #qpRowClearBtn').isVisible());
       await close(page);
     });
   }
+
+  await t.test('custom targets survive covered effects and shortcut editing',async t=>{
+    const page=await workspace(t,390,844,'zh');
+    const chip=id=>page.locator('#mobileCondChips [data-cond="'+id+'"]');
+    const done=()=>page.locator('#settingsSheet .sheet-head button').tap();
+    await page.locator('#openSettings').tap();
+    await page.locator('#crSeg [data-v=custom]').tap();
+    await page.locator('#crCust').fill('75');
+    await page.locator('#pieSeg [data-v=custom]').tap();
+    await page.locator('#pieCust').fill('36');
+    await page.locator('#reqAccuracy').fill('25');
+    await page.locator('#reqCooldown').fill('10');
+    await done();
+    assert.match(await page.locator('#mobileCondMore').innerText(),/2/);
+    for(const [target,effect,value] of [['cr','precision','75'],['pie','deadeye','36']]){
+      await chip(effect).tap();
+      assert.equal(await chip(target).isDisabled(),true);
+      assert.match(await chip(target).innerText(),/覆盖/);
+      await chip(effect).tap();
+      assert.match(await chip(target).innerText(),new RegExp(value));
+      await chip(target).tap();
+      await page.locator('#settingsSheet[open]').waitFor();
+      assert.equal(await page.locator('#'+target+'Cust').inputValue(),value);
+      await done();
+    }
+    assert.deepEqual(await page.evaluate(()=>[collect().crTarget,collect().pierceTarget]),[75,36]);
+    await page.locator('#objectiveSeg [data-v=defense]').tap();
+    assert.doesNotMatch(await page.locator('#mobileCondMore').innerText(),/2/);
+  });
+
+  await t.test('mobile results can filter to changed lines without changing the plan',async t=>{
+    const page=await workspace(t,390,844,'zh');
+    assert.match(await page.locator('#calcBtn').innerText(),/现有点数/);
+    await open(page);
+    await chooseAffix(page,0,'9');
+    await close(page,'#qpDone');
+    assert.match(await page.locator('#calcBtn').innerText(),/1\/18/);
+    await page.locator('#calcBtn').tap();
+    const toggle=page.locator('#resultsSheet[open] #togglePlanRows');
+    await toggle.waitFor();
+    const chips=page.locator('#planBox .chip:visible');
+    assert.equal(await chips.count(),1);
+    assert.match(await chips.innerText(),/生命.*攻击/s);
+    const snapshot=await page.evaluate(()=>JSON.stringify(lastChart.r));
+    await toggle.tap();
+    assert.equal(await chips.count(),18);
+    await toggle.tap();
+    assert.equal(await chips.count(),1);
+    assert.equal(await page.evaluate(()=>JSON.stringify(lastChart.r)),snapshot);
+    await page.locator('#resultsSheet .sheet-head button').tap();
+    await clearAllPoints(page);
+    assert.match(await page.locator('#calcBtn').innerText(),/自动配点/);
+    await page.locator('#calcBtn').tap();
+    await page.locator('#resultsSheet[open] #outTag[data-feasible=yes]').waitFor();
+    assert.equal(await chips.count(),18);
+    assert.equal(await toggle.isVisible(),false);
+  });
 
   await t.test('mobile prefills recorded points and clears points and affixes after confirmation',async t=>{
     const page=await workspace(t,390,800,'zh');

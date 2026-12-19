@@ -102,7 +102,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
   });
 
-  await t.test('mobile settings, fighter and presets sheets share a stable shell', async t => {
+  await t.test('mobile settings and fighter sheets share a shell; plans fit their content', async t => {
     const page = await workspace(t, 390);
     await setPlanMode(page, 'custom');
     await page.emulateMedia({reducedMotion:'reduce'});
@@ -117,6 +117,9 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       positions.push({top:frame.y, height:frame.height, header:head.height});
       await shell.locator('.sheet-head form button').click();
     }
+    const compact = positions.pop();
+    assert.equal(compact.header, positions[0].header);
+    assert.ok(compact.height < positions[0].height && compact.top > positions[0].top);
     for (const frame of positions) for (const part of Object.keys(frame)) {
       assert.ok(Math.abs(frame[part] - positions[0][part]) <= 1, JSON.stringify(positions));
     }
@@ -382,7 +385,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
   await t.test('320 by 568 fits all six moves with loadouts and mode settings reachable', async t => {
     const page = await workspace(t, 320);
     await page.setViewportSize({width:320,height:568});
-    await page.waitForFunction(() => document.querySelector('#presetsSheet #loadoutBar') &&
+    await page.waitForFunction(() => document.querySelector('#presetsSheet #presetSave') &&
       document.querySelector('#settingsSheet #modeSeg'));
     const measure = () => page.evaluate(() => {
       const panel = document.querySelector('#movesPanel').getBoundingClientRect();
@@ -407,7 +410,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.locator('#settingsSheet form button').click();
     assert.equal(await page.locator('#mobileCustomExport').isVisible(), true);
     await page.locator('#openPresets').click();
-    await page.locator('#loadoutBar button').first().waitFor();
+    await page.locator('#presetsSheet .loadout-wheel-name').first().waitFor();
     await page.locator('#presetsSheet form button').click();
     await page.goto(new URL('?lang=ru', page.url()).href);
     await page.waitForFunction(() => SGM_I18N.lang === 'ru' && guideStatus === 'loaded');

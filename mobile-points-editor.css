@@ -157,15 +157,14 @@
     border-top:1px solid color-mix(in srgb,var(--n-hairline) 70%,transparent);
   }
   #quickPointsSheet .qp-quick-label {
-    flex:none;font-size:11px;font-weight:650;color:var(--n-ink-2);white-space:nowrap;
+    min-width:0;overflow-wrap:anywhere;font-size:11px;font-weight:650;color:var(--n-ink-2);
   }
   #quickPointsSheet .qp-quick-chips {
-    display:flex;align-items:center;gap:4px;flex:1 1 auto;overflow-x:auto;
-    scrollbar-width:none;padding-block:1px;
+    display:grid;grid-template-columns:repeat(5,minmax(32px,1fr)) minmax(50px,1.55fr);
+    gap:3px;flex:1 0 225px;padding-block:1px;
   }
-  #quickPointsSheet .qp-quick-chips::-webkit-scrollbar {display:none}
   #quickPointsSheet .qp-qchip {
-    flex:none;min-width:34px;min-height:32px;padding:2px 8px;
+    min-width:0;min-height:36px;padding:2px;
     border:1px solid var(--n-hairline);border-radius:8px;
     background:var(--n-seg-active);color:var(--n-ink);
     font:inherit;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;
@@ -178,6 +177,7 @@
     color:var(--n-tint);border-color:color-mix(in srgb,var(--n-tint) 45%,var(--n-hairline));
   }
   #quickPointsSheet .qp-qchip-clear {
+    min-height:var(--sheet-control-height);padding-inline:7px;max-width:100%;overflow-wrap:anywhere;
     color:var(--n-error);border-color:color-mix(in srgb,var(--n-error) 35%,var(--n-hairline));
   }
   /* Live recorded-affix preview beside sum */

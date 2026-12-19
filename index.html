@@ -24,15 +24,15 @@ try {
 <link rel="preload" as="image" href="./data/art/card/badge/SM.webp" fetchpriority="high">
 <link rel="preload" as="image" href="./data/art/card/badge/Assist.webp" fetchpriority="high">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23F2C97A'/%3E%3Cpath d='M16 7l7 4v6c0 5-3 7-7 8-4-1-7-3-7-8v-6z' fill='%23111113'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./tokens.css?v=20261219-v185">
-<link rel="stylesheet" href="./styles.css?v=20261219-v185">
-<link rel="stylesheet" href="./navigation.css?v=20261219-v185">
-<link rel="stylesheet" href="./mobile-workspace.css?v=20261219-v185">
-<link rel="stylesheet" href="./mobile-skill-picker.css?v=20261219-v185">
-<link rel="stylesheet" href="./mobile-points-editor.css?v=20261219-v185">
-<link rel="stylesheet" href="./mobile-affix-picker.css?v=20261219-v185">
-<link rel="stylesheet" href="./page-headings.css?v=20261219-v185">
-<link rel="stylesheet" href="./desktop-workspace.css?v=20261219-v185">
+<link rel="stylesheet" href="./tokens.css?v=20261219-v186">
+<link rel="stylesheet" href="./styles.css?v=20261219-v186">
+<link rel="stylesheet" href="./navigation.css?v=20261219-v186">
+<link rel="stylesheet" href="./mobile-workspace.css?v=20261219-v186">
+<link rel="stylesheet" href="./mobile-skill-picker.css?v=20261219-v186">
+<link rel="stylesheet" href="./mobile-points-editor.css?v=20261219-v186">
+<link rel="stylesheet" href="./mobile-affix-picker.css?v=20261219-v186">
+<link rel="stylesheet" href="./page-headings.css?v=20261219-v186">
+<link rel="stylesheet" href="./desktop-workspace.css?v=20261219-v186">
 </head>
 <body class="home-page notranslate" translate="no">
 <script>
@@ -185,13 +185,9 @@ try {
             <span class="profile-name"><strong id="mobileVariantName">变体</strong><img class="mobile-fighter-totem" id="mobileFighterTotem" src="data/art/official/BlackDahlia_MasteryIcon.png" width="22" height="22" alt="" decoding="async" aria-hidden="true"></span>
             <span class="chevron" aria-hidden="true"></span>
           </button>
-          <button type="button" class="mobile-loadout-trigger" id="openLoadouts" aria-haspopup="dialog" aria-controls="loadoutSheet" aria-label="选择搭配">
-            <span class="wear-icon" role="img" aria-hidden="true">👕</span>
-            <span class="mobile-loadout-name" id="mobileLoadoutName" data-i18n-skip>搭配 1</span>
-          </button>
           <div class="points-heading">
             <div class="points-heading-btns">
-              <button type="button" class="action" id="mobileResetDefault" aria-label="默认" title="恢复平均点数并清空词条"><span>默认</span></button>
+              <button type="button" class="action" id="mobileResetDefault" aria-label="均分" title="恢复平均点数并清空词条"><span>均分</span></button>
               <button type="button" class="action" id="mobileClearPointInputs" data-clear-points aria-label="清空" title="清空全部点数与词条" disabled><svg class="ui-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/></svg><span>清空</span></button>
               <button type="button" class="action" id="openResults" aria-label="结果" title="结果" aria-haspopup="dialog" aria-controls="resultsSheet" disabled><svg class="ui-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4v16h16M8 16v-4m5 4V7m5 9v-6"/></svg><span>结果</span></button>
             </div>
@@ -216,7 +212,7 @@ try {
         <section class="mobile-only mobile-cond-card" id="mobileCondCard" aria-label="目标条件">
           <div class="mcc-head">
             <span class="mcc-title">目标条件（点击直切）</span>
-            <button type="button" class="mcc-more" id="mobileCondMore">更多设置 ›</button>
+            <button type="button" class="mcc-more" id="mobileCondMore" data-i18n-skip>更多设置 ›</button>
           </div>
           <div class="mcc-chips" id="mobileCondChips"></div>
         </section>
@@ -372,6 +368,7 @@ try {
             <div class="allocation-title"><h3>词条分配</h3><span class="meta" id="allocationMeta"></span></div>
             <span class="diff-legend" hidden><span class="legend-swatch" aria-hidden="true"></span><span>高亮 = 本次改动</span></span>
           </div>
+          <button type="button" class="action mobile-only" id="togglePlanRows" aria-controls="planBox" aria-expanded="true" hidden></button>
           <div class="plan" id="planBox"></div>
         </div>
         <section id="resultStats" aria-label="属性明细">
@@ -431,23 +428,16 @@ try {
     </div>
     <div class="sheet-content" id="settingsSheetContent"></div>
   </dialog>
-  <dialog class="optimizer-sheet" closedby="any" id="presetsSheet" aria-labelledby="presetsSheetTitle">
+  <dialog class="optimizer-sheet loadout-sheet" closedby="any" id="presetsSheet" aria-labelledby="presetsSheetTitle">
     <div class="sheet-head">
       <h2 id="presetsSheetTitle">配装方案</h2>
       <form method="dialog"><button class="action" type="submit" autofocus>关闭</button></form>
     </div>
-    <div class="sheet-content" id="presetsSheetContent"></div>
-  </dialog>
-  <dialog class="optimizer-sheet loadout-sheet" closedby="any" id="loadoutSheet" aria-labelledby="loadoutSheetTitle">
-    <div class="sheet-head">
-      <h2 id="loadoutSheetTitle">选择搭配</h2>
-      <form method="dialog"><button class="action" type="submit" autofocus>完成</button></form>
-    </div>
-    <div class="sheet-content loadout-sheet-content">
+    <div class="sheet-content loadout-sheet-content" id="presetsSheetContent">
       <p class="loadout-wheel-sub"><span>当前变种</span><b id="loadoutWheelVariant" data-i18n-skip></b></p>
       <div class="loadout-wheel-wrap">
         <div class="loadout-wheel-band" aria-hidden="true"></div>
-        <div class="loadout-wheel" id="loadoutWheel" tabindex="0" role="listbox" aria-label="该角色保存的搭配">
+        <div class="loadout-wheel" id="loadoutWheel" tabindex="0" role="listbox" aria-label="已保存配装方案">
           <div class="loadout-wheel-spacer" aria-hidden="true"></div>
           <div id="loadoutWheelItems" role="presentation" data-i18n-skip></div>
           <div class="loadout-wheel-spacer" aria-hidden="true"></div>
@@ -455,10 +445,10 @@ try {
         <div class="loadout-wheel-fade top" aria-hidden="true"></div>
         <div class="loadout-wheel-fade bottom" aria-hidden="true"></div>
       </div>
-      <p class="loadout-wheel-note">上下滑动选择 · 点击 ✏️ 修改对应搭配名称</p>
-      <div class="loadout-sheet-actions">
-        <button type="button" class="loadout-new-btn" id="newLoadoutFromSheet">＋ 新建搭配</button>
-        <button type="button" class="loadout-del-btn" id="deleteLoadoutFromSheet">删除当前搭配</button>
+      <p class="loadout-wheel-note" id="planScope" data-i18n-skip></p>
+      <div class="loadout-sheet-actions" id="planActions">
+        <button type="button" class="loadout-new-btn" id="applyMobilePlan">载入方案</button>
+        <button type="button" class="action" id="newLoadoutFromSheet">空白招式</button>
       </div>
     </div>
   </dialog>
@@ -562,9 +552,9 @@ try {
   </dialog>
   <dialog class="mobile-save-dialog" id="loadoutNameDialog" aria-labelledby="lndTitle" closedby="any">
     <form class="msd-card" id="loadoutNameForm" method="dialog">
-      <h3 class="msd-title" id="lndTitle">修改搭配名称</h3>
-      <label class="msd-label" for="lndNameInput">搭配名称</label>
-      <input type="text" class="msd-input" id="lndNameInput" maxlength="24" autocomplete="off" placeholder="输入搭配名称…">
+      <h3 class="msd-title" id="lndTitle">重命名方案</h3>
+      <label class="msd-label" for="lndNameInput">方案名称</label>
+      <input type="text" class="msd-input" id="lndNameInput" maxlength="64" autocomplete="off">
       <p class="msd-err" id="lndErr" role="alert" hidden></p>
       <div class="msd-actions">
         <button type="button" class="action" id="lndCancel">取消</button>
@@ -587,25 +577,25 @@ try {
   </dialog>
 </div>
 
-<script src="./src/solver.js?v=20261219-v185"></script>
-<script src="./src/card-model.js?v=20261219-v185"></script>
-<script src="./src/default-loadout.js?v=20261219-v185"></script>
-<script src="./data/variants.js?v=20261219-v185"></script>
-<script src="./data/i18n/es.js?v=20261219-v185"></script>
-<script src="./src/i18n-es.js?v=20261219-v185"></script>
-<script src="./src/locales.js?v=20261219-v185"></script>
-<script src="./src/i18n.js?v=20261219-v185"></script>
-<script src="./src/skill-badge.js?v=20261219-v185"></script>
-<script src="./src/result-view.js?v=20261219-v185"></script>
-<script src="./src/card-encode.js?v=20261219-v185"></script>
-<script src="./src/site-nav.js?v=20261219-v185"></script>
-<script src="./src/mobile-point-copy.js?v=20261219-v185"></script>
-<script src="./src/mobile-skill-picker.js?v=20261219-v185"></script>
-<script src="./src/mobile-affix-picker.js?v=20261219-v185"></script>
-<script src="./src/mobile-points.js?v=20261219-v185"></script>
-<script src="./src/card-edition.js?v=20261219-v185"></script>
-<script src="./src/card-design.js?v=20261219-v185"></script>
-<script src="./src/app.js?v=20261219-v185"></script>
+<script src="./src/solver.js?v=20261219-v186"></script>
+<script src="./src/card-model.js?v=20261219-v186"></script>
+<script src="./src/default-loadout.js?v=20261219-v186"></script>
+<script src="./data/variants.js?v=20261219-v186"></script>
+<script src="./data/i18n/es.js?v=20261219-v186"></script>
+<script src="./src/i18n-es.js?v=20261219-v186"></script>
+<script src="./src/locales.js?v=20261219-v186"></script>
+<script src="./src/i18n.js?v=20261219-v186"></script>
+<script src="./src/skill-badge.js?v=20261219-v186"></script>
+<script src="./src/result-view.js?v=20261219-v186"></script>
+<script src="./src/card-encode.js?v=20261219-v186"></script>
+<script src="./src/site-nav.js?v=20261219-v186"></script>
+<script src="./src/mobile-point-copy.js?v=20261219-v186"></script>
+<script src="./src/mobile-skill-picker.js?v=20261219-v186"></script>
+<script src="./src/mobile-affix-picker.js?v=20261219-v186"></script>
+<script src="./src/mobile-points.js?v=20261219-v186"></script>
+<script src="./src/card-edition.js?v=20261219-v186"></script>
+<script src="./src/card-design.js?v=20261219-v186"></script>
+<script src="./src/app.js?v=20261219-v186"></script>
 </body>
 </html>
 

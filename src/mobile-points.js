@@ -181,7 +181,6 @@
           <div class="qp-quick-chips">
             ${[0,3,5,7,10].map(v => `<button type="button" class="qp-qchip" data-qval="${v}">${v}</button>`).join('')}
             <button type="button" class="qp-qchip qp-qchip-preset" id="qpPresetBtn" data-qpreset="avg"></button>
-            <button type="button" class="qp-qchip qp-qchip-clear" id="qpRowClearBtn" data-qpreset="clear"></button>
           </div>
         </div>
         <div class="qp-summary">
@@ -190,6 +189,7 @@
             <output id="qpSum" aria-labelledby="qpSumLabel" for="qpSlot1 qpSlot2 qpSlot3"></output>
             <span id="qpStatPreview" class="qp-stat-preview"></span>
           </div>
+          <button type="button" class="qp-qchip qp-qchip-clear" id="qpRowClearBtn" data-qpreset="clear"></button>
           <button type="button" id="qpCopy" class="action qp-copy"></button>
         </div>
         <p id="qpError" class="qp-error" role="alert" hidden></p>
@@ -214,7 +214,7 @@
         const span = button.querySelector('.qp-step-text');
         if (span) span.textContent = tr(key);
       }
-      el('qpRowClearBtn').textContent = tr('清空');
+      el('qpRowClearBtn').textContent = tr('清空本招');
       sheet.querySelector('.qp-column-head').hidden = !session.hasAffixes;
       fields.forEach((f, i) => {
         const wrap = f.closest('.qp-field'), name = tr('槽位 ' + (i + 1));

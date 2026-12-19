@@ -44,7 +44,7 @@ test('mobile loadout wheel and fighter totem trigger', {skip: process.env.SGM_BR
     await page.waitForFunction(name => document.querySelector('.loadout-wheel-item.is-selected .loadout-wheel-name')?.textContent === name, name);
   }
 
-  await t.test('390px custom header combines totem trigger, loadout button and actions without role text', async t => {
+  await t.test('390px custom header keeps the totem and one shared plan entry', async t => {
     const page = await workspace(t, 390, 844);
     await setPlanMode(page, 'custom');
     const trigger = await page.evaluate(() => {
@@ -56,14 +56,13 @@ test('mobile loadout wheel and fighter totem trigger', {skip: process.env.SGM_BR
       };
       const totem = document.querySelector('#mobileFighterTotem');
       return {
-        fighter: box('#openFighter'), loadout: box('#openLoadouts'), actions: box('#movesPanel .points-heading-btns'),
+        fighter: box('#openFighter'), actions: box('#movesPanel .points-heading-btns'),
         headingH2: document.querySelectorAll('#movesPanel .points-heading h2').length,
         variant: document.querySelector('#mobileVariantName').textContent,
         fighterText: document.querySelector('#openFighter').innerText,
         charName: SGM_I18N.charName(curVariant.ch),
         variantName: SGM_I18N.variantName(curVariant),
-        loadoutText: document.querySelector('#openLoadouts').innerText,
-        loadoutAria: document.querySelector('#openLoadouts').getAttribute('aria-label'),
+        planButtons: document.querySelectorAll('#openLoadouts,#openPresets').length,
         fighterAria: document.querySelector('#openFighter').getAttribute('aria-label'),
         totemSrc: totem.getAttribute('src'), totemReady: totem.complete && totem.naturalWidth > 0,
         loadoutBarDisplay: getComputedStyle(document.querySelector('#loadoutBar')).display,
@@ -77,13 +76,10 @@ test('mobile loadout wheel and fighter totem trigger', {skip: process.env.SGM_BR
     assert.ok(!trigger.fighterAria.includes(trigger.charName), 'aria-label 也不泄露角色名');
     assert.match(trigger.totemSrc, /data\/art\/official\/[A-Za-z]+_MasteryIcon\.png$/);
     assert.equal(trigger.totemReady, true, '官方角色图腾必须真实加载');
-    assert.match(trigger.loadoutText, /^👕\s*搭配 1$/);
-    assert.match(trigger.loadoutAria, /选择搭配.*搭配 1/);
+    assert.equal(trigger.planButtons,1);
     assert.equal(trigger.loadoutBarDisplay, 'none', '旧平铺搭配条在标准手机主界面隐藏');
-    assert.ok(Math.abs(trigger.fighter.y - trigger.loadout.y) <= 1 && Math.abs(trigger.loadout.y - trigger.actions.y) <= 8,
-      '变种按钮、搭配按钮与操作按钮处于同一行');
-    assert.ok(trigger.fighter.right <= trigger.loadout.x + 0.5 && trigger.loadout.right <= trigger.actions.x + 0.5,
-      '顶部三个控件不互相重叠');
+    assert.ok(Math.abs(trigger.fighter.y - trigger.actions.y) <= 8);
+    assert.ok(trigger.fighter.right <= trigger.actions.x + 0.5);
     assert.ok(trigger.overflow <= 1, '顶部布局不产生横向滚动');
   });
 
@@ -91,18 +87,17 @@ test('mobile loadout wheel and fighter totem trigger', {skip: process.env.SGM_BR
     const page = await workspace(t, 390, 844);
     await setPlanMode(page, 'custom');
     const initialId = await page.evaluate(() => curVariant.id);
-    await page.locator('#openLoadouts').click();
-    await page.locator('#loadoutSheet[open]').waitFor();
-    assert.deepEqual(await wheelNames(page), ['搭配 1']);
-    await expectSelected(page, '搭配 1');
-    assert.equal(await page.locator('#deleteLoadoutFromSheet').isVisible(), false);
+    await page.locator('#openPresets').click();
+    await page.locator('#presetsSheet[open]').waitFor();
+    assert.deepEqual(await wheelNames(page), ['招式组 1']);
+    await expectSelected(page, '招式组 1');
+    assert.equal(await page.locator('#presetDel').isDisabled(), true);
 
     await page.locator('#newLoadoutFromSheet').click();
     await page.waitForFunction(() => document.querySelectorAll('#loadoutWheelItems .loadout-wheel-item').length === 2);
-    assert.deepEqual(await wheelNames(page), ['搭配 1', '搭配 2']);
-    await expectSelected(page, '搭配 2');
-    assert.equal(await page.locator('#mobileLoadoutName').textContent(), '搭配 2');
-    assert.equal(await page.locator('#deleteLoadoutFromSheet').isVisible(), true);
+    assert.deepEqual(await wheelNames(page), ['招式组 1', '招式组 2']);
+    await expectSelected(page, '招式组 2');
+    assert.equal(await page.locator('#presetDel').isEnabled(), true);
 
     await page.locator('.loadout-wheel-item.is-selected .loadout-wheel-edit').click();
     await page.locator('#loadoutNameDialog[open]').waitFor();
@@ -113,21 +108,19 @@ test('mobile loadout wheel and fighter totem trigger', {skip: process.env.SGM_BR
     await page.locator('#lndNameInput').fill('主力输出');
     await page.locator('#lndConfirm').click();
     await page.locator('#loadoutNameDialog').waitFor({state:'hidden'});
-    await page.waitForFunction(() => document.querySelector('#mobileLoadoutName').textContent === '主力输出');
-    assert.deepEqual(await wheelNames(page), ['搭配 1', '主力输出']);
+    assert.deepEqual(await wheelNames(page), ['招式组 1', '主力输出']);
 
-    // Real scroll position changes must switch the active loadout like the old chip row.
+    // Wheel movement previews only. Closing the sheet cannot replace live moves.
     await page.locator('#loadoutWheel').evaluate(el => { el.scrollTop = 0; });
-    await page.waitForFunction(() => document.querySelector('#mobileLoadoutName').textContent === '搭配 1');
-    await expectSelected(page, '搭配 1');
+    await expectSelected(page, '招式组 1');
+    assert.equal(await page.evaluate(()=>currentLoadoutState().active),1);
     await page.locator('#loadoutWheel').evaluate(el => { el.scrollTop = 48; });
-    await page.waitForFunction(() => document.querySelector('#mobileLoadoutName').textContent === '主力输出');
     await expectSelected(page, '主力输出');
     assert.equal(await page.locator('#loadoutBar button[aria-pressed="true"]').textContent(), '主力输出');
 
     await page.keyboard.press('Escape');
-    await page.locator('#loadoutSheet').waitFor({state:'hidden'});
-    await page.waitForFunction(() => document.activeElement?.id === 'openLoadouts');
+    await page.locator('#presetsSheet').waitFor({state:'hidden'});
+    await page.waitForFunction(() => document.activeElement?.id === 'openPresets');
 
     // Switching fighter swaps the wheel contents; switching back restores the renamed group.
     await page.locator('#openFighter').click();
@@ -137,13 +130,12 @@ test('mobile loadout wheel and fighter totem trigger', {skip: process.env.SGM_BR
     await page.locator('#fighterSheet button[type=submit]').click();
     await page.locator('#fighterSheet').waitFor({state:'hidden'});
     await page.waitForFunction(() => document.querySelector('#mobileFighterTotem').getAttribute('src').includes('Eliza_MasteryIcon.png'));
-    assert.equal(await page.locator('#mobileLoadoutName').textContent(), '搭配 1');
-    await page.locator('#openLoadouts').click();
-    await page.locator('#loadoutSheet[open]').waitFor();
-    assert.deepEqual(await wheelNames(page), ['搭配 1']);
-    await expectSelected(page, '搭配 1');
+    await page.locator('#openPresets').click();
+    await page.locator('#presetsSheet[open]').waitFor();
+    assert.deepEqual(await wheelNames(page), ['招式组 1']);
+    await expectSelected(page, '招式组 1');
     await page.keyboard.press('Escape');
-    await page.locator('#loadoutSheet').waitFor({state:'hidden'});
+    await page.locator('#presetsSheet').waitFor({state:'hidden'});
 
     await page.locator('#openFighter').click();
     await page.locator('#fighterSheet[open] #mpVariantGrid .mp-card').first().waitFor();
@@ -151,32 +143,70 @@ test('mobile loadout wheel and fighter totem trigger', {skip: process.env.SGM_BR
     await page.locator('#mpVariantGrid [data-id="' + initialId + '"]').click();
     await page.locator('#fighterSheet button[type=submit]').click();
     await page.locator('#fighterSheet').waitFor({state:'hidden'});
-    await page.waitForFunction(() => document.querySelector('#mobileLoadoutName').textContent === '主力输出');
-    await page.locator('#openLoadouts').click();
-    await page.locator('#loadoutSheet[open]').waitFor();
-    assert.deepEqual(await wheelNames(page), ['搭配 1', '主力输出']);
+    await page.locator('#openPresets').click();
+    await page.locator('#presetsSheet[open]').waitFor();
+    assert.deepEqual(await wheelNames(page), ['招式组 1', '主力输出']);
     await expectSelected(page, '主力输出');
 
     page.once('dialog', async dialog => {
       assert.match(dialog.message(), /删除「主力输出」/);
       await dialog.accept();
     });
-    await page.locator('#deleteLoadoutFromSheet').click();
+    await page.locator('#presetDel').click();
     await page.waitForFunction(() => document.querySelectorAll('#loadoutWheelItems .loadout-wheel-item').length === 1);
-    assert.deepEqual(await wheelNames(page), ['搭配 1']);
-    await expectSelected(page, '搭配 1');
-    assert.equal(await page.locator('#mobileLoadoutName').textContent(), '搭配 1');
-    assert.equal(await page.locator('#deleteLoadoutFromSheet').isVisible(), false);
+    assert.deepEqual(await wheelNames(page), ['招式组 1']);
+    await expectSelected(page, '招式组 1');
+    assert.equal(await page.locator('#presetDel').isDisabled(), true);
 
     await page.keyboard.press('Escape');
-    await page.locator('#loadoutSheet').waitFor({state:'hidden'});
+    await page.locator('#presetsSheet').waitFor({state:'hidden'});
     await setPlanMode(page, 'fixed');
     assert.equal(await page.locator('#openFighter').isVisible(), false);
-    assert.equal(await page.locator('#openLoadouts').isVisible(), false);
     assert.equal(await page.locator('#movesPanel .points-heading').isVisible(), true);
   });
 
-  await t.test('320×568 short portrait keeps both triggers on row 2 and fits the wheel sheet', async t => {
+  await t.test('one list restores legacy moves or a complete saved build only on confirmation',async t=>{
+    const page=await workspace(t,390,844);
+    const tap=id=>page.locator('#'+id).tap();
+    const capture=()=>page.evaluate(()=>{const {moves,reqAccuracy,loadout}=snapshotCurrentBuild('test');return {moves,reqAccuracy,loadout}});
+    const before=await capture();
+    await tap('openPresets');
+    assert.equal(await page.locator('#loadoutWheel').evaluate(el=>el.clientHeight),48);
+    page.once('dialog',d=>d.accept('测试方案'));
+    await tap('presetSave');
+    await expectSelected(page,'测试方案');
+    await page.locator('#loadoutWheelOpt0 button').tap();
+    await page.locator('#lndNameInput').fill('测试改名');
+    await tap('lndConfirm');
+    await expectSelected(page,'测试改名');
+    await page.keyboard.press('Escape');
+    await setPlanMode(page,'custom');
+    await tap('openSettings');
+    await page.locator('#reqAccuracy').fill('35');
+    await page.locator('#settingsSheet .sheet-head button').tap();
+    await tap('openPresets');
+    await tap('newLoadoutFromSheet');
+    const blank=await capture();
+    assert.ok(blank.loadout.slots.every(x=>!x));
+    await page.locator('#loadoutWheelOpt1 .loadout-wheel-name').tap();
+    await expectSelected(page,'招式组 1');
+    assert.deepEqual(await capture(),blank);
+    await tap('applyMobilePlan');
+    assert.deepEqual(await capture(),{...blank,loadout:before.loadout});
+    await tap('openPresets');
+    await page.locator('#loadoutWheelOpt0 .loadout-wheel-name').tap();
+    await tap('applyMobilePlan');
+    assert.deepEqual(await capture(),before);
+    assert.equal(await page.evaluate(()=>planMode),'fixed');
+    await tap('openPresets');
+    await expectSelected(page,'测试改名');
+    page.once('dialog',d=>d.accept());
+    await tap('presetDel');
+    await page.waitForFunction(()=>document.querySelectorAll('.loadout-wheel-item').length===2);
+    assert.deepEqual(await wheelNames(page),['招式组 1','招式组 2']);
+  });
+
+  await t.test('320×568 short portrait fits the unified plan sheet', async t => {
     const page = await workspace(t, 320, 568);
     await setPlanMode(page, 'custom');
     const boxes = await page.evaluate(() => {
@@ -185,20 +215,19 @@ test('mobile loadout wheel and fighter totem trigger', {skip: process.env.SGM_BR
         const r = el.getBoundingClientRect();
         return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom};
       };
-      return {fighter:rect('#openFighter'),loadout:rect('#openLoadouts'),reset:rect('#mobileResetDefault'),
+      return {fighter:rect('#openFighter'),reset:rect('#mobileResetDefault'),
         overflow:document.documentElement.scrollWidth - innerWidth};
     });
-    assert.ok(boxes.fighter.right <= boxes.loadout.x + 0.5 && boxes.loadout.right <= 320.5);
-    assert.ok(Math.abs(boxes.fighter.y - boxes.loadout.y) <= 1, '短屏下变种与搭配按钮同一行');
+    assert.ok(boxes.fighter.right <= 320.5);
     assert.ok(boxes.fighter.y > boxes.reset.y, '短屏下角色行位于目标/操作行下方');
     assert.ok(boxes.overflow <= 1);
-    await page.locator('#openLoadouts').click();
-    await page.locator('#loadoutSheet[open]').waitFor();
+    await page.locator('#openPresets').click();
+    await page.locator('#presetsSheet[open]').waitFor();
     await page.locator('#newLoadoutFromSheet').click();
     await page.waitForFunction(() => document.querySelectorAll('#loadoutWheelItems .loadout-wheel-item').length === 2);
-    assert.equal(await page.locator('#deleteLoadoutFromSheet').isVisible(), true);
+    assert.equal(await page.locator('#presetDel').isEnabled(), true);
     const fit = await page.evaluate(() => {
-      const sheet = document.querySelector('#loadoutSheet').getBoundingClientRect();
+      const sheet = document.querySelector('#presetsSheet').getBoundingClientRect();
       const content = document.querySelector('.loadout-sheet-content');
       const actions = document.querySelector('.loadout-sheet-actions').getBoundingClientRect();
       return {top:sheet.top,bottom:sheet.bottom,actionsBottom:actions.bottom,overflowY:content.scrollHeight - content.clientHeight,
