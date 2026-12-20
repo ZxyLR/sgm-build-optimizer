@@ -632,9 +632,7 @@
   }
   #workflowActions :is(#openSettings,#openPresets,.calcbtn,#cancelCalc){min-height:44px}
   #movesPanel .points-heading h2{color:var(--n-ink);font-weight:650;font-size:13px}
-  #movesPanel :is(#openResults,#mobileClearPointInputs){min-height:36px}
-  #movesPanel #mobileClearPointInputs{flex:none;color:var(--n-ink-2)}
-  #movesPanel #mobileClearPointInputs .ui-glyph{display:none}
+  #movesPanel #openResults{min-height:36px}
   .home-page #resultsSheet .chip{align-items:flex-start}
   .home-page #resultsSheet .chip i{margin-top:.32em}
 }
@@ -804,8 +802,7 @@
   #mobileObjective .seg button{text-wrap:balance}
   #movesPanel .points-heading{grid-area:1 / 2;margin:0;gap:3px}
   #movesPanel .points-heading :is(h2, .action span){display:none}
-  #movesPanel :is(#openResults,#mobileClearPointInputs){width:44px;min-height:44px;padding:3px}
-  #movesPanel #mobileClearPointInputs .ui-glyph{display:block}
+  #movesPanel #openResults{width:44px;min-height:44px;padding:3px}
   #movesPanel #movesBox{grid-column:1 / -1;gap:2px}
   #movesPanel #movesBox .mv{min-height:48px;padding-block:2px}
   #movesPanel #movesBox .mv-skill-trigger{
@@ -842,35 +839,6 @@
 }
 
 /* === v173 Mobile UI Load-Reduction (Refined: Single-Row Custom, Aligned 6-Row Grid, 3x2 Conditions) === */
-.mobile-save-dialog{
-  width:min(calc(100vw - 32px),360px);max-width:100%;margin:auto;padding:0;
-  border:1px solid var(--n-hairline);border-radius:18px;
-  background:var(--n-canvas);color:var(--n-ink);
-  box-shadow:0 20px 48px rgba(17,17,19,.28);
-}
-.mobile-save-dialog::backdrop{
-  background:rgba(17,17,19,.36);
-  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
-}
-.msd-card{display:flex;flex-direction:column;gap:8px;padding:18px 16px 16px}
-.msd-title{margin:0;font-size:16px;font-weight:750;line-height:1.25;color:var(--n-ink)}
-.msd-sub{margin:0;font-size:12.5px;line-height:1.4;color:var(--n-ink-2)}
-.msd-label{font-size:12px;font-weight:650;color:var(--n-ink-2);margin-top:2px}
-.msd-input{
-  width:100%;min-height:44px;padding:8px 11px;border:1px solid var(--n-hairline);
-  border-radius:10px;background:var(--n-seg-active);color:var(--n-ink);
-  font:inherit;font-size:15px;box-sizing:border-box;
-}
-.msd-input:focus{outline:2px solid var(--n-tint);outline-offset:1px;border-color:var(--n-tint)}
-.msd-err{margin:0;font-size:12px;color:var(--n-error)}
-.msd-actions{display:grid;grid-template-columns:1fr 1.25fr;gap:8px;margin-top:6px}
-.msd-actions button{
-  min-height:44px;border-radius:10px;font:inherit;font-size:14px;font-weight:650;cursor:pointer;
-}
-.msd-actions .primary{
-  border:0;background:var(--n-glow);color:#111113;font-weight:700;
-}
-
 /* Loadout picker sheet: scroll-snap wheel with per-row rename and explicit delete. */
 .optimizer-sheet.loadout-sheet[open]{height:auto;max-height:min(620px,calc(100vh - 12px));max-height:min(620px,calc(100dvh - env(safe-area-inset-top,0px) - 8px))}
 .loadout-sheet{--loadout-row-h:48px;--wheel-height:calc(var(--loadout-row-h) * 3)}
@@ -966,56 +934,19 @@
   }
   #movesPanel .mobile-controls-row .points-heading-btns{gap:3px}
   #movesPanel .mobile-controls-row .points-heading .action{padding:0 6px;font-size:12px}
-  #movesPanel .mobile-controls-row .points-heading :is(#mobileResetDefault,#mobileClearPointInputs,#openResults){
-    padding:0 6px;
-  }
+  #movesPanel .mobile-controls-row .points-heading #openResults{padding:0 6px}
   #movesPanel .mobile-controls-row .points-heading #openResults{gap:3px}
   #movesPanel .mobile-controls-row .points-heading #openResults .ui-glyph{display:none}
   #movesPanel .seg button{min-height:32px;padding:3px 4px;white-space:nowrap;font-size:12px}
 
-  /* Lightweight borderless heading buttons; hide disabled 结果 button to cut clutter */
+  /* Lightweight borderless heading button; hide disabled 结果 button to cut clutter */
   #movesPanel .points-heading{margin:0;padding:1px 2px 0}
   #movesPanel .points-heading-btns{display:flex;align-items:center;gap:4px;flex:none}
-  #movesPanel :is(#mobileResetDefault,#mobileClearPointInputs,#openResults){
+  #movesPanel #openResults{
     min-height:30px;padding:0 10px;border-radius:8px;font-size:12px;
     border-color:transparent;background:var(--n-well);color:var(--n-ink-2);
   }
   #movesPanel #openResults:disabled{display:none}
-  #movesPanel #mobileResetDefault.is-armed{
-    border-color:color-mix(in srgb,var(--n-tint) 45%,transparent);
-    background:color-mix(in srgb,var(--n-tint) 12%,var(--n-seg-active));
-    color:var(--n-tint);font-weight:700;
-  }
-  #movesPanel #mobileClearPointInputs.is-armed{
-    border-color:color-mix(in srgb,var(--n-error) 45%,transparent);
-    background:color-mix(in srgb,var(--n-error) 10%,var(--n-seg-active));
-    color:var(--n-error);font-weight:700;
-  }
-
-  /* Inline "再次点击以确认" banner */
-  #movesPanel .mobile-action-banner{
-    display:flex;align-items:center;justify-content:space-between;gap:8px;
-    margin:0;padding:7px 10px;border-radius:11px;
-    border:1px solid color-mix(in srgb,var(--n-tint) 40%,var(--n-hairline));
-    background:color-mix(in srgb,var(--n-tint) 10%,var(--n-seg-active));
-  }
-  #movesPanel .mobile-action-banner[hidden]{display:none}
-  #movesPanel .mobile-action-banner[data-kind="clear"]{
-    border-color:color-mix(in srgb,var(--n-error) 40%,var(--n-hairline));
-    background:color-mix(in srgb,var(--n-error) 9%,var(--n-seg-active));
-  }
-  .mab-copy{min-width:0;display:flex;flex-direction:column;gap:1px;line-height:1.25}
-  .mab-title{font-size:12px;font-weight:750;color:var(--n-ink)}
-  .mab-desc{font-size:11px;color:var(--n-ink-2)}
-  .mab-btns{display:flex;align-items:center;gap:5px;flex:none}
-  .mab-save{
-    min-height:30px;padding:0 10px;border-radius:8px;font-size:12px;font-weight:700;
-    border-color:var(--n-tint);background:var(--n-canvas);color:var(--n-tint);
-  }
-  .mab-close{
-    width:26px;height:26px;display:grid;place-items:center;padding:0;border:0;border-radius:7px;
-    background:transparent;color:var(--n-ink-2);font-size:18px;line-height:1;cursor:pointer;
-  }
 
   /* Subtle column header for optimal mode */
   #movesPanel .mobile-col-head{
@@ -1180,15 +1111,13 @@
   #movesPanel .mobile-controls-row .points-heading{grid-column:2;grid-row:1;margin:0;padding:1px 2px 0;}
   #movesPanel #openFighter{grid-column:1 / -1;grid-row:2;min-width:0;}
   #movesPanel .mobile-controls-row .points-heading #openResults .ui-glyph{display:block;}
-  #movesPanel .points-heading #mobileResetDefault{width:auto;padding:0 8px;}
-  #movesPanel .points-heading #mobileResetDefault span{display:inline;}
 }
 
 @media (max-width:375px){
   #movesPanel .mobile-controls-row{gap:3px}
   #movesPanel .mobile-controls-row .points-heading{gap:2px}
   #movesPanel .mobile-controls-row .points-heading-btns{gap:2px}
-  #movesPanel .mobile-controls-row .points-heading :is(#mobileResetDefault,#mobileClearPointInputs,#openResults){
+  #movesPanel .mobile-controls-row .points-heading #openResults{
     padding:0 4px;font-size:11.5px;
   }
   #movesPanel .mobile-controls-row .points-heading #openResults{gap:2px}
@@ -1235,12 +1164,6 @@
     border-radius:2px;background:var(--n-tint);
   }
 
-  /* 3. Better touch targets for 均分 / 清空 in optimal mode */
-  .home-page:not([data-plan-mode="custom"]) #movesPanel .mobile-controls-row .points-heading-btns{gap:6px}
-  .home-page:not([data-plan-mode="custom"]) #movesPanel :is(#mobileResetDefault,#mobileClearPointInputs){
-    min-height:34px;padding:0 11px;font-size:12.5px;
-  }
-
   /* 4. Slot clarity: readable +词条 hint, 14/14 cap, clearer guest toggle */
   .mv-pill-hint{font-size:10.5px;font-weight:600;color:var(--n-ink-2);opacity:.78;line-height:1.05}
   .mv-pill[data-filled="false"] .mv-pill-hint{
@@ -1280,8 +1203,16 @@
   }
   .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions #conditionPanel{
     display:grid;grid-template-columns:1.34fr .9fr .86fr;column-gap:5px;row-gap:5px;
-    margin:0;padding:8px 0 0;border:0;border-top:1px solid var(--n-hairline);
+    margin:0;padding:0;border:0;
     border-radius:0;background:transparent;box-shadow:none;
+  }
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .inline-targets-heading{
+    grid-column:1 / -1;order:0;display:flex;align-items:center;gap:8px;
+    margin:0 0 1px;color:var(--n-ink-2);font-size:11px;font-weight:650;line-height:1.3;white-space:nowrap;
+  }
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .inline-targets-heading::before,
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .inline-targets-heading::after{
+    content:"";flex:1 1 0;min-width:16px;height:1px;background:var(--n-hairline);
   }
   .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions #conditionPanel > h2,
   .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions #conditionPanel :is(.note,.setting-detail,.desktop-cmd-actions,.settings-group-title,.target-head .lbl,.segwrap,.override-note,#noCritResChk){
@@ -1373,10 +1304,6 @@
 }
 
 @media (max-width:375px){
-  .home-page:not([data-plan-mode="custom"]) #movesPanel .mobile-controls-row .points-heading-btns{gap:5px}
-  .home-page:not([data-plan-mode="custom"]) #movesPanel :is(#mobileResetDefault,#mobileClearPointInputs){
-    padding:0 8px;font-size:12px;
-  }
   .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 > div{
     padding:0 2px 0 5px;
   }

@@ -68,9 +68,17 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     await page.locator('#quickPointsSheet[open]').waitFor({state:'hidden'});
   }
   async function clearAllPoints(page){
-    const clear=page.locator('#mobileClearPointInputs');
-    await clear.tap();
-    await clear.tap();
+    for(const id of ['move-m1','move-m2','move-m3','move-m4','move-m5','move-g']){
+      await open(page,id);
+      for(let i=0;i<3;i++){
+        if(!await sheet(page).locator('button.qp-stat[data-slot="'+i+'"]').isVisible()) continue;
+        const lock=sheet(page).locator('.qp-lock[data-slot="'+i+'"]');
+        if(await lock.getAttribute('aria-pressed')==='true') await lock.tap();
+        await chooseAffix(page,i,'');
+      }
+      await sheet(page).locator('#qpRowClearBtn').tap();
+      await close(page,'#qpDone');
+    }
   }
   async function enter(page,points){
     for(const [i,v] of points.entries()) await slot(page,i).fill(v);
@@ -109,13 +117,13 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
       if(width===360) assert.ok(layout.metrics[0].top>=layout.top-1&&layout.metrics[4].bottom<=layout.bottom+1,
         'all five regular moves should fit between the points header and bottom actions: '+JSON.stringify(layout));
       if(width===320){
+        assert.equal(await page.locator('#mobileResetDefault,#mobileClearPointInputs').count(),0,'主屏配点页不再渲染均分和清空按钮');
         const topRow=await page.evaluate(()=>{
           const rect=s=>document.querySelector(s).getBoundingClientRect();
-          const obj=rect('#mobileObjective'),head=rect('#movesPanel .points-heading'),reset=rect('#mobileResetDefault');
-          return {objRight:obj.right,headLeft:head.left,headRight:head.right,resetW:reset.width,resetTxt:document.querySelector('#mobileResetDefault').innerText.trim()};
+          const obj=rect('#mobileObjective'),heading=document.querySelector('#movesPanel .points-heading').getBoundingClientRect();
+          return {innerW:innerWidth,objRight:obj.right,objTop:obj.top,headingTop:heading.top,overflow:document.documentElement.scrollWidth-innerWidth};
         });
-        assert.ok(topRow.headLeft>=topRow.objRight-1,'short portrait keeps objective and point actions side by side without overlap: '+JSON.stringify(topRow));
-        assert.ok(topRow.resetW>=30&&topRow.resetTxt.length>0,'reset action keeps its visible label: '+JSON.stringify(topRow));
+        assert.ok(topRow.objRight<=topRow.innerW+1&&topRow.overflow<=1,'short portrait keeps the objective row inside the viewport: '+JSON.stringify(topRow));
       }
       await open(page);
       assert.equal(await sheet(page).locator('.qp-input:visible').count(),3);
@@ -195,7 +203,7 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     assert.equal(await toggle.isVisible(),false);
   });
 
-  await t.test('mobile prefills recorded points and clears points and affixes after confirmation',async t=>{
+  await t.test('mobile prefills recorded points and clears a row from the quick-points editor',async t=>{
     const page=await workspace(t,390,800,'zh');
     const ordinary=page.locator('#move-m1 .mv-points-values'), guest=page.locator('#move-g .mv-points-values');
     assert.equal(await ordinary.innerText(),'5 / 5 / 4');
@@ -203,6 +211,7 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     const presets=[...Array.from({length:5},()=>[5,5,4]),[8,6,5]];
     const readPoints=()=>page.evaluate(()=>collect().moves.map(r=>r.pts));
     assert.deepEqual(await readPoints(),presets);
+    assert.equal(await page.locator('#mobileResetDefault,#mobileClearPointInputs,#mobileActionBanner,#mobileSaveNameDialog').count(),0);
     await page.locator('#calcBtn').tap();
     const result=page.locator('#resultsSheet[open]');
     await result.locator('#outTag[data-feasible="yes"]').waitFor();
@@ -213,20 +222,24 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     await chooseAffix(page,0,'0');
     await sheet(page).locator('.qp-lock[data-slot="0"]').tap();
     await close(page,'#qpDone');
-    const clear=page.locator('#mobileClearPointInputs');
-    await clear.tap();
-    assert.equal(await page.locator('#mobileActionBanner').isVisible(),true);
-    assert.equal(await page.locator('#mobileActionBanner').getAttribute('data-kind'),'clear');
-    assert.deepEqual(await readPoints(),presets,'first tap only arms the confirmation banner');
-    await clear.tap();
+    await open(page);
+    const lock=sheet(page).locator('.qp-lock[data-slot="0"]');
+    assert.equal(await lock.getAttribute('aria-pressed'),'true');
+    await lock.tap();
+    await chooseAffix(page,0,'');
+    await sheet(page).locator('#qpRowClearBtn').tap();
+    await close(page,'#qpDone');
+    assert.deepEqual(await readPoints(),[[null,null,null],[5,5,4],[5,5,4],[5,5,4],[5,5,4],[8,6,5]]);
+    assert.equal(await ordinary.innerText(),'自动配点');
+    assert.equal(await guest.innerText(),'8 / 6 / 5');
+    assert.equal((await read(page))[0].stats[0],'');
+    assert.equal((await read(page))[0].locks[0],'false');
+    await clearAllPoints(page);
     assert.deepEqual(await readPoints(),Array.from({length:6},()=>[null,null,null]));
     assert.equal(await ordinary.innerText(),'自动配点');
     assert.equal(await guest.innerText(),'自动配点');
-    assert.equal(await clear.isDisabled(),true);
-    assert.equal((await read(page))[0].stats[0],'');
-    assert.equal((await read(page))[0].locks[0],'false');
     await page.locator('#modeSeg [data-v=custom]').tap();
-    assert.equal(await clear.isVisible(),true,'custom mode keeps the clear action available');
+    assert.equal(await page.locator('#mobileClearPointInputs').count(),0,'custom mode also omits the removed clear action');
     await page.locator('#modeSeg [data-v=fixed]').tap();
     assert.deepEqual(await readPoints(),Array.from({length:6},()=>[null,null,null]));
   });
@@ -320,7 +333,7 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     });
   }
 
-  await t.test('mobile workspace exposes 3-pill summaries, quick fill, confirmed reset and inline conditions',async t=>{
+  await t.test('mobile workspace exposes 3-pill summaries, quick fill, inline conditions and the extra-target divider',async t=>{
     const page=await workspace(t,390,844,'zh');
     assert.equal(await page.locator('#movesBox > .mv:not(.guest) .mv-label:visible').count(),0,'最优配点不显示招式名');
     assert.equal(await page.locator('#movesBox .mv-pill:visible').count(),18);
@@ -348,13 +361,24 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     assert.match(preview,/其他 5(?!%)/,'其他功能 has no percentage');
     await close(page);
     await clearAllPoints(page);
-    await page.locator('#mobileResetDefault').tap();
-    assert.equal(await page.locator('#mobileActionBanner').isVisible(),true);
-    assert.match(await page.locator('#mabDesc').innerText(),/恢复平均点数/);
-    assert.deepEqual((await read(page))[0].points,['','','']);
-    await page.locator('#mobileResetDefault').tap();
-    assert.deepEqual((await read(page))[0].points,['5','5','4']);
-    assert.equal(await page.locator('#mobileActionBanner').isVisible(),false);
+    assert.equal(await page.locator('#mobileResetDefault,#mobileClearPointInputs,#mobileActionBanner').count(),0);
+    await open(page);
+    await sheet(page).locator('#qpPresetBtn').tap();
+    await close(page,'#qpDone');
+    assert.deepEqual((await read(page))[0].points,['5','5','4'],'每个招式仍可在快速配点里用平均预设恢复默认点数');
+    const divider=await page.evaluate(()=>{
+      const el=document.querySelector('.inline-targets-heading');
+      if(!el) return null;
+      const r=el.getBoundingClientRect(),cs=getComputedStyle(el);
+      const before=getComputedStyle(el,'::before'),after=getComputedStyle(el,'::after');
+      return {text:el.textContent.trim(),display:cs.display,w:r.width,h:r.height,
+        before:before.content,after:after.content,beforeW:before.width,afterW:after.width};
+    });
+    assert.equal(divider?.text,'额外目标属性');
+    assert.equal(divider?.display,'flex');
+    assert.equal(divider?.before,'""');
+    assert.equal(divider?.after,'""');
+    assert.ok(divider?.w>100&&divider?.h>0,'divider label sits centered between two line segments: '+JSON.stringify(divider));
     await page.locator('#noCrit').check();
     assert.equal(await page.locator('#crSeg button.on').getAttribute('data-v'),'none');
     await page.locator('#noCrit').uncheck();
@@ -391,14 +415,7 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     assert.equal(nameLayout.clipped,false,'常用四字招式名在图标下方完整显示: '+JSON.stringify(nameLayout));
     assert.ok(nameLayout.ptsLeft>=nameLayout.trig.right+3&&nameLayout.rowSW<=nameLayout.rowW+1,
       '图标下的招式名与点数控件不重叠、不撑宽行: '+JSON.stringify(nameLayout));
-    await page.locator('#mobileResetDefault').tap();
-    await page.locator('#mabSaveBtn').tap();
-    await page.locator('#mobileSaveNameDialog[open]').waitFor();
-    assert.match(await page.locator('#msdNameInput').inputValue(),/输出自定义$/);
-    await page.locator('#msdNameInput').fill('回归测试方案');
-    await page.locator('#msdConfirm').tap();
-    await page.locator('#mobileSaveNameDialog[open]').waitFor({state:'hidden'});
-    assert.ok((await page.evaluate(()=>Object.values(savedBuilds).flat().map(x=>x.name))).includes('回归测试方案'));
+    assert.equal(await page.locator('.inline-targets-heading').isVisible(),false,'自定义模式的设置面板保留原有额外属性标题，不重复显示内联分隔线');
     assert.deepEqual(await page.locator('#move-m1 .pt').evaluateAll(es=>es.map(e=>e.value)),['5','5','4']);
   });
 

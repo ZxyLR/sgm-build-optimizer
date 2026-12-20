@@ -429,6 +429,7 @@
     '穿透 Piercing（有效）': 'Piercing (effective)',
     '穿透有效上限 50%，面板超出部分不计伤害。': 'Effective Piercing is capped at 50%; any panel value above that does not add damage.',
     '额外属性要求': 'Extra Stat Targets',
+    '额外目标属性': 'Extra Target Stats',
     '（至少）': '(minimum)',
     '填 0 表示不限。至少达到这些数值，再最大化输出；四项同时填写会多花一点计算时间。': 'Set 0 for no minimum. The solver meets these values first, then maximizes damage; filling all four takes a little longer.',
     '特招冷却 %': 'Special Cooldown %',

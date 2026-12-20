@@ -390,6 +390,7 @@ window.SGM_ES_UI = {
   "穿透 Piercing（有效）": "Perforación (efectiva)",
   "穿透有效上限 50%，面板超出部分不计伤害。": "La perforación efectiva tiene un límite del 50%; el exceso del panel no cuenta para el daño.",
   "额外属性要求": "Requisitos adicionales de estadísticas",
+  "额外目标属性": "Estadísticas objetivo adicionales",
   "（至少）": "(como mínimo)",
   "填 0 表示不限。至少达到这些数值，再最大化输出；四项同时填写会多花一点计算时间。": "0 significa sin límite. Primero se alcanzan estos valores y después se maximiza el daño; rellenar los cuatro añade un poco de tiempo de cálculo.",
   "特招冷却 %": "Recarga de mov. especial %",

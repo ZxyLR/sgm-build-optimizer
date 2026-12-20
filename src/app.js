@@ -807,15 +807,9 @@ function syncUnifiedState() {
   document.body.dataset.inputCoverage = kind;
   const custom = planMode === 'custom';
   const hasPoints = [...document.querySelectorAll('#movesBox .pt')].some(input => input.value !== '');
-  const hasAffixes = names > 0;
   document.querySelectorAll('[data-clear-points]').forEach(clear => {
-    if (clear.id === 'mobileClearPointInputs') {
-      clear.hidden = false;
-      clear.disabled = !hasPoints && !hasAffixes;
-    } else {
-      clear.hidden = custom;
-      clear.disabled = !hasPoints;
-    }
+    clear.hidden = custom;
+    clear.disabled = !hasPoints;
   });
   if (typeof syncMobileCondCard === 'function') syncMobileCondCard();
   const btn = $('#calcBtn');
@@ -4428,123 +4422,8 @@ function clearPointInputs() {
   $('#movesBox').querySelectorAll('.mv').forEach(syncMoveRowState);
   invalidateResult();
 }
-function resetDefaultPointsAndAffixes() {
-  $('#movesBox').querySelectorAll('.mv').forEach((row, i) => {
-    row.querySelectorAll('.pt').forEach((input, j) => { input.value = MOVE_DEFS[i].d[j]; });
-    row.querySelectorAll('.cur').forEach(sel => { sel.value = ''; sel.dataset.prevStat = ''; });
-    row.querySelectorAll('.hard').forEach(btn => { setHardLock(btn, false); btn.disabled = true; });
-    syncMoveRowState(row);
-  });
-  if (planMode === 'custom') scheduleCustomLivePreview();
-  else invalidateResult();
-}
-function clearAllPointsAndAffixes() {
-  $('#movesBox').querySelectorAll('.mv').forEach(row => {
-    row.querySelectorAll('.pt').forEach(input => { input.value = ''; });
-    row.querySelectorAll('.cur').forEach(sel => { sel.value = ''; sel.dataset.prevStat = ''; });
-    row.querySelectorAll('.hard').forEach(btn => { setHardLock(btn, false); btn.disabled = true; });
-    syncMoveRowState(row);
-  });
-  if (planMode === 'custom') scheduleCustomLivePreview();
-  else invalidateResult();
-}
 document.querySelectorAll('[data-clear-points]').forEach(button => {
-  if (button.id !== 'mobileClearPointInputs') button.addEventListener('click', clearPointInputs);
-});
-
-/* --- 移动端「默认 / 清空」再次点击确认横幅 & 自定义方案命名弹窗 --- */
-let mobileArmedAction = null;
-let mobileArmedTimer = null;
-function disarmMobileAction() {
-  mobileArmedAction = null;
-  clearTimeout(mobileArmedTimer);
-  mobileArmedTimer = null;
-  $('#mobileResetDefault')?.classList.remove('is-armed');
-  $('#mobileClearPointInputs')?.classList.remove('is-armed');
-  const banner = $('#mobileActionBanner');
-  if (banner) banner.hidden = true;
-}
-function armMobileAction(kind) {
-  if (mobileArmedAction === kind) {
-    disarmMobileAction();
-    if (kind === 'default') resetDefaultPointsAndAffixes();
-    else clearAllPointsAndAffixes();
-    return;
-  }
-  disarmMobileAction();
-  mobileArmedAction = kind;
-  const isCustom = planMode === 'custom';
-  const btn = kind === 'default' ? $('#mobileResetDefault') : $('#mobileClearPointInputs');
-  btn?.classList.add('is-armed');
-  const banner = $('#mobileActionBanner');
-  if (banner) {
-    $('#mabTitle').textContent = SGM_I18N.translateText('再次点击以确认');
-    $('#mabDesc').textContent = SGM_I18N.translateText(
-      kind === 'default' ? '将恢复平均点数并清空词条' : '将清空全部点数与词条'
-    );
-    const saveBtn = $('#mabSaveBtn');
-    if (saveBtn) saveBtn.hidden = !isCustom;
-    banner.dataset.kind = kind;
-    banner.hidden = false;
-  }
-  mobileArmedTimer = setTimeout(disarmMobileAction, 4500);
-}
-$('#mobileResetDefault')?.addEventListener('click', e => {
-  e.stopPropagation();
-  armMobileAction('default');
-});
-$('#mobileClearPointInputs')?.addEventListener('click', e => {
-  e.stopPropagation();
-  armMobileAction('clear');
-});
-$('#mabCloseBtn')?.addEventListener('click', e => {
-  e.stopPropagation();
-  disarmMobileAction();
-});
-document.addEventListener('click', e => {
-  if (!mobileArmedAction) return;
-  if (e.target.closest?.('#mobileActionBanner, #mobileResetDefault, #mobileClearPointInputs, #mobileSaveNameDialog')) return;
-  disarmMobileAction();
-});
-$('#mabSaveBtn')?.addEventListener('click', e => {
-  e.stopPropagation();
-  const pendingKind = mobileArmedAction;
-  clearTimeout(mobileArmedTimer);
-  const dlg = $('#mobileSaveNameDialog');
-  const inp = $('#msdNameInput');
-  const err = $('#msdErr');
-  if (!dlg || !inp) return;
-  dlg.dataset.pendingAction = pendingKind || '';
-  const localized = SGM_I18N?.lang !== 'zh';
-  const variant = curVariant ? (localized ? SGM_I18N.variantName(curVariant) : curVariant.cn) : '';
-  const suffix = SGM_I18N.t(objective === 'defense' ? '防御自定义' : '输出自定义', objective === 'defense' ? 'Defense Custom' : 'Offense Custom');
-  inp.value = variant ? `${variant} ${suffix}` : suffix;
-  if (err) { err.textContent = ''; err.hidden = true; }
-  dlg.showModal();
-  inp.focus();
-  inp.select();
-});
-$('#msdCancel')?.addEventListener('click', () => {
-  $('#mobileSaveNameDialog')?.close();
-});
-$('#mobileSaveNameForm')?.addEventListener('submit', async e => {
-  e.preventDefault();
-  const dlg = $('#mobileSaveNameDialog');
-  const inp = $('#msdNameInput');
-  const err = $('#msdErr');
-  const name = (inp?.value || '').trim();
-  if (!name) {
-    if (err) { err.textContent = SGM_I18N.t('请输入方案名称。', 'Please enter a build name.'); err.hidden = false; }
-    inp?.focus();
-    return;
-  }
-  const ok = await saveBuildWithName(name, false, $('#status'));
-  if (!ok) return;
-  const action = dlg?.dataset.pendingAction;
-  dlg?.close();
-  disarmMobileAction();
-  if (action === 'default') resetDefaultPointsAndAffixes();
-  else if (action === 'clear') clearAllPointsAndAffixes();
+  button.addEventListener('click', clearPointInputs);
 });
 
 /* --- 移动端主工作区「目标条件（点击直切）」卡片 --- */

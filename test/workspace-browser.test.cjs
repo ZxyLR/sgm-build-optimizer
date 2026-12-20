@@ -413,11 +413,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(layout.count, 6);
     assert.equal(layout.fit, true, JSON.stringify(layout));
     assert.equal(layout.document, layout.viewport);
-    await page.locator('#mobileClearPointInputs').click();
-    await page.locator('#mobileActionBanner').waitFor({state:'visible'});
-    await page.locator('#mobileClearPointInputs').click();
-    assert.ok(await page.locator('#mobileClearPointInputs').isDisabled());
-    assert.ok(await page.locator('#movesBox .pt').evaluateAll(inputs => inputs.every(input => input.value === '')));
+    assert.equal(await page.locator('#mobileResetDefault,#mobileClearPointInputs,#mobileActionBanner').count(),0);
     await page.locator('#openPresets').click();
     assert.equal(await page.locator('#presetsSheet #loadoutBar').isVisible(), false, '最优配点不显示搭配条');
     await page.locator('#presetsSheet form button').click();
@@ -1834,8 +1830,8 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     const base = 'http://127.0.0.1:' + server.address().port;
     const locales = ['ja', 'ko', 'fr', 'de', 'ru', 'pt-br'];
     const zh=await workspace(t,390);
-    await zh.locator('#mobileClearPointInputs').click();
-    await zh.locator('#mobileClearPointInputs').click();
+    // 手机端已移除均分/清空按钮；空点数场景通过保留的桌面清空点数命令建立。
+    await zh.evaluate(() => document.querySelector('#clearPointInputs').click());
     await zh.locator('#calcBtn').click();
     await zh.locator('#planBox .chip').first().waitFor();
     const chineseAtk=await zh.locator('#dmgAtk').textContent();
@@ -1861,8 +1857,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       assert.equal(await page.locator('.locale-select').first().locator('option').count(), 9);
       assert.equal(await page.locator('.locale-select').first().locator('option[value="zh"]').textContent(), '简体中文');
       assert.equal(await page.locator('#varSel option[value="unholy"]').getAttribute('label'),pack.game.variants.unholy);
-      await page.locator('#mobileClearPointInputs').click();
-      await page.locator('#mobileClearPointInputs').click();
+      await page.evaluate(() => document.querySelector('#clearPointInputs').click());
       await page.locator('#calcBtn').click();
       await page.waitForFunction(() => document.querySelectorAll('#planBox .chip').length > 0,null,{timeout:30_000});
       assert.equal(await page.locator('#dmgAtk').textContent(),chineseAtk);

@@ -47,6 +47,7 @@ test('mobile loadout wheel and fighter totem trigger', {skip: process.env.SGM_BR
   await t.test('390px custom header keeps the totem and one shared plan entry', async t => {
     const page = await workspace(t, 390, 844);
     await setPlanMode(page, 'custom');
+    await page.waitForFunction(() => !document.querySelector('#openResults').disabled);
     const trigger = await page.evaluate(() => {
       const box = selector => {
         const el = document.querySelector(selector);
@@ -162,7 +163,8 @@ test('mobile loadout wheel and fighter totem trigger', {skip: process.env.SGM_BR
     await page.locator('#presetsSheet').waitFor({state:'hidden'});
     await setPlanMode(page, 'fixed');
     assert.equal(await page.locator('#openFighter').isVisible(), false);
-    assert.equal(await page.locator('#movesPanel .points-heading').isVisible(), true);
+    assert.equal(await page.locator('#mobileResetDefault,#mobileClearPointInputs').count(),0);
+    assert.equal(await page.locator('#movesBox .mv').first().isVisible(), true);
   });
 
   await t.test('one list restores legacy moves or a complete saved build only on confirmation',async t=>{
@@ -215,11 +217,12 @@ test('mobile loadout wheel and fighter totem trigger', {skip: process.env.SGM_BR
         const r = el.getBoundingClientRect();
         return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom};
       };
-      return {fighter:rect('#openFighter'),reset:rect('#mobileResetDefault'),
+      return {fighter:rect('#openFighter'),objective:rect('#mobileObjective'),
         overflow:document.documentElement.scrollWidth - innerWidth};
     });
     assert.ok(boxes.fighter.right <= 320.5);
-    assert.ok(boxes.fighter.y > boxes.reset.y, '短屏下角色行位于目标/操作行下方');
+    assert.ok(boxes.fighter.y > boxes.objective.y, '短屏下角色行位于目标/操作行下方');
+    assert.equal(await page.locator('#mobileResetDefault,#mobileClearPointInputs').count(),0);
     assert.ok(boxes.overflow <= 1);
     await page.locator('#openPresets').click();
     await page.locator('#presetsSheet[open]').waitFor();

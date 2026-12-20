@@ -308,6 +308,7 @@
     "穿透 Piercing（有效）": "Perfuração efetiva",
     "穿透有效上限 50%，面板超出部分不计伤害。": "Apenas os primeiros 50% de perfuração aumentam o dano. Valores acima disso no painel não fazem diferença.",
     "额外属性要求": "Metas de atributos adicionais",
+    "额外目标属性": "Atributos-alvo extras",
     "（至少）": "(mínimo)",
     "填 0 表示不限。至少达到这些数值，再最大化输出；四项同时填写会多花一点计算时间。": "Use 0 para não exigir um mínimo. O otimizador atinge as metas antes de maximizar o dano. Definir as quatro metas pode demorar um pouco mais.",
     "特招冷却 %": "Recarga de especiais (%)",
