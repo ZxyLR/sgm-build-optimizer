@@ -30,9 +30,11 @@
       ['准度', result.accuracyPct, config.reqAccuracy, 50, 0],
       ['充条率', result.meterPct, config.reqMeter, 100, 0],
       ['生命', result.hpPct ?? 0, config.reqHp ?? 0, null, 0],
+      ['防御', result.defPct ?? 0, config.defTarget ?? 0, 50, 0],
+      ['格挡效率', result.blockRaw ?? result.blockPct ?? 0, config.reqBlock ?? 0, 100, 0],
     ].map(([label, value, target, cap, base]) => ({
       label, value, target, cap, base, changed: value > base + .001,
-    })).filter(row => row.target > 0 || row.changed);
+    })).filter(row => row.target > 0 || (row.changed && row.label !== '防御'));
   }
 
   // A stat roll is wasteful when the current goal cannot use it and no extra
@@ -47,6 +49,7 @@
       if (stat === 1) return (c.reqPierce || 0) > 0;        // Piercing target
       if (stat === 6) return (c.reqMeter || 0) > 0;         // Meter Gain target
       if (stat === 0) return (c.reqAtk || 0) > 0;           // ATK target
+      if (stat === 8) return (c.reqBlock || 0) > 0;          // Block Proficiency target
       return false;
     }
     if (stat === 0) return true;                            // ATK drives damage
@@ -59,6 +62,8 @@
     if (stat === 6) return (c.reqMeter || 0) > 0;
     if (stat === 7) return (c.reqAccuracy || 0) > 0;
     if (stat === 9) return (c.reqHp || 0) > 0;
+    if (stat === 10) return (c.defTarget || 0) > 0;
+    if (stat === 8) return (c.reqBlock || 0) > 0;
     return false;
   }
 

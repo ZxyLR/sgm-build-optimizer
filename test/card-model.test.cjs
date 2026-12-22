@@ -108,7 +108,7 @@ test('card tag cooldown includes the full-tree base once', () => {
 });
 
 test('allocation tables keep skill order, exact roll percentages, and enhancement points', () => {
-  const statNames = ['攻击', '穿透', '暴伤', '暴击率', '元素增益', '特招冷却', '充条率', '准度', '其他功能'];
+  const statNames = ['攻击', '穿透', '暴伤', '暴击率', '元素增益', '特招冷却', '充条率', '准度', '格挡效率'];
   const result = { plan: [[[1, 6], [0, 7], [3, 1]]], guest: { arr: [[1, 3], [8, 0], [5, 2]] } };
   const [guest, first, second] = skillAllocation(result, statNames);
   assert.deepEqual(first, [
@@ -118,7 +118,7 @@ test('allocation tables keep skill order, exact roll percentages, and enhancemen
   ]);
   assert.deepEqual(guest, [
     { label: '穿透', value: 8, points: 3 },
-    { label: '其他功能', value: null, points: 0 },
+    { label: '格挡效率', value: 2, points: 0 },
     { label: '特招冷却', value: -6, points: 2 },
   ]);
   assert.deepEqual(second, []);

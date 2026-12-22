@@ -7,7 +7,7 @@ function createExportCardModel({ STAT_IDS, GUARD, linePercent, critBase, cooldow
     [{ label: '准度', stat: GUARD.ACC, cap: 50 }, { label: '抗性', stat: GUARD.RES, cap: 50 }],
     [{ label: '元素增益值', stat: 4, cap: 50 }, { label: '元素减益值', fixed: -20 }],
     [{ label: '换人冷却时间', stat: 13, cap: -100 }, { label: '特别招式冷却时间', stat: 5, cap: -100 }],
-    [{ label: '格挡效率+', fixed: 0 }, { label: '充条率', stat: 6, cap: 100 }],
+    [{ label: '格挡效率+', stat: 8, cap: 100 }, { label: '充条率', stat: 6, cap: 100 }],
     [{ label: '暴击率', stat: 3, cap: 100 }, { label: '暴击抗性', stat: GUARD.CR_RES, cap: 100 }],
     [{ label: '暴击伤害', stat: 2 }],
   ];
@@ -60,7 +60,7 @@ function createExportCardModel({ STAT_IDS, GUARD, linePercent, critBase, cooldow
   function skillAllocation(result, statNames) {
     const rows = (arr = [], guest = false) => arr.map(([stat, points]) => ({
       label: statNames[stat],
-      value: stat === 8 ? null : linePercent(stat, points, guest) * (stat === 5 || stat === 13 ? -1 : 1),
+      value: linePercent(stat, points, guest) * (stat === 5 || stat === 13 ? -1 : 1),
       points,
     }));
     return [rows(result.guest?.arr, true), ...Array.from({ length: MOVE_SLOTS }, (_, i) => rows(result.plan[i]))];

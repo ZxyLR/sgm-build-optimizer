@@ -546,6 +546,8 @@ window.SGM_ES_UI = {
   "换人冷却": "Recarga de relevo",
   "换人冷却时间": "Tiempo de recarga de relevo",
   "格挡效率": "Eficacia de bloqueo",
+  "格挡效率 %": "Eficacia de bloqueo %",
+  "防御 %": "Defensa %",
   "格挡效率+": "Eficacia de bloqueo+",
   "Debuff 抗性": "Resistencia a efectos negativos",
   "其他功能": "Utilidad",

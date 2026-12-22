@@ -360,7 +360,7 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     await chooseAffix(page,1,'8');
     const preview=await sheet(page).locator('#qpStatPreview').innerText();
     assert.match(preview,/攻击 21%/);
-    assert.match(preview,/其他 5(?!%)/,'其他功能 has no percentage');
+    assert.match(preview,/格挡 18%/,'格挡效率 shows its percentage');
     await close(page);
     await clearAllPoints(page);
     assert.equal(await page.locator('#mobileResetDefault,#mobileClearPointInputs,#mobileActionBanner').count(),0);

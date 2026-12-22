@@ -46,6 +46,22 @@ test('utility bars include an uncapped HP requirement', () => {
   assert.equal(hp.value, 12);
 });
 
+test('utilityBars include requested defense and block proficiency targets', () => {
+  const rows = view.utilityBars(
+    { cooldownPct: 0, tagCooldownPct: 0, accuracyPct: 0, meterPct: 0, hpPct: 0, defPct: 30, blockRaw: 42, blockPct: 42 },
+    { reqCooldown: 0, reqTagCooldown: 0, reqAccuracy: 0, reqMeter: 0, reqHp: 0, defTarget: 30, reqBlock: 40 },
+  );
+  assert.deepEqual(Array.from(rows, row => [row.label, row.value, row.target, row.cap, row.changed]), [
+    ['防御', 30, 30, 50, true],
+    ['格挡效率', 42, 40, 100, true],
+  ]);
+  const none = view.utilityBars(
+    { cooldownPct: 0, tagCooldownPct: 0, accuracyPct: 0, meterPct: 0, hpPct: 0, defPct: 15, blockRaw: 0, blockPct: 0 },
+    { reqCooldown: 0, reqTagCooldown: 0, reqAccuracy: 0, reqMeter: 0, reqHp: 0, defTarget: 0, reqBlock: 0 },
+  );
+  assert.equal(none.length, 0);
+});
+
 test('statUseful flags rolls that cannot help the current goal as point overflow', () => {
   const defense = { objective: 'defense', noCritRes: false, resTarget: 50, accTarget: 0, reqPierce: 0, reqMeter: 0, reqAtk: 0 };
   for (const stat of [9, 10, 11, 12]) assert.equal(view.statUseful(stat, defense), true, 'defense core ' + stat);
@@ -55,6 +71,11 @@ test('statUseful flags rolls that cannot help the current goal as point overflow
   assert.equal(view.statUseful(7, { ...defense, accTarget: 50 }), true);
   assert.equal(view.statUseful(1, { ...defense, reqPierce: 40 }), true);
   assert.equal(view.statUseful(6, { ...defense, reqMeter: 30 }), true);
+  assert.equal(view.statUseful(8, defense), false, 'block is wasted unless requested');
+  assert.equal(view.statUseful(8, { ...defense, reqBlock: 20 }), true);
+  assert.equal(view.statUseful(8, { objective: 'attack', reqBlock: 20 }), true);
+  assert.equal(view.statUseful(10, { objective: 'attack', defTarget: 0 }), false);
+  assert.equal(view.statUseful(10, { objective: 'attack', defTarget: 30 }), true);
   for (const stat of [0, 1, 2, 3]) assert.equal(view.statUseful(stat, { objective: 'attack', pierceTarget: 50, crTarget: 100 }), true);
   for (const stat of [4, 5, 6, 7, 9, 10, 11, 12, 13]) assert.equal(view.statUseful(stat, { objective: 'attack', pierceTarget: 50, crTarget: 100 }), false);
   assert.equal(view.statUseful(4, { objective: 'attack', pierceTarget: 50, crTarget: 100, useEB: true }), true);

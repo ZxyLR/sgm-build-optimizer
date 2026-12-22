@@ -256,14 +256,35 @@ for (const [mode, planning, moves, guest, goals, unreachableHp] of [
   });
 }
 
+test('fixed attack and defense plans can require editable DEF and Block Proficiency totals', () => {
+  const rows = [[0,1,2],[3,4,5],[6,7,8],[9,10,11],[12,13,8]]
+    .map(cur => ({ cur, pts: [5,5,4], locks: [null,null,null] }));
+  const attack = { objective: 'attack', mode: 'fixed', tree: true, baseAtk: 10000,
+    enemyDef: 50, crTarget: 100, pierceTarget: 50, maxOverflow: 3 };
+  const req = solve(rows, null, { ...attack, defTarget: 30, reqBlock: 20 });
+  assert.equal(req.feasible, true);
+  assert.equal(req.defPct, 30);
+  assert.ok(req.blockPct >= 20);
+  const defense = { ...attack, objective: 'defense', baseHp: 10000, enemyPierce: 50, enemyCR: 100, enemyCD: 110 };
+  const def = solve(rows, null, { ...defense, defTarget: 20, reqBlock: 20 });
+  assert.equal(def.feasible, true);
+  assert.ok(def.defPct >= 20);
+  assert.ok(def.blockPct >= 20);
+  const retake = solve(rows.map(row => ({ ...row, locks: [false,false,false] })),
+    { cur: [0,1,2], pts: [5,5,4], locks: [false,false,false] },
+    { ...attack, mode: 'retake', retakeFullTargets: true, reqBlock: 20 });
+  assert.equal(retake.retakeStatus, 'optimal');
+  assert.ok(retake.tiers.filter(Boolean).every(plan => plan.blockPct >= 20 && plan.feasible));
+});
+
 test('attack HP contributions keep distinct raw rolls under a finite upper bound', () => {
-  const active = Array(10).fill(false);
-  const limits = Array(10).fill(Infinity);
+  const active = Array(12).fill(false);
+  const limits = Array(12).fill(Infinity);
   active[9] = true;
   limits[9] = 12;
   const candidates = genConfigs({ pts: [4, 0, 0] }, [HP, COOLDOWN, FILLER], false, active, null, null,
-    [0, 0, 0, 0, 12], limits);
-  assert.ok(candidates.every(config => config.totals.length === 10));
+    [0, 0, 0, 0, 12, 0, 0], limits);
+  assert.ok(candidates.every(config => config.totals.length === 12));
   assert.deepEqual(candidates.map(config => config.totals[9]).sort((a, b) => a - b), [6, 18]);
 });
 

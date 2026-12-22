@@ -2,7 +2,7 @@ const solverEngine = createSolverEngine();
 const { linePercent, retakeChanges, GUARD, STAT_IDS } = solverEngine;
 const cardModel = createExportCardModel(solverEngine);
 const STAT_COLOR = ['var(--atk)', 'var(--pie)', 'var(--cd)', 'var(--cr)', 'var(--eb)', 'var(--ink3)', 'var(--ink3)', 'var(--ink3)', 'var(--ink3)', '#149166', '#3366b5', '#8b5cf6', '#927024', '#a3e635'];
-const STAT_NAME = ['攻击', '穿透', '暴伤', '暴击率', '元素增益', '特招冷却', '充条率', '准度', '其他功能', '生命', '防御', '暴击抗性', '抗性', '换人冷却'];
+const STAT_NAME = ['攻击', '穿透', '暴伤', '暴击率', '元素增益', '特招冷却', '充条率', '准度', '格挡效率', '生命', '防御', '暴击抗性', '抗性', '换人冷却'];
 
 /* ================= UI ================= */
 const $ = s => document.querySelector(s);
@@ -726,7 +726,7 @@ function syncQuickPointRow(el, inputs = [...el.querySelectorAll('.pt')]) {
   }
 }
 
-const STAT_SHORT_ZH = ['攻', '穿', '暴伤', '暴率', '元素', '特冷', '充条', '准度', '其他', '生命', '防御', '暴抗', '抗性', '换冷'];
+const STAT_SHORT_ZH = ['攻', '穿', '暴伤', '暴率', '元素', '特冷', '充条', '准度', '格挡', '生命', '防御', '暴抗', '抗性', '换冷'];
 function syncMobilePillRow(el, inputs) {
   const quick = el.querySelector('.mv-quick-points');
   const grid = quick?.querySelector('.mv-pill-grid');
@@ -752,7 +752,7 @@ function syncMobilePillRow(el, inputs) {
       const shortName = isZh ? (STAT_SHORT_ZH[s] || STAT_NAME[s]) : SGM_I18N.translateText(STAT_NAME[s]).slice(0, 4);
       const color = STAT_COLOR[s] || 'var(--ink3)';
       const pct = n !== null && Number.isFinite(n)
-        ? (s === 8 ? `${n} pt` : linePercent(s, n, isGuest) + '%')
+        ? linePercent(s, n, isGuest) + '%'
         : variable ? SGM_I18N.translateText('自动') : '—';
       pill.dataset.filled = 'true';
       pill.dataset.locked = String(locked);
@@ -1060,8 +1060,8 @@ bindSeg('#pieSeg', v => {
 /* --- 计算 --- */
 function validateBattleInputs(precision, deadeye) {
   const defense = objective === 'defense';
-  const selectors = defense ? ['#resTarget', '#accTarget', '#defReqPierce', '#defReqMeter', '#defReqAtk']
-    : ['#reqCooldown', '#reqTagCooldown', '#reqAccuracy', '#reqMeter', '#reqHp'];
+  const selectors = defense ? ['#defTarget', '#resTarget', '#accTarget', '#defReqPierce', '#defReqMeter', '#defReqAtk', '#defReqBlock']
+    : ['#reqCooldown', '#reqTagCooldown', '#reqAccuracy', '#reqMeter', '#reqHp', '#reqDef', '#reqBlock'];
   if (!defense && !precision && crMode === 'custom') selectors.push('#crCust');
   if (!defense && !deadeye && pieMode === 'custom') selectors.push('#pieCust');
   const invalid = selectors.map($).find(input => !input.validity.valid || !Number.isFinite(+input.value));
@@ -1122,16 +1122,21 @@ function collect() {
   const defReqPierce = Math.max(0, +$('#defReqPierce').value || 0);
   const defReqMeter = Math.max(0, +$('#defReqMeter').value || 0);
   const defReqAtk = Math.max(0, +$('#defReqAtk').value || 0);
+  const reqDef = Math.max(0, Math.min(50, +$('#reqDef').value || 0));
+  const reqBlock = Math.max(0, Math.min(100, +$('#reqBlock').value || 0));
+  const defTarget = Math.max(0, Math.min(50, +$('#defTarget').value || 0));
+  const defReqBlock = Math.max(0, Math.min(100, +$('#defReqBlock').value || 0));
   validateBattleInputs(precision, deadeye);
   return {
     objective, tree, noCritTree, baseAtk, baseHp: Math.ceil(curVariant.hp * (tree ? 1.5 : 1) * 12.8),
     enemyDef, crTarget, pierceTarget, precision, deadeye, deathMark: false, moves, variant: curVariant.cn,
     enemyPierce: 50, enemyCR: 100, enemyCD: 110,
-    defTarget: objective === 'defense' ? 50 : 0, critResTarget: objective === 'defense' && !noCritRes ? critResVal : 0,
+    defTarget: defense ? defTarget : reqDef, critResTarget: defense && !noCritRes ? critResVal : 0,
     resTarget, useAccuracy: accTarget > 0, accTarget,
     reqPierce: defReqPierce, reqAtk: defReqAtk,
     reqMeter: defense ? defReqMeter : reqMeter,
     reqHp: defense ? 0 : reqHp,
+    reqBlock: defense ? defReqBlock : reqBlock,
     noCritRes,
     useEB: ebTarget > 0, ebTarget, mode, unifiedPlanning, coverage:coverage.kind, crStrict: strictCritTarget(crTarget), allowOverflow: $('#allowOverflow').checked,
     maxOverflow: $('#allowOverflow').checked ? 3 : 0,
@@ -1360,8 +1365,8 @@ function run() {
   $('#planStatus').textContent = '';
   const started = performance.now();
   const hasUtility = c.objective === 'defense'
-    ? c.accTarget > 0 || c.reqPierce > 0 || c.reqMeter > 0 || c.reqAtk > 0
-    : c.reqCooldown > 0 || c.reqAccuracy > 0 || c.reqMeter > 0 || c.reqTagCooldown > 0 || c.reqHp > 0;
+    ? c.accTarget > 0 || c.reqPierce > 0 || c.reqMeter > 0 || c.reqAtk > 0 || c.reqBlock > 0
+    : c.reqCooldown > 0 || c.reqAccuracy > 0 || c.reqMeter > 0 || c.reqTagCooldown > 0 || c.reqHp > 0 || c.defTarget > 0 || c.reqBlock > 0;
   if (hasUtility) status.textContent = '正在搜索满足额外属性要求的方案，请稍候…';
   const progressTimer = setInterval(() => {
     if (!btn.disabled) return;
@@ -1718,7 +1723,7 @@ function render(r, c) {
     el.dataset.slotLabel = row.label;
     const chips = row.arr.map(([stat, pts], i) => {
       const locked = retake && row.cur[i] != null && (row.locks[i] || (row.guest && c.keepGuest));
-      const pct = stat === 8 ? null : linePercent(stat, pts, row.guest);
+      const pct = linePercent(stat, pts, row.guest);
       const value = pct == null ? '' : ` · ${pct}%`;
       const old = retake ? row.cur[i] : null;
       const changed = retake && old != null && old !== stat;
@@ -1850,7 +1855,7 @@ function render(r, c) {
     c.enrage > 0 ? formatUI('激怒 {1} 层', c.enrage) : '',
     c.useEB ? formatUI('属性克制 · 元素增益 {1}%', fmt1(r.ebPct)) : '',
     targetStats([['特招冷却', c.reqCooldown], ['准度', c.reqAccuracy], ['充条率', c.reqMeter],
-      ['换人冷却', c.reqTagCooldown], ['生命', c.reqHp]]),
+      ['换人冷却', c.reqTagCooldown], ['生命', c.reqHp], ['防御', c.defTarget], ['格挡效率', c.reqBlock]]),
   ];
   const panel = value => formatUI('（面板 {1}%）', fmt1(value));
   const showCritical = c.precision || Math.abs(r.effectiveCR - r.crPct) > .001 || (crCapUsed > 0 && r.effectiveCR > crCapUsed + .001);
@@ -1906,6 +1911,7 @@ function renderDefense(r, c, rows, overflow = []) {
   if (c.reqPierce > 0 || (r.piercePct ?? 0) > 0) bars.push({ k: '穿透', v: r.piercePct ?? 0, raw: r.pierceRaw ?? r.piercePct ?? 0, cap: 50, color: 'var(--pie)' });
   if (c.reqMeter > 0 || (r.meterPct ?? 0) > 0) bars.push({ k: '充条率', v: Math.min(100, r.meterPct ?? 0), raw: r.meterPct ?? 0, cap: 100, color: 'var(--ink3)' });
   if (c.reqAtk > 0 || (r.atkPct ?? 0) > 0) bars.push({ k: '攻击', v: r.atkPct ?? 0, raw: r.atkPct ?? 0, cap: null, color: 'var(--atk)' });
+  if ((c.reqBlock || 0) > 0 || (r.blockPct ?? 0) > 0) bars.push({ k: '格挡效率', v: r.blockRaw ?? r.blockPct ?? 0, raw: r.blockRaw ?? r.blockPct ?? 0, cap: 100, color: STAT_COLOR[8] });
   renderBars(bars);
   $('#dmgAtk').textContent = fmt(r.finalHp);
   $('#ehpValue').textContent = fmt(r.ehp);
@@ -1923,6 +1929,7 @@ function renderDefense(r, c, rows, overflow = []) {
     ['穿透', r.piercePct ?? 0, c.reqPierce || 0],
     ['充条率', r.meterPct ?? 0, c.reqMeter || 0],
     ['攻击', r.atkPct ?? 0, c.reqAtk || 0],
+    ['格挡效率', r.blockPct ?? 0, c.reqBlock || 0],
   ]) {
     if (target > 0 && actual < target - defTol) warns.push(formatUI('{1} {2}%，低于目标 {3}%。', formatUI(name), fmt1(actual), fmt1(target)));
   }
@@ -1944,15 +1951,15 @@ function renderDefense(r, c, rows, overflow = []) {
     ...(c.mode === 'retake' ? [cost] : []),
     formatUI('对手穿透 {1}% · 暴击率 {2}% · 暴伤 {3}%', fmt1(c.enemyPierce), fmt1(c.enemyCR), fmt1(c.enemyCD)),
     [targets, formatUI('抗性') + ' ≥' + fmt1(c.resTarget) + '%',
-      targetStats([['准度', c.accTarget], ['穿透', c.reqPierce], ['充条率', c.reqMeter], ['攻击', c.reqAtk]])].filter(Boolean).join(' · '),
+      targetStats([['准度', c.accTarget], ['穿透', c.reqPierce], ['充条率', c.reqMeter], ['攻击', c.reqAtk], ['格挡效率', c.reqBlock]])].filter(Boolean).join(' · '),
     ...rows.map(row => row()),
     formatUI('最终生命 {1} · EHP {2}', fmt(r.finalHp), fmt(r.ehp)),
   ].join('\n');
 }
 
-const DEFENSE_FIELDS = ['critResTarget', 'resTarget', 'accTarget', 'defReqPierce', 'defReqMeter', 'defReqAtk', 'noCritRes'];
+const DEFENSE_FIELDS = ['defTarget', 'critResTarget', 'resTarget', 'accTarget', 'defReqPierce', 'defReqMeter', 'defReqAtk', 'defReqBlock', 'noCritRes'];
 const ATTACK_EFFECT_FIELDS = ['precision', 'deadeye'];
-const ATTACK_REQUIREMENT_FIELDS = ['reqCooldown', 'reqAccuracy', 'reqMeter', 'reqTagCooldown', 'reqHp'];
+const ATTACK_REQUIREMENT_FIELDS = ['reqCooldown', 'reqAccuracy', 'reqMeter', 'reqTagCooldown', 'reqHp', 'reqDef', 'reqBlock'];
 const SHARE_FIELDS = [
   'tree', 'noCrit', 'guestOn', 'crStrict', 'allowOverflow',
   'crCust', 'pieCust', 'ebTarget',
@@ -3905,6 +3912,10 @@ function buildCustomChart() {
   const defReqPierce = Math.max(0, +$('#defReqPierce').value || 0);
   const defReqMeter = Math.max(0, +$('#defReqMeter').value || 0);
   const defReqAtk = Math.max(0, +$('#defReqAtk').value || 0);
+  const reqDef = Math.max(0, Math.min(50, +$('#reqDef').value || 0));
+  const reqBlock = Math.max(0, Math.min(100, +$('#reqBlock').value || 0));
+  const defTarget = Math.max(0, Math.min(50, +$('#defTarget').value || 0));
+  const defReqBlock = Math.max(0, Math.min(100, +$('#defReqBlock').value || 0));
   const reqHp = Math.max(0, +$('#reqHp').value || 0);
   const reqMeter = Math.max(0, +$('#reqMeter').value || 0);
   const crTarget = crMode === 'full' ? 100 : crMode === 'none' ? 0 : (+$('#crCust').value || 0);
@@ -3913,6 +3924,8 @@ function buildCustomChart() {
   const baseDef = tree ? 15 : 0;
   const defRaw = baseDef + gear[GUARD.DEF];
   const defPct = Math.min(50, defRaw);
+  const blockRaw = gear[8];
+  const blockPct = Math.min(100, blockRaw);
   const hpPct = gear[GUARD.HP];
   const critResPct = gear[GUARD.CR_RES];
   const resRaw = gear[GUARD.RES];
@@ -3926,22 +3939,24 @@ function buildCustomChart() {
 
   const movesMeta = MOVE_DEFS.filter(d => !d.guest || $('#guestOn').checked).map(d => ({ label: d.label, guest: !!d.guest }));
   const r = defense
-    ? { plan, guest, feasible: true, baseDef, finalHp, ehp, defRaw, defPct, hpPct, critResPct, resRaw, resPct, accRaw, accPct, effectiveDef, effectiveCR: effectiveCRDef,
+    ? { plan, guest, feasible: true, baseDef, finalHp, ehp, defRaw, defPct, hpPct, critResPct, resRaw, resPct, accRaw, accPct, effectiveDef, effectiveCR: effectiveCRDef, blockRaw, blockPct,
         pierceRaw: gear[1], piercePct: Math.min(50, gear[1]), meterPct: gear[6], atkPct: gear[0] }
     : { plan, guest, feasible: true,
         ...solverEngine.evaluateAttack(gear, { tree, noCritTree, baseAtk, precision, deadeye, deathMark, enemyDef, useEB, ebTarget, combatAtk, enrage }),
         cooldownPct: solverEngine.cooldownBase(tree) + gear[5],
         tagCooldownPct: solverEngine.tagCooldownBase(tree) + gear[13],
-        meterPct: gear[6], accuracyPct: gear[7], hpPct: gear[GUARD.HP] };
+        meterPct: gear[6], accuracyPct: gear[7], hpPct: gear[GUARD.HP],
+        defRaw, defPct, blockRaw, blockPct };
   const c = {
     objective, tree, noCritTree, baseAtk, baseHp, mode: 'custom', variant: curVariant.cn,
     moves: movesMeta, enemyDef, crTarget, pierceTarget, precision, deadeye, deathMark,
-    enemyPierce, enemyCR, enemyCD, defTarget: defense ? 50 : 0,
+    enemyPierce, enemyCR, enemyCD, defTarget: defense ? defTarget : reqDef,
     critResTarget: defense && !$('#noCritRes').checked ? ($('#critResTarget') ? Math.min(100, Math.max(0, +$('#critResTarget').value || 0)) : 100) : 0,
     resTarget, useAccuracy: accTarget > 0, accTarget,
     reqPierce: defReqPierce, reqAtk: defReqAtk,
     reqMeter: defense ? defReqMeter : reqMeter,
     reqHp: defense ? 0 : reqHp,
+    reqBlock: defense ? defReqBlock : reqBlock,
     noCritRes: $('#noCritRes').checked,
     useEB, ebTarget, combatAtk, enrage, crStrict: strictCritTarget(crTarget), allowOverflow: $('#allowOverflow').checked,
   };
@@ -4641,7 +4656,7 @@ function updateCustomLivePreview() {
 
 $('#movesBox')?.addEventListener('input', scheduleCustomLivePreview);
 $('#movesBox')?.addEventListener('change', scheduleCustomLivePreview);
-for (const sel of ['#tree', '#noCrit', '#precision', '#deadeye', '#critResTarget', '#resTarget', '#accTarget', '#defReqPierce', '#defReqMeter', '#defReqAtk', '#noCritRes', '#reqCooldown', '#reqTagCooldown', '#reqAccuracy', '#reqMeter', '#reqHp', '#allowOverflow', '#crCust', '#pieCust', '#crStrict']) {
+for (const sel of ['#tree', '#noCrit', '#precision', '#deadeye', '#defTarget', '#critResTarget', '#resTarget', '#accTarget', '#defReqPierce', '#defReqMeter', '#defReqAtk', '#defReqBlock', '#noCritRes', '#reqCooldown', '#reqTagCooldown', '#reqAccuracy', '#reqMeter', '#reqHp', '#reqDef', '#reqBlock', '#allowOverflow', '#crCust', '#pieCust', '#crStrict']) {
   $(sel)?.addEventListener('input', scheduleCustomLivePreview);
   $(sel)?.addEventListener('change', scheduleCustomLivePreview);
 }

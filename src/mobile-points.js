@@ -318,7 +318,7 @@
         const pts = integer(r.raw[i]);
         const name = r.statOptions[i].find(o => o.id === r.stats[i])?.label || '';
         const short = name.length > 2 ? name.slice(0, 2) : name;
-        const pct = pts === null ? '—' : (Number(r.stats[i]) === 8 ? String(pts) : options.linePercent(Number(r.stats[i]), pts, r.guest) + '%');
+        const pct = pts === null ? '—' : options.linePercent(Number(r.stats[i]), pts, r.guest) + '%';
         parts.push(`${short} ${pct}`);
       }
       box.textContent = parts.join(' · ');

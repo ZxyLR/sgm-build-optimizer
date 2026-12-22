@@ -585,6 +585,8 @@
     '换人冷却': 'Tag Cooldown',
     '换人冷却时间': 'Tag Cooldown',
     '格挡效率': 'Block Proficiency',
+    '格挡效率 %': 'Block Proficiency %',
+    '防御 %': 'Defense %',
     '格挡效率+': 'Block Proficiency',
     'Debuff 抗性': 'Debuff Resistance',
     '其他功能': 'Utility',
