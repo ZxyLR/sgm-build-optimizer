@@ -468,6 +468,9 @@
   #resultsSheet #out[data-result-kind="attack"] #outTitle,
   #resultsSheet #out.stale #outHeading,
   #resultsSheet #resultNotice:empty{display:none}
+  /* 最优配点不需要局内攻击力读数；防御的 HP/EHP 与自定义面板数值照常保留。 */
+  #resultsSheet #out[data-result-summary="hidden"] .dmgbox{display:none!important}
+  #resultsSheet #out[data-result-summary="hidden"] #resultSummary:not(:has(#warnBox > *, #planStatus:not(:empty))){display:none}
   #resultsSheet #outHeading .tag{max-width:100%;font-size:11px;white-space:normal;overflow-wrap:anywhere}
   #resultsSheet #outTag[data-feasible="no"]{background:var(--caution-bg);color:var(--caution-ink)}
   #resultsSheet #resultSummary{order:1}

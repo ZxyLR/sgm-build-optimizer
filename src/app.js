@@ -1693,6 +1693,8 @@ function render(r, c) {
   if (retake) out.dataset.costScope = c.coverage === 'partial' ? 'entered' : 'complete';
   else delete out.dataset.costScope;
   out.dataset.resultKind = c.mode === 'custom' ? 'custom' : retake ? 'retake' : defense ? 'defense' : 'attack';
+  // 最优配点（含重洗阶梯）不展示局内攻击力：对用户决策无帮助；防御保留 HP/EHP，自定义保留实时面板数值。
+  out.dataset.resultSummary = !defense && c.mode !== 'custom' ? 'hidden' : 'shown';
   $('#outTag').dataset.feasible = r.feasible ? 'yes' : 'no';
   const metFullCritOnly = !defense && !retake && c.mode !== 'custom' && !c.precision &&
     c.crTarget === 100 && r.crPct >= 100 && !c.deadeye && c.enemyDef > 0 &&

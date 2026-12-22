@@ -659,21 +659,24 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.equal(await sheet.locator('.chip-points').count(), rows * 3);
     assert.ok((await sheet.locator('.chip-value').allTextContents()).every(v => /^\d+(\.\d+)?%$/.test(v)));
     assert.match(await sheet.locator('#dmgAtk').textContent(), /\d/);
-    assert.ok(await sheet.locator('#scoreTile').isHidden(), 'attack results show ATK only, not expected damage');
+    assert.ok(await sheet.locator('#out .dmgbox').isHidden(), 'optimal attack results hide the in-combat ATK tile on mobile');
+    assert.ok(await sheet.locator('#scoreTile').isHidden(), 'attack results do not show HP/EHP');
+    assert.doesNotMatch(await sheet.locator('#resultsSheetContent').innerText(), /局内攻击/);
     assert.doesNotMatch(await sheet.locator('#out').innerText(), /期望伤害/);
     const layout = await sheet.evaluate(d => {
       const content = d.querySelector('.sheet-content');
-      const box = d.querySelector('#out .dmgbox').getBoundingClientRect();
-      const tile = d.querySelector('#out .dmgbox > div:not([hidden])').getBoundingClientRect();
-      const attack = d.querySelector('#dmgAtk').getBoundingClientRect();
+      const statsTitle = d.querySelector('#resultStats .result-section-title');
+      const statsBar = d.querySelector('#resultStats .bar');
+      const allocation = d.querySelector('#resultAllocation');
       return { scroll:content.scrollTop, horizontal:content.scrollWidth-content.clientWidth,
-        single:d.querySelectorAll('#out .dmgbox > div:not([hidden])').length===1,
-        fullWidth:Math.abs(tile.width-box.width)<1.5, attackInside:attack.left>=tile.left && attack.right<=tile.right,
+        atkHidden:!d.querySelector('#out .dmgbox').checkVisibility({checkVisibilityCSS:true}),
+        noAtkLabel:!d.querySelector('#resultsSheetContent').innerText.includes('局内攻击'),
         noDamage:!d.querySelector('#out').textContent.includes('期望伤害'),
-        foreground:d.querySelector('#resultStats .bar .track')?.checkVisibility(),
+        statsVisible:!!statsBar?.checkVisibility(),
+        statsBeforeAllocation:statsTitle.getBoundingClientRect().top < allocation.getBoundingClientRect().top,
         chips: [...d.querySelectorAll('.chips')].every(n => n.scrollWidth<=n.clientWidth+1) };
     });
-    assert.deepEqual(layout,{scroll:0,horizontal:0,single:true,fullWidth:true,attackInside:true,noDamage:true,foreground:false,chips:true});
+    assert.deepEqual(layout,{scroll:0,horizontal:0,atkHidden:true,noAtkLabel:true,noDamage:true,statsVisible:true,statsBeforeAllocation:true,chips:true});
     assert.ok(!(await sheet.locator('#resultConditions').evaluate(d => d.open)));
     await sheet.locator('#resultConditions summary').click();
     assert.match(await sheet.locator('#noteBox').textContent(), /溢出/);
