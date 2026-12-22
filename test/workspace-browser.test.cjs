@@ -683,8 +683,11 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
       assert.ok(await sheet.locator('#' + action).isEnabled(), action);
     }
     await sheet.locator('.sheet-head button').click();
-    await page.locator('#openResults').click();
-    assert.equal(await sheet.locator('.sheet-content').evaluate(n=>n.scrollTop),0);
+    await page.waitForFunction(() => !document.querySelector('#resultsSheet').open);
+    assert.equal(await page.locator('#openResults').count(),0,'手机主屏不再提供顶部结果按钮');
+    await page.locator('#calcBtn').click();
+    await sheet.waitFor();
+    assert.equal(await sheet.locator('.sheet-content').evaluate(n=>n.scrollTop),0,'重新计算后结果面板自动弹出并回到顶部');
     if (process.env.SGM_RESULTS_PREVIEW) await sheet.screenshot({path:process.env.SGM_RESULTS_PREVIEW});
   });
 
@@ -1871,7 +1874,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
           return original.call(this,text,...args);
         };
       });
-      if (!await page.locator('#resultsSheet').evaluate(el=>el.open)) await page.locator('#openResults').click();
+      await page.waitForFunction(() => document.querySelector('#resultsSheet').open);
       await page.locator('#exportPng').click();
       await page.waitForSelector('#exportDialog[open]');
       await page.waitForFunction(() => (window.sgmCapturedCanvasText?.length || 0) > 20, null, {timeout:20_000});

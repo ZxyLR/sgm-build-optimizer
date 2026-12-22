@@ -1236,9 +1236,6 @@ function syncResultActions() {
   const state = busy ? 'busy' : stale ? 'stale' : lastChart ? 'ready'
     : out.style.display === 'block' ? 'blocked' : 'empty';
   const ready = state === 'ready';
-  const open = $('#openResults');
-  open.dataset.resultState = state;
-  open.disabled = !ready && state !== 'blocked';
   out.setAttribute('aria-busy', String(busy));
   $('#copyPlan').disabled = $('#exportPng').disabled = !ready;
   $('#saveResult').disabled = !ready || lastChart.c.mode === 'custom' || !lastChart.r.feasible;
@@ -1304,7 +1301,7 @@ function revealSolverResult() {
   if ($('#optimizerView').hidden || document.querySelector('dialog[open]')) return;
   if (mobileLayout.matches) {
     blurActiveField();
-    $('#openResults').focus({ preventScroll: true });
+    $('#calcBtn').focus({ preventScroll: true });
     $('#resultsSheetContent').scrollTop = 0;
     $('#resultsSheet').showModal();
   } else {
@@ -4049,7 +4046,7 @@ async function openExportDialog(useCustom = false) {
     const scroll = $('#resultsSheetContent').scrollTop;
     dialog.returnValue = '';
     dialog.addEventListener('close', () => {
-      if (dialog.returnValue === 'exported' || exportAction || !mobileLayout.matches ||
+      if (exportAction || !mobileLayout.matches ||
           $('#optimizerView').hidden || $('#exportPng').disabled || document.querySelector('dialog[open]')) return;
       results.showModal();
       $('#resultsSheetContent').scrollTop = scroll;

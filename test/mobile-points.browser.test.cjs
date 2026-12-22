@@ -96,7 +96,7 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
       assert.equal(await rows.locator('.mv-drag-handle:visible').count(),0,'最优配点隐藏拖动把手');
       // Measure coordinates inside the actual scrollport, not document-relative
       // row heights: the persistent workflow buttons cover part of a phone.
-      await page.locator('.points-heading').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+      await page.locator('#mobileColHead').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
       const layout=await page.evaluate(()=>{
         const rect=el=>el.getBoundingClientRect(),panel=rect(document.querySelector('#movesPanel'));
         const rows=[...document.querySelectorAll('#movesBox > .mv:not(.guest)')];
@@ -117,11 +117,12 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
       if(width===360) assert.ok(layout.metrics[0].top>=layout.top-1&&layout.metrics[4].bottom<=layout.bottom+1,
         'all five regular moves should fit between the points header and bottom actions: '+JSON.stringify(layout));
       if(width===320){
-        assert.equal(await page.locator('#mobileResetDefault,#mobileClearPointInputs').count(),0,'主屏配点页不再渲染均分和清空按钮');
+        assert.equal(await page.locator('#mobileResetDefault,#mobileClearPointInputs,#openResults').count(),0,'主屏配点页不再渲染均分、清空和结果按钮');
+        assert.equal(await page.locator('#movesPanel .points-heading').count(),0,'顶部不再保留空的点数标题/操作容器');
         const topRow=await page.evaluate(()=>{
           const rect=s=>document.querySelector(s).getBoundingClientRect();
-          const obj=rect('#mobileObjective'),heading=document.querySelector('#movesPanel .points-heading').getBoundingClientRect();
-          return {innerW:innerWidth,objRight:obj.right,objTop:obj.top,headingTop:heading.top,overflow:document.documentElement.scrollWidth-innerWidth};
+          const obj=rect('#mobileObjective');
+          return {innerW:innerWidth,objRight:obj.right,objTop:obj.top,overflow:document.documentElement.scrollWidth-innerWidth};
         });
         assert.ok(topRow.objRight<=topRow.innerW+1&&topRow.overflow<=1,'short portrait keeps the objective row inside the viewport: '+JSON.stringify(topRow));
       }
@@ -215,6 +216,7 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     await page.locator('#calcBtn').tap();
     const result=page.locator('#resultsSheet[open]');
     await result.locator('#outTag[data-feasible="yes"]').waitFor();
+    assert.equal(await page.locator('#openResults').count(),0,'结果面板由计算自动弹出，不再需要顶部结果按钮');
     assert.deepEqual(await page.evaluate(()=>lastChart.r.plan.concat([lastChart.r.guest.arr]).map(r=>r.map(x=>x[1]))),presets);
     await result.locator('.sheet-head button').tap();
     await open(page);

@@ -47,7 +47,7 @@ test('mobile loadout wheel and fighter totem trigger', {skip: process.env.SGM_BR
   await t.test('390px custom header keeps the totem and one shared plan entry', async t => {
     const page = await workspace(t, 390, 844);
     await setPlanMode(page, 'custom');
-    await page.waitForFunction(() => !document.querySelector('#openResults').disabled);
+    await page.waitForFunction(() => document.body.dataset.planMode === 'custom');
     const trigger = await page.evaluate(() => {
       const box = selector => {
         const el = document.querySelector(selector);
@@ -57,8 +57,9 @@ test('mobile loadout wheel and fighter totem trigger', {skip: process.env.SGM_BR
       };
       const totem = document.querySelector('#mobileFighterTotem');
       return {
-        fighter: box('#openFighter'), actions: box('#movesPanel .points-heading-btns'),
-        headingH2: document.querySelectorAll('#movesPanel .points-heading h2').length,
+        fighter: box('#openFighter'),
+        resultsButton: !!document.querySelector('#openResults'),
+        pointsHeading: !!document.querySelector('#movesPanel .points-heading'),
         variant: document.querySelector('#mobileVariantName').textContent,
         fighterText: document.querySelector('#openFighter').innerText,
         charName: SGM_I18N.charName(curVariant.ch),
@@ -70,7 +71,8 @@ test('mobile loadout wheel and fighter totem trigger', {skip: process.env.SGM_BR
         overflow: document.documentElement.scrollWidth - innerWidth,
       };
     });
-    assert.equal(trigger.headingH2, 0, '点数与词条标题已从手机配点页移除');
+    assert.equal(trigger.resultsButton, false, '主屏顶部结果按钮已移除');
+    assert.equal(trigger.pointsHeading, false, '点数标题/操作容器已移除');
     assert.equal(trigger.variant, trigger.variantName);
     assert.equal(trigger.fighterText, trigger.variantName, '红色区域只显示变种名');
     assert.ok(!trigger.fighterText.includes(trigger.charName), '具体角色名不再出现在顶部');
@@ -79,8 +81,8 @@ test('mobile loadout wheel and fighter totem trigger', {skip: process.env.SGM_BR
     assert.equal(trigger.totemReady, true, '官方角色图腾必须真实加载');
     assert.equal(trigger.planButtons,1);
     assert.equal(trigger.loadoutBarDisplay, 'none', '旧平铺搭配条在标准手机主界面隐藏');
-    assert.ok(Math.abs(trigger.fighter.y - trigger.actions.y) <= 8);
-    assert.ok(trigger.fighter.right <= trigger.actions.x + 0.5);
+    assert.ok(trigger.fighter.w >= 300, '角色选择条独占自定义模式顶部一行: '+JSON.stringify(trigger.fighter));
+    assert.ok(trigger.fighter.right <= 390.5);
     assert.ok(trigger.overflow <= 1, '顶部布局不产生横向滚动');
   });
 
@@ -163,7 +165,7 @@ test('mobile loadout wheel and fighter totem trigger', {skip: process.env.SGM_BR
     await page.locator('#presetsSheet').waitFor({state:'hidden'});
     await setPlanMode(page, 'fixed');
     assert.equal(await page.locator('#openFighter').isVisible(), false);
-    assert.equal(await page.locator('#mobileResetDefault,#mobileClearPointInputs').count(),0);
+    assert.equal(await page.locator('#mobileResetDefault,#mobileClearPointInputs,#openResults').count(),0);
     assert.equal(await page.locator('#movesBox .mv').first().isVisible(), true);
   });
 

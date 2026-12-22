@@ -53,7 +53,6 @@ test('every rarity can switch gold/prism without changing card content', { skip:
     await show();
   }
   async function show() {
-    if (await page.locator('#openResults').isVisible() && !(await page.locator('#exportPng').isVisible())) await page.locator('#openResults').click();
     await page.locator('#exportPng').click();
     await page.locator('#exportDialog[open]').waitFor();
     await page.waitForFunction(() => {

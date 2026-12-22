@@ -355,7 +355,7 @@ body[data-plan-mode="fixed"] #movesBox .mv .mv-slot-label{display:inline}
 #out.stale .tag{background:var(--caution-bg);color:var(--caution-ink)}
 #resultNotice:empty{display:none}
 #resultNotice{margin:0 0 12px}
-.home-page :is(#openResults[data-result-state="ready"],#exportPng:enabled){
+.home-page #exportPng:enabled{
   border-color:var(--n-primary-edge);background:var(--caution-bg);
   color:var(--caution-ink);font-weight:700;
 }
