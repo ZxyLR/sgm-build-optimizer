@@ -1853,7 +1853,7 @@ function render(r, c) {
     c.deadeye ? formatUI('死亡之眼（无视防御）') : formatUI('目标穿透 {1}% · 对手 DEF {2}%', fmt1(pieCapUsed), fmt1(c.enemyDef)),
     c.combatAtk > 0 ? formatUI('局内 ATK +{1}%', fmt1(c.combatAtk)) : '',
     c.enrage > 0 ? formatUI('激怒 {1} 层', c.enrage) : '',
-    c.useEB ? formatUI('属性克制 · 元素增益 {1}%', fmt1(r.ebPct)) : '',
+    c.useEB ? formatUI('元素增益 {1}%', fmt1(r.ebPct)) : '',
     targetStats([['特招冷却', c.reqCooldown], ['准度', c.reqAccuracy], ['充条率', c.reqMeter],
       ['换人冷却', c.reqTagCooldown], ['生命', c.reqHp], ['防御', c.defTarget], ['格挡效率', c.reqBlock]]),
   ];

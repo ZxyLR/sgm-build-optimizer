@@ -849,7 +849,7 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     await page.locator('#outTag[data-feasible="yes"]').waitFor({ timeout: 20000 });
     assert.equal(await page.evaluate(() => lastChart.c.useEB), true);
     assert.equal(await page.evaluate(() => lastChart.r.ebPct), 50, 'a 50% target plans the full elemental bonus');
-    assert.match(await page.evaluate(() => lastPlan()), /属性克制 · 元素增益 50%/, 'the copied plan names the counted bonus');
+    assert.match(await page.evaluate(() => lastPlan()), /元素增益 50%/, 'the copied plan names the counted bonus');
 
     await eb.fill('0');
     await page.locator('#calcBtn').click();
