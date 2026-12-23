@@ -20,6 +20,7 @@
     tKnight: { src: './data/gbuffer/tKnight.png', label: 'Gemini Nano Banana 3 · 3D 升级版' },
     hMetal: { src: './data/gbuffer/hMetal.png', label: 'Gemini Nano Banana 3 · 3D 升级版' },
     sOut: { src: './data/gbuffer/sOut.png', label: 'Gemini Nano Banana 3 · 3D 升级版' },
+    dLocked: { src: './data/gbuffer/dLocked.png', label: 'Gemini Nano Banana 3 · 3D 升级版' },
   };
   const LAYER_DEFS = [
     { key: 'bg',          label: '底纹背景', z: 'Z1 · 全息层' },
