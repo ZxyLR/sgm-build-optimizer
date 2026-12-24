@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'sgm-optimizer-';
-const CACHE_NAME = CACHE_PREFIX + 'v196';
+const CACHE_NAME = CACHE_PREFIX + 'v197';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -120,7 +120,7 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
 
   const url = new URL(request.url);
-  const cacheFirst = /\/data\/(icons|icons-hd|art)\//.test(url.pathname);
+  const cacheFirst = /\/data\/(icons|icons-hd|art|gbuffer)\//.test(url.pathname);
   url.search = '';
   event.respondWith(loadAsset(request, CORE_URLS.has(url.href) ? url.href : null, cacheFirst));
 });

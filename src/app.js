@@ -3820,23 +3820,30 @@ let cardModulePromise = null;
 function loadCardModule() {
   if (typeof window.renderBuildCard === 'function') return Promise.resolve();
   if (cardModulePromise) return cardModulePromise;
-  cardModulePromise = new Promise((resolve, reject) => {
+  const loadOne = (src) => new Promise((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = './src/card.js' + APP_ASSET_QUERY;
-    script.async = true;
-    script.onload = () => {
-      if (typeof window.renderBuildCard === 'function') resolve();
-      else {
-        cardModulePromise = null;
-        reject(new Error('导出组件加载不完整'));
-      }
-    };
-    script.onerror = () => {
-      cardModulePromise = null;
-      reject(new Error('导出组件加载失败'));
-    };
+    script.src = src + APP_ASSET_QUERY;
+    script.async = false;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error('导出组件加载失败'));
     document.head.append(script);
   });
+  const queue = [
+    !window.SGM_CARD_EDITION && './src/card-edition.js',
+    !window.SGM_CARD_DESIGN && './src/card-design.js',
+    './src/card.js',
+  ].filter(Boolean);
+  cardModulePromise = queue.reduce((p, src) => p.then(() => loadOne(src)), Promise.resolve())
+    .then(() => {
+      if (typeof window.renderBuildCard !== 'function') {
+        cardModulePromise = null;
+        throw new Error('导出组件加载不完整');
+      }
+    })
+    .catch((err) => {
+      cardModulePromise = null;
+      throw err;
+    });
   return cardModulePromise;
 }
 

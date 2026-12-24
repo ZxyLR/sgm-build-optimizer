@@ -7,6 +7,60 @@
 (function () {
   'use strict';
 
+  const GALLERY_ASSET_QUERY = (() => {
+    try { return new URL(document.currentScript?.src || location.href).search; } catch { return ''; }
+  })();
+  let studioScriptsPromise = null;
+  let webglContextLostWired = false;
+  function loadScriptOrdered(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = false;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error('Failed to load ' + src));
+      document.head.append(s);
+    });
+  }
+  function wireRelightContextLost() {
+    if (webglContextLostWired) return;
+    const canvas = relightEl?.shadowRoot?.querySelector('canvas');
+    if (!canvas) return;
+    webglContextLostWired = true;
+    canvas.addEventListener('webglcontextlost', () => {
+      loadedStudioSource = null;
+      gifJob?.stop();
+      gifButton.disabled = studio3DExport.disabled = true;
+      setLayerDiagnostic(false);
+    });
+  }
+  function ensureStudioScripts() {
+    if (customElements.get('relight-card') && window.SGM_CARD_BACK && window.SGM_CARD_DESIGN) {
+      wireRelightContextLost();
+      return Promise.resolve();
+    }
+    if (studioScriptsPromise) return studioScriptsPromise;
+    const queue = [
+      !customElements.get('relight-card') && './src/relight-card.js',
+      !window.SGM_CARD_BACK_FILM && './src/card-back-film.js',
+      !window.SGM_CARD_BACK_FRAME && './src/card-back-frame.js',
+      !window.SGM_CARD_EDITION && './src/card-edition.js',
+      !window.SGM_CARD_DESIGN && './src/card-design.js',
+      !window.SGM_CARD_BACK && './src/card-back.js',
+    ].filter(Boolean);
+    studioScriptsPromise = queue.reduce(
+      (p, path) => p.then(() => loadScriptOrdered(path + GALLERY_ASSET_QUERY)),
+      Promise.resolve()
+    ).then(() => customElements.whenDefined('relight-card'))
+     .then(() => { wireRelightContextLost(); })
+     .catch((err) => { studioScriptsPromise = null; throw err; });
+    return studioScriptsPromise;
+  }
+
+  // Expose the lazy-load queue so tests and deep-link warmups can await the
+  // same script order without opening the studio dialog first.
+  window.SGM_GALLERY = { ensureStudioScripts };
+
   const api = window.SGM_NATIVE_CARD;
   const { mirrorCardContour } = api;
   const Locale = window.SGM_LOCALES;
@@ -14,13 +68,13 @@
   const TIER_ZH = ['铜', '银', '金', '钻'];
   const ELEM_ZH = { light: '光', dark: '暗', fire: '火', water: '水', wind: '风', neutral: '无' };
   const BANANA_GBUFFER_MAP = {
-    mekaStar: { src: './data/gbuffer/mekaStar.png', label: 'Gemini Nano Banana 3 · 3D 升级版' },
-    rei: { src: './data/gbuffer/rei.png', label: 'Gemini Nano Banana 3 · 3D 升级版' },
-    sShine: { src: './data/gbuffer/sShine.png', label: 'Gemini Nano Banana 3 · 3D 升级版' },
-    tKnight: { src: './data/gbuffer/tKnight.png', label: 'Gemini Nano Banana 3 · 3D 升级版' },
-    hMetal: { src: './data/gbuffer/hMetal.png', label: 'Gemini Nano Banana 3 · 3D 升级版' },
-    sOut: { src: './data/gbuffer/sOut.png', label: 'Gemini Nano Banana 3 · 3D 升级版' },
-    dLocked: { src: './data/gbuffer/dLocked.png', label: 'Gemini Nano Banana 3 · 3D 升级版' },
+    mekaStar: { src: './data/gbuffer/mekaStar.webp', label: 'Gemini Nano Banana 3 · 3D 升级版' },
+    rei: { src: './data/gbuffer/rei.webp', label: 'Gemini Nano Banana 3 · 3D 升级版' },
+    sShine: { src: './data/gbuffer/sShine.webp', label: 'Gemini Nano Banana 3 · 3D 升级版' },
+    tKnight: { src: './data/gbuffer/tKnight.webp', label: 'Gemini Nano Banana 3 · 3D 升级版' },
+    hMetal: { src: './data/gbuffer/hMetal.webp', label: 'Gemini Nano Banana 3 · 3D 升级版' },
+    sOut: { src: './data/gbuffer/sOut.webp', label: 'Gemini Nano Banana 3 · 3D 升级版' },
+    dLocked: { src: './data/gbuffer/dLocked.webp', label: 'Gemini Nano Banana 3 · 3D 升级版' },
   };
   const LAYER_DEFS = [
     { key: 'bg',          label: '底纹背景', z: 'Z1 · 全息层' },
@@ -964,12 +1018,7 @@
   }
   relightEl.addEventListener('facechange', ({detail}) => updateFaceLabels(detail?.showingBack));
   let loadedStudioSource = null;
-  relightEl.shadowRoot?.querySelector('canvas')?.addEventListener('webglcontextlost', () => {
-    loadedStudioSource = null;
-    gifJob?.stop();
-    gifButton.disabled = studio3DExport.disabled = true;
-    setLayerDiagnostic(false);
-  });
+  wireRelightContextLost();
   relightEl.addEventListener('load', () => {
     loadedStudioSource = relightEl.getAttribute('src');
     if (dialog.open && studio.latest) {
@@ -1359,7 +1408,7 @@
     updateStatusPill();
   }
 
-  const designer = window.SGM_CARD_DESIGN;
+  const getDesigner = () => window.SGM_CARD_DESIGN;
   let studioSession = 0, savedDesign, originalLook;
 
   // Saved designs still shape the gallery preview and every build export card.
@@ -1404,7 +1453,9 @@
   async function openStudio(variant) {
     const session = ++studioSession;
     try { sessionStorage.setItem('sgm_last_variant', variant.id); } catch {}
-    const design = await designer.read(variant.id).catch(()=>null);
+    await ensureStudioScripts();
+    if (session !== studioSession) return;
+    const design = await getDesigner()?.read(variant.id).catch(()=>null);
     if (session !== studioSession) return;
     resetDefaultLight();
     selectPreviewMode('final');
@@ -1783,7 +1834,8 @@
   });
   document.getElementById('stBtnSaveGbuf')?.addEventListener('click', () => {
     if (!studio.latest || !studio.variant) return;
-    triggerDownload(studio.latest.gbufUrl, `sgm-gbuffer-2x2-${studio.variant.id}.png`);
+    const gExt = /\.webp(?:\?|$)/i.test(studio.latest.gbufUrl) ? 'webp' : 'png';
+    triggerDownload(studio.latest.gbufUrl, `sgm-gbuffer-2x2-${studio.variant.id}.${gExt}`);
   });
 
 

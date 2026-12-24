@@ -864,6 +864,7 @@ test('reference export prints aggregate stats and foil while moves stay editable
     localStorage.setItem('sgm_saved_builds_v1', JSON.stringify({unholy:[sample]}));
   });
   await page.goto(origin + '/gallery.html?lang=zh');
+  await page.evaluate(async () => { await window.SGM_GALLERY.ensureStudioScripts(); });
   await page.evaluate(() => {
     // Read the exact canvas returned to the studio, not another 720×960
     // canvas (front, contour, texture, etc.) also used by the gallery.

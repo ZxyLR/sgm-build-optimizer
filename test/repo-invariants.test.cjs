@@ -305,7 +305,7 @@ test('the card-back tribute row reuses the export-card badge', () => {
   assert.ok(!i18n.includes('致敬彩蛋（与导出卡一致）'), 'the old key must not linger');
 });
 
-test('every flagship 2×2 sheet exists as a 1440×1920 RGBA PNG', () => {
+test('every flagship 2×2 sheet exists as a 1440×1920 lossless RGBA sheet', () => {
   const gallery = readText('src/gallery.js');
   const block = gallery.match(/const BANANA_GBUFFER_MAP = \{([\s\S]*?)\n  \};/);
   assert.ok(block, 'gallery.js must define BANANA_GBUFFER_MAP');
@@ -314,12 +314,23 @@ test('every flagship 2×2 sheet exists as a 1440×1920 RGBA PNG', () => {
   for (const { id, src } of entries) {
     const file = path.join(ROOT, src.replace(/^\.\//, ''));
     assert.ok(fs.existsSync(file), `${id} references a missing sheet: ${src}`);
-    const png = fs.readFileSync(file);
-    assert.equal(png.subarray(1, 4).toString('ascii'), 'PNG', `${src} is not a PNG`);
-    const width = png.readUInt32BE(16);
-    const height = png.readUInt32BE(20);
-    const colorType = png[25];
-    assert.deepEqual([width, height, colorType], [1440, 1920, 6], `${src} must stay a 1440×1920 RGBA sheet`);
-    assert.ok(png.length > 400000, `${src} looks truncated: ${png.length} bytes`);
+    const buf = fs.readFileSync(file);
+    if (buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP') {
+      assert.equal(buf.subarray(12, 16).toString('ascii'), 'VP8L', `${src} must be lossless WebP (VP8L)`);
+      assert.equal(buf[20], 0x2f, `${src} missing VP8L signature byte`);
+      const bits = buf.readUInt32LE(21);
+      const width = (bits & 0x3fff) + 1;
+      const height = ((bits >> 14) & 0x3fff) + 1;
+      const hasAlpha = Boolean((bits >> 28) & 1);
+      assert.deepEqual([width, height, hasAlpha], [1440, 1920, true], `${src} must stay a 1440×1920 lossless RGBA WebP`);
+      assert.ok(buf.length > 300000, `${src} looks truncated: ${buf.length} bytes`);
+    } else {
+      assert.equal(buf.subarray(1, 4).toString('ascii'), 'PNG', `${src} is neither lossless WebP nor PNG`);
+      const width = buf.readUInt32BE(16);
+      const height = buf.readUInt32BE(20);
+      const colorType = buf[25];
+      assert.deepEqual([width, height, colorType], [1440, 1920, 6], `${src} must stay a 1440×1920 RGBA sheet`);
+      assert.ok(buf.length > 400000, `${src} looks truncated: ${buf.length} bytes`);
+    }
   }
 });
