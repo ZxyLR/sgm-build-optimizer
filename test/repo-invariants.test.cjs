@@ -10,6 +10,9 @@ function readText(rel) {
   return fs.readFileSync(path.join(ROOT, rel), 'utf8');
 }
 
+const APP_MODULES = ['src/app-state.js', 'src/app-moves.js', 'src/app-solver.js', 'src/app-presets.js',
+  'src/app-ui.js', 'src/app-mobile.js', 'src/app-export.js', 'src/app.js'];
+
 function loadVariants() {
   const src = readText('data/variants.js');
   return new Function(`${src}; return VARIANTS;`)();
@@ -42,6 +45,38 @@ test('all HTML local stylesheet/script references and sw.js CORE_ASSETS exist on
     const clean = asset.replace(/^\.\//, '');
     assert.ok(fs.existsSync(path.join(ROOT, clean)), `sw.js CORE_ASSETS references missing file: ${asset}`);
   }
+});
+
+test('app.js and relight-card.js stay split by responsibility with ordered loaders', () => {
+  const index = readText('index.html');
+  const appNames = APP_MODULES.map(rel => path.basename(rel));
+  const positions = appNames.map(name => index.indexOf(`./src/${name}?v=`));
+  positions.forEach((pos, i) => assert.ok(pos >= 0, `index.html must load ${appNames[i]}`));
+  assert.deepEqual([...positions].sort((a, b) => a - b), positions,
+    'optimizer modules must load in dependency order');
+  for (const rel of APP_MODULES) {
+    const lines = readText(rel).split('\n').length;
+    assert.ok(lines < 1200, `${rel} grew back into a monolith (${lines} lines)`);
+  }
+  assert.ok(readText('src/app.js').split('\n').length < 250, 'src/app.js should stay a small bootstrap orchestrator');
+
+  const relightNames = ['relight-shaders.js', 'relight-pipeline.js', 'relight-card.js'];
+  const designer = readText('designer.html');
+  const relightPositions = relightNames.map(name => designer.indexOf(`./src/${name}?v=`));
+  relightPositions.forEach((pos, i) => assert.ok(pos >= 0, `designer.html must load ${relightNames[i]}`));
+  assert.deepEqual([...relightPositions].sort((a, b) => a - b), relightPositions,
+    'relight scripts must load shaders → pipeline → component');
+  const gallery = readText('src/gallery.js');
+  const queue = relightNames.map(name => gallery.indexOf(`./src/${name}'`));
+  queue.forEach((pos, i) => assert.ok(pos >= 0, `gallery lazy loader must include ${relightNames[i]}`));
+  assert.deepEqual([...queue].sort((a, b) => a - b), queue,
+    'gallery lazy queue must load shaders → pipeline → component');
+  const sw = readText('sw.js');
+  for (const name of [...appNames, ...relightNames]) {
+    assert.ok(sw.includes(`./src/${name}`), `sw.js CORE_ASSETS must cache ${name}`);
+  }
+  assert.ok(readText('src/relight-shaders.js').includes('SGM_RELIGHT_SHADERS'));
+  assert.ok(readText('src/relight-pipeline.js').includes('SGM_RELIGHT_PIPELINE'));
 });
 
 test('all HTML ?v= cache-busting tags match each other and sw.js CACHE_NAME', () => {
@@ -200,7 +235,7 @@ test('fused loadout/optimizer UI contract and dead-code guardrails hold', () => 
   assert.ok(stylesCss.includes('.row5'), 'styles.css must define the five-column requirement row');
   assert.ok(mobileCss.includes('.tree-settings'), 'mobile-workspace.css must style the single-page tree block');
 
-  const appSrc = readText('src/app.js');
+  const appSrc = APP_MODULES.map(readText).join('\n');
   assert.ok(!/function\s+moveIcon\b/.test(appSrc), 'src/app.js must not contain dead function moveIcon');
   assert.ok(!/\bconst\s+SCENE_NAMES\b/.test(appSrc), 'src/app.js must not contain dead SCENE_NAMES');
 
@@ -273,7 +308,7 @@ test('every page swaps a moon and a sun inside the icon-only theme button', () =
     assert.match(html, /class="theme-icon theme-sun"/, `${page} must ship the sun`);
     assert.ok(!/>深色模式</.test(html), `${page} must not print the theme label as text`);
   }
-  for (const source of ['src/app.js', 'src/designer.js', 'src/gallery.js']) {
+  for (const source of [...APP_MODULES, 'src/designer.js', 'src/gallery.js']) {
     assert.ok(!readText(source).includes('themeBtn.textContent'), `${source} must not overwrite the icons`);
   }
 });

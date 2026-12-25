@@ -167,7 +167,11 @@ function extractFunction(source, name) {
   };
 }
 
-const appSrc = readText('src/app.js');
+const APP_MODULES = [
+  'src/app-state.js', 'src/app-moves.js', 'src/app-solver.js', 'src/app-presets.js',
+  'src/app-ui.js', 'src/app-mobile.js', 'src/app-export.js', 'src/app.js',
+];
+const appSrc = APP_MODULES.map(readText).join('\n');
 const i18nSrc = readText('src/i18n.js');
 
 const { body: syncBody } = extractFunction(appSrc, 'syncMoveRowState');

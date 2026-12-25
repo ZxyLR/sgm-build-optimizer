@@ -4,7 +4,8 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 
 const runBrowser = process.env.SGM_BROWSER_TEST === '1';
-const script = path.join(__dirname, '..', 'src', 'relight-card.js');
+const relightScripts = ['relight-shaders.js', 'relight-pipeline.js', 'relight-card.js']
+  .map(name => path.join(__dirname, '..', 'src', name));
 
 async function fixture(t, disableWebGL = false) {
   const { chromium } = require('playwright');
@@ -22,7 +23,7 @@ async function fixture(t, disableWebGL = false) {
     body: '<meta charset="utf-8"><relight-card id="testCard" style="width:240px" depth="0.03" foil="0" foil-mode="pbr" protected-detail></relight-card>',
   }));
   await page.goto('http://relight-fixture.local/');
-  await page.addScriptTag({ path: script });
+  for (const script of relightScripts) await page.addScriptTag({ path: script });
   return page;
 }
 

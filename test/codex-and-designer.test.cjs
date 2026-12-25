@@ -398,7 +398,8 @@ test('the optimizer exposes both codex cross-links and boots the mobile viewport
   assert.match(indexHtml, /<body class="home-page notranslate" translate="no">\s*<script>[\s\S]*?mobile-screen[\s\S]*?--app-vh[\s\S]*?<\/script>/);
   assert.match(read('navigation.css'), /height:var\(--app-vh,100dvh\)/);
 
-  const app = read('src/app.js');
+  const app = ['src/app-state.js', 'src/app-moves.js', 'src/app-solver.js', 'src/app-presets.js',
+    'src/app-ui.js', 'src/app-mobile.js', 'src/app-export.js', 'src/app.js'].map(read).join('\n');
   for (const hook of ['syncMobileViewport', "getItem('sgm_last_variant')", 'updateVariantCrossLinks', 'saveNavDraft']) {
     assert.ok(app.includes(hook), `src/app.js must contain ${hook}`);
   }

@@ -41,6 +41,8 @@
     }
     if (studioScriptsPromise) return studioScriptsPromise;
     const queue = [
+      !customElements.get('relight-card') && './src/relight-shaders.js',
+      !customElements.get('relight-card') && './src/relight-pipeline.js',
       !customElements.get('relight-card') && './src/relight-card.js',
       !window.SGM_CARD_BACK_FILM && './src/card-back-film.js',
       !window.SGM_CARD_BACK_FRAME && './src/card-back-frame.js',

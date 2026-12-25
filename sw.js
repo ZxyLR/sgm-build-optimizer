@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'sgm-optimizer-';
-const CACHE_NAME = CACHE_PREFIX + 'v197';
+const CACHE_NAME = CACHE_PREFIX + 'v198';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -37,9 +37,18 @@ const CORE_ASSETS = [
   './src/mobile-skill-picker.js',
   './src/mobile-affix-picker.js',
   './src/mobile-points.js',
+  './src/app-state.js',
+  './src/app-moves.js',
+  './src/app-solver.js',
+  './src/app-presets.js',
+  './src/app-ui.js',
+  './src/app-mobile.js',
+  './src/app-export.js',
   './src/app.js',
   './src/site-nav.js',
   './src/native-card.js',
+  './src/relight-shaders.js',
+  './src/relight-pipeline.js',
   './src/relight-card.js',
   './src/studio-workspace.js',
   // The gallery shell needs the module offline. Cache skill tables on use.
