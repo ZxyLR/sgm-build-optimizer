@@ -950,15 +950,6 @@
   }
   #movesPanel .seg button{min-height:32px;padding:3px 4px;white-space:nowrap;font-size:12px}
 
-  /* Subtle column header for optimal mode */
-  #movesPanel .mobile-col-head{
-    display:grid;grid-template-columns:46px minmax(0,1fr) 24px;gap:6px;
-    padding:0 6px;margin-bottom:-4px;font-size:10.5px;font-weight:650;color:var(--n-ink-2);opacity:.78;
-  }
-  .home-page[data-plan-mode="custom"] #movesPanel .mobile-col-head{display:none}
-  .mch-slots{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
-  .mch-sum{text-align:center}
-
   /* Clean aligned rows without card-in-card clutter */
   #movesPanel #movesBox{gap:4px;margin-top:0}
   #movesBox .mv{
@@ -1164,7 +1155,6 @@
     color:color-mix(in srgb,var(--n-tint) 76%,var(--n-ink-2));opacity:.9;
   }
   .mv-pill + .mv-pill::before{background:color-mix(in srgb,var(--n-ink-2) 22%,transparent)}
-  #movesPanel .mobile-col-head{grid-template-columns:46px minmax(0,1fr) 36px}
   .mv-row-total{
     width:36px;display:inline-flex;align-items:baseline;justify-content:center;gap:0;
     white-space:nowrap;

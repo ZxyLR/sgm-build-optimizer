@@ -96,7 +96,7 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
       assert.equal(await rows.locator('.mv-drag-handle:visible').count(),0,'最优配点隐藏拖动把手');
       // Measure coordinates inside the actual scrollport, not document-relative
       // row heights: the persistent workflow buttons cover part of a phone.
-      await page.locator('#mobileColHead').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+      await page.locator('#movesPanel').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
       const layout=await page.evaluate(()=>{
         const rect=el=>el.getBoundingClientRect(),panel=rect(document.querySelector('#movesPanel'));
         const rows=[...document.querySelectorAll('#movesBox > .mv:not(.guest)')];
@@ -371,8 +371,8 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     assert.equal(await page.locator('#movesBox > .mv:not(.guest) .mv-label:visible').count(),0,'最优配点不显示招式名');
     assert.equal(await page.locator('#movesBox .mv-pill:visible').count(),18);
     assert.equal((await page.locator('#move-m1 .mv-pill').first().innerText()).replace(/\s+/g,' '),'5 +词条');
-    assert.equal(await page.locator('#mobileColHead').isVisible(),true,'最优配点用列头标注槽位与合计');
-    assert.deepEqual((await page.locator('#mobileColHead').innerText()).replace(/\s+/g,' ').trim(),'槽 1 槽 2 槽 3 合计');
+    assert.equal(await page.locator('#mobileColHead').count(),0,'最优配点不显示槽位与合计列头');
+    assert.equal(await page.locator('#movesPanel').getByText('合计',{exact:true}).count(),0);
     await page.locator('#move-m1 .mv-pill[data-pill-slot="1"]').tap();
     await slot(page,0).waitFor();
     assert.equal(await sheet(page).locator('.qp-field[data-focused="true"] .qp-input').getAttribute('data-slot'),'1');
@@ -432,7 +432,7 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     await page.waitForTimeout(20);
     await page.locator('#modeSeg [data-v="custom"]').tap();
     await page.waitForTimeout(50);
-    assert.equal(await page.locator('#mobileColHead').isVisible(),false,'自定义模式隐藏槽位列头');
+    assert.equal(await page.locator('#mobileColHead').count(),0,'自定义模式同样不显示列头');
     assert.deepEqual(await page.locator('#move-m1 .mv-frame-btn').evaluate(el=>{const r=el.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)];}),[68,68],'自定义招式图标放大一倍');
     const nameLayout=await page.locator('#move-m1').evaluate(row=>{
       const art=row.querySelector('.mv-frame-btn').getBoundingClientRect(),trig=row.querySelector('.mv-skill-trigger'),r=trig.getBoundingClientRect(),pts=row.querySelector('.mv-quick-points').getBoundingClientRect();
