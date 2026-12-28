@@ -10,9 +10,17 @@ function createSolverEngine() {
   const MODELED_STATS = 12;
   const DAMAGE_STATS = 5;
   const PIERCE_CAP = 50;
+  // Special Cooldown and Tag Cooldown are capped at 50% total, including the
+  // 15% granted by the full skill tree (gear may add at most 35% then).
+  const COOLDOWN_CAP = 50;
+  const TAG_COOLDOWN_CAP = 50;
   // Element Bonus includes the 20% elemental-advantage baseline. The game
   // caps the total at 50%, so any moved/current bonus above 30 points is wasted.
   const ELEMENT_CAP = 50;
+  const CRIT_DAMAGE_CAP = 200;
+  const CRIT_RATE_CAP = 100;
+  const BLOCK_CAP = 100;
+  const METER_CAP = 100;
   const EPSILON = 1e-7;
 
   // Reusable engine-level open-addressed hash memo pool (avoids per-solve Map & TypedArray allocation)
@@ -326,16 +334,17 @@ function createSolverEngine() {
   function attackContext(opt) {
     const [panelCR, panelCD] = critBase(opt.tree, opt.noCritTree);
     const critScale = opt.deathMark ? 1.5 : 1;
+    const cdGearCap = Math.max(0, CRIT_DAMAGE_CAP - panelCD);
     // Element Bonus target is the total the player wants counted, including the
     // free 20% elemental advantage. 0 disables it; 50 is the game cap.
     const ebTarget = opt.useEB ? Math.min(ELEMENT_CAP, Math.max(0, opt.ebTarget ?? ELEMENT_CAP)) : 0;
     const baseEB = Math.min(20, ebTarget);
     return {
-      panelCR, panelCD,
+      panelCR, panelCD, cdGearCap, cdCap: CRIT_DAMAGE_CAP,
       baseCR: opt.precision ? 100 : panelCR,
       // Apply Death Mark to the entire critical hit in the linear search formula.
       baseCD: panelCD + 100 - 100 / critScale,
-      critScale, critCap: 100,
+      critScale, critCap: CRIT_RATE_CAP,
       baseEB,
       // Element Bonus the moves and gear may add on top of the free baseline.
       ebRoom: Math.max(0, ebTarget - baseEB),
@@ -347,9 +356,10 @@ function createSolverEngine() {
   }
 
   function damageFactor(a, p, d, c, e, ctx) {
+    const effectiveCD = d < ctx.cdGearCap ? d : ctx.cdGearCap;
     return (100 + ctx.combatAtk + a) *
       (100 - ctx.enemyDef * (1 - (p < ctx.pierceCap ? p : ctx.pierceCap) / 100)) *
-      (1 + critSlope(c, ctx) * (ctx.baseCD + d)) *
+      (1 + critSlope(c, ctx) * (ctx.baseCD + effectiveCD)) *
       (100 + (ctx.useEB ? elementTotal(ctx.baseEB, e) : 0));
   }
 
@@ -361,11 +371,12 @@ function createSolverEngine() {
   function evaluateAttack([atkPct, piercePct, cd, cr, eb], opt, ctx = attackContext(opt)) {
     const effectivePierce = Math.min(ctx.pierceCap, piercePct);
     const effectiveCR = Math.min(ctx.critCap, ctx.baseCR + cr);
+    const effectiveCD = Math.min(ctx.cdGearCap, cd);
     const enrageMult = 1 + .2 * (opt.enrage || 0);
     return {
       damage: opt.baseAtk * enrageMult * damageFactor(atkPct, piercePct, cd, cr, eb, ctx) / 1e6,
       atkPct, piercePct, cdPct: ctx.panelCD + cd, crPct: ctx.panelCR + cr,
-      effectiveCR, effectivePierce, effectiveDef: ctx.enemyDef * (1 - effectivePierce / 100),
+      effectiveCD: ctx.panelCD + effectiveCD, effectiveCR, effectivePierce, effectiveDef: ctx.enemyDef * (1 - effectivePierce / 100),
       ebPct: ctx.useEB ? elementTotal(ctx.baseEB, eb) : 0,
       ebRawPct: ctx.useEB ? ctx.baseEB + eb : 0,
       finalAtk: opt.baseAtk * (1 + (atkPct + ctx.combatAtk) / 100),
@@ -913,7 +924,7 @@ function createSolverEngine() {
     const ctx = attackContext(opt);
     const { enemyDef } = ctx;
     const baseCR = ctx.panelCR;
-    const critTarget = opt.precision ? 0 : opt.crTarget;
+    const critTarget = opt.precision ? 0 : Math.min(CRIT_RATE_CAP, Math.max(0, opt.crTarget || 0));
     const pierceGoal = !opt.deadeye && (strict || mustMeetAll || ctx.enemyDef > 0)
       ? Math.min(opt.pierceTarget || 0, PIERCE_CAP) : 0;
     // Dropping a target limits new rolls. Equipped stats still contribute to damage.
@@ -958,7 +969,9 @@ function createSolverEngine() {
     const defReqMeter = Math.max(0, opt.reqMeter || 0);
     const defReqAtk = Math.max(0, opt.reqAtk || 0);
     const cooldownFromTree = defense ? 0 : cooldownBase(opt.tree);
+    const cooldownGearCap = Math.max(0, COOLDOWN_CAP - cooldownFromTree);
     const tagCooldownFromTree = defense ? 0 : tagCooldownBase(opt.tree);
+    const tagCooldownGearCap = Math.max(0, TAG_COOLDOWN_CAP - tagCooldownFromTree);
     const reqCooldownGear = Math.max(0, reqCooldown - cooldownFromTree);
     const reqTagCooldownGear = Math.max(0, reqTagCooldown - tagCooldownFromTree);
     const defMatters = defense ? (rawDefTarget > 0 || guard.enemyPierce < 100) : rawDefTarget > 0;
@@ -1057,7 +1070,7 @@ function createSolverEngine() {
           resMatters ? 50 + maxOverflow : Infinity,
           accMatters ? 50 + maxOverflow : Infinity,
           Infinity, Infinity, Infinity,
-          blockMatters ? Math.min(100, rawBlockTarget) + maxOverflow : Infinity,
+          blockMatters ? Math.min(BLOCK_CAP, rawBlockTarget) + maxOverflow : Infinity,
           Infinity, Infinity, Infinity,
         ]
       : [
@@ -1068,7 +1081,7 @@ function createSolverEngine() {
           ctx.useEB ? ctx.ebRoom : Infinity,
           Infinity, Infinity, Infinity, Infinity, Infinity,
           rawDefTarget > 0 ? defTargetGear + maxOverflow : Infinity,
-          blockMatters ? Math.min(100, rawBlockTarget) + maxOverflow : Infinity,
+          blockMatters ? Math.min(BLOCK_CAP, rawBlockTarget) + maxOverflow : Infinity,
         ])).slice();
     // Element Bonus is a hard damage cap in every mode, not only strict mode.
     // Under default bounded overflow (<= 3%), allow up to +maxOverflow on EB only if needed.
@@ -1080,10 +1093,10 @@ function createSolverEngine() {
       // A user-specified utility requirement may be exactly at the cap (or
       // slightly above the highest reachable 3-point total).  Only apply the
       // automatic cap to dimensions that have no explicit requirement.
-      if (reqCooldownGear === 0) upperLimits[5] = Math.min(upperLimits[5], Math.max(0, 100 - cooldownFromTree));
-      if (reqMeter === 0) upperLimits[6] = Math.min(upperLimits[6], 100);
+      if (reqCooldownGear === 0) upperLimits[5] = Math.min(upperLimits[5], cooldownGearCap);
+      if (reqMeter === 0) upperLimits[6] = Math.min(upperLimits[6], METER_CAP);
       if (reqAccuracy === 0) upperLimits[7] = Math.min(upperLimits[7], 50);
-      if (reqTagCooldownGear === 0) upperLimits[8] = Math.min(upperLimits[8], Math.max(0, 100 - tagCooldownFromTree));
+      if (reqTagCooldownGear === 0) upperLimits[8] = Math.min(upperLimits[8], tagCooldownGearCap);
     }
     const critResNeed = noOverflow ? noOverflowFloor(rawCritResTarget, 0) : rawCritResTarget;
     const utilityNeeds = defense ? [defReqPierce, defReqMeter, defReqAtk, rawBlockTarget, 0, 0, 0]
@@ -1097,12 +1110,14 @@ function createSolverEngine() {
         ? [defNeed, critResNeed, 0, resNeed, accNeed]
         : [0, pReq, 0, crReq, 0]));
     const effectiveCaps = defense
-      ? [50 - guard.baseDef, 100, Infinity, 50, 50, PIERCE_CAP, 100, Infinity, 100, Infinity, Infinity, Infinity]
-      : [Infinity, PIERCE_CAP, Infinity, Infinity, Infinity, 100 - cooldownFromTree, 100, 50, 100 - tagCooldownFromTree, Infinity,
-          50 - guard.baseDef, 100];
-    const exceedsDefenseUtilityCaps = defense && (defReqPierce > PIERCE_CAP || defReqMeter > 100 || rawBlockTarget > 100);
+      ? [50 - guard.baseDef, 100, Infinity, 50, 50, PIERCE_CAP, METER_CAP, Infinity, BLOCK_CAP, Infinity, Infinity, Infinity]
+      : [Infinity, PIERCE_CAP, Infinity, CRIT_RATE_CAP - ctx.baseCR, Infinity, cooldownGearCap, METER_CAP, 50, tagCooldownGearCap, Infinity,
+          50 - guard.baseDef, BLOCK_CAP];
+    const exceedsDefenseUtilityCaps = defense && (defReqPierce > PIERCE_CAP || defReqMeter > METER_CAP || rawBlockTarget > BLOCK_CAP);
+    const exceedsAttackUtilityCaps = !defense && (reqCooldown > COOLDOWN_CAP || reqTagCooldown > TAG_COOLDOWN_CAP ||
+      reqMeter > METER_CAP || rawBlockTarget > BLOCK_CAP);
     if (mustMeetAll && defense && opt.noCritRes) upperLimits[1] = 0;
-    if ((!strict && exceedsDefenseUtilityCaps) ||
+    if ((!strict && (exceedsDefenseUtilityCaps || exceedsAttackUtilityCaps)) ||
         (mustMeetAll && requirements.some((goal, d) => goal > effectiveCaps[d] || goal > upperLimits[d]))) {
       if (minPhase) {
         const rows = moves.concat(guestMove ? [guestMove] : []);
@@ -1242,21 +1257,21 @@ function createSolverEngine() {
         high[0] = 50 - guard.baseDef;
         high[1] = opt.noCritRes ? 0 : Math.max(Math.min(100, guard.enemyCR), rawCritResTarget);
         high[3] = 50; high[4] = 50;
-        high[5] = PIERCE_CAP; high[6] = 100;
+        high[5] = PIERCE_CAP; high[6] = METER_CAP;
         high[8] = blockMatters ? rawBlockTarget : Infinity;
       } else if (noOverflow) {
         high[1] = !opt.deadeye && opt.pierceTarget > 0 ? opt.pierceTarget : PIERCE_CAP;
-        // A custom raw CR goal can exceed 100% (only its damage benefit caps).
+        // CR targets are capped at 100%; only the damage benefit caps at 100%.
         high[3] = !opt.precision && critTarget > 0 ? critTarget - baseCR : 100 - baseCR;
         if (ctx.useEB) high[4] = ctx.ebRoom;
-        high[5] = 100 - cooldownFromTree; high[6] = 100; high[7] = 50; high[8] = 100 - tagCooldownFromTree;
+        high[5] = cooldownGearCap; high[6] = METER_CAP; high[7] = 50; high[8] = tagCooldownGearCap;
         high[10] = rawDefTarget > 0 ? defTargetGear : Infinity;
         high[11] = blockMatters ? rawBlockTarget : Infinity;
       } else if (defense) {
         high[8] = Math.min(100, rawBlockTarget > 0 ? rawBlockTarget + 3 : Infinity);
       } else {
         if (rawDefTarget > 0) high[10] = defTargetGear + 3;
-        if (blockMatters) high[11] = Math.min(100, rawBlockTarget) + 3;
+        if (blockMatters) high[11] = Math.min(BLOCK_CAP, rawBlockTarget) + 3;
       }
       // Even with raw overflow allowed, an impossible EFFECTIVE target (e.g.
       // 51 effective Piercing) must not be reported as satisfied.
@@ -2143,7 +2158,7 @@ function createSolverEngine() {
           defRaw, defPct: Math.min(50, defRaw), hpPct, critResPct: critRes,
           resRaw: res, resPct: Math.min(50, res), accRaw: acc, accPct: Math.min(50, acc),
           pierceRaw: pierce, piercePct: Math.min(PIERCE_CAP, pierce), meterPct, atkPct,
-          blockRaw, blockPct: Math.min(100, blockRaw),
+          blockRaw, blockPct: Math.min(BLOCK_CAP, blockRaw),
           effectiveDef: effectiveDefense(def, guard), effectiveCR: Math.max(0, guard.enemyCR - critRes),
         };
       }
@@ -2153,7 +2168,7 @@ function createSolverEngine() {
         ...kit, ...evaluateAttack(totals, opt, ctx),
         cooldownPct: cooldownPct + cooldownFromTree, meterPct, accuracyPct,
         tagCooldownPct: tagCooldownPct + tagCooldownFromTree, hpPct,
-        defRaw, defPct: Math.min(50, defRaw), blockRaw, blockPct: Math.min(100, blockRaw),
+        defRaw, defPct: Math.min(50, defRaw), blockRaw, blockPct: Math.min(BLOCK_CAP, blockRaw),
       };
     }
 
@@ -2341,7 +2356,7 @@ function createSolverEngine() {
     };
   }
 
-  return { solve, genConfigs, linePercent, critBase, cooldownBase, tagCooldownBase, retakeChanges, evaluateAttack, GUARD, STAT_IDS };
+  return { solve, genConfigs, linePercent, critBase, cooldownBase, tagCooldownBase, retakeChanges, evaluateAttack, GUARD, STAT_IDS, COOLDOWN_CAP, TAG_COOLDOWN_CAP, ELEMENT_CAP, CRIT_DAMAGE_CAP, CRIT_RATE_CAP, BLOCK_CAP, METER_CAP };
 }
 
 if (typeof module !== 'undefined') module.exports = createSolverEngine();

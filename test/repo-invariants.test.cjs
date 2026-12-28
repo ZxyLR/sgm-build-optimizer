@@ -47,6 +47,21 @@ test('all HTML local stylesheet/script references and sw.js CORE_ASSETS exist on
   }
 });
 
+test('all stat inputs honor the in-game caps', () => {
+  const html = readText('index.html');
+  assert.match(html, /id="reqCooldown"[^>]*max="50"/);
+  assert.match(html, /id="reqTagCooldown"[^>]*max="50"/);
+  assert.match(html, /id="ebTarget"[^>]*max="50"/);
+  assert.match(html, /id="crCust"[^>]*max="100"/);
+  assert.match(html, /id="inlineCrTarget"[^>]*max="100"/);
+  assert.match(html, /id="reqMeter"[^>]*max="100"/);
+  assert.match(html, /id="reqBlock"[^>]*max="100"/);
+  assert.match(html, /特招冷却、换人冷却与元素增益总上限均为 50%/);
+  assert.match(html, /暴击伤害上限 200%，暴击率、格挡效率、充条率上限 100%/);
+  assert.match(readText('src/app-solver.js'), /cap: solverEngine\.CRIT_DAMAGE_CAP/);
+  assert.match(readText('src/card-model.js'), /cap: CRIT_DAMAGE_CAP/);
+});
+
 test('app.js and relight-card.js stay split by responsibility with ordered loaders', () => {
   const index = readText('index.html');
   const appNames = APP_MODULES.map(rel => path.basename(rel));

@@ -670,8 +670,12 @@ window.addEventListener('sgm:langchange', () => {
   showDraftShortcut();
   syncResultActions();
   document.querySelectorAll('.mv').forEach(syncMoveRowState);
-  updateExportControls();
-  updateExportHint();
+  // app-export.js loads after this file; an early language pack fetch can fire
+  // sgm:langchange before its functions exist, and the export dialog is closed then.
+  if (typeof updateExportControls === 'function') {
+    updateExportControls();
+    updateExportHint();
+  }
   renderMobilePicker();
   if (!$('#guideView').hidden) renderGuide();
   if ($('#out').style.display === 'block' && !$('#out').classList.contains('stale')) {

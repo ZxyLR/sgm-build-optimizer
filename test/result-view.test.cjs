@@ -19,7 +19,7 @@ test('result bars cap displayed value and expose the overflow separately', () =>
   assert.doesNotMatch(html, />84%</);
 });
 
-test('utility bars use 50% accuracy and 100% cooldown/meter display caps', () => {
+test('utility bars use 50% accuracy/cooldowns and 100% meter display caps', () => {
   const rows = view.utilityBars(
     { cooldownPct: 100, tagCooldownPct: 100, accuracyPct: 50, meterPct: 100 },
     { reqCooldown: 0, reqTagCooldown: 0, reqAccuracy: 50, reqMeter: 0 },
@@ -28,8 +28,8 @@ test('utility bars use 50% accuracy and 100% cooldown/meter display caps', () =>
   const byLabel = Object.fromEntries(rows.map(row => [row.label, row]));
   assert.equal(byLabel['准度'].cap, 50);
   assert.equal(byLabel['准度'].target, 50);
-  assert.equal(byLabel['特招冷却'].cap, 100);
-  assert.equal(byLabel['换人冷却'].cap, 100);
+  assert.equal(byLabel['特招冷却'].cap, 50);
+  assert.equal(byLabel['换人冷却'].cap, 50);
   assert.equal(byLabel['充条率'].cap, 100);
 });
 

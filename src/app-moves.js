@@ -810,7 +810,7 @@ function syncInlineTargetInputs() {
   const crIn = $('#inlineCrTarget');
   const crWrap = $('#inlineCrWrap');
   if (crIn) {
-    const crVal = crMode === 'full' ? 100 : crMode === 'none' ? 0 : Math.min(200, Math.max(0, +$('#crCust').value || 0));
+    const crVal = crMode === 'full' ? 100 : crMode === 'none' ? 0 : Math.min(100, Math.max(0, +$('#crCust').value || 0));
     if (document.activeElement !== crIn) crIn.value = String(crVal);
     const prec = Boolean($('#precision')?.checked);
     crIn.disabled = prec;
@@ -851,7 +851,7 @@ const setSegValue = (sel, v) => {
 };
 const handleInlineCr = () => {
   const input = $('#inlineCrTarget');
-  const raw = Math.min(200, Math.max(0, +input.value || 0));
+  const raw = Math.min(100, Math.max(0, +input.value || 0));
   const mode = raw === 100 ? 'full' : raw <= 0 ? 'none' : 'custom';
   crMode = mode;
   noCritAutoCr = false;

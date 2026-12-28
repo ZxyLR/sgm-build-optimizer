@@ -26,9 +26,9 @@ function collect() {
   const precision = $('#precision').checked;
   const deadeye = $('#deadeye').checked;
   const enemyDef = 50;
-  const crTarget = crMode === 'full' ? 100 : crMode === 'none' ? 0 : +$('#crCust').value;
+  const crTarget = crMode === 'full' ? 100 : crMode === 'none' ? 0 : Math.min(solverEngine.CRIT_RATE_CAP, Math.max(0, +$('#crCust').value || 0));
   const pierceTarget = pieMode === 'full' ? 50 : pieMode === 'none' ? 0 : +$('#pieCust').value;
-  const ebTarget = Math.min(50, Math.max(0, +$('#ebTarget').value || 0));
+  const ebTarget = Math.min(solverEngine.ELEMENT_CAP, Math.max(0, +$('#ebTarget').value || 0));
   const coverage = enteredCoverage();
   const mode = planMode === 'custom' ? 'custom' : coverage.names ? 'retake' : 'fixed';
   const unifiedPlanning = mode !== 'custom';
@@ -58,15 +58,15 @@ function collect() {
   const defense = objective === 'defense';
   const critResVal = $('#critResTarget') ? Math.min(100, Math.max(0, +$('#critResTarget').value || 0)) : 100;
   const noCritRes = $('#noCritRes').checked || critResVal <= 0;
-  const reqCooldown = Math.max(0, +$('#reqCooldown').value || 0);
+  const reqCooldown = Math.max(0, Math.min(solverEngine.COOLDOWN_CAP, +$('#reqCooldown').value || 0));
   const reqAccuracy = Math.max(0, +$('#reqAccuracy').value || 0);
-  const reqMeter = Math.max(0, +$('#reqMeter').value || 0);
-  const reqTagCooldown = Math.max(0, +$('#reqTagCooldown').value || 0);
+  const reqMeter = Math.max(0, Math.min(solverEngine.METER_CAP, +$('#reqMeter').value || 0));
+  const reqTagCooldown = Math.max(0, Math.min(solverEngine.TAG_COOLDOWN_CAP, +$('#reqTagCooldown').value || 0));
   const reqHp = Math.max(0, +$('#reqHp').value || 0);
   const resTarget = Math.max(0, +$('#resTarget').value || 0);
   const accTarget = Math.max(0, +$('#accTarget').value || 0);
   const defReqPierce = Math.max(0, +$('#defReqPierce').value || 0);
-  const defReqMeter = Math.max(0, +$('#defReqMeter').value || 0);
+  const defReqMeter = Math.max(0, Math.min(solverEngine.METER_CAP, +$('#defReqMeter').value || 0));
   const defReqAtk = Math.max(0, +$('#defReqAtk').value || 0);
   const reqDef = Math.max(0, Math.min(50, +$('#reqDef').value || 0));
   const reqBlock = Math.max(0, Math.min(100, +$('#reqBlock').value || 0));
@@ -741,18 +741,16 @@ function render(r, c) {
   }
 
   const pieCapUsed = c.deadeye ? 0 : Math.min(c.pierceTarget, 50);
-  const crCapUsed = c.precision ? 0 : Math.min(c.crTarget, 100);
+  const crCapUsed = c.precision ? 0 : Math.min(c.crTarget, solverEngine.CRIT_RATE_CAP);
   const bars = [
     { k: '攻击 ATK%', short: '攻击', v: r.atkPct, cap: null, color: 'var(--atk)' },
     { k: '穿透 Piercing（有效）', short: '有效穿透', v: r.effectivePierce, raw: r.piercePct, cap: pieCapUsed > 0 ? pieCapUsed : 0, color: 'var(--pie)' },
-    { k: '暴击伤害 Crit DMG', short: '暴伤', v: r.cdPct, cap: null, color: 'var(--cd)' },
+    { k: '暴击伤害 Crit DMG', short: '暴伤', v: r.cdPct, raw: r.cdPct, cap: solverEngine.CRIT_DAMAGE_CAP, color: 'var(--cd)' },
     { k: '暴击率 Crit Rate', short: '暴击率', v: r.crPct, raw: r.crPct, cap: crCapUsed > 0 ? crCapUsed : 0, color: 'var(--cr)' },
   ];
   if (c.unifiedPlanning || c.retakeFullTargets) {
     // Targets use panel values, even when the matchup grants no extra damage.
-    // Do not truncate a requested CR above 100% or call unused piercing a miss.
     bars[1] = { k: '穿透', v: r.piercePct, cap: 50, color: 'var(--pie)' };
-    bars[3].cap = null;
   }
   if (r.ebPct > 0) {
     bars.push({ k: '元素增益 Element Bonus', v: r.ebPct, raw: r.ebRawPct ?? r.ebPct, cap: 50, color: 'var(--eb)' });

@@ -22,11 +22,12 @@
   }
 
   // Utility stats share the same cap/overflow semantics as DEF/ELEMENT.
-  // Cooldowns are totals (base reduction included), so their ceiling is 100%.
+  // Special and tag cooldown are capped at 50% total (tree base included);
+  // meter gain remains capped at 100%.
   function utilityBars(result, config, { cooldownBase = 0, tagCooldownBase = 0 } = {}) {
     return [
-      ['特招冷却', result.cooldownPct, config.reqCooldown, 100, cooldownBase],
-      ['换人冷却', result.tagCooldownPct, config.reqTagCooldown, 100, tagCooldownBase],
+      ['特招冷却', result.cooldownPct, config.reqCooldown, 50, cooldownBase],
+      ['换人冷却', result.tagCooldownPct, config.reqTagCooldown, 50, tagCooldownBase],
       ['准度', result.accuracyPct, config.reqAccuracy, 50, 0],
       ['充条率', result.meterPct, config.reqMeter, 100, 0],
       ['生命', result.hpPct ?? 0, config.reqHp ?? 0, null, 0],

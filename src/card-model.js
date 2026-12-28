@@ -1,4 +1,4 @@
-function createExportCardModel({ STAT_IDS, GUARD, linePercent, critBase, cooldownBase = tree => tree ? 15 : 0, tagCooldownBase = tree => tree ? 15 : 0 }) {
+function createExportCardModel({ STAT_IDS, GUARD, linePercent, critBase, cooldownBase = tree => tree ? 15 : 0, tagCooldownBase = tree => tree ? 15 : 0, COOLDOWN_CAP = 50, TAG_COOLDOWN_CAP = 50, CRIT_DAMAGE_CAP = 200, CRIT_RATE_CAP = 100, BLOCK_CAP = 100, METER_CAP = 100 }) {
   const MOVE_SLOTS = 5;
   const BB3_LIMIT = 1;
   // Panel limits are independent of the current opponent and combat targets.
@@ -6,10 +6,10 @@ function createExportCardModel({ STAT_IDS, GUARD, linePercent, critBase, cooldow
     [{ label: '穿透', stat: 1, cap: 50 }, { label: '防御', stat: GUARD.DEF, cap: 50 }],
     [{ label: '准度', stat: GUARD.ACC, cap: 50 }, { label: '抗性', stat: GUARD.RES, cap: 50 }],
     [{ label: '元素增益值', stat: 4, cap: 50 }, { label: '元素减益值', fixed: -20 }],
-    [{ label: '换人冷却时间', stat: 13, cap: -100 }, { label: '特别招式冷却时间', stat: 5, cap: -100 }],
-    [{ label: '格挡效率+', stat: 8, cap: 100 }, { label: '充条率', stat: 6, cap: 100 }],
-    [{ label: '暴击率', stat: 3, cap: 100 }, { label: '暴击抗性', stat: GUARD.CR_RES, cap: 100 }],
-    [{ label: '暴击伤害', stat: 2 }],
+    [{ label: '换人冷却时间', stat: 13, cap: -TAG_COOLDOWN_CAP }, { label: '特别招式冷却时间', stat: 5, cap: -COOLDOWN_CAP }],
+    [{ label: '格挡效率+', stat: 8, cap: BLOCK_CAP }, { label: '充条率', stat: 6, cap: METER_CAP }],
+    [{ label: '暴击率', stat: 3, cap: CRIT_RATE_CAP }, { label: '暴击抗性', stat: GUARD.CR_RES, cap: 100 }],
+    [{ label: '暴击伤害', stat: 2, cap: CRIT_DAMAGE_CAP }],
   ];
 
   function panelStats(result, options) {

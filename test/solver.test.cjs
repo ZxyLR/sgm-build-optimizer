@@ -10,7 +10,7 @@ const attack = {
 function damage([atk, pierce, critDamage, critRate, eb], options) {
   const rate = options.precision ? 1 : Math.min(100, 20 + critRate) / 100;
   const defense = options.deadeye ? 0 : options.enemyDef * (1 - Math.min(50, pierce) / 100);
-  const critHit = (1 + (35 + critDamage) / 100) * (options.deathMark ? 1.5 : 1);
+  const critHit = (1 + Math.min(200, 35 + critDamage) / 100) * (options.deathMark ? 1.5 : 1);
   const element = options.useEB ? Math.min(1.5, 1.2 + eb / 100) : 1;
   return options.baseAtk * (1 + atk / 100) * (1 - defense / 100) * ((1 - rate) + rate * critHit) * element;
 }
@@ -586,6 +586,62 @@ test('no-crit branch only loses 16 ATK, 15 crit rate and 15 crit damage', () => 
   // The cooldown reductions belong to the full tree and are unchanged by the no-crit branch.
   assert.equal(cooldownBase(true), 15);
   assert.equal(tagCooldownBase(true), 15);
+});
+
+test('special and tag cooldown cap total reduction at 50% including the full-tree base', () => {
+  const { COOLDOWN_CAP, TAG_COOLDOWN_CAP, ELEMENT_CAP } = require('../src/solver.js');
+  assert.equal(COOLDOWN_CAP, 50);
+  assert.equal(TAG_COOLDOWN_CAP, 50);
+  assert.equal(ELEMENT_CAP, 50);
+  const moves = Array.from({ length: 5 }, () => ({ pts: [5, 5, 4], locks: [null, null, null] }));
+  const base = { ...attack, crTarget: 50, allowOverflow: true, unifiedPlanning: true, maxOverflow: 3 };
+  for (const [label, field, totalField] of [
+    ['special cooldown', 'reqCooldown', 'cooldownPct'],
+    ['tag cooldown', 'reqTagCooldown', 'tagCooldownPct'],
+  ]) {
+    for (const tree of [true, false]) {
+      const over = solve(moves, null, { ...base, tree, [field]: 51 });
+      assert.equal(over.fixedStatus, 'infeasible', `${label} above 50% must be infeasible (tree=${tree})`);
+      assert.equal(over.plan, null);
+      const capped = solve(moves, null, { ...base, tree, [field]: 50 });
+      assert.equal(capped.feasible, true, `${label} at 50% should be feasible (tree=${tree})`);
+      assert.ok(capped[totalField] >= 50, `${label} target should reach the cap, got ${capped[totalField]}`);
+      assert.ok(capped[totalField] <= 51, `${label} may overshoot the cap by at most one 3% step`);
+    }
+  }
+});
+
+test('crit damage caps at 200% total including the skill-tree base', () => {
+  const { CRIT_DAMAGE_CAP, evaluateAttack } = require('../src/solver.js');
+  assert.equal(CRIT_DAMAGE_CAP, 200);
+  const base = { tree: true, baseAtk: 10_000, enemyDef: 0, pierceTarget: 0, crTarget: 0, precision: true };
+  const rich = evaluateAttack([0, 0, 300, 0, 0], base);
+  assert.equal(rich.cdPct, 335, 'raw panel value stays available for overflow display');
+  assert.equal(rich.effectiveCD, 200);
+  assert.equal(rich.damage, evaluateAttack([0, 0, 165, 0, 0], base).damage);
+
+  const noTree = evaluateAttack([0, 0, 300, 0, 0], { ...base, tree: false });
+  assert.equal(noTree.effectiveCD, 200);
+  assert.equal(noTree.damage, evaluateAttack([0, 0, 180, 0, 0], { ...base, tree: false }).damage);
+
+  const moves = [0, 1, 2].map(() => ({ pts: [100, 0, 0], locks: [null, null, null] }));
+  const result = solve(moves, null, { ...attack, ...base, allowOverflow: true });
+  assert.equal(result.feasible, true);
+  assert.equal(result.effectiveCD, 200);
+  assert.ok(result.cdPct > 200, `raw CD ${result.cdPct}`);
+  assert.equal(result.damage, 215_400);
+});
+
+test('crit rate targets cap at 100% and block/meter requirements reject values above 100%', () => {
+  const moves = [5, 5, 5, 5, 5].map(() => ({ pts: [7, 5, 2], locks: [null, null, null] }));
+  const full = solve(moves, null, { ...attack, allowOverflow: true });
+  const clamped = solve(moves, null, { ...attack, crTarget: 150, allowOverflow: true });
+  assert.equal(clamped.damage, full.damage);
+  assert.equal(clamped.crPct, full.crPct);
+  assert.equal(clamped.effectiveCR, 100);
+  assert.ok(clamped.crPct <= 103, `CR overflow must stay within the bounded grid, got ${clamped.crPct}`);
+  assert.equal(solve(moves, null, { ...attack, reqMeter: 101 }).fixedStatus, 'infeasible');
+  assert.equal(solve(moves, null, { ...attack, reqBlock: 101 }).fixedStatus, 'infeasible');
 });
 
 test('full skill tree contributes 15% base special cooldown to targets and results', () => {

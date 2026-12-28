@@ -121,15 +121,15 @@ function buildCustomChart() {
   const resTarget = Math.max(0, +$('#resTarget').value || 0);
   const accTarget = Math.max(0, +$('#accTarget').value || 0);
   const defReqPierce = Math.max(0, +$('#defReqPierce').value || 0);
-  const defReqMeter = Math.max(0, +$('#defReqMeter').value || 0);
+  const defReqMeter = Math.max(0, Math.min(solverEngine.METER_CAP, +$('#defReqMeter').value || 0));
   const defReqAtk = Math.max(0, +$('#defReqAtk').value || 0);
   const reqDef = Math.max(0, Math.min(50, +$('#reqDef').value || 0));
   const reqBlock = Math.max(0, Math.min(100, +$('#reqBlock').value || 0));
   const defTarget = Math.max(0, Math.min(50, +$('#defTarget').value || 0));
   const defReqBlock = Math.max(0, Math.min(100, +$('#defReqBlock').value || 0));
   const reqHp = Math.max(0, +$('#reqHp').value || 0);
-  const reqMeter = Math.max(0, +$('#reqMeter').value || 0);
-  const crTarget = crMode === 'full' ? 100 : crMode === 'none' ? 0 : (+$('#crCust').value || 0);
+  const reqMeter = Math.max(0, Math.min(solverEngine.METER_CAP, +$('#reqMeter').value || 0));
+  const crTarget = crMode === 'full' ? 100 : crMode === 'none' ? 0 : Math.min(solverEngine.CRIT_RATE_CAP, Math.max(0, +$('#crCust').value || 0));
   const pierceTarget = pieMode === 'full' ? 50 : pieMode === 'none' ? 0 : (+$('#pieCust').value || 0);
 
   const baseDef = tree ? 15 : 0;

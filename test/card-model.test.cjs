@@ -84,7 +84,7 @@ test('card panel retains base stats and the signed overflow of every capped attr
     '穿透': [50, 11], '防御': [50, 13],
     '准度': [50, 13], '抗性': [50, 13],
     '元素增益值': [50, 12], '元素减益值': [-20, 0],
-    '换人冷却时间': [-100, -20], '特别招式冷却时间': [-100, -8],
+    '换人冷却时间': [-50, -70], '特别招式冷却时间': [-50, -58],
     '格挡效率+': [0, 0], '充条率': [100, 11],
     '暴击率': [100, 7], '暴击抗性': [100, 5], '暴击伤害': [164, 0],
   });
@@ -177,4 +177,23 @@ test('card panel adds the full-tree special cooldown base once', () => {
   assert.equal(row(withoutTree), -9);
   assert.equal(withTree.meta.spBase, -15);
   assert.equal(withoutTree.meta.spBase, 0);
+});
+
+test('card panel uses a 50% total cap for special and tag cooldown', () => {
+  const result = { plan: [[[5, 12], [13, 12]]], guest: null };
+  const withTree = panelStats(result, { ...options, tree: true });
+  const withoutTree = panelStats(result, { ...options, tree: false });
+  const row = (card, label) => card.rows.flat().find(item => item.label === label);
+  for (const [label, noTreeValue] of [['特别招式冷却时间', -39], ['换人冷却时间', -39]]) {
+    assert.deepEqual([row(withTree, label).value, row(withTree, label).overflow ?? 0], [-50, -4]);
+    assert.deepEqual([row(withoutTree, label).value, row(withoutTree, label).overflow ?? 0], [noTreeValue, 0]);
+  }
+});
+
+test('card panel caps crit damage at 200% and reports the overflow', () => {
+  const result = { plan: [[[2, 100]]], guest: null };
+  const withTree = panelStats(result, options).rows.flat().find(row => row.label === '暴击伤害');
+  const withoutTree = panelStats(result, { ...options, tree: false }).rows.flat().find(row => row.label === '暴击伤害');
+  assert.deepEqual(withTree, { label: '暴击伤害', value: 200, overflow: 138 });
+  assert.deepEqual(withoutTree, { label: '暴击伤害', value: 200, overflow: 123 });
 });
