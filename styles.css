@@ -408,6 +408,30 @@ body[data-plan-mode="fixed"] #movesBox .mv .mv-slot-label{display:inline}
 .extra-requirements .note{margin:3px 0 7px;color:var(--ink3);font-size:11.5px;line-height:1.45}
 .extra-requirements .row3,.extra-requirements .row4,.extra-requirements .row5{gap:8px}
 .extra-requirements input{width:100%}
+.target-actions{
+  display:grid;grid-template-columns:1fr minmax(34px,40%) 1fr;
+  width:min(100%,148px);align-items:stretch;background:var(--n-well);border-radius:10px;
+}
+.target-actions button{
+  display:grid;place-items:center;min-width:0;padding:0;border:0;border-radius:8px;
+  background:none;color:var(--n-ink-2);cursor:pointer;touch-action:manipulation;
+}
+.target-actions button:last-child{color:var(--n-tint)}
+.target-actions svg{
+  width:18px;height:18px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;
+  stroke-width:2.1;transform:rotate(-4deg);pointer-events:none
+}
+.target-actions button:disabled{cursor:default}
+.target-actions button:focus-visible{outline:2px solid var(--n-tint);outline-offset:-2px}
+@media(hover:hover){.target-actions button:enabled:hover{background:var(--n-mist);color:var(--n-tint)}}
+.target-actions button:enabled:active{background:var(--n-mist)}
+.target-actions button:enabled:active svg{transform:scale(.88)}
+#conditionPanel .target-actions input[type=number]{
+  width:100%;min-width:0;padding-inline:0;text-align:center;appearance:textfield;
+  font:680 16px/1 var(--numbers);border-radius:8px;background:var(--card);border-color:var(--n-hairline)
+}
+.target-actions input::-webkit-inner-spin-button,.target-actions input::-webkit-outer-spin-button{appearance:none;margin:0}
+#conditionPanel .target-actions input:focus{outline:2px solid var(--n-tint);outline-offset:-2px}
 .tree-settings{margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--line)}
 .tree-settings .chk{margin:0}
 .tree-settings .setting-detail{display:block;margin-top:2px}

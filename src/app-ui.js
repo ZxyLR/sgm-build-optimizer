@@ -24,6 +24,50 @@ document.addEventListener('keydown', e => {
   }, 0);
 });
 
+function notifyNumberEdit(input) {
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+function updateTargetActionLabels() {
+  for (const button of document.querySelectorAll('[data-target-action]')) {
+    const input = document.getElementById(button.getAttribute('aria-controls'));
+    if (!input) continue;
+    const field = input.labels?.[0]
+      ? SGM_I18N.translateText(input.labels[0].textContent)
+      : input.getAttribute('aria-label') || '';
+    const action = button.dataset.targetAction === 'half'
+      ? SGM_I18N.t('减半（四舍五入）', 'Halve and round')
+      : SGM_I18N.t('填满', 'Set to maximum') + ' ' + input.max + '%';
+    button.title = field ? field + ' · ' + action : action;
+    button.setAttribute('aria-label', button.title);
+  }
+}
+
+function setupTargetActions() {
+  const template = $('#targetActions');
+  if (!template) return;
+  for (const input of document.querySelectorAll('.extra-requirements input[type=number]')) {
+    if (input.closest('.target-actions')) continue;
+    const group = template.content.firstElementChild.cloneNode(true);
+    input.before(group);
+    group.lastElementChild.before(input);
+    for (const button of group.querySelectorAll('button')) {
+      button.setAttribute('aria-controls', input.id);
+      button.addEventListener('click', () => {
+        if (input.disabled || input.readOnly) return;
+        const max = Number.isFinite(Number(input.max)) && input.max !== '' ? Number(input.max) : Infinity;
+        const half = Math.min(max, Math.max(0, Math.round(input.valueAsNumber / 2) || 0));
+        const value = button.dataset.targetAction === 'half' ? half : max;
+        if (!Number.isFinite(value) || input.value === String(value)) return;
+        input.value = String(value);
+        notifyNumberEdit(input);
+      });
+    }
+  }
+  updateTargetActionLabels();
+}
+
 /* --- 数字框滚轮调值：鼠标停在框上，滚轮直接加减 --- */
 document.addEventListener('wheel', e => {
   const t = e.target;
@@ -42,8 +86,7 @@ document.addEventListener('wheel', e => {
 
   if (String(v) === t.value) return;        // 已到上下限就不触发重算
   t.value = v;
-  t.dispatchEvent(new Event('input', { bubbles: true }));
-  t.dispatchEvent(new Event('change', { bubbles: true }));
+  notifyNumberEdit(t);
 }, { passive: false });
 
 /* --- 主题 --- */
@@ -656,6 +699,7 @@ async function fetchGuides() {
 
 /* --- 就地切换语言（不刷新页面） --- */
 window.addEventListener('sgm:langchange', () => {
+  updateTargetActionLabels();
   if (curVariant) updateMobileFighterTrigger();
   applyTheme();
   updateBase();

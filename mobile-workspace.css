@@ -1250,31 +1250,37 @@
     margin:0;padding:0;border:0;
   }
 
-  /* Unified 3-col horizontal pill numeric inputs */
+  /* Unified 3-col compact target cards: label above halve / value / maximum */
   .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5{
-    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 5px;
   }
   .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 > div{
-    min-width:0;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:3px;
-    height:31px;padding:0 4px 0 7px;border-radius:8px;overflow:hidden;
+    min-width:0;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:1px;
+    height:auto;min-height:39px;padding:2px 3px;border-radius:8px;overflow:hidden;
     border:1px solid var(--n-hairline);background:var(--n-seg-active);
   }
   .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 > div[data-overridden="true"]{
     opacity:.48;border-style:dashed;
   }
   .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 label.f{
-    flex:1 1 auto;min-width:0;margin:0;font-size:10.5px;font-weight:650;color:var(--n-ink-2);
+    flex:none;width:100%;min-width:0;margin:0;font-size:9.5px;font-weight:650;color:var(--n-ink-2);
     line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
-  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 input[type="number"]{
-    flex:none;width:36px;min-width:36px;min-height:23px;height:23px;padding:0 2px;
-    border:0;border-radius:6px;background:var(--n-well);
-    text-align:center;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;
-    appearance:textfield;-moz-appearance:textfield;
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .target-actions{
+    flex:none;width:100%;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr);
+    background:var(--n-well);border-radius:7px;
   }
-  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 input[type="number"]::-webkit-outer-spin-button,
-  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 input[type="number"]::-webkit-inner-spin-button{
-    -webkit-appearance:none;margin:0;
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .target-actions button{
+    min-height:25px;height:25px;border-radius:6px;
+  }
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .target-actions svg{
+    width:13px;height:13px;
+  }
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions #conditionPanel .target-actions input[type="number"]{
+    width:100%;min-width:0;min-height:25px;height:25px;padding:0;border:0;border-radius:6px;
+    background:var(--card);font-size:12.5px !important;font-weight:700;line-height:1;
+    font-variant-numeric:tabular-nums;text-align:center;touch-action:manipulation;
+    appearance:textfield;-moz-appearance:textfield;
   }
 
   /* Single compact 3-column switch row: 溢出 ≤3% | 满技能树 | 无爆分支 */
@@ -1299,17 +1305,20 @@
 
 @media (max-width:375px){
   .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 > div{
-    padding:0 2px 0 5px;
+    padding:2px;
   }
-  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 input[type="number"]{
-    width:34px;min-width:34px;
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .target-actions{
+    grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr);
   }
 }
 
 @media (max-width:340px){
   .home-page:not([data-plan-mode="custom"]) #movesPanel{padding-inline:6px}
-  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 > div{padding:0 2px}
-  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 label.f{font-size:9.5px}
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 > div{padding:2px 1px}
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 label.f{font-size:9px}
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .target-actions{
+    grid-template-columns:minmax(0,1fr) 26px minmax(0,1fr);
+  }
 }
 
 .mobile-optimal-only{display:none}

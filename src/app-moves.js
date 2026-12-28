@@ -806,24 +806,26 @@ function selectObjective(value) {
 }
 
 bindSeg('#modeSeg', selectPlanMode);
+function setTargetOverride(wrap, disabled) {
+  if (!wrap) return;
+  wrap.dataset.overridden = String(disabled);
+  for (const control of wrap.querySelectorAll('input,button')) control.disabled = disabled;
+}
+
 function syncInlineTargetInputs() {
   const crIn = $('#inlineCrTarget');
   const crWrap = $('#inlineCrWrap');
   if (crIn) {
     const crVal = crMode === 'full' ? 100 : crMode === 'none' ? 0 : Math.min(100, Math.max(0, +$('#crCust').value || 0));
     if (document.activeElement !== crIn) crIn.value = String(crVal);
-    const prec = Boolean($('#precision')?.checked);
-    crIn.disabled = prec;
-    if (crWrap) crWrap.dataset.overridden = String(prec);
+    setTargetOverride(crWrap, Boolean($('#precision')?.checked));
   }
   const pieIn = $('#inlinePieTarget');
   const pieWrap = $('#inlinePieWrap');
   if (pieIn) {
     const pieVal = pieMode === 'full' ? 50 : pieMode === 'none' ? 0 : Math.min(50, Math.max(0, +$('#pieCust').value || 0));
     if (document.activeElement !== pieIn) pieIn.value = String(pieVal);
-    const dead = Boolean($('#deadeye')?.checked);
-    pieIn.disabled = dead;
-    if (pieWrap) pieWrap.dataset.overridden = String(dead);
+    setTargetOverride(pieWrap, Boolean($('#deadeye')?.checked));
   }
   const crResIn = $('#critResTarget');
   const noCritRes = $('#noCritRes');

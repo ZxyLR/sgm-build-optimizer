@@ -38,6 +38,8 @@
   /* Interface copy. Game names are deliberately not listed here: they come from
      the official localization registry below. */
   const UI_EN = {
+    "减半（四舍五入）": "Halve and round",
+    "填满": "Set to maximum",
     "计算结果": "Results",
     "点击「计算配点」，推荐词条与本次改动会显示在这里。": "Click “Calculate points” to show recommended stats and changes here.",
     "角色与招式 · 已收起": "Fighter & moves · hidden",

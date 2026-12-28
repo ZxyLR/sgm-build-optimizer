@@ -4,6 +4,7 @@
  * and performs the startup sync calls in the original order.
  */
 
+setupTargetActions();
 selectPlanMode('fixed');
 
 /* --- 初始化 --- */

@@ -3,6 +3,8 @@
  * then reviewed for the game-specific vocabulary used by the official
  * Spanish localization. */
 window.SGM_ES_UI = {
+  "减半（四舍五入）": "Dividir por dos (redondeo)",
+  "填满": "Definir al máximo",
   "计算结果": "Resultados",
   "点击「计算配点」，推荐词条与本次改动会显示在这里。": "Haz clic en «Calcular puntos» para ver aquí los atributos recomendados y los cambios.",
   "角色与招式 · 已收起": "Luchador y movimientos · oculto",

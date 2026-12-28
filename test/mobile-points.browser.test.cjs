@@ -145,6 +145,35 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     });
   }
 
+  await t.test('extra target shortcuts round halves and use the individual limits across modes',async t=>{
+    const page=await workspace(t,360,740,'zh');
+    const action=(id,op)=>page.locator('[aria-controls="'+id+'"][data-target-action="'+op+'"]');
+    const buttons=page.locator('.target-actions button:visible');
+    assert.equal(await buttons.count(),20);
+    await page.locator('#reqAccuracy').fill('25');
+    await action('reqAccuracy','half').tap();
+    assert.equal(await page.evaluate(()=>collect().reqAccuracy),13);
+    await action('reqAccuracy','max').tap();
+    assert.equal(await page.evaluate(()=>collect().reqAccuracy),50);
+    await action('inlineCrTarget','max').tap();
+    assert.equal(await page.evaluate(()=>collect().crTarget),100);
+    await action('inlineCrTarget','half').tap();
+    assert.equal(await page.locator('#crSeg button.on').getAttribute('data-v'),'custom');
+    assert.equal(await page.evaluate(()=>collect().crTarget),50);
+    await page.locator('#objectiveSeg [data-v=defense]').tap();
+    assert.equal(await buttons.count(),16);
+    await page.locator('#critResTarget').fill('0');
+    await action('critResTarget','max').tap();
+    assert.equal(await page.locator('#noCritRes').isChecked(),false);
+    assert.equal(await page.locator('#critResTarget').inputValue(),'100');
+    await setPlanMode(page,'custom');
+    await page.locator('#openSettings').tap();
+    await action('defReqAtk','max').tap();
+    assert.equal(await page.locator('#defReqAtk').inputValue(),'300');
+    await action('defReqAtk','half').tap();
+    assert.equal(await page.locator('#defReqAtk').inputValue(),'150');
+  });
+
   await t.test('inline custom targets survive covered effects and shortcut editing',async t=>{
     const page=await workspace(t,390,844,'zh');
     await page.locator('#inlineCrTarget').fill('75');
@@ -158,7 +187,9 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
       await page.locator(effect).check();
       assert.equal(await page.locator(input).isDisabled(),true,'covered target is disabled');
       assert.equal(await page.locator(wrap).getAttribute('data-overridden'),'true');
+      assert.equal(await page.locator(wrap+' button:disabled').count(),2);
       await page.locator(effect).uncheck();
+      assert.equal(await page.locator(wrap+' button:disabled').count(),0);
       assert.equal(await page.locator(input).isDisabled(),false);
       assert.equal(await page.locator(input).inputValue(),value);
     }
