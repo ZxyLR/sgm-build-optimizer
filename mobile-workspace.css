@@ -1250,35 +1250,35 @@
     margin:0;padding:0;border:0;
   }
 
-  /* Unified 3-col compact target cards: label above halve / value / maximum */
+  /* Unified 3-col compact target cards: quiet shell with ghost halve/max and beige value pill */
   .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5{
     display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 5px;
   }
   .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 > div{
     min-width:0;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:1px;
-    height:auto;min-height:39px;padding:2px 3px;border-radius:8px;overflow:hidden;
+    height:auto;min-height:39px;padding:3px 3px 2px;border-radius:9px;overflow:hidden;
     border:1px solid var(--n-hairline);background:var(--n-seg-active);
   }
   .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 > div[data-overridden="true"]{
     opacity:.48;border-style:dashed;
   }
   .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 label.f{
-    flex:none;width:100%;min-width:0;margin:0;font-size:9.5px;font-weight:650;color:var(--n-ink-2);
-    line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    flex:none;width:100%;min-width:0;margin:0;padding-left:2px;font-size:10px;font-weight:650;color:var(--n-ink-3);
+    line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
   .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .target-actions{
-    flex:none;width:100%;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr);
-    background:var(--n-well);border-radius:7px;
+    flex:none;width:100%;grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);gap:1px;
+    background:transparent;border-radius:8px;
   }
   .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .target-actions button{
-    min-height:25px;height:25px;border-radius:6px;
+    min-height:25px;height:25px;border-radius:7px;
   }
   .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .target-actions svg{
-    width:13px;height:13px;
+    width:13.5px;height:13.5px;stroke-width:2.05;
   }
   .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions #conditionPanel .target-actions input[type="number"]{
-    width:100%;min-width:0;min-height:25px;height:25px;padding:0;border:0;border-radius:6px;
-    background:var(--card);font-size:12.5px !important;font-weight:700;line-height:1;
+    width:100%;min-width:0;min-height:25px;height:25px;padding:0;border:0;border-radius:7px;
+    background:var(--n-well);color:var(--n-ink);font-size:13px !important;font-weight:700;line-height:1;
     font-variant-numeric:tabular-nums;text-align:center;touch-action:manipulation;
     appearance:textfield;-moz-appearance:textfield;
   }
@@ -1305,20 +1305,14 @@
 
 @media (max-width:375px){
   .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 > div{
-    padding:2px;
-  }
-  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .target-actions{
-    grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr);
+    padding:3px 2px 2px;
   }
 }
 
 @media (max-width:340px){
   .home-page:not([data-plan-mode="custom"]) #movesPanel{padding-inline:6px}
-  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 > div{padding:2px 1px}
-  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 label.f{font-size:9px}
-  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .target-actions{
-    grid-template-columns:minmax(0,1fr) 26px minmax(0,1fr);
-  }
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 > div{padding:3px 1px 2px}
+  .home-page:not([data-plan-mode="custom"]) #mobileInlineConditions .row5 label.f{font-size:9.5px}
 }
 
 .mobile-optimal-only{display:none}
