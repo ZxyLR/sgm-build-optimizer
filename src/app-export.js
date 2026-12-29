@@ -6,6 +6,7 @@
 /* --- 导出 PNG 卡片 --- */
 let exportSelection;
 let exportAction = null;
+let customSolveBusy = false;
 
 async function ensureGuidesReady() {
   if (guideStatus === 'idle') await loadGuides();
@@ -64,7 +65,7 @@ function updateExportSummary() {
   groupBox.replaceChildren(name);
 }
 
-function buildCustomChart() {
+function buildCustomChart(autoResult = null) {
   if (!curVariant) throw new Error('请先选择角色与变体。');
   const precision = $('#precision').checked;
   const deadeye = $('#deadeye').checked;
@@ -77,27 +78,40 @@ function buildCustomChart() {
   const defense = objective === 'defense';
   const plan = [];
   let guest = null;
+  let planIndex = 0;
   const moveEls = [...document.querySelectorAll('.mv')];
   for (let i = 0; i < moveEls.length; i++) {
     const def = MOVE_DEFS[i];
     const el = moveEls[i];
     if (def.guest && !$('#guestOn').checked) continue;
     const points = [...el.querySelectorAll('.pt')];
-    const pts = points.map(input => +input.value);
+    const pts = points.map(input => input.value === '' ? null : +input.value);
     const cur = statValues(el, '.cur');
-    if (points.some(input => !input.validity.valid) || pts.some(v => !Number.isSafeInteger(v) || v < 0)) {
+    if (points.some(input => !input.validity.valid) || pts.some(v => v !== null && (!Number.isSafeInteger(v) || v < 0))) {
       throw new Error(formatUI('{1}的点数须为非负整数。', formatUI(def.label)));
     }
-    if (def.guest && pts.reduce((a, b) => a + b, 0) > 19) {
+    if (def.guest && pts.reduce((a, b) => a + (b ?? 0), 0) > 19) {
       throw new Error('支援嘉宾的点数合计最多 19 点。');
     }
     const chosen = cur.filter(x => x != null);
     if (new Set(chosen).size !== chosen.length) {
       throw new Error(formatUI('{1}的词条有重复，请检查。', formatUI(def.label)));
     }
-    const arr = [];
-    for (let j = 0; j < cur.length; j++) {
-      if (cur[j] != null) arr.push([cur[j], pts[j]]);
+    let arr = [];
+    if (autoResult) {
+      const source = def.guest ? autoResult.guest?.arr
+        : Array.isArray(autoResult.plan) ? autoResult.plan[planIndex++] : null;
+      if (!Array.isArray(source)) throw new Error('自动配点结果不完整，请重试。');
+      arr = source.map(pair => pair.slice());
+    } else {
+      if (pts.some(v => v === null)) {
+        const error = new Error('点数留空时将按目标自动配点。');
+        error.code = 'custom-auto-required';
+        throw error;
+      }
+      for (let j = 0; j < cur.length; j++) {
+        if (cur[j] != null) arr.push([cur[j], pts[j]]);
+      }
     }
     if (def.guest) guest = { arr };
     else plan.push(arr);
@@ -174,6 +188,22 @@ function buildCustomChart() {
   return { custom: true, variant: curVariant, r, c };
 }
 
+/* Custom mode treats blank points as automatic and allocates them against the
+   current targets (and any already chosen affixes) before preview/export. */
+async function resolveCustomChart({ signal } = {}) {
+  const c = collect({ customAuto: true });
+  const hasBlankPoints = c.moves.some(move => move.pts.some(value => value === null));
+  if (!hasBlankPoints) return buildCustomChart();
+  const result = await solveCustomAuto(c, signal);
+  if (!result || result.feasible !== true || !Array.isArray(result.plan)) {
+    const message = result?.fixedStatus === 'no-capped-plan'
+      ? '当前条件无法在不溢出的范围内配装。'
+      : '当前点数与锁定条件下，无法同时满足所有目标。';
+    throw new Error(message);
+  }
+  return buildCustomChart(result);
+}
+
 function applyExportLoadoutGroup(chart, previewIndex) {
   const state = ensureLoadout(chart.variant);
   const active = Math.max(0, Math.min(state.active ?? 0, state.groups.length - 1));
@@ -242,15 +272,31 @@ async function openExportDialog(useCustom = false) {
   const fromResults = results.open;
   let chart;
   if (useCustom || planMode === 'custom') {
-    if (mobileLayout.matches) $('#status').textContent = '';
+    if (customSolveBusy) return;
+    cancelCustomLivePreview();
+    customSolveBusy = true;
     try {
-      chart = buildCustomChart();
+      if (mobileLayout.matches) $('#status').textContent = '';
+      const autoPoints = [...document.querySelectorAll('#movesBox .pt')].some(input => input.value === '');
+      if (autoPoints) {
+        const working = SGM_I18N.translateText('计算中…');
+        if ($('#customStatus')) {
+          $('#customStatus').style.color = 'var(--ink3)';
+          $('#customStatus').textContent = working;
+        }
+        if (mobileLayout.matches) $('#status').textContent = working;
+      }
+      chart = await resolveCustomChart();
+      if (mobileLayout.matches) $('#status').textContent = '';
       if ($('#customStatus')) $('#customStatus').textContent = '';
     } catch (error) {
+      invalidateResult(error.message);
       if ($('#customStatus')) { $('#customStatus').style.color = 'var(--warn)'; $('#customStatus').textContent = error.message; }
       if (!$('#customStatus') || mobileLayout.matches) $('#status').textContent = error.message;
       focusSetting(error.field);
       return;
+    } finally {
+      customSolveBusy = false;
     }
   } else {
     chart = lastChart;

@@ -516,7 +516,7 @@ function syncMoveRowState(el) {
   el.dataset.ptsOver = String(over);
   const sumEl = el.querySelector('.mv-pts-sum');
   if (sumEl) {
-    const auto = !el.parentElement?.classList.contains('custom-mode') && enteredPoints < inputs.length;
+    const auto = enteredPoints < inputs.length;
     const budget = guest ? 19 : Math.max(14, ptsSum);
     sumEl.textContent = auto
       ? enteredPoints ? `${ptsSum} / ${budget} · ${SGM_I18N.translateText('自动')}` : SGM_I18N.translateText('自动配点')
@@ -538,8 +538,10 @@ function syncMoveRowState(el) {
 }
 
 function syncQuickPointRow(el, inputs = [...el.querySelectorAll('.pt')]) {
-  const auto = !el.parentElement?.classList.contains('custom-mode') && inputs.length > 0 && inputs.every(input => input.value === '');
-  const pointValues = auto ? SGM_I18N.translateText('自动配点') : inputs.map(input => input.value || '—').join(' / ');
+  const custom = el.parentElement?.classList.contains('custom-mode');
+  const auto = inputs.length > 0 && inputs.every(input => input.value === '');
+  const pointValues = auto ? SGM_I18N.translateText('自动配点')
+    : inputs.map(input => input.value || (custom ? SGM_I18N.translateText('自动') : '—')).join(' / ');
   const picker = el.querySelector('.mv-pick');
   const skill = picker?.selectedOptions[0]?.textContent;
   const skillWrap = el.querySelector('.mv-skill');
@@ -590,14 +592,14 @@ function syncMobilePillRow(el, inputs) {
   const locks = el.querySelectorAll('.hard');
   const isGuest = el.classList.contains('guest');
   const isZh = !SGM_I18N || SGM_I18N.lang === 'zh';
-  const auto = !el.parentElement?.classList.contains('custom-mode') && inputs.length > 0 && inputs.every(i => i.value === '');
+  const auto = inputs.length > 0 && inputs.every(i => i.value === '');
   let sum = 0;
   let hasAnyPt = false;
   pills.forEach((pill, i) => {
     const rawPt = inputs[i]?.value ?? '';
     const n = rawPt === '' ? null : Number(rawPt);
     if (n !== null && Number.isFinite(n)) { sum += n; hasAnyPt = true; }
-    const variable = n === null && !el.parentElement?.classList.contains('custom-mode');
+    const variable = n === null;
     pill.dataset.variable = String(variable);
     const statVal = curs[i]?.value ?? '';
     const locked = locks[i]?.getAttribute('aria-pressed') === 'true';
@@ -691,7 +693,7 @@ function selectPlanMode(mode) {
   }
   if (enteringCustom) standardPointDraft = capturePointDraft();
   if (leavingCustom) {
-    clearTimeout(customPreviewTimer);
+    cancelCustomLivePreview();
     saveCustomAutoForVariant();
   }
   planMode = actual;

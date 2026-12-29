@@ -265,7 +265,7 @@
         wrap.querySelector('.qp-minus').disabled = n === null || n === 0;
         wrap.querySelector('.qp-plus').disabled = (n === null && r.raw[i] !== '') || n === Number.MAX_SAFE_INTEGER || (r.guest && result.sum >= 19);
       });
-      const automatic = sheet.dataset.qpMode !== 'custom' && r.raw.includes('');
+      const automatic = r.raw.includes('');
       const hasPoints = r.raw.some(value => value !== '');
       const sum = result.sum === undefined ? '—' : String(result.sum);
       el('qpSumLabel').textContent = tr(automatic ? hasPoints ? '已录入' : '自动配点' : '点数合计');

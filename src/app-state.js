@@ -75,6 +75,9 @@ const CUSTOM_AUTOSAVE_KEY = 'sgm_custom_autosave_v1';
 let customAutoStore = readStoredJson(CUSTOM_AUTOSAVE_KEY);
 let standardPointDraft = null;
 let customPreviewTimer = null;
+let customPreviewBusy = false;
+let customPreviewSeq = 0;
+let customPreviewAbort = null;
 
 /* --- 角色/变体下拉 --- */
 function buildChars() {
@@ -171,7 +174,7 @@ function applyPointDraft(saved) {
   $('#movesBox').querySelectorAll('.mv').forEach((el, i) => {
     const row = saved?.rows?.[i];
     el.querySelectorAll('.pt').forEach((input, j) => {
-      input.required = planMode === 'custom';
+      input.required = false;
       const points = row?.pts?.[j];
       input.value = points === '' || (Number.isSafeInteger(points) && points >= 0 && (!input.max || points <= +input.max))
         ? points : planMode === 'custom' ? MOVE_DEFS[i].d[j] : '';
@@ -198,20 +201,54 @@ function restoreCustomAutoForVariant() {
   applyPointDraft(Array.isArray(saved?.rows) ? saved : null);
 }
 
+function cancelCustomLivePreview() {
+  clearTimeout(customPreviewTimer);
+  customPreviewTimer = null;
+  customPreviewSeq++;
+  customPreviewAbort?.abort();
+  customPreviewAbort = null;
+  customPreviewBusy = false;
+  syncResultActions();
+}
+
 function scheduleCustomLivePreview() {
   if (planMode !== 'custom') return;
   clearTimeout(customPreviewTimer);
-  customPreviewTimer = setTimeout(updateCustomLivePreview, 40);
+  customPreviewSeq++;
+  customPreviewAbort?.abort();
+  customPreviewAbort = null;
+  customPreviewBusy = false;
+  const token = customPreviewSeq;
+  customPreviewTimer = setTimeout(() => updateCustomLivePreview(token), 40);
   if (lastChart) syncResultActions();
 }
 
-function updateCustomLivePreview() {
+async function updateCustomLivePreview(token = null) {
   clearTimeout(customPreviewTimer);
   customPreviewTimer = null;
+  if (token === null) {
+    token = ++customPreviewSeq;
+    customPreviewAbort?.abort();
+    customPreviewAbort = null;
+    customPreviewBusy = false;
+  } else if (token !== customPreviewSeq) return;
   if (planMode !== 'custom' || !curVariant) return;
+  if (typeof resolveCustomChart !== 'function' || typeof buildCustomChart !== 'function') return;
   saveCustomAutoForVariant();
+  const controller = new AbortController();
+  customPreviewAbort?.abort();
+  customPreviewAbort = controller;
+  customPreviewBusy = true;
+  const autoPoints = [...document.querySelectorAll('#movesBox .pt')].some(input => input.value === '');
+  if (autoPoints && $('#customStatus')) {
+    $('#customStatus').style.color = 'var(--ink3)';
+    $('#customStatus').textContent = SGM_I18N.translateText('计算中…');
+  }
+  syncResultActions();
   try {
-    const chart = buildCustomChart();
+    const chart = await resolveCustomChart({ signal: controller.signal });
+    if (token !== customPreviewSeq || controller.signal.aborted || planMode !== 'custom' ||
+        !curVariant || chart.variant?.id !== curVariant.id) return;
     if ($('#customStatus')) {
       $('#customStatus').style.color = 'var(--ink3)';
       $('#customStatus').textContent = '面板已实时更新，可直接导出配装卡。';
@@ -225,10 +262,17 @@ function updateCustomLivePreview() {
     $('#resultNotice').textContent = '';
     lastChart = chart;
   } catch (error) {
+    if (token !== customPreviewSeq || controller.signal.aborted || error?.name === 'AbortError') return;
     invalidateResult(error.message);
     if ($('#customStatus')) {
       $('#customStatus').style.color = 'var(--warn)';
       $('#customStatus').textContent = error.message;
+    }
+  } finally {
+    if (token === customPreviewSeq) {
+      customPreviewBusy = false;
+      if (customPreviewAbort === controller) customPreviewAbort = null;
+      syncResultActions();
     }
   }
 }

@@ -976,6 +976,45 @@ test('optimizer workspace interactions via index.html', { skip: process.env.SGM_
     assert.deepEqual(exported.exportPlan[0],['穿透7','暴击抗性5','抗性11']);
   });
 
+  await t.test('custom mode treats blank points as automatic and exports the solved allocation', async t=>{
+    const page=await workspace(t,1280);
+    await page.locator('#modeSeg [data-v="custom"]').click();
+    await page.waitForFunction(()=>document.body.dataset.planMode==='custom' && lastChart?.custom);
+    await page.evaluate(()=>{
+      document.querySelectorAll('#movesBox .pt').forEach(input=>{
+        input.value='';
+        input.dispatchEvent(new Event('input',{bubbles:true}));
+        input.dispatchEvent(new Event('change',{bubbles:true}));
+      });
+    });
+    await page.waitForFunction(()=>lastChart?.custom && lastChart.r.feasible &&
+      lastChart.r.plan.length>0 && lastChart.r.plan.every(row=>row.length===3 && row.reduce((s,p)=>s+p[1],0)===14) &&
+      (lastChart.r.guest?.arr||[]).reduce((s,p)=>s+p[1],0)===19,undefined,{timeout:15000});
+    const live=await page.evaluate(()=>({
+      required:[...document.querySelectorAll('#movesBox .pt')].every(input=>!input.required),
+      status:document.querySelector('#customStatus').textContent,
+      sum:document.querySelector('#move-m1 .mv-pts-sum').textContent,
+      quick:document.querySelector('#move-m1 .mv-points-values').textContent,
+      plan:lastChart.r.plan,
+      guest:lastChart.r.guest?.arr,
+    }));
+    assert.equal(live.required,true,'blank custom points are no longer blocked by required validation');
+    assert.match(live.status,/面板已实时更新/);
+    assert.equal(live.sum,'自动配点');
+    assert.equal(live.quick,'自动配点');
+    await page.locator('#customExportBtn').click();
+    await page.waitForFunction(()=>document.querySelector('#exportDialog').open && exportSelection?.chart?.r?.plan,undefined,{timeout:15000});
+    await page.waitForFunction(()=>document.querySelector('#exportPreviewNote').textContent!=='预览生成中…',undefined,{timeout:15000});
+    const exported=await page.evaluate(()=>({
+      plan:exportSelection.chart.r.plan,
+      guest:exportSelection.chart.r.guest?.arr,
+      note:document.querySelector('#exportPreviewNote').textContent,
+    }));
+    assert.deepEqual(exported.plan,live.plan,'export card uses the auto-allocated plan');
+    assert.deepEqual(exported.guest,live.guest,'export card uses the auto-allocated guest');
+    assert.equal(exported.note,'缩略预览');
+  });
+
   await t.test('a fully recorded loadout reports exact zero or one change and never offers a near miss', async t=>{
     const page=await workspace(t);
     await openDesktopAdvanced(page);

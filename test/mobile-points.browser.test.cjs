@@ -452,6 +452,27 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     assert.deepEqual(await page.locator('#move-m1 .pt').evaluateAll(es=>es.map(e=>e.value)),['5','5','4']);
   });
 
+  await t.test('custom mode clears a row to automatic points and exports the solved card',async t=>{
+    const page=await workspace(t,390,844,'zh');
+    await page.locator('#modeSeg [data-v="custom"]').tap();
+    await page.waitForFunction(()=>document.body.dataset.planMode==='custom' && lastChart?.custom);
+    await open(page);
+    await sheet(page).locator('#qpRowClearBtn').tap();
+    assert.equal(await sheet(page).locator('#qpSumLabel').innerText(),'自动配点');
+    assert.equal(await sheet(page).locator('#qpSum').innerText(),'14');
+    await close(page,'#qpDone');
+    assert.equal(await page.locator('#move-m1 .mv-points-values').innerText(),'自动配点');
+    assert.equal(await page.locator('#move-m1 .mv-row-total').innerText(),'自动');
+    assert.equal(await page.locator('#move-m1 .mv-pill-val').first().innerText(),'自动');
+    await page.waitForFunction(()=>lastChart?.custom && lastChart.r.feasible && lastChart.r.plan?.[0]?.length===3 &&
+      lastChart.r.plan[0].reduce((s,p)=>s+p[1],0)===14,undefined,{timeout:15000});
+    const livePlan=await page.evaluate(()=>lastChart.r.plan);
+    await page.locator('#mobileCustomExport').tap();
+    await page.waitForFunction(()=>document.querySelector('#exportDialog').open && exportSelection?.chart?.r?.plan,undefined,{timeout:15000});
+    const exported=await page.evaluate(()=>exportSelection.chart.r.plan);
+    assert.deepEqual(exported,livePlan,'mobile export uses the auto-allocated plan');
+  });
+
   await t.test('a normal mobile browser does not reserve the system top inset twice in either workspace',async t=>{
     const page=await workspace(t,390,844,'zh');
     const cdp=await page.context().newCDPSession(page);

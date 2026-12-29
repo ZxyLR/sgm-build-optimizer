@@ -18,7 +18,8 @@ function validateBattleInputs(precision, deadeye) {
   }
 }
 
-function collect() {
+function collect(options = {}) {
+  const customAuto = options.customAuto === true && planMode === 'custom';
   const tree = $('#tree').checked;
   const noCritTree = $('#noCrit').checked;
   const atkMul = tree ? (noCritTree ? 1.34 : 1.5) : 1;
@@ -30,7 +31,7 @@ function collect() {
   const pierceTarget = pieMode === 'full' ? 50 : pieMode === 'none' ? 0 : +$('#pieCust').value;
   const ebTarget = Math.min(solverEngine.ELEMENT_CAP, Math.max(0, +$('#ebTarget').value || 0));
   const coverage = enteredCoverage();
-  const mode = planMode === 'custom' ? 'custom' : coverage.names ? 'retake' : 'fixed';
+  const mode = customAuto ? 'fixed' : planMode === 'custom' ? 'custom' : coverage.names ? 'retake' : 'fixed';
   const unifiedPlanning = mode !== 'custom';
   const moves = [...document.querySelectorAll('.mv')].flatMap((el, i) => {
     const def = MOVE_DEFS[i];
@@ -39,10 +40,14 @@ function collect() {
     // Each blank is a variable within this move's point budget.
     const pts = points.map(input => input.value === '' ? null : +input.value);
     const retake = mode === 'retake';
-    const cur = retake ? statValues(el, '.cur') : null;
+    // Custom auto-allocates points against the affixes the user already chose;
+    // fixed/retake planning reads current affixes only for retake.
+    const readAffixes = retake || customAuto;
+    const cur = readAffixes ? statValues(el, '.cur') : null;
     // From-scratch planning only takes the point distribution; stats are solved.
-    const locks = retake ? hardLocks(el) : [null, null, null];
-    const known = retake ? cur.filter(x => x != null) : [];
+    const locks = retake ? hardLocks(el)
+      : customAuto ? cur.map(stat => stat == null ? null : stat) : [null, null, null];
+    const known = readAffixes ? cur.filter(x => x != null) : [];
     if (points.some(input => !input.validity.valid) || pts.some(value => value !== null && (!Number.isSafeInteger(value) || value < 0))) {
       throw new Error(formatUI('{1}的点数须为可精确表示的非负整数。', formatUI(def.label)));
     }
@@ -53,7 +58,10 @@ function collect() {
     return [{ pts, cur, locks, label: def.label, guest: !!def.guest }];
   });
   // Each point adds at most 3%, plus at most 12% in initial lines per move.
-  const maximumTotal = moves.reduce((sum, move) => sum + 12 + 3 * move.pts.reduce((a, b) => a + b, 0), 0);
+  const maximumTotal = moves.reduce((sum, move) => {
+    const budget = move.guest ? 19 : Math.max(14, move.pts.reduce((a, b) => a + (b ?? 0), 0));
+    return sum + 12 + 3 * budget;
+  }, 0);
   if (!Number.isSafeInteger(maximumTotal)) throw new Error('招式总点数超出了可精确计算的数值范围。');
   const defense = objective === 'defense';
   const critResVal = $('#critResTarget') ? Math.min(100, Math.max(0, +$('#critResTarget').value || 0)) : 100;
@@ -150,6 +158,54 @@ function getSolverWorker() {
   return solverWorker;
 }
 
+/* Custom mode blanks are auto-allocated against targets in a disposable worker
+   so live preview and export never block the page or collide with run(). */
+function solveCustomAuto(c, signal) {
+  const normal = c.moves.filter(move => !move.guest);
+  const guest = c.moves.find(move => move.guest) || null;
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(Object.assign(new Error('Aborted'), { name: 'AbortError' }));
+      return;
+    }
+    let worker;
+    try {
+      worker = createSolverWorker();
+    } catch (error) {
+      reject(error);
+      return;
+    }
+    let settled = false;
+    const cleanup = () => {
+      signal?.removeEventListener('abort', onAbort);
+      try { worker.terminate(); } catch {}
+    };
+    const onAbort = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(Object.assign(new Error('Aborted'), { name: 'AbortError' }));
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
+    worker.onmessage = ({ data }) => {
+      if (settled) return;
+      if (data.phase === 'minimum') return;
+      settled = true;
+      cleanup();
+      if (data.error) reject(new Error(data.error));
+      else resolve(data.result);
+    };
+    worker.onerror = event => {
+      event.preventDefault();
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new Error(SGM_I18N?.t('后台计算失败，请检查参数后重试。', 'Background calculation failed. Check the inputs and try again.')));
+    };
+    worker.postMessage([normal, guest, c]);
+  });
+}
+
 function knownCostLabel(cost, metric) {
   return SGM_I18N.translateText(metric === 'slots' ? `已录入词条需改动 ${cost} 格` : `已录入词条需重洗 ${cost} 步`);
 }
@@ -183,7 +239,8 @@ function renderRetakeMinimum(element, proof, coverage) {
 function syncResultActions() {
   const out = $('#out');
   const stale = out.classList.contains('stale');
-  const busy = !!stopRun || (planMode === 'custom' && customPreviewTimer !== null);
+  const previewBusy = typeof customPreviewBusy !== 'undefined' && customPreviewBusy;
+  const busy = !!stopRun || (planMode === 'custom' && (customPreviewTimer !== null || previewBusy));
   const state = busy ? 'busy' : stale ? 'stale' : lastChart ? 'ready'
     : out.style.display === 'block' ? 'blocked' : 'empty';
   const ready = state === 'ready';
