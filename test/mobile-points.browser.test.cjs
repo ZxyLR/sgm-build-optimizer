@@ -472,7 +472,6 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
     const exported=await page.evaluate(()=>exportSelection.chart.r.plan);
     assert.deepEqual(exported,livePlan,'mobile export uses the auto-allocated plan');
     const overview=await page.evaluate(()=>{
-      const panel=cardModel.panelStats(exportSelection.chart.r,exportSelection.chart.c);
       const layout=document.querySelector('#exportDialog .exp-layout');
       const section=document.querySelector('#exportOverview');
       const tiles=[...document.querySelectorAll('#exportOverviewGrid .exp-stat')];
@@ -481,20 +480,18 @@ test('quick points on the optimizer', {skip:process.env.SGM_BROWSER_TEST!=='1'},
         title:document.querySelector('#exportOverviewTitle').textContent,
         labels:tiles.map(t=>t.querySelector('.k').textContent),
         values:tiles.map(t=>t.querySelector('.v').textContent),
-        attack:panel.headline[0].value.toLocaleString('zh-CN',{maximumFractionDigits:0}),
-        hp:panel.headline[1].value.toLocaleString('zh-CN',{maximumFractionDigits:0}),
         fits:layout.scrollHeight<=layout.clientHeight+1,
         overviewBottom:Math.round(section.getBoundingClientRect().bottom),
         layoutBottom:Math.round(layout.getBoundingClientRect().bottom),
       };
     });
-    assert.equal(overview.visible,true,'mobile export sheet shows the stat overview');
+    assert.equal(overview.visible,true,'mobile export sheet shows changed stats');
     assert.equal(overview.title,'属性总览');
-    assert.equal(overview.values.length,15,'overview lists every panel stat');
-    assert.equal(overview.values[0],overview.attack);
-    assert.equal(overview.values[1],overview.hp);
-    for(const label of ['攻击','血量','穿透','防御','暴击率','暴击伤害','元素增益','元素减益值','格挡效率','充条率','特招冷却','换人冷却','准度','抗性','暴击抗性'])
-      assert.ok(overview.labels.includes(label),'overview includes '+label);
+    assert.ok(overview.values.length>=1&&overview.values.length<15,'overview only lists changed stats');
+    assert.deepEqual(overview.labels,['攻击','穿透','暴击率','暴击伤害']);
+    assert.ok(overview.values.every(value=>/^\+?\d+(?:\.\d+)?%$/.test(value)),'overview values are percentages: '+overview.values);
+    for(const label of ['血量','防御','准度','抗性','元素增益','元素减益值','格挡效率','充条率','特招冷却','换人冷却','暴击抗性'])
+      assert.ok(!overview.labels.includes(label),'unchanged stat hidden: '+label);
     assert.ok(overview.fits,'overview uses the sheet spare space without adding a scroll');
     assert.ok(overview.overviewBottom<=overview.layoutBottom+1,'overview stays inside the sheet content area');
   });

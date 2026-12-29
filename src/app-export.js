@@ -75,25 +75,60 @@ const EXPORT_OVERVIEW_LABELS = {
   '换人冷却时间': '换人冷却',
   '格挡效率+': '格挡效率',
 };
+function exportOverviewBase(key, meta) {
+  if (key === '攻击') return meta.baseAtk;
+  if (key === '血量') return meta.baseHp;
+  if (key === '防御') return meta.defBase ?? 15;
+  if (key === '特别招式冷却时间') return meta.spBase ?? 0;
+  if (key === '换人冷却时间') return meta.tagBase ?? 0;
+  if (key === '暴击率') return meta.crBase ?? 20;
+  if (key === '暴击伤害') return meta.cdBase ?? 35;
+  if (key === '元素增益值') return 20;
+  if (key === '元素减益值') return -20;
+  return 0;
+}
 function exportOverviewStats(chart) {
   const panel = cardModel.panelStats(chart.r, chart.c);
+  const meta = panel.meta || {};
   const rank = new Map(EXPORT_OVERVIEW_ORDER.map((key, index) => [key, index]));
-  return [
-    { key: '攻击', value: panel.headline[0].value, flat: true },
-    { key: '血量', value: panel.headline[1].value, flat: true },
-    ...panel.rows.flat().map(row => ({ key: row.label, value: row.value })),
-  ].sort((a, b) => (rank.get(a.key) ?? 99) - (rank.get(b.key) ?? 99));
+  const candidates = [
+    { key: '攻击', value: panel.headline[0].value, base: exportOverviewBase('攻击', meta), bonus: true },
+    { key: '血量', value: panel.headline[1].value, base: exportOverviewBase('血量', meta), bonus: true },
+    ...panel.rows.flat().map(row => {
+      const key = row.label;
+      return {
+        key,
+        value: row.value,
+        changedValue: row.value + (row.overflow || 0),
+        base: exportOverviewBase(key, meta),
+      };
+    }),
+  ];
+  return candidates
+    .filter(item => Math.abs((item.changedValue ?? item.value) - item.base) > 1e-6)
+    .map(item => item.bonus
+      ? { key: item.key, value: Math.round((item.value - item.base) / item.base * 100), bonus: true }
+      : { key: item.key, value: item.value })
+    .filter(item => item.value !== 0)
+    .sort((a, b) => (rank.get(a.key) ?? 99) - (rank.get(b.key) ?? 99));
 }
 function exportOverviewValue(item) {
-  if (item.flat) return fmt(item.value);
+  if (item.bonus) return `+${fmt1(Math.abs(item.value))}%`;
   return `${item.value < 0 ? '−' : ''}${fmt1(Math.abs(item.value))}%`;
 }
 function renderExportOverview() {
+  const section = $('#exportOverview');
   const grid = $('#exportOverviewGrid');
   const chart = exportSelection?.chart;
-  if (!grid || !chart) return;
+  if (!section || !grid || !chart) return;
+  const stats = exportOverviewStats(chart);
+  section.hidden = stats.length === 0;
+  if (!stats.length) {
+    grid.replaceChildren();
+    return;
+  }
   const fragment = document.createDocumentFragment();
-  for (const item of exportOverviewStats(chart)) {
+  for (const item of stats) {
     const tile = document.createElement('div');
     tile.className = 'exp-stat';
     tile.setAttribute('role', 'listitem');
