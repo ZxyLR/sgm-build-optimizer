@@ -545,6 +545,20 @@ body[data-plan-mode="fixed"] #movesBox .mv .mv-slot-label{display:inline}
 #exportGroups[data-invalid="true"] small{color:var(--caution-ink)}
 .exp-sec{margin-top:14px}
 .exp-sec h3{font-size:13px;font-weight:600;margin-bottom:6px;color:var(--n-ink-2)}
+.exp-overview{display:none}
+.exp-stat-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.exp-stat{
+  display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;
+  padding:7px 8px;border-radius:10px;background:var(--n-well);
+}
+.exp-stat .k{
+  min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:10.5px;line-height:1.2;font-weight:600;color:var(--n-ink-2);
+}
+.exp-stat .v{
+  min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:14px;line-height:1.2;font-weight:750;color:var(--n-ink);font-variant-numeric:tabular-nums;
+}
 .exp-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
 
 /* Preset Bar & Export Preview */

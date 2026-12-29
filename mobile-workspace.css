@@ -592,6 +592,11 @@
   #exportDialog :is(.seg button,.action,.chk){min-height:var(--sheet-control-height);overflow-wrap:anywhere}
   #exportDialog .exp-sec .seg button{font-size:12px;min-width:0;white-space:normal;padding:4px 5px}
   #exportDialog #exportQualityDesc{font-size:11px}
+  #exportDialog .exp-overview{display:block;margin-top:9px}
+  #exportDialog .exp-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  #exportDialog .exp-stat{min-height:36px;padding:4px 7px;border-radius:7px;gap:1px}
+  #exportDialog .exp-stat .k{font-size:10px}
+  #exportDialog .exp-stat .v{font-size:13px}
   #exportDialog .exp-actions{
     grid-template-columns:minmax(0,.7fr) minmax(0,1fr) minmax(0,1.15fr);
     flex:none;gap:5px;margin:0;padding:7px var(--sheet-inset);border-top:1px solid var(--n-hairline);

@@ -65,6 +65,51 @@ function updateExportSummary() {
   groupBox.replaceChildren(name);
 }
 
+const EXPORT_OVERVIEW_ORDER = [
+  '攻击', '血量', '穿透', '防御', '暴击率', '暴击伤害', '元素增益值', '元素减益值',
+  '格挡效率+', '充条率', '特别招式冷却时间', '换人冷却时间', '准度', '抗性', '暴击抗性',
+];
+const EXPORT_OVERVIEW_LABELS = {
+  '元素增益值': '元素增益',
+  '特别招式冷却时间': '特招冷却',
+  '换人冷却时间': '换人冷却',
+  '格挡效率+': '格挡效率',
+};
+function exportOverviewStats(chart) {
+  const panel = cardModel.panelStats(chart.r, chart.c);
+  const rank = new Map(EXPORT_OVERVIEW_ORDER.map((key, index) => [key, index]));
+  return [
+    { key: '攻击', value: panel.headline[0].value, flat: true },
+    { key: '血量', value: panel.headline[1].value, flat: true },
+    ...panel.rows.flat().map(row => ({ key: row.label, value: row.value })),
+  ].sort((a, b) => (rank.get(a.key) ?? 99) - (rank.get(b.key) ?? 99));
+}
+function exportOverviewValue(item) {
+  if (item.flat) return fmt(item.value);
+  return `${item.value < 0 ? '−' : ''}${fmt1(Math.abs(item.value))}%`;
+}
+function renderExportOverview() {
+  const grid = $('#exportOverviewGrid');
+  const chart = exportSelection?.chart;
+  if (!grid || !chart) return;
+  const fragment = document.createDocumentFragment();
+  for (const item of exportOverviewStats(chart)) {
+    const tile = document.createElement('div');
+    tile.className = 'exp-stat';
+    tile.setAttribute('role', 'listitem');
+    const labelText = SGM_I18N.translateText(EXPORT_OVERVIEW_LABELS[item.key] || item.key);
+    const valueText = exportOverviewValue(item);
+    const label = textElement('span', labelText, 'k');
+    label.dataset.i18nSkip = '';
+    const value = textElement('strong', valueText, 'v');
+    value.dataset.i18nSkip = '';
+    tile.title = `${labelText} ${valueText}`;
+    tile.append(label, value);
+    fragment.append(tile);
+  }
+  grid.replaceChildren(fragment);
+}
+
 function buildCustomChart(autoResult = null) {
   if (!curVariant) throw new Error('请先选择角色与变体。');
   const precision = $('#precision').checked;
@@ -235,6 +280,7 @@ function applyExportLoadoutGroup(chart, previewIndex) {
   $('#exportFillOption').hidden = exportSelection.recommended.filled === 0;
   updateExportSummary();
   updateExportHint();
+  renderExportOverview();
   const preload = () => {
     if (typeof window.preloadBuildCardAssets === 'function') {
       window.preloadBuildCardAssets({

@@ -275,6 +275,7 @@ window.SGM_ES_UI = {
   "词条分配": "Distribución de estadísticas",
   "有效穿透": "Perforación efectiva",
   "属性明细": "Detalle de estadísticas",
+  "属性总览": "Resumen de atributos",
   "计算结果": "Resultados del cálculo",
   "上一招": "Movimiento anterior",
   "下一招": "Movimiento siguiente",
