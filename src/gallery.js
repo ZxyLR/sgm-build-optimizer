@@ -77,6 +77,7 @@
     hMetal: { src: './data/gbuffer/hMetal.webp', label: 'Gemini Nano Banana 3 · 3D 升级版' },
     sOut: { src: './data/gbuffer/sOut.webp', label: 'Gemini Nano Banana 3 · 3D 升级版' },
     dLocked: { src: './data/gbuffer/dLocked.webp', label: 'Gemini Nano Banana 3 · 3D 升级版' },
+    fTrap: { src: './data/gbuffer/fTrap.webp', label: 'Gemini Nano Banana 3 · 3D 升级版' },
   };
   const LAYER_DEFS = [
     { key: 'bg',          label: '底纹背景', z: 'Z1 · 全息层' },
